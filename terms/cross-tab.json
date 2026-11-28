@@ -1,0 +1,147 @@
+{
+  "slug": "cross-tab",
+  "zh": "跨页通信",
+  "en": "Cross-tab Communication",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "多标签同步"
+  ],
+  "aliasNotes": {},
+  "canonical": "cookie",
+  "updated": "2026-11-22",
+  "question": "我在一个标签页退出登录，另一个标签页还显示已登录，怎么同步？",
+  "definition": "跨页通信让同一站点的多个标签页之间传递状态变化。",
+  "example": "退出登录后广播事件，其他标签页一起跳转。 实现「跨页通信」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cookie",
+    "cache"
+  ],
+  "prompts": {
+    "vague": "用户开了三个标签页，其中一个退出了，另外两个还是登录态。怎么让它们同步？",
+    "precise": "目标：用一个机制把状态变化广播到同源标签页。边界：只处理登录态；不引入第三方库；不轮询。验收：说明三种可选机制及取舍；给出广播与接收的写法；演示一个标签页操作其他标签页同步。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "状态变化怎么传到其他标签页",
+    "steps": [
+      {
+        "label": "发生状态变化",
+        "caption": "某个标签页退出或切换账号",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "写入共享位置",
+        "caption": "localStorage 或 BroadcastChannel",
+        "target": "共享",
+        "highlight": [
+          "share"
+        ]
+      },
+      {
+        "label": "其他页收到通知",
+        "caption": "监听 storage 事件或消息",
+        "target": "通知",
+        "highlight": [
+          "notify"
+        ]
+      },
+      {
+        "label": "各自更新界面",
+        "caption": "统一跳到登录页或刷新状态",
+        "target": "更新",
+        "highlight": [
+          "update"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次退出的广播路径",
+      "panes": [
+        {
+          "title": "标签页 A",
+          "status": "发起",
+          "lines": [
+            "点击退出",
+            "清本地令牌",
+            "写 localStorage"
+          ]
+        },
+        {
+          "title": "共享层",
+          "status": "传递",
+          "lines": [
+            "storage 事件",
+            "BroadcastChannel"
+          ]
+        },
+        {
+          "title": "标签页 B / C",
+          "status": "接收",
+          "lines": [
+            "监听到变化",
+            "跳转登录页"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "storage 事件最省事",
+      "body": "同源其他标签页会自动收到，不需要额外依赖。 这一条的验收标准：把「storage 事件最省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "localStorage.setItem('logout', Date.now())\nwindow.addEventListener('storage', onSync)"
+      }
+    },
+    {
+      "title": "BroadcastChannel 更清晰",
+      "body": "它是专为跨页消息设计的，能直接传结构化数据，比塞进存储再读回干净得多。 这一条的验收标准：把「BroadcastChannel 更清晰」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const ch = new BroadcastChannel('auth'); ch.postMessage({ type: 'logout' })"
+      }
+    },
+    {
+      "title": "轮询是最后手段",
+      "body": "定时问服务器既有秒级延迟，又产生大量无用请求，只适合兜底。 这一条的验收标准：把「轮询是最后手段」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "事件广播",
+            "width": "10%",
+            "value": "即时"
+          },
+          {
+            "label": "轮询",
+            "width": "100%",
+            "value": "延迟且费请求"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同源多个标签页之间同步状态，最轻量的做法是？",
+    "options": [
+      "监听 localStorage 的 storage 事件",
+      "每两秒请求一次服务器",
+      "用 iframe 互相通信"
+    ],
+    "answer": 0,
+    "explain": "storage 事件专为同源共享数据设计：一个标签页写入，其他标签页立刻收到通知，零依赖、零请求、不占带宽。轮询要定时问服务器，iframe 方案要维护一个隐藏窗口，两者都明显更重，也更难清理。 回到「跨页通信」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · BroadcastChannel",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/BroadcastChannel"
+    }
+  ],
+  "summary": "一个标签页退出登录，其他标签页也得跟着退。 用「跨页通信」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

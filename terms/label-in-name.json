@@ -1,0 +1,157 @@
+{
+  "slug": "label-in-name",
+  "zh": "名称包含可见文字",
+  "en": "Label in name",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "标签在名称中"
+  ],
+  "aliasNotes": {
+    "标签在名称中": "直译，指可读名称要包含屏幕上那行字"
+  },
+  "canonical": "aria-label",
+  "updated": "2026-11-28",
+  "question": "按钮上写着「发送」，代码里却叫 submit，语音输入为什么就不认了？",
+  "definition": "名称包含可见文字要求控件的可读名称里含屏幕上那行字，语音才能对上。",
+  "example": "按钮上写「发送」，aria-label 却写成「提交表单」，语音用户念「点击发送」毫无反应；把 aria-label 改成「发送消息」后，屏幕上的「发送」在可读名称里出现了，语音与控制软件就都能命中。",
+  "prerequisites": [
+    "aria-label",
+    "button"
+  ],
+  "prompts": {
+    "vague": "aria-label 写得详细点总没错吧，反正读屏念出来更好听？",
+    "precise": "目标：核对全站图标按钮的可读名称。边界：只改名称，不改可见文案与布局；名称里必须包含可见文字。验收：每个按钮的可读名称含其可见文字；纯图标按钮名称说明动作对象；语音念可见文字能命中；名称不加多余前缀。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "名称与可见文字的四条关系",
+    "steps": [
+      {
+        "label": "可见文字是基准",
+        "caption": "屏幕上写什么就念什么",
+        "target": "基准",
+        "highlight": [
+          "visible"
+        ]
+      },
+      {
+        "label": "名称要含它",
+        "caption": "可以更长，不能更远",
+        "target": "包含",
+        "highlight": [
+          "contain"
+        ]
+      },
+      {
+        "label": "图标要说对象",
+        "caption": "加号要说加什么",
+        "target": "对象",
+        "highlight": [
+          "object"
+        ]
+      },
+      {
+        "label": "别乱加前缀",
+        "caption": "「链接：」这类多余",
+        "target": "简洁",
+        "highlight": [
+          "clean"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "四条命名的判定",
+      "rules": [
+        {
+          "selector": "可见文案「发送」",
+          "prop": "button 文本",
+          "value": "发送",
+          "winner": true
+        },
+        {
+          "selector": "aria-label",
+          "prop": "可读名称",
+          "value": "提交表单 → 不含可见文字",
+          "winner": false
+        },
+        {
+          "selector": "修正后 aria-label",
+          "prop": "可读名称",
+          "value": "发送消息 · 含「发送」",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "可读名称必须包含屏幕上那行字"
+    }
+  },
+  "points": [
+    {
+      "title": "可以更长，不能不一样",
+      "body": "可见「发送」，名称写成「发送消息」没问题，多出来的部分补了对象；写成「提交表单」就断了，语音念出来的词在可读名称里找不到。原则很简单：可见文字必须是名称的子串。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "发送 → 发送消息",
+          "保存 → 保存草稿",
+          "关闭 → 关闭对话框"
+        ]
+      }
+    },
+    {
+      "title": "图标按钮要补对象",
+      "body": "只有一个加号或垃圾桶的按钮，可读名称不能只写「按钮」或「添加」。补上对象：「新建备忘」「删除这条评论」，语音用户念得出，读屏用户也知道按下去删的是哪一条。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "名称含对象",
+            "width": "100%",
+            "value": "可操作"
+          },
+          {
+            "label": "只叫「按钮」",
+            "width": "18%",
+            "value": "无从下手"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别念设计稿里的标注",
+      "body": "把「链接：」「按钮：」这类前缀写进名称，读屏会念成「链接，链接：定价」，前缀是给设计稿看的，不是给人听的。名称只保留动作与对象，角色信息由元素本身提供。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-label=\"定价\" 而不是 \"链接：定价\""
+      }
+    }
+  ],
+  "quiz": {
+    "question": "按钮上写「保存」，aria-label 写成「保存草稿」可以吗？",
+    "options": [
+      "可以，可读名称包含可见文字即可",
+      "不可以，两者必须完全一致",
+      "不可以，aria-label 只能用来翻译"
+    ],
+    "answer": 0,
+    "explain": "规范要求的是可见文字包含在可读名称里，不是完全相同。名称里补上对象「草稿」既帮读屏用户理解，也让语音输入的「点击保存」照常命中，两边都满足。"
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · 名称包含可见文字 2.5.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html"
+    },
+    {
+      "label": "MDN · aria-label",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-label"
+    }
+  ],
+  "summary": "可读名称可以比可见文字长，但必须包含它；图标按钮要补上动作对象，别加多余前缀。"
+}

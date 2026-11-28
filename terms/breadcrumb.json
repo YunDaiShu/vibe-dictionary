@@ -1,0 +1,139 @@
+{
+  "slug": "breadcrumb",
+  "zh": "面包屑",
+  "en": "Breadcrumb",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "路径导航"
+  ],
+  "aliasNotes": {
+    "路径导航": "按层级展示当前位置路径的导航"
+  },
+  "canonical": "component",
+  "question": "点进一个深层页面之后，怎么让用户知道自己在哪、又怎么一层层回去？",
+  "definition": "面包屑按层级展示当前位置路径，每级可点击返回对应层。",
+  "example": "首页 / 前端 / 组件 / 按钮：点「前端」回到分类页，末级「按钮」不可点并标 aria-current，分隔符对读屏器隐藏，读屏听到干净的四级路径。在移动端，面包屑过长时保留首级与末级，中间折叠成省略号，点击省略号可展开全部层级。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个面包屑，就是页面上面那排小字链接，别太复杂。",
+    "precise": "目标：实现一条三级面包屑。边界：只做层级导航；当前页不可点；分隔符不可读。验收：层级与页面结构一致；当前项标识；链接可点；读屏播报层级与当前位置。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条路径怎么走",
+    "steps": [
+      {
+        "label": "首页起点",
+        "caption": "首页是第一级",
+        "target": "起点"
+      },
+      {
+        "label": "逐级深入",
+        "caption": "每级都可点击返回",
+        "target": "返回"
+      },
+      {
+        "label": "当前位置",
+        "caption": "末级不可点并标识",
+        "target": "当前"
+      },
+      {
+        "label": "回跳",
+        "caption": "点任意上级直接返回",
+        "target": "回跳"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "位置路径",
+      "panes": [
+        {
+          "title": "首页",
+          "lines": [
+            "站点第一级"
+          ]
+        },
+        {
+          "title": "前端",
+          "lines": [
+            "分类第二级"
+          ]
+        },
+        {
+          "title": "组件",
+          "lines": [
+            "分类第三级"
+          ]
+        },
+        {
+          "title": "按钮",
+          "lines": [
+            "当前页"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "层级要与结构一致",
+      "body": "面包屑展示的是页面层级，不是用户来时的点击轨迹；用户从搜索页跳进详情，面包屑仍是「首页 / 分类 / 详情」。结构变了，面包屑要跟着变。",
+      "demo": {
+        "kind": "code",
+        "text": "首页 / 前端 / 组件 / 按钮"
+      }
+    },
+    {
+      "title": "当前项不可点",
+      "body": "最后一格就是本页，点它没意义。用 aria-current 标识当前页，样式与可点项区分，读屏能报「按钮，当前页面」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "aria-current=page",
+          "不可点"
+        ]
+      }
+    },
+    {
+      "title": "分隔符别读出来",
+      "body": "读屏器把「斜杠斜杠斜杠」念出来很吵。分隔符用 aria-hidden，层级语义交给有序列表结构，用户听到的是干净的四级路径。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria-hidden 分隔",
+            "width": "25%",
+            "value": "安静"
+          },
+          {
+            "label": "分隔符可读",
+            "width": "100%",
+            "value": "吵"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "面包屑里展示的到底是什么？",
+    "options": [
+      "页面在站点层级里的位置",
+      "用户点击的历史轨迹",
+      "最近访问过的页面列表"
+    ],
+    "answer": 0,
+    "explain": "面包屑是位置导航，反映站点层级；点击轨迹与最近访问是另外的控件，混用会让「当前位置」失真，回跳也失去意义。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA breadcrumb",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/structural_roles"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "告诉用户身在何处、怎么一层层回去；末级就是脚下的位置，分隔符对读屏安静，层级与结构一致。"
+}

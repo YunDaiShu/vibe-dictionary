@@ -1,0 +1,158 @@
+{
+  "slug": "rpx",
+  "zh": "响应式像素",
+  "en": "rpx",
+  "tier": "c",
+  "category": "frontend",
+  "aliases": [
+    "rpx 单位",
+    "响应式单位"
+  ],
+  "aliasNotes": {
+    "响应式单位": "强调它随屏幕宽度缩放"
+  },
+  "canonical": "miniprogram",
+  "question": "小程序样式里写 750rpx 是什么意思？和 px 有什么不同？",
+  "definition": "rpx 是小程序的自适应单位，750rpx 恒等于屏幕宽度。",
+  "example": "写 width: 750rpx 就是满宽，在大小屏上等比缩放。 实现「响应式像素」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "我按 375px 的设计稿写小程序样式，结果在大屏手机上偏小。是不是该用 rpx？",
+    "precise": "目标：说明 rpx 与 px 的换算与适用场景。边界：不改布局结构；只换算尺寸；字号不超过两档。验收：给出设计稿到 rpx 的换算公式；说明为什么字号不宜全部用 rpx；贴出换算前后在两种机型上的宽度。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一段文字，rpx 与 px 在窄屏上的差别",
+    "steps": [
+      {
+        "label": "用 rpx",
+        "caption": "屏幕越窄字越小，375 宽已经偏小",
+        "target": "rpx 的一栏",
+        "highlight": [
+          "rpx"
+        ]
+      },
+      {
+        "label": "用 px",
+        "caption": "字号恒定，任何机型都读得清",
+        "target": "px 的一栏",
+        "highlight": [
+          "px"
+        ]
+      },
+      {
+        "label": "宽度用 rpx",
+        "caption": "容器与间距跟着屏幕缩放才合理",
+        "target": "适合 rpx 的地方",
+        "highlight": [
+          "width"
+        ]
+      },
+      {
+        "label": "结论",
+        "caption": "尺寸用 rpx，字号用 px",
+        "target": "分工",
+        "highlight": [
+          "split"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一段文字在两种机型",
+      "panes": [
+        {
+          "title": "32rpx（375 宽）",
+          "tone": "bad",
+          "head": [
+            "显示为",
+            "结论"
+          ],
+          "rows": [
+            [
+              "16px",
+              "小屏继续缩小"
+            ]
+          ],
+          "note": "字号用 rpx 会越来越小"
+        },
+        {
+          "title": "16px 固定",
+          "tone": "good",
+          "head": [
+            "显示为",
+            "结论"
+          ],
+          "rows": [
+            [
+              "16px",
+              "任何机型一致"
+            ]
+          ],
+          "note": "阅读下限有保障"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "750 是设计稿基准",
+      "body": "以 750 宽设计稿为准，标注值直接当 rpx 用，不需要换算，这是它最大的便利。 这一条的验收标准：把「750 是设计稿基准」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "字号写 px",
+            "width": "20%",
+            "value": "任何机型一致"
+          },
+          {
+            "label": "字号写 rpx",
+            "width": "100%",
+            "value": "小屏更小"
+          }
+        ]
+      }
+    },
+    {
+      "title": "字号别全用 rpx",
+      "body": "小屏上字号会跟着缩小，读起来吃力。正文字号用 px 更可控。 这一条的验收标准：把「字号别全用 rpx」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "尺寸用 rpx",
+          "字号用 px",
+          "两者分开"
+        ]
+      }
+    },
+    {
+      "title": "它只在小程序里有效",
+      "body": "rpx 是平台扩展单位，浏览器不认。跨端复用样式时要替换掉。 这一条的验收标准：把「它只在小程序里有效」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "32rpx 在 375 屏约等于 16px，在 320 屏只有 13.6px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么正文字号不建议用 rpx？",
+    "options": [
+      "小屏上会等比缩小，导致难读",
+      "rpx 不支持字体",
+      "会拖慢渲染"
+    ],
+    "answer": 0,
+    "explain": "rpx 随屏幕宽度缩放，屏幕越窄字越小。正文阅读有下限，字号用 px 才能保证任何机型都读得清，尺寸用 rpx 自适应。 回到「响应式像素」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信开放文档 · WXSS 尺寸单位",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/view/wxss.html"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "750rpx 等于屏幕宽度，但字号用它会在小屏上变小。 用「响应式像素」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

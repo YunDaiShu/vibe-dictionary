@@ -1,0 +1,170 @@
+{
+  "slug": "keyboard-shortcuts-dialog",
+  "zh": "快捷键面板",
+  "en": "Keyboard shortcuts dialog",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "快捷键说明"
+  ],
+  "aliasNotes": {
+    "快捷键说明": "偏文档，面板是应用内可随时呼出的浮层"
+  },
+  "canonical": "modal",
+  "updated": "2026-11-28",
+  "question": "一堆快捷键，用户怎么才能想得起来，总不能全靠背吧？",
+  "definition": "快捷键面板把可用快捷键集中列出，按问号键随时呼出查看。",
+  "example": "在编辑器里按问号弹出快捷键面板，分「编辑」「导航」「视图」三组列出；键盘布局自动适配，Mac 显示 ⌘、Windows 显示 Ctrl，右侧标出「与命令面板里同名命令一致」。",
+  "prerequisites": [
+    "modal",
+    "command-palette"
+  ],
+  "prompts": {
+    "vague": "快捷键写在帮助文档里不就行了，谁还真去查？",
+    "precise": "目标：做一个可随时呼出的快捷键面板。边界：只列真实存在的快捷键，不做按键录制的自定义；最多三组。验收：问号键呼出、Esc 关闭；按平台显示 ⌘ 或 Ctrl；每项写明作用范围；关闭后焦点回原位。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "面板的四条要求",
+    "steps": [
+      {
+        "label": "一键呼出",
+        "caption": "问号键，不用去菜单找",
+        "target": "呼出",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "按平台显示",
+        "caption": "⌘ 与 Ctrl 别混着写",
+        "target": "平台",
+        "highlight": [
+          "platform"
+        ]
+      },
+      {
+        "label": "分组且标范围",
+        "caption": "全局还是仅列表内",
+        "target": "分组",
+        "highlight": [
+          "group"
+        ]
+      },
+      {
+        "label": "与命令面板对齐",
+        "caption": "两处名字要一致",
+        "target": "一致",
+        "highlight": [
+          "align"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "快捷键面板",
+      "url": "app.example.com/editor",
+      "title2": "键盘快捷键",
+      "field": {
+        "label": "搜索快捷键",
+        "value": "导出"
+      },
+      "head": [
+        "操作",
+        "快捷键",
+        "范围"
+      ],
+      "rows": [
+        [
+          "导出为 Markdown",
+          "Ctrl Shift M",
+          "全局"
+        ],
+        [
+          "导出为 PDF",
+          "Ctrl Shift P",
+          "全局"
+        ],
+        [
+          "批量导出所选",
+          "未设置",
+          "列表内"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "关闭",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "按平台显示按键",
+      "body": "Mac 用户看到 Ctrl Shift M 会先找 Ctrl 在哪。用 navigator 平台判断显示 ⌘ 还是 Ctrl，同一条快捷键在两个平台写成各自的符号，这一行判断省掉无数次误按。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "⌘ ⇧ M",
+          "Ctrl Shift M",
+          "同一命令两种写法"
+        ]
+      }
+    },
+    {
+      "title": "标出作用范围",
+      "body": "「删除」在列表内是删这一行，在全局可能是删整个文档。只写按键不写范围，用户按下去之前完全无法预判后果，破坏性操作尤其不能省这一列。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "写明范围",
+            "width": "100%",
+            "value": "敢按"
+          },
+          {
+            "label": "只写按键",
+            "width": "40%",
+            "value": "不敢按"
+          }
+        ]
+      }
+    },
+    {
+      "title": "和命令面板同名",
+      "body": "快捷键面板写「导出」，命令面板写「下载」，同一个功能两个名字，用户在两处都要重新认一遍。把命令名做成一份共享数据，面板与命令面板同源生成，改名时也不会漏掉一处。",
+      "demo": {
+        "kind": "code",
+        "text": "快捷键与命令共用一份 id 与名称表"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "快捷键面板里每个条目最不该省掉的信息是什么？",
+    "options": [
+      "这条快捷键的作用范围",
+      "图标的颜色",
+      "发明的年份"
+    ],
+    "answer": 0,
+    "explain": "作用范围决定按下去会发生什么，是全局跳转还是只影响当前选中项。少了它，破坏性快捷键没人敢用；而颜色之类的信息对手指该不该按这个键毫无帮助。"
+  },
+  "further": [
+    {
+      "label": "MDN · 键盘事件 key 与 code",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key"
+    },
+    {
+      "label": "WAI-ARIA APG · 对话框模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    }
+  ],
+  "summary": "快捷键面板要一键呼出、按平台显示按键、标清作用范围，并与命令面板共用同一份名称。"
+}

@@ -1,0 +1,153 @@
+{
+  "slug": "rate-limit",
+  "zh": "限流",
+  "en": "Rate Limit",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "速率限制",
+    "Rate Limiting"
+  ],
+  "aliasNotes": {
+    "速率限制": "强调按时间窗口计数"
+  },
+  "canonical": "api",
+  "updated": "2026-11-22",
+  "question": "接口突然被刷了几万次，数据库快撑不住了，有什么办法先挡住？",
+  "definition": "限流是按时间窗口限制请求次数，超出就拒绝或排队。",
+  "example": "同一 IP 每分钟最多 60 次，超了返回 429。 实现「限流」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "api",
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "我的接口被人脚本刷了，几万次请求把数据库打满了。怎么在不改业务的情况下挡住？",
+    "precise": "目标：给关键接口加限流，并给出被限后的客户端处理方式。边界：只加限流不改造业务；区分用户与 IP 两个维度；不影响正常用户。验收：说明按什么维度限流、窗口多长；超过阈值返回什么状态码与头部；说明客户端应该退避多久。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求怎么被挡在门外",
+    "steps": [
+      {
+        "label": "请求到达网关",
+        "caption": "先计数，再决定放不放行",
+        "target": "计数",
+        "highlight": [
+          "count"
+        ]
+      },
+      {
+        "label": "窗口内未超限",
+        "caption": "放行并给响应头带剩余额度",
+        "target": "放行",
+        "highlight": [
+          "pass"
+        ]
+      },
+      {
+        "label": "超过阈值",
+        "caption": "直接 429，不进入业务逻辑",
+        "target": "拦截",
+        "highlight": [
+          "block"
+        ]
+      },
+      {
+        "label": "客户端退避",
+        "caption": "按 Retry-After 等待后重试",
+        "target": "退避",
+        "highlight": [
+          "backoff"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "限流发生在业务之前",
+      "panes": [
+        {
+          "title": "客户端",
+          "status": "请求方",
+          "lines": [
+            "发送请求",
+            "收到 429",
+            "按 Retry-After 等待"
+          ]
+        },
+        {
+          "title": "网关限流器",
+          "status": "关键闸",
+          "lines": [
+            "按用户或 IP 计数",
+            "未超限放行",
+            "超限返回 429"
+          ]
+        },
+        {
+          "title": "业务与数据库",
+          "status": "被保护",
+          "lines": [
+            "只处理放行后的请求"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "维度决定公平",
+      "body": "按 IP 会误伤同一出口的整栋楼；按用户更公平，但未登录请求要另想办法。 这一条的验收标准：把「维度决定公平」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按 IP：误伤整栋楼",
+          "按用户：更公平"
+        ]
+      }
+    },
+    {
+      "title": "令牌桶比固定窗口平滑",
+      "body": "固定窗口在边界处会放行双倍流量，令牌桶允许短时突发又不越总量。 这一条的验收标准：把「令牌桶比固定窗口平滑」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "固定窗口",
+            "width": "100%",
+            "value": "边界双倍"
+          },
+          {
+            "label": "令牌桶",
+            "width": "50%",
+            "value": "平滑"
+          }
+        ]
+      }
+    },
+    {
+      "title": "拒绝也要体面",
+      "body": "429 加 Retry-After 头，客户端才知道等多久。只返回 500 会让它立刻重试，压力更大。 这一条的验收标准：把「拒绝也要体面」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "HTTP/1.1 429 Too Many Requests\nRetry-After: 30"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "被限流时应返回哪个状态码？",
+    "options": [
+      "429 Too Many Requests",
+      "500 Internal Server Error",
+      "200 并在 body 里写失败"
+    ],
+    "answer": 0,
+    "explain": "429 明确表达「请求过多，稍后再试」，配合 Retry-After 头才能让客户端正确退避。用 500 会让对方当成服务故障，立即重试。 回到「限流」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 429 状态码",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Status/429"
+    }
+  ],
+  "summary": "一分钟最多一百次，超了就排队或者直接拒。 用「限流」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

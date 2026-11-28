@@ -1,0 +1,132 @@
+{
+  "slug": "entitlement",
+  "zh": "权益控制",
+  "en": "Entitlement",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "权限配额",
+    "配额管理"
+  ],
+  "aliasNotes": {
+    "权限配额": "按订阅权益控制功能与配额",
+    "配额管理": "按套餐控制用量与功能的机制，超限返回可读错误"
+  },
+  "canonical": "api",
+  "question": "免费用户怎么调用到了付费接口？权益检查到底该在哪做？",
+  "definition": "权益控制是按订阅权益校验功能与配额的后端机制。",
+  "example": "调用导出接口先查用户套餐：免费版拒绝、专业版每月 100 次，配额用尽返回 402。 配额缓存设置短过期，降级套餐时缓存尽快失效。 权益变更走配置中心，降级立即生效不等人重启。 计费周期边界写进文档，月初重置与月末截止对齐，用户不困惑。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "帮我加个限制，免费用户不能用的功能。",
+    "precise": "目标：实现接口权益校验。边界：只做单接口；不引入框架。验收：服务端强制校验；前端隐藏只是体验；配额精确计数；超配额错误可读；权益变更即时生效；审计可追溯。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次权益校验",
+    "steps": [
+      {
+        "label": "请求",
+        "caption": "带身份请求功能",
+        "target": "请求",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "校验",
+        "caption": "查套餐与配额",
+        "target": "校验",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "裁决",
+        "caption": "放行、拒绝或超限",
+        "target": "裁决",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "计数",
+        "caption": "用量精确累计",
+        "target": "计数",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "导出请求",
+      "method": "POST",
+      "path": "/api/export",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "402 配额用尽"
+    }
+  },
+  "points": [
+    {
+      "title": "服务端强制校验",
+      "body": "前端隐藏按钮只是体验优化，服务端校验才是安全边界；绕过前端直接调接口的用户大有人在。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "服务端强制",
+          "前端仅体验"
+        ]
+      }
+    },
+    {
+      "title": "配额要精确",
+      "body": "用量计数放在事务里，并发调用不超发；结算周期边界要明确，月初重置与月末截止对齐。",
+      "demo": {
+        "kind": "code",
+        "text": "事务内计数"
+      }
+    },
+    {
+      "title": "错误要可读",
+      "body": "超配额返回明确信息与升级入口，用户知道为什么不能用、怎么解锁；裸 403 只会带来工单。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可读+升级入口",
+            "width": "25%",
+            "value": "可行动"
+          },
+          {
+            "label": "裸 403",
+            "width": "100%",
+            "value": "工单"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "权益校验的安全边界在哪里？",
+    "options": [
+      "服务端强制校验",
+      "前端隐藏按钮",
+      "文档里说明"
+    ],
+    "answer": 0,
+    "explain": "前端的一切都能被绕过，服务端校验是唯一可靠边界；前端隐藏只负责体验，不承担安全。"
+  },
+  "further": [
+    {
+      "label": "Stripe · 权益管理实践",
+      "url": "https://docs.stripe.com/billing/subscriptions/overview"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "服务端强制校验，配额要精确，错误要可读；权益边界在服务端，前端只是体验。，前端只是体验，服务端才是边界。，权益是套餐的契约，边界要清楚。"
+}

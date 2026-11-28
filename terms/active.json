@@ -1,0 +1,153 @@
+{
+  "slug": "active",
+  "zh": "按下态",
+  "en": "Active",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "激活态",
+    "按下反馈"
+  ],
+  "aliasNotes": {
+    "激活态": "元素被按下瞬间的反馈",
+    "按下反馈": "指针按下瞬间的视觉回执，确认操作已触发"
+  },
+  "canonical": "hover",
+  "question": "手指按下去那一瞬间，界面该怎么回应？",
+  "definition": "按下态是元素被按下瞬间的反馈，确认操作已触发。",
+  "example": "按钮按下背景再深一档并轻微下沉 1px，松开恢复；100 毫秒内完成。 实现时按下反馈用 transform 位移，不用 margin，避免挤压相邻元素引起重排。",
+  "prerequisites": [
+    "hover"
+  ],
+  "prompts": {
+    "vague": "帮我加个按下效果，按下去要有反应。",
+    "precise": "目标：实现一组按下态。边界：只做按钮与卡片；不引入库。验收：按下有即时反馈；100 毫秒内；松开恢复；与悬停态区分；触屏与鼠标一致。 实现时触屏与鼠标共用同一按下样式，反馈一致。实现时按下态覆盖按钮、链接、卡片三类，交互反馈全站一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次按下反馈的流程",
+    "steps": [
+      {
+        "label": "按下",
+        "caption": "指针按下瞬间",
+        "target": "按下",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "反馈",
+        "caption": "颜色加深或轻微位移",
+        "target": "反馈",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "松开",
+        "caption": "松开恢复原态",
+        "target": "松开",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "触达",
+        "caption": "触屏与鼠标反馈一致",
+        "target": "触达",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "悬停",
+          "status": "浅一档",
+          "lines": [
+            "背景微变"
+          ]
+        },
+        {
+          "title": "按下",
+          "status": "再深一档",
+          "lines": [
+            "下沉 1px"
+          ]
+        },
+        {
+          "title": "松开",
+          "status": "恢复",
+          "lines": [
+            "触发动作"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "按下要即时",
+      "body": "按下去的瞬间就要反馈，100 毫秒内；反馈迟到用户会怀疑没按上，连按好几下，重复提交就来了。",
+      "demo": {
+        "kind": "code",
+        "text": ":active 即时反馈"
+      }
+    },
+    {
+      "title": "比悬停更重一档",
+      "body": "按下态比悬停态变化更大：背景更深、轻微下沉；两级状态让用户知道「正按着」，层级递进不混淆。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "背景更深",
+          "下沉 1px"
+        ]
+      }
+    },
+    {
+      "title": "松开要恢复",
+      "body": "松开后恢复原态并触发动作；卡在按下态不恢复，用户以为按钮坏了，反复点击或放弃操作。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "松开恢复",
+            "width": "25%",
+            "value": "正常"
+          },
+          {
+            "label": "卡住",
+            "width": "100%",
+            "value": "像坏了"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "按下态与悬停态的关系是什么？",
+    "options": [
+      "按下态比悬停更重一档",
+      "两者完全一样",
+      "有按下就不需要悬停"
+    ],
+    "answer": 0,
+    "explain": "悬停是靠近提示、按下是触发确认，两级反馈层层递进；完全一样会让用户分不清是否按中。"
+  },
+  "further": [
+    {
+      "label": "MDN · :active",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/:active"
+    },
+    {
+      "label": "MDN · transform",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/transform"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "按下要即时，比悬停更重一档，松开要恢复；按下态是触发的回执。按下态是操作的回执，即时、有层级、会恢复，用户每一次点击都有响应。"
+}

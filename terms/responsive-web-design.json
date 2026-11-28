@@ -1,0 +1,174 @@
+{
+  "slug": "responsive-web-design",
+  "zh": "响应式设计",
+  "en": "Responsive web design",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "自适应设计"
+  ],
+  "aliasNotes": {
+    "自适应设计": "常被混用，自适应可以指多套固定布局"
+  },
+  "canonical": "breakpoints",
+  "updated": "2026-11-28",
+  "question": "一套页面凭什么能在手机、平板和宽屏上都好看，不是要靠三份设计稿？",
+  "definition": "响应式设计让同一份内容随可用宽度流动重排，而不是做多套固定页面。",
+  "example": "词条页在 1440 像素下三栏、在 768 像素下两栏、在 375 像素下单栏，侧栏目录在窄屏收进折叠面板；图片按容器宽度自适应，正文行宽被卡在 34 字左右，三档都能读。",
+  "prerequisites": [
+    "breakpoints",
+    "grid"
+  ],
+  "prompts": {
+    "vague": "手机上排版乱了就加个媒体查询压一压，差不多能用吧？",
+    "precise": "目标：让词条页在 375 到 1920 之间都可用。边界：只做布局与字号流动，不改内容结构；断点不超过三个。验收：任何宽度无横向滚动；正文行宽稳定在 30 到 40 字；触控目标不小于 44 像素；缩放 200% 后布局不崩。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "响应式的四个手段",
+    "steps": [
+      {
+        "label": "流式容器",
+        "caption": "宽度用百分比与 fr",
+        "target": "流动",
+        "highlight": [
+          "fluid"
+        ]
+      },
+      {
+        "label": "断点重排",
+        "caption": "三个断点，别每十像素一个",
+        "target": "断点",
+        "highlight": [
+          "breakpoint"
+        ]
+      },
+      {
+        "label": "内容优先级",
+        "caption": "窄屏先保住主内容",
+        "target": "取舍",
+        "highlight": [
+          "priority"
+        ]
+      },
+      {
+        "label": "图片与文字",
+        "caption": "图随容器，行宽封顶",
+        "target": "媒体",
+        "highlight": [
+          "media"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一份内容的三档布局",
+      "columns": [
+        {
+          "title": "1440 像素",
+          "note": "三栏",
+          "items": [
+            {
+              "text": "正文 + 目录 + 相关词条",
+              "step": 1
+            },
+            {
+              "text": "正文行宽 34 字",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "768 像素",
+          "note": "两栏",
+          "items": [
+            {
+              "text": "正文 + 折叠目录",
+              "step": 2
+            },
+            {
+              "text": "侧栏下沉到文末",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "375 像素",
+          "note": "单栏",
+          "items": [
+            {
+              "text": "单栏正文，行宽跟着屏宽",
+              "step": 3
+            },
+            {
+              "text": "目录收进顶部按钮",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先流动，再断点",
+      "body": "宽度用百分比、弹性盒与网格的 fr 自动分配，多数场景根本不需要媒体查询。只在内容真的挤不下时才打断点，三个足够；每十像素一个断点的样式表，维护起来比三套设计稿还累。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "百分比与 fr",
+          "断点不超过三个",
+          "只在挤不下时打"
+        ]
+      }
+    },
+    {
+      "title": "窄屏是取舍不是缩放",
+      "body": "把三栏等比缩到手机宽度，每栏只剩一百像素，等于什么都没保住。窄屏要决定谁先出现、谁下沉、谁收起，把主内容留在第一屏，其余往后排，这才是响应式的核心动作。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按优先级重排",
+            "width": "100%",
+            "value": "主内容在前"
+          },
+          {
+            "label": "等比缩小三栏",
+            "width": "30%",
+            "value": "都看不全"
+          }
+        ]
+      }
+    },
+    {
+      "title": "行宽与触控目标要守住",
+      "body": "宽屏正文铺满 1440 像素，行宽变成 120 字；窄屏按钮只有 28 像素高，手指点不准。给正文加最大宽度，给触控元素最小 44 像素，两个常被布局挤掉的底线要单独守住。",
+      "demo": {
+        "kind": "code",
+        "text": "正文 max-width: 68ch；按钮 min-height: 44px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "响应式设计里，断点应该由什么决定？",
+    "options": [
+      "内容开始挤不下的实际宽度",
+      "常见设备的型号列表",
+      "设计师给的固定像素表"
+    ],
+    "answer": 0,
+    "explain": "内容在什么宽度下开始难读、按钮开始换行，取决于字号、栏数与文案长度，而不是某款手机的型号。按内容临界点打断点，新设备出现时也不会失效。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 响应式设计基础",
+      "url": "https://web.dev/articles/responsive-web-design-basics"
+    },
+    {
+      "label": "MDN · 媒体查询用法",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries"
+    }
+  ],
+  "summary": "响应式先流动再加三个断点：窄屏按优先级重排、正文行宽封顶、触控目标不小于 44 像素。"
+}

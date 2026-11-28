@@ -1,0 +1,147 @@
+{
+  "slug": "agent-loop",
+  "zh": "智能体循环",
+  "en": "Agent Loop",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [],
+  "aliasNotes": {},
+  "canonical": "ai-agent",
+  "question": "AI 智能体说能自己干活，它到底是怎么一轮一轮动起来的？",
+  "definition": "智能体循环指智能体反复执行「观察、思考、行动、看结果」直到目标达成的过程。",
+  "example": "修一个报错：读日志里的错误码，改一处配置，再跑一次测试，直到通过为止。",
+  "prerequisites": [
+    "ai-agent",
+    "prompt"
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一轮循环怎么转",
+    "steps": [
+      {
+        "label": "观察",
+        "caption": "读当前状态与工具结果",
+        "target": "观察",
+        "highlight": [
+          "observe"
+        ]
+      },
+      {
+        "label": "思考",
+        "caption": "决定下一步做什么",
+        "target": "思考",
+        "highlight": [
+          "think"
+        ]
+      },
+      {
+        "label": "行动",
+        "caption": "调用一个工具",
+        "target": "行动",
+        "highlight": [
+          "act"
+        ]
+      },
+      {
+        "label": "看结果",
+        "caption": "判断是否达到停止条件",
+        "target": "结果",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "观察",
+          "status": "读上下文",
+          "lines": [
+            "最新报错与日志",
+            "上一步工具输出"
+          ]
+        },
+        {
+          "title": "思考",
+          "status": "选动作",
+          "lines": [
+            "哪个工具能解决问题",
+            "还是直接给出答案"
+          ]
+        },
+        {
+          "title": "行动",
+          "status": "调工具",
+          "lines": [
+            "带参数调用一次",
+            "拿到返回结果"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "循环必须能停",
+      "body": "没有停止条件的循环会一直烧 Token，直到把额度跑光。设最大轮数，同时写清「什么结果算完成」，两条缺一不可，完成判据要具体到能验证。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "最大轮数",
+          "完成判据"
+        ]
+      }
+    },
+    {
+      "title": "每轮只做一件事",
+      "body": "一轮里塞太多动作，出错后不知道是哪步的问题，日志也没法看。每轮一个工具调用，日志清晰，回放容易，出问题一眼定位。",
+      "demo": {
+        "kind": "code",
+        "text": "第 3 轮：调用 search_file(\"报错.txt\")"
+      }
+    },
+    {
+      "title": "结果要喂回下一轮",
+      "body": "工具输出不写回上下文，下一轮就像失忆，重复问同样的事。把结果压缩成几条要点放进下一轮输入，省窗口也保重点。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "要点回填",
+            "width": "20%",
+            "value": "省 Token"
+          },
+          {
+            "label": "原文全贴",
+            "width": "100%",
+            "value": "挤爆窗口"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "智能体循环最重要的安全措施是什么？",
+    "options": [
+      "停止条件与轮数上限",
+      "换更快的模型",
+      "挂更多工具"
+    ],
+    "answer": 0,
+    "explain": "工具越多、模型越快，失控时烧的资源越多；停止条件与轮数上限是兜底，缺了它循环可能永远跑下去，直到额度耗尽。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 构建智能体",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/agentic-systems"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "观察、思考、行动、看结果，转起来容易，停下来才是本事；每轮一步，结果回填。",
+  "prompts": {
+    "vague": "帮我做一个能自己干活的 AI，它可以自己用工具、自己判断下一步，我只要最后结果就行。",
+    "precise": "目标：实现一个最小智能体循环，能调用工具并自主决定下一步。边界：只允许五个工具；每轮必须输出下一步动作与理由；不做记忆系统。验收：说明循环四步；给出停止条件与轮数上限；演示一次带工具调用的完整循环。"
+  }
+}

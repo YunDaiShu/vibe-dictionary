@@ -1,0 +1,148 @@
+{
+  "slug": "transition",
+  "zh": "过渡",
+  "en": "Transition",
+  "tier": "a",
+  "category": "design",
+  "aliases": [
+    "补间动画",
+    "补间"
+  ],
+  "aliasNotes": {
+    "补间动画": "属性变化时的平滑过渡",
+    "补间": "两个状态之间的平滑补间，时长通常在 150 到 250 毫秒"
+  },
+  "canonical": "animation",
+  "question": "颜色突然跳变和缓缓过渡，差别真的只是好看吗？",
+  "definition": "过渡是属性值变化时的平滑动画，连接两个状态。",
+  "example": "按钮背景 150 毫秒过渡到悬停色，弹窗 200 毫秒淡入，属性变化不跳变。 过渡只在属性值真正变化时触发，属性没变不产生动画。 颜色、透明度、位移三类属性过渡复用同一时长，节奏统一。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我加个过渡动画。",
+    "precise": "目标：实现一组状态过渡。边界：只做颜色与透明度；不引入库。验收：过渡 150 到 250 毫秒；缓动自然；进入与退出都过渡；减少动效偏好下关闭；不影响交互响应。 实现时过渡属性列表只写要过渡的项，不用 all 一把梭。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次属性的平滑变化",
+    "steps": [
+      {
+        "label": "初始态",
+        "caption": "属性处于起始值",
+        "target": "初始",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "触发",
+        "caption": "悬停或状态切换",
+        "target": "触发",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "过渡",
+        "caption": "属性按缓动变化",
+        "target": "过渡",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "到达",
+        "caption": "稳定在目标值",
+        "target": "到达",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "背景色",
+          "status": "150ms",
+          "lines": [
+            "悬停变色"
+          ]
+        },
+        {
+          "title": "透明度",
+          "status": "200ms",
+          "lines": [
+            "淡入淡出"
+          ]
+        },
+        {
+          "title": "位移",
+          "status": "200ms",
+          "lines": [
+            "滑块移动"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只过渡短属性",
+      "body": "颜色、透明度、位移这些便宜属性适合过渡；高度、布局这些贵属性会掉帧，优先 transform 与 opacity，动画只发生在合成器上。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "transform",
+          "opacity",
+          "color"
+        ]
+      }
+    },
+    {
+      "title": "时长要短",
+      "body": "界面过渡 150 到 250 毫秒，超过 300 用户开始觉得拖沓；交互反馈要快，别让用户等动画，快速响应比顺滑更重要。",
+      "demo": {
+        "kind": "code",
+        "text": "transition: 150ms ease"
+      }
+    },
+    {
+      "title": "退出也要过渡",
+      "body": "进入淡入、退出淡出，状态变化两头都平滑；只有进入过渡，退出时啪一下消失，像被切掉，退出过渡时长与进入一致。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "进出自如",
+            "width": "25%",
+            "value": "完整"
+          },
+          {
+            "label": "只进不退",
+            "width": "100%",
+            "value": "断裂"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "界面状态过渡最适合的时长范围是什么？",
+    "options": [
+      "150 到 250 毫秒之间",
+      "一秒到两秒之间",
+      "五秒以上才顺滑"
+    ],
+    "answer": 0,
+    "explain": "界面反馈要快，150 到 250 毫秒既平滑又不拖沓；一秒以上的过渡出现在展示动画里，日常交互用不上。"
+  },
+  "further": [
+    {
+      "label": "MDN · transition",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/transition"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "只过渡便宜属性，时长要短，退出也要过渡；过渡是状态的桥，两头都要接上。，两头都要接上。 过渡只发生在值变化时，性能开销极小，是状态切换的主力。"
+}

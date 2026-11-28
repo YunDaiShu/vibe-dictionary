@@ -1,0 +1,121 @@
+{
+  "slug": "pagination-api",
+  "zh": "分页接口",
+  "en": "Pagination API",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "游标分页"
+  ],
+  "aliasNotes": {},
+  "canonical": "api",
+  "updated": "2026-11-22",
+  "question": "列表翻到后面越来越慢，是数据太多还是分页方式不对？",
+  "definition": "分页接口按页或游标分批返回数据，避免一次取全量。",
+  "example": "用游标（上一页最后一条 ID）替代偏移量。 实现「分页接口」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "api",
+    "slow-query"
+  ],
+  "prompts": {
+    "vague": "我们的列表接口越翻越慢，翻到第一百页要等好几秒。该怎么改？",
+    "precise": "目标：把偏移分页改成游标分页并说明取舍。边界：只改这一个列表接口；不改数据结构；保持返回结构兼容。验收：说明偏移分页为什么越翻越慢；给出游标分页的请求与返回；对比两者在后段页的耗时。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两种分页方式的差别",
+    "steps": [
+      {
+        "label": "偏移分页",
+        "caption": "LIMIT 20 OFFSET 2000 要先数过去",
+        "target": "越翻越慢",
+        "highlight": [
+          "offset"
+        ]
+      },
+      {
+        "label": "游标分页",
+        "caption": "从上一页最后一条之后开始",
+        "target": "稳定",
+        "highlight": [
+          "cursor"
+        ]
+      },
+      {
+        "label": "返回结构要带游标",
+        "caption": "客户端拿它请求下一页",
+        "target": "接口设计",
+        "highlight": [
+          "shape"
+        ]
+      },
+      {
+        "label": "代价是不能跳页",
+        "caption": "只能上一页下一页，不能直接到第 100 页",
+        "target": "取舍",
+        "highlight": [
+          "tradeoff"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "游标分页的一次请求",
+      "method": "GET",
+      "path": "/api/orders?limit=20&cursor=eyJpZCI6MTAwN30",
+      "requestHeaders": [
+        "Authorization: Bearer eyJ…"
+      ],
+      "status": "200 OK",
+      "response": "{ \"items\": [ …20 条… ], \"nextCursor\": \"eyJpZCI6MTAyN30\" }",
+      "note": "游标指向上一页最后一条，深页不会变慢；代价是不能直接跳到第 100 页"
+    }
+  },
+  "points": [
+    {
+      "title": "越翻越慢是必然",
+      "body": "偏移量越大，数据库要先扫描并丢弃越多行，深页耗时线性上升。 这一条的验收标准：把「越翻越慢是必然」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "LIMIT 20 OFFSET 20000  // 先跳 20000 行"
+      }
+    },
+    {
+      "title": "游标要稳定排序",
+      "body": "排序字段必须唯一或组合唯一，否则会漏或重复。 这一条的验收标准：把「游标要稳定排序」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "ORDER BY created_at DESC, id DESC  → 游标 (created_at, id)"
+      }
+    },
+    {
+      "title": "跳页需求要评估",
+      "body": "后台管理常要跳页，可保留偏移；用户端多用游标。 这一条的验收标准：把「跳页需求要评估」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "用户端：游标",
+          "后台：偏移",
+          "按场景选"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "偏移分页在深页时变慢的根本原因是？",
+    "options": [
+      "数据库要先扫描并丢弃前面的所有行",
+      "网络传输变大",
+      "前端渲染慢"
+    ],
+    "answer": 0,
+    "explain": "OFFSET 需要数据库先定位到第 N 行，前面的行虽然不返回，但仍然要扫描并丢弃。页越深代价越大，第 100 页可能要几百毫秒；游标分页直接从索引位置开始，与页深无关。 回到「分页接口」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · LIMIT 与 OFFSET",
+      "url": "https://www.postgresql.org/docs/current/queries-limit.html"
+    }
+  ],
+  "summary": "一次别把十万条全返回，分页或按游标一批批给。 用「分页接口」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

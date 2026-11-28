@@ -1,0 +1,157 @@
+{
+  "tier": "b",
+  "aliases": [
+    "主从分离"
+  ],
+  "aliasNotes": {
+    "主从分离": "主库写、从库读"
+  },
+  "canonical": "index-db",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "延迟是主要代价",
+      "body": "主从复制不是同步的，写完立刻读从库可能拿到旧数据。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "同机房复制",
+            "width": "20%",
+            "value": "几毫秒"
+          },
+          {
+            "label": "跨机房复制",
+            "width": "100%",
+            "value": "几十到几百毫秒"
+          }
+        ]
+      }
+    },
+    {
+      "title": "刚写的读要回主库",
+      "body": "下单后立刻查订单，必须读主库，否则用户会看到「订单不存在」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "下单后读主库",
+          "几秒内的会话粘主库",
+          "其余走从库"
+        ]
+      }
+    },
+    {
+      "title": "从库不是备份",
+      "body": "误删会被同步到所有从库。备份要独立，不能指望从库兜底。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "误删会同步",
+          "从库不等于备份",
+          "定期独立备份"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "刚下单就查订单显示不存在，最可能的原因？",
+    "options": [
+      "读走了从库，复制还没追上",
+      "订单没写成功",
+      "缓存没清"
+    ],
+    "answer": 0,
+    "explain": "主库写入到从库重放之间存在延迟，通常几十到几百毫秒。刚写完立刻读从库会拿到旧快照，用户看到自己刚保存的内容消失了。这类延迟敏感的读取必须回主库，或对该用户做短时会话粘滞。"
+  },
+  "further": [
+    {
+      "label": "MySQL · 复制",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/replication.html"
+    }
+  ],
+  "slug": "read-write-split",
+  "zh": "读写分离",
+  "en": "Read-Write Splitting",
+  "category": "backend",
+  "question": "数据库读请求太多快扛不住了，加机器能不能直接顶上去？",
+  "definition": "读写分离把写请求给主库、读请求分给从库，用副本分摊读压力。",
+  "example": "主库一台负责写，两台从库承担查询。",
+  "prerequisites": [
+    "index-db",
+    "cache"
+  ],
+  "prompts": {
+    "vague": "我们查询量是写入的二十倍，数据库快撑不住了，加从库有用吗？",
+    "precise": "目标：把读请求分流到从库并处理主从延迟。边界：只改读路径；写仍走主库；延迟敏感查询要能回主库。验收：说明主从复制延迟的典型量级；给出刚写完立刻读的处理办法；贴出分流前后的 QPS。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次写与一次读分别去哪",
+    "steps": [
+      {
+        "label": "写请求",
+        "caption": "只发主库，主库负责产生 binlog",
+        "target": "主库",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "复制到从库",
+        "caption": "从库重放日志，有毫秒到秒级延迟",
+        "target": "复制延迟",
+        "highlight": [
+          "lag"
+        ]
+      },
+      {
+        "label": "读请求",
+        "caption": "分给从库，主库压力立刻下降",
+        "target": "从库",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "写完立刻读",
+        "caption": "可能读到旧值，需要回主库",
+        "target": "延迟敏感",
+        "highlight": [
+          "sticky"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "写与读分别落到哪",
+      "panes": [
+        {
+          "title": "应用",
+          "status": "分流",
+          "lines": [
+            "写走主库",
+            "读走从库",
+            "刚写完读主库"
+          ]
+        },
+        {
+          "title": "主库",
+          "status": "唯一写入口",
+          "lines": [
+            "执行 UPDATE",
+            "产生 binlog"
+          ]
+        },
+        {
+          "title": "从库 ×2",
+          "status": "分摊查询",
+          "lines": [
+            "重放 binlog",
+            "可能落后几百毫秒"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": "写走主库，读分给几个从库，把查询压力摊开。"
+}

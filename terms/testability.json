@@ -1,0 +1,145 @@
+{
+  "slug": "testability",
+  "zh": "可测试性",
+  "en": "Testability",
+  "tier": "b",
+  "category": "testing",
+  "aliases": [
+    "易测性"
+  ],
+  "aliasNotes": {},
+  "canonical": "test-pyramid",
+  "updated": "2026-11-22",
+  "question": "这段代码想测一下特别费劲，是不是写法本身有问题？",
+  "definition": "可测试性指代码容易被隔离验证，靠的是边界清晰与依赖可替换。",
+  "example": "把时间、随机数与网络请求作为参数传入。 实现「可测试性」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "test-pyramid",
+    "mock-double"
+  ],
+  "prompts": {
+    "vague": "有个函数直接在内部 new 了数据库连接和当前时间，完全没法测。怎么改？",
+    "precise": "目标：通过依赖注入与纯函数化提升可测性。边界：只改这一处函数；不改业务行为；不引入框架。验收：说明哪两类依赖最该外置；给出改造前后测试写法；演示改造后不用连数据库即可测。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "什么让代码难以测试",
+    "steps": [
+      {
+        "label": "内部造依赖",
+        "caption": "函数里直接连库、取当前时间",
+        "target": "难替换",
+        "highlight": [
+          "hard"
+        ]
+      },
+      {
+        "label": "依赖外置",
+        "caption": "把依赖作为参数或构造入参传入",
+        "target": "可替换",
+        "highlight": [
+          "inject"
+        ]
+      },
+      {
+        "label": "副作用收敛",
+        "caption": "计算与写入分开，计算部分变纯函数",
+        "target": "纯函数",
+        "highlight": [
+          "pure"
+        ]
+      },
+      {
+        "label": "测试变简单",
+        "caption": "传假依赖即可覆盖全部分支",
+        "target": "可测",
+        "highlight": [
+          "test"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一函数改造前后",
+      "panes": [
+        {
+          "title": "内部造依赖",
+          "tone": "bad",
+          "lines": [
+            "function save(user) {",
+            "  const db = connect(env)",
+            "  const now = new Date()"
+          ],
+          "note": "无法替换"
+        },
+        {
+          "title": "依赖外置",
+          "tone": "good",
+          "lines": [
+            "function save(user, { db, now })",
+            "测试传假实现"
+          ],
+          "note": "时间与网络可固定"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "时间与随机最难测",
+      "body": "它们是隐藏输入，外置后才能构造稳定用例。 这一条的验收标准：把「时间与随机最难测」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Date.now",
+          "Math.random",
+          "new Date()"
+        ]
+      }
+    },
+    {
+      "title": "纯函数最好测",
+      "body": "同样输入永远同样输出，不需要任何替身。 这一条的验收标准：把「纯函数最好测」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "纯函数",
+            "width": "10%",
+            "value": "零替身"
+          },
+          {
+            "label": "带副作用的函数",
+            "width": "100%",
+            "value": "要造环境"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别为测试改设计过头",
+      "body": "把每个调用都包一层接口，会让代码变得难以阅读。 这一条的验收标准：把「别为测试改设计过头」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "只外置真实的外部依赖：网络、存储、时间、随机"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种改动最能提升可测试性？",
+    "options": [
+      "把时间与网络依赖改为参数传入",
+      "把函数拆成更小的函数",
+      "加上更多注释"
+    ],
+    "answer": 0,
+    "explain": "难以测试通常不是测试的问题，而是代码把外部依赖藏在了内部：函数自己取当前时间、自己连数据库、自己发请求。把这些依赖外置为参数，测试就能传入固定时间与假实现，用例稳定且不依赖环境。 回到「可测试性」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · 可测试性",
+      "url": "https://martinfowler.com/bliki/Testability.html"
+    }
+  ],
+  "summary": "这个函数内部直接连库取当前时间，根本没法测。 用「可测试性」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

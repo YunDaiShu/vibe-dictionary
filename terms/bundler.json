@@ -1,0 +1,140 @@
+{
+  "slug": "bundler",
+  "zh": "打包工具",
+  "en": "Bundler",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "构建工具",
+    "webpack",
+    "vite"
+  ],
+  "aliasNotes": {
+    "构建工具": "范围更宽，含编译与压缩"
+  },
+  "canonical": null,
+  "question": "项目里那些 node 模块，最后怎么变成一个能放进网页的文件？",
+  "definition": "打包工具把多个模块与资源合成浏览器能直接加载的文件。",
+  "example": "把 50 个 JS 文件合成一个 main.js，并压缩、改名。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "我代码分成很多文件，浏览器一个个加载很慢。是不是要用打包工具？现在还要不要用？",
+    "precise": "目标：说明打包工具解决什么问题、什么时候可以不用。边界：不引入新依赖；不改现有目录结构；只讨论本项目规模。验收：列出现在有几个模块、首屏请求数；说明不打包时的替代方案；给出结论与理由。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "从源码到浏览器能跑的产物",
+    "steps": [
+      {
+        "label": "读入口",
+        "caption": "从 main.js 开始找出所有依赖",
+        "target": "入口文件",
+        "highlight": [
+          "entry"
+        ]
+      },
+      {
+        "label": "合成一个文件",
+        "caption": "把模块按顺序拼成单文件",
+        "target": "产物"
+      },
+      {
+        "label": "压缩与改名",
+        "caption": "去掉空白，文件名带哈希",
+        "target": "压缩"
+      },
+      {
+        "label": "浏览器加载",
+        "caption": "一次请求拿到全部代码",
+        "target": "加载"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "打包涉及三方",
+      "panes": [
+        {
+          "title": "源码",
+          "status": "输入",
+          "lines": [
+            "入口与依赖图",
+            "按引用关系收集"
+          ]
+        },
+        {
+          "title": "打包器",
+          "status": "处理",
+          "lines": [
+            "合并与压缩",
+            "拆分公共块"
+          ]
+        },
+        {
+          "title": "产物",
+          "status": "输出",
+          "lines": [
+            "带哈希的文件",
+            "入口引用新地址"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "解决的是请求数",
+      "body": "几十个文件意味着几十次往返。合成一个文件能把首屏请求数降到个位数。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "50 个文件",
+            "width": "100%",
+            "value": "50 次往返"
+          },
+          {
+            "label": "合成 1 个",
+            "width": "2%",
+            "value": "1 次"
+          }
+        ]
+      }
+    },
+    {
+      "title": "现代浏览器不必强求",
+      "body": "原生 ES modules 已能直接 import。小项目不打包反而更好调试、构建更快。",
+      "demo": {
+        "kind": "code",
+        "text": "<script type=\"module\" src=\"./main.js\">  // 小项目可以不打"
+      }
+    },
+    {
+      "title": "哈希文件名是关键",
+      "body": "产物名带内容哈希，才能给静态资源设一年强缓存又不担心更新失效。",
+      "demo": {
+        "kind": "code",
+        "text": "app.a1b2c3.css  // 内容变→文件名变→缓存自然失效"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "什么情况下最该引入打包工具？",
+    "options": [
+      "模块很多且需要压缩、拆分、兼容旧浏览器",
+      "只有三个文件的小站",
+      "想少写点代码"
+    ],
+    "answer": 0,
+    "explain": "打包的收益来自规模：请求数多、需要压缩与拆分、要兼容不支持模块的环境。项目只有几个文件时，引入打包只会多一层构建与调试成本，改一行要等编译，收益远小于麻烦。"
+  },
+  "further": [
+    {
+      "label": "MDN · JavaScript 模块",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Modules"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "把一堆分散的模块和资源，合成浏览器能直接加载的文件。"
+}

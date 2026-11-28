@@ -1,0 +1,161 @@
+{
+  "slug": "wide-gamut",
+  "zh": "广色域",
+  "en": "Wide gamut",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "广色域显示"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "广色域显示": "强调是显示能力，广色域也指色彩范围"
+  },
+  "canonical": "color-palette",
+  "updated": "2026-11-28",
+  "question": "同一个绿色在专业屏上很鲜，在公司笔记本上却发灰，差在哪？",
+  "definition": "广色域指显示设备能呈现比传统色域更饱和的颜色范围，需相应色彩空间描述。",
+  "example": "品牌绿在 P3 色域的屏幕上用 color 函数写成 display-p3 版本，饱和度能再上一档；在没有广色域支持的环境里回退到 sRGB 值，颜色略淡但不会偏色，两版都不至于糊成一坨。",
+  "prerequisites": [
+    "color-palette",
+    "oklch"
+  ],
+  "prompts": {
+    "vague": "颜色写个更鲜艳的十六进制值，在好屏幕上应该就能看见吧？",
+    "precise": "目标：为品牌色提供广色域版本。边界：只改主色与强调色两处；不做整站色板迁移。验收：支持广色域时颜色更饱和；不支持时回退 sRGB 且不偏色；两种屏幕下对比度都达标；导出图片时颜色一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "广色域的四个前提",
+    "steps": [
+      {
+        "label": "屏幕支持",
+        "caption": "不是所有设备都能显示",
+        "target": "硬件",
+        "highlight": [
+          "hw"
+        ]
+      },
+      {
+        "label": "色彩空间写清",
+        "caption": "display-p3 与 srgb 要标",
+        "target": "空间",
+        "highlight": [
+          "space"
+        ]
+      },
+      {
+        "label": "回退到位",
+        "caption": "不支持就退回 sRGB",
+        "target": "回退",
+        "highlight": [
+          "fallback"
+        ]
+      },
+      {
+        "label": "别只靠眼睛",
+        "caption": "两台设备对比一次",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一支绿在两种色域下",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "sRGB 版本",
+          "style": {
+            "background": "#12a150"
+          },
+          "note": "所有设备都能显示"
+        },
+        {
+          "label": "display-p3 版本",
+          "style": {
+            "background": "color(display-p3 0.02 0.68 0.28)"
+          },
+          "note": "广色域屏上更饱和"
+        },
+        {
+          "label": "超范围硬取值",
+          "style": {
+            "background": "color(display-p3 0 0.95 0.2)"
+          },
+          "note": "超出屏幕范围，被裁成近似色"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先问屏幕能不能显示",
+      "body": "同一支高饱和绿，在支持广色域的屏幕上鲜亮，在普通屏幕上被压回 sRGB 的值。设计时就要知道目标用户用什么设备，避免只在专业屏上验收。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "display-p3",
+          "sRGB 回退",
+          "两台设备对比"
+        ]
+      }
+    },
+    {
+      "title": "色彩空间要写明",
+      "body": "同样的数字在不同色彩空间里是不同颜色。用 color 函数显式写出色彩空间，浏览器才知道怎么映射；只写十六进制则默认按 sRGB 处理，广色域屏幕也不会更鲜艳。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "显式写空间",
+            "width": "100%",
+            "value": "可预期"
+          },
+          {
+            "label": "只写十六进制",
+            "width": "45%",
+            "value": "不会更艳"
+          }
+        ]
+      }
+    },
+    {
+      "title": "超出范围会被裁剪",
+      "body": "取值超过屏幕色域时，浏览器会把它裁到边界，饱和度看着反而不如相邻的正常值。把颜色控制在设备能呈现的范围内，或者用色彩管理工具检查是否越界。",
+      "demo": {
+        "kind": "code",
+        "text": "color(display-p3 …) 需配合 @supports 与回退"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "想让颜色在广色域屏上更鲜艳，必须做对的一件事是什么？",
+    "options": [
+      "在样式里显式声明色彩空间",
+      "把十六进制值调得更亮",
+      "使用更多渐变"
+    ],
+    "answer": 0,
+    "explain": "颜色数值只有结合色彩空间才有意义，声明 display-p3 之类的空间后浏览器才会用更大范围来映射。只改十六进制仍然被当作 sRGB，广色域屏幕不会自动放大饱和度。"
+  },
+  "further": [
+    {
+      "label": "MDN · color() 函数与色彩空间",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color"
+    },
+    {
+      "label": "MDN · color-gamut 媒体特性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/color-gamut"
+    }
+  ],
+  "summary": "广色域要显式声明色彩空间、准备 sRGB 回退、控制不越界，并在两种屏幕上各看一次。"
+}

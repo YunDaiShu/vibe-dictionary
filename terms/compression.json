@@ -1,0 +1,171 @@
+{
+  "slug": "compression",
+  "zh": "传输压缩",
+  "en": "Compression",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "gzip",
+    "brotli"
+  ],
+  "aliasNotes": {},
+  "canonical": "cdn",
+  "updated": "2026-11-22",
+  "question": "同一个 JS 文件，为什么服务器传过来只有原来的四分之一大？",
+  "definition": "传输压缩在发送前把文本压小，浏览器收到后解压再执行。",
+  "example": "300KB 的 JS 用 brotli 压到 78KB。 实现「传输压缩」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cdn",
+    "bundle-size"
+  ],
+  "prompts": {
+    "vague": "我看网络面板里资源大小和传输大小差好几倍，是压缩吗？该怎么配？",
+    "precise": "目标：选对压缩算法与作用范围。边界：只改响应头配置；不改构建产物；不重复压缩图片。验收：说明 gzip 与 brotli 的取舍；指出哪些资源不该再压；给出验证压缩是否生效的方法。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "压缩发生在哪一步",
+    "steps": [
+      {
+        "label": "构建产物",
+        "caption": "文本文件先产出，图片已压过",
+        "target": "输入",
+        "highlight": [
+          "input"
+        ]
+      },
+      {
+        "label": "服务端压缩",
+        "caption": "按 Accept-Encoding 选算法",
+        "target": "协商",
+        "highlight": [
+          "negotiate"
+        ]
+      },
+      {
+        "label": "传输变小",
+        "caption": "网络上传的是压缩后的字节",
+        "target": "传输",
+        "highlight": [
+          "transfer"
+        ]
+      },
+      {
+        "label": "浏览器解压",
+        "caption": "运行前还原成原始内容",
+        "target": "解压",
+        "highlight": [
+          "decode"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一文件三种传输大小",
+      "panes": [
+        {
+          "title": "未压缩",
+          "tone": "bad",
+          "head": [
+            "传输",
+            "首屏"
+          ],
+          "rows": [
+            [
+              "300KB",
+              "慢"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "title": "gzip",
+          "tone": "good",
+          "head": [
+            "传输",
+            "首屏"
+          ],
+          "rows": [
+            [
+              "96KB",
+              "快"
+            ]
+          ],
+          "note": "兼容性最好"
+        },
+        {
+          "title": "brotli",
+          "tone": "good",
+          "head": [
+            "传输",
+            "首屏"
+          ],
+          "rows": [
+            [
+              "78KB",
+              "最快"
+            ]
+          ],
+          "note": "可预压缩省 CPU"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只压文本",
+      "body": "HTML、CSS、JS、JSON 有效；图片视频再压几乎没用。 这一条的验收标准：把「只压文本」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "压：HTML/CSS/JS/JSON",
+          "不压：JPG/PNG/MP4"
+        ]
+      }
+    },
+    {
+      "title": "静态预压缩更省",
+      "body": "构建时压好，服务端直接发，不用每次算。 这一条的验收标准：把「静态预压缩更省」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "运行时压缩",
+            "width": "100%",
+            "value": "耗 CPU"
+          },
+          {
+            "label": "预压缩文件",
+            "width": "20%",
+            "value": "直接发"
+          }
+        ]
+      }
+    },
+    {
+      "title": "验证要看传输大小",
+      "body": "网络面板的 transferred 才是真实字节数。 这一条的验收标准：把「验证要看传输大小」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Content-Encoding: br  →  网络面板 transferred 明显小于 size"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪类资源再做传输压缩几乎没有收益？",
+    "options": [
+      "JPEG 图片",
+      "JS 文件",
+      "JSON 接口返回"
+    ],
+    "answer": 0,
+    "explain": "JPEG、PNG、MP4 本身已是压缩格式，再套一层 gzip 往往只能缩小百分之几，甚至因头部开销变大，白耗 CPU。 回到「传输压缩」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · Content-Encoding",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Content-Encoding"
+    }
+  ],
+  "summary": "传之前先压缩，浏览器收到再解开，文本能小到三分之一。 用「传输压缩」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

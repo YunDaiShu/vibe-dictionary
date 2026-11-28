@@ -1,0 +1,162 @@
+{
+  "slug": "scroll-anchoring",
+  "zh": "滚动锚定",
+  "en": "Scroll Anchoring",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "滚动位置保持"
+  ],
+  "aliasNotes": {},
+  "canonical": "image-placeholder",
+  "updated": "2026-11-22",
+  "question": "点了「加载更多」以后，列表突然跳到别的位置，用户找不到了？",
+  "definition": "滚动锚定在内容变化时保持当前可视位置不跳动。",
+  "example": "加载更多时保持已读位置，新增内容插在下方。 实现「滚动锚定」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "image-placeholder",
+    "lazy-load"
+  ],
+  "prompts": {
+    "vague": "用户滚到一半点加载更多，列表会突然往上跳，很难继续读。怎么修？",
+    "precise": "目标：让内容变化时视口位置保持稳定。边界：只改这一个列表；不改加载逻辑；不引入滚动库。验收：说明跳动的原因；给出保持位置的两种做法；演示加载后用户仍停在原来的位置。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "内容变化时视口怎么保持",
+    "steps": [
+      {
+        "label": "用户在列表中段",
+        "caption": "视口位置是他阅读的坐标",
+        "target": "当前位置",
+        "highlight": [
+          "pos"
+        ]
+      },
+      {
+        "label": "上方插入内容",
+        "caption": "插入多少，视口就会整体下移多少",
+        "target": "位移",
+        "highlight": [
+          "shift"
+        ]
+      },
+      {
+        "label": "加载更多在下方",
+        "caption": "向下追加不影响可视区域",
+        "target": "不受影响",
+        "highlight": [
+          "append"
+        ]
+      },
+      {
+        "label": "必要时补偿高度",
+        "caption": "上方插入要按插入高度补偿滚动量",
+        "target": "补偿",
+        "highlight": [
+          "compensate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "加载更多",
+      "url": "app.example.com/feed",
+      "title2": "信息流",
+      "head": [
+        "序号",
+        "位置",
+        "结果"
+      ],
+      "rows": [
+        [
+          "1–20",
+          "当前视口",
+          "用户正在第 12 条"
+        ],
+        [
+          "21–40",
+          "追加到下方",
+          "视口不动，可继续读"
+        ],
+        [
+          "1–10",
+          "若插到上方",
+          "视口会整体下移"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "actions": [
+        {
+          "label": "加载更多",
+          "primary": true
+        }
+      ],
+      "hint": "向末尾追加天然不跳动；向上插入必须补偿滚动量"
+    }
+  },
+  "points": [
+    {
+      "title": "优先向下追加",
+      "body": "分页与加载更多都应追加到末尾，天然不跳动。 这一条的验收标准：把「优先向下追加」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "追加到末尾",
+          "不插到顶部",
+          "保持视口"
+        ]
+      }
+    },
+    {
+      "title": "上方插入要补偿",
+      "body": "必须在上方插入时，按插入高度补偿 scrollTop。 这一条的验收标准：把「上方插入要补偿」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "list.prepend(items); scroller.scrollTop += addedHeight"
+      }
+    },
+    {
+      "title": "浏览器自身也会锚定",
+      "body": "现代浏览器默认开启滚动锚定，但仍需正确的结构配合。 这一条的验收标准：把「浏览器自身也会锚定」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "追加式加载",
+            "width": "15%",
+            "value": "几乎不跳"
+          },
+          {
+            "label": "顶部插入无补偿",
+            "width": "100%",
+            "value": "必跳"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "哪类加载方式天然不会造成滚动跳动？",
+    "options": [
+      "向列表末尾追加",
+      "向列表顶部插入",
+      "清空后重排"
+    ],
+    "answer": 0,
+    "explain": "末尾追加只改变内容总高度，不影响可视区域上方，视口位置自然保持，用户不会被打断。顶部插入会把已有内容整体下移，必须显式补偿滚动量，否则正在读的那一段会突然跳走。 回到「滚动锚定」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · overflow-anchor",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/overflow-anchor"
+    }
+  ],
+  "subcategory": "布局与结构",
+  "summary": "上面加载出新内容时，正在看的这一段不要往下跳。 用「滚动锚定」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

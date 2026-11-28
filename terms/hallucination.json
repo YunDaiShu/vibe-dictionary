@@ -1,0 +1,139 @@
+{
+  "slug": "hallucination",
+  "zh": "幻觉",
+  "en": "Hallucination",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "AI 幻觉",
+    "编造"
+  ],
+  "aliasNotes": {
+    "编造": "口语，指模型把不存在的内容说得很确定"
+  },
+  "canonical": "prompt",
+  "updated": "2026-11-22",
+  "question": "AI 给我的函数名和参数，一搜根本没有，它怎么会这么确定地编出来？",
+  "definition": "幻觉是模型生成看似合理但不存在的内容，且说得同样肯定。",
+  "example": "让 AI 报一个库的函数名，它可能编出一个很像真的。",
+  "prerequisites": [
+    "prompt",
+    "tokenization"
+  ],
+  "prompts": {
+    "vague": "AI 给我的代码老是引用不存在的函数，我每次都得上网核对，太累了。怎么让它少编？",
+    "precise": "目标：把容易编造的问答改造成有据可查的形式。边界：不换模型；只改提问方式；必须给出验证步骤。验收：说明哪类问题最容易触发编造；给出要求它标注不确定的提问模板；演示一次核对流程。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一次提问，两种结果",
+    "steps": [
+      {
+        "label": "问「有什么函数」",
+        "caption": "模型只能凭记忆补全，容易编",
+        "target": "易编造",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "问「按这份文档」",
+        "caption": "把文档贴进去，让它只依据材料回答",
+        "target": "有依据",
+        "highlight": [
+          "grounded"
+        ]
+      },
+      {
+        "label": "要求标注出处",
+        "caption": "说不出出处的部分会被标为不确定",
+        "target": "标注",
+        "highlight": [
+          "cite"
+        ]
+      },
+      {
+        "label": "自己核对一遍",
+        "caption": "跑一次、搜一下，比读十段解释都可靠",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种提问方式的结果",
+      "panes": [
+        {
+          "title": "开放式提问",
+          "tone": "bad",
+          "lines": [
+            "「这个库有哪些 API？」",
+            "→ 编出 useDataSync({ mode })",
+            "（该函数不存在）"
+          ],
+          "note": "越具体的名字越容易被编"
+        },
+        {
+          "title": "给材料再问",
+          "tone": "good",
+          "lines": [
+            "贴入官方文档",
+            "→ 只回答文档里出现的方法",
+            "→ 未提及的标注「文档未说明」"
+          ],
+          "note": "编造空间立刻缩小"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "越具体越危险",
+      "body": "函数名、参数、版本号、链接最容易编造，也最容易被当真。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "函数名",
+          "参数",
+          "版本号",
+          "链接"
+        ]
+      }
+    },
+    {
+      "title": "给材料而不是给题目",
+      "body": "贴上文档或错误日志，让它在材料内回答，比问开放问题可靠得多。",
+      "demo": {
+        "kind": "code",
+        "text": "「按下面这份文档回答，文档没写的标注未说明」"
+      }
+    },
+    {
+      "title": "要求它标不确定",
+      "body": "明确说「没有出处的部分标出来」，你会立刻看到哪些内容站不住。",
+      "demo": {
+        "kind": "code",
+        "text": "「没有出处的部分请单独标出」→ 3 处被标出"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "哪种提问最容易触发编造？",
+    "options": [
+      "「这个库有哪些 API 和参数？」",
+      "「按下面这段文档总结」",
+      "「把这段报错翻译成人话」"
+    ],
+    "answer": 0,
+    "explain": "开放式的名单型问题需要大量具体名称，正是模型最容易凭空补全的地方：函数名、参数、版本号都能编得很像。给它材料、或要求它只解释现有内容，编造空间立刻小一个量级。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 减少幻觉",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/reduce-hallucinations"
+    }
+  ],
+  "summary": "它一本正经地编了一个不存在的函数名，语气还很确定。"
+}

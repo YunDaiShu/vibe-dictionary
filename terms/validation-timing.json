@@ -1,0 +1,138 @@
+{
+  "slug": "validation-timing",
+  "zh": "校验时机",
+  "en": "Validation Timing",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "何时校验"
+  ],
+  "aliasNotes": {},
+  "canonical": "form-validation",
+  "updated": "2026-11-22",
+  "question": "一边打字一边报红，用户还没写完就说错了，这样对吗？",
+  "definition": "校验时机决定什么时候提示错误，直接影响输入体验。",
+  "example": "失焦后校验，输入过程中不打断。 实现「校验时机」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "form-validation",
+    "error-message-level"
+  ],
+  "prompts": {
+    "vague": "我们输入框一打字就报「格式不正确」，用户抱怨被打断。什么时候校验才合适？",
+    "precise": "目标：按字段特性选择校验时机，避免打断输入。边界：只改时机不改规则；不加新校验；保留即时反馈的优点。验收：说明三类字段各自的时机；给出失焦与提交时校验的写法；演示输入过程中不再报红。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三个时机各适合什么",
+    "steps": [
+      {
+        "label": "输入中",
+        "caption": "只做轻提示（如剩余字数），不报错",
+        "target": "不打断",
+        "highlight": [
+          "typing"
+        ]
+      },
+      {
+        "label": "失焦时",
+        "caption": "格式类校验放这里最自然",
+        "target": "失焦",
+        "highlight": [
+          "blur"
+        ]
+      },
+      {
+        "label": "提交时",
+        "caption": "全部校验一遍，汇总到字段",
+        "target": "提交",
+        "highlight": [
+          "submit"
+        ]
+      },
+      {
+        "label": "出错后即时",
+        "caption": "已经报过错的字段，改正时实时反馈",
+        "target": "已错字段",
+        "highlight": [
+          "after"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "输入框的校验时机",
+      "url": "app.example.com/signup",
+      "title2": "邮箱",
+      "field": {
+        "label": "失焦后才提示",
+        "value": "me@example"
+      },
+      "actions": [
+        {
+          "label": "失焦试试",
+          "primary": true
+        }
+      ],
+      "hint": "输入过程中不报错；失焦时再判断格式"
+    }
+  },
+  "points": [
+    {
+      "title": "别在打字时判错",
+      "body": "输入中间态必然不合法，此时报错只会制造焦虑。 这一条的验收标准：把「别在打字时判错」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "输入中：只提示字数",
+          "失焦：判格式",
+          "提交：判必填"
+        ]
+      }
+    },
+    {
+      "title": "失焦最自然",
+      "body": "用户认为「我写完了」，这时反馈符合预期。 这一条的验收标准：把「失焦最自然」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "input.addEventListener('blur', validate)"
+      }
+    },
+    {
+      "title": "已错字段可实时",
+      "body": "已经报错的字段改对那一刻就该立刻恢复正常，让用户知道改对了，而不是等到提交。 这一条的验收标准：把「已错字段可实时」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "仅失焦校验",
+            "width": "50%",
+            "value": "要多等一步"
+          },
+          {
+            "label": "已错后实时",
+            "width": "20%",
+            "value": "立刻变好"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "邮箱格式校验最合适的时机是？",
+    "options": [
+      "输入框失焦时",
+      "每输入一个字符",
+      "页面加载时"
+    ],
+    "answer": 0,
+    "explain": "输入过程中邮箱必然处于不完整状态，实时判错只会让用户全程看着红字。失焦时用户认为这一栏已经写完，此时代价最低、反馈最符合预期；提交时再做一次全量校验兜底。 回到「校验时机」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman · 表单校验时机",
+      "url": "https://www.nngroup.com/articles/errors-forms-design-guidelines/"
+    }
+  ],
+  "subcategory": "表单与交互",
+  "summary": "边打字边报错很烦，等离开这一栏再说比较舒服。 用「校验时机」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "card",
+  "zh": "卡片",
+  "en": "Card",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "卡片容器"
+  ],
+  "aliasNotes": {
+    "卡片容器": "承载一组相关内容与操作的容器"
+  },
+  "canonical": "component",
+  "question": "一个信息块，什么时候该装进卡片，什么时候就让它裸着？",
+  "definition": "卡片是承载一组相关内容与操作的容器，边界清晰，可整块交互。",
+  "example": "词条卡片：标题、一句话说明、缩略演示；整卡可点进详情，右上角收藏按钮独立可点，两个操作互不干扰，键盘焦点各走各的。",
+  "prerequisites": [
+    "component",
+    "button"
+  ],
+  "prompts": {
+    "vague": "帮我做个卡片，好看一点，能放标题和说明就行。",
+    "precise": "目标：实现一个可整卡点击的卡片。边界：只做一个主链接与一个收藏按钮；不嵌套链接。验收：整卡可点；收藏独立可点；标题层级正确；圆角与阴影克制。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张卡片的构成",
+    "steps": [
+      {
+        "label": "标题",
+        "caption": "一句话说清是什么",
+        "target": "标题"
+      },
+      {
+        "label": "说明",
+        "caption": "补充关键信息",
+        "target": "说明"
+      },
+      {
+        "label": "主操作",
+        "caption": "整卡或主按钮触发",
+        "target": "主操作"
+      },
+      {
+        "label": "次操作",
+        "caption": "收藏等独立可点",
+        "target": "次操作"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "卡片构成",
+      "panes": [
+        {
+          "title": "标题",
+          "status": "h3",
+          "lines": [
+            "标题层级与页面一致"
+          ]
+        },
+        {
+          "title": "说明",
+          "status": "一两行",
+          "lines": [
+            "补充信息别抄标题"
+          ]
+        },
+        {
+          "title": "操作",
+          "status": "主次分开",
+          "lines": [
+            "整卡主链",
+            "收藏独立"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "整卡可点就别嵌链接",
+      "body": "卡内再有多个链接会互相抢焦点，嵌套链接在 HTML 里根本无效。用伸展链接覆盖整卡，次级按钮提升层级，主次操作各点各的。",
+      "demo": {
+        "kind": "code",
+        "text": "主链 ::after inset:0，收藏 z-index:2"
+      }
+    },
+    {
+      "title": "阴影是层级不是装饰",
+      "body": "卡片靠边界与浅阴影和背景分开，别用重阴影给每张卡刷存在感；阴影越重，页面越像贴满立体贴纸。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "浅阴影",
+            "width": "20%",
+            "value": "克制"
+          },
+          {
+            "label": "重阴影",
+            "width": "100%",
+            "value": "浮夸"
+          }
+        ]
+      }
+    },
+    {
+      "title": "标题层级要对",
+      "body": "卡片标题用页面里正确的标题层级，别为了字号好看乱跳 h2、h4；层级跳了，读屏用户的文档大纲就乱了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "层级正确",
+          "顺序不跳"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "整卡可点的时候，次级按钮的正确处理方式是什么？",
+    "options": [
+      "提升层级独立可点",
+      "和主链接叠在一起",
+      "放进主链接里面"
+    ],
+    "answer": 0,
+    "explain": "嵌套链接在 HTML 里无效且会让读屏混乱；把次级按钮提升到伸展链接之上，主操作覆盖整卡、次操作单独命中，两者各点各的互不干扰。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA card pattern 讨论",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/structural_roles"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "一组内容、一个主操作、几个次操作，边界清楚，层级不跳；整卡伸展链接，次按钮独立可点。"
+}

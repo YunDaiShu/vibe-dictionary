@@ -1,0 +1,159 @@
+{
+  "tier": "b",
+  "aliases": [
+    "wx:if",
+    "v-if"
+  ],
+  "aliasNotes": {
+    "v-if": "对应框架里的同类指令"
+  },
+  "canonical": "state",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "差在节点是否存在",
+      "body": "hidden 只改显示，if 会真正创建与销毁，状态也随之丢失。 这一条的验收标准：把「差在节点是否存在」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "hidden：节点在",
+          "if：节点不在",
+          "状态随销毁丢失"
+        ]
+      }
+    },
+    {
+      "title": "按切换频率选",
+      "body": "每秒切一次的用 hidden，一辈子弹一次的用 if。 这一条的验收标准：把「按切换频率选」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "高频切换用 if",
+            "width": "100%",
+            "value": "反复重建"
+          },
+          {
+            "label": "用 hidden",
+            "width": "20%",
+            "value": "几乎无成本"
+          }
+        ]
+      }
+    },
+    {
+      "title": "if 会重置组件状态",
+      "body": "用 if 包住表单，切回来输入内容全没了。 这一条的验收标准：把「if 会重置组件状态」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<form wx:if=\"{{visible}}\">  <!-- 切换后输入丢失 -->"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一个弹层一秒开关三次，用哪种更合适？",
+    "options": [
+      "hidden，避免反复销毁重建",
+      "if，省内存",
+      "两者完全一样"
+    ],
+    "answer": 0,
+    "explain": "高频切换时 if 会不断销毁并重建节点，每次都要重新初始化状态与事件，成本明显。hidden 只是切换显示，节点一直在，几乎没有重建开销，更适合频繁开关的区块。 回到「条件渲染」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 条件渲染",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/reference/wxml/conditional.html"
+    }
+  ],
+  "slug": "wx-if",
+  "zh": "条件渲染",
+  "en": "Conditional Rendering",
+  "category": "frontend",
+  "question": "用 hidden 藏起来和用 if 删掉，页面表现差很多，到底该用哪个？",
+  "definition": "条件渲染按条件决定元素是否存在，hidden 只是不显示但仍然渲染。",
+  "example": "弹窗用 if 控制存在，切换频繁的小块用 hidden。 实现「条件渲染」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "state",
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "列表里同一块内容有时要显示有时不显示，用 hidden 还是 wx:if？性能差别大吗？",
+    "precise": "目标：说清两种做法的渲染与卸载差异并给出选择依据。边界：只改这一处显隐；不改数据结构；切换频繁处不加动画。验收：说明哪种会真正销毁节点；给出切换频繁与罕见两种场景的选择；演示切换后节点数量变化。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两种隐藏方式的区别",
+    "steps": [
+      {
+        "label": "hidden",
+        "caption": "节点仍然存在，只是不显示",
+        "target": "保留节点",
+        "highlight": [
+          "hidden"
+        ]
+      },
+      {
+        "label": "if",
+        "caption": "条件为假时节点被销毁",
+        "target": "销毁节点",
+        "highlight": [
+          "if"
+        ]
+      },
+      {
+        "label": "频繁切换",
+        "caption": "反复销毁重建很贵，优先 hidden",
+        "target": "频繁",
+        "highlight": [
+          "freq"
+        ]
+      },
+      {
+        "label": "罕见出现",
+        "caption": "一次性弹层用 if，省内存",
+        "target": "罕见",
+        "highlight": [
+          "rare"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "切换一百次的渲染成本",
+      "panes": [
+        {
+          "title": "hidden",
+          "tone": "good",
+          "head": [
+            "成本",
+            "原因"
+          ],
+          "rows": [
+            [
+              "低",
+              "只切显示"
+            ]
+          ],
+          "note": "节点一直在"
+        },
+        {
+          "title": "if 每次重建",
+          "tone": "bad",
+          "head": [
+            "成本",
+            "原因"
+          ],
+          "rows": [
+            [
+              "高",
+              "创建 + 销毁"
+            ]
+          ],
+          "note": "状态也会丢"
+        }
+      ]
+    }
+  },
+  "summary": "hidden 只是不显示，元素还在；if 是干脆不渲染。 用「条件渲染」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

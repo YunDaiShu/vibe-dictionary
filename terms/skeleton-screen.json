@@ -1,0 +1,164 @@
+{
+  "slug": "skeleton-screen",
+  "zh": "骨架屏",
+  "en": "Skeleton Screen",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "占位骨架"
+  ],
+  "aliasNotes": {},
+  "canonical": "loading-state",
+  "updated": "2026-11-22",
+  "question": "内容还没回来时，先显示一个灰块占位，真的比转圈好吗？",
+  "definition": "骨架屏用占位块预演布局，减少加载时的空白与跳动。",
+  "example": "列表未返回时先显示三行灰色占位。 实现「骨架屏」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "loading-state",
+    "empty-state"
+  ],
+  "prompts": {
+    "vague": "我们加载时是一个转圈，用户说等得心慌。换成骨架屏会更好吗？",
+    "precise": "目标：用骨架屏表达即将出现的布局并避免跳动。边界：只改这一处加载态；不改接口；骨架尺寸要与真实内容接近。验收：说明骨架与真实内容尺寸对齐的要求；给出超过多久才显示的阈值；演示加载前后布局不跳动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "加载的三个阶段",
+    "steps": [
+      {
+        "label": "请求开始",
+        "caption": "超过 200ms 再显示骨架，避免闪烁",
+        "target": "阈值",
+        "highlight": [
+          "delay"
+        ]
+      },
+      {
+        "label": "骨架占位",
+        "caption": "尺寸与真实内容一致",
+        "target": "占位",
+        "highlight": [
+          "shape"
+        ]
+      },
+      {
+        "label": "内容到位",
+        "caption": "同尺寸替换，不产生位移",
+        "target": "替换",
+        "highlight": [
+          "swap"
+        ]
+      },
+      {
+        "label": "失败给出路",
+        "caption": "骨架不能一直挂着，要给重试",
+        "target": "失败",
+        "highlight": [
+          "retry"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "加载中的骨架",
+      "url": "app.example.com/orders",
+      "title2": "订单列表",
+      "head": [
+        "订单号",
+        "状态",
+        "金额"
+      ],
+      "rows": [
+        [
+          "——",
+          "加载中",
+          "——"
+        ],
+        [
+          "——",
+          "加载中",
+          "——"
+        ],
+        [
+          "——",
+          "加载中",
+          "——"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "刷新",
+          "primary": true
+        }
+      ],
+      "hint": "骨架块的尺寸要和真实内容一致，否则内容到位时会跳动"
+    }
+  },
+  "points": [
+    {
+      "title": "尺寸必须对齐",
+      "body": "骨架 60px、内容 120px，替换瞬间就会跳。 这一条的验收标准：把「尺寸必须对齐」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "骨架与内容同高",
+            "width": "20%",
+            "value": "无跳动"
+          },
+          {
+            "label": "尺寸不符",
+            "width": "100%",
+            "value": "布局抖动"
+          }
+        ]
+      }
+    },
+    {
+      "title": "延迟显示避免闪烁",
+      "body": "几十毫秒返回的请求显示骨架反而闪一下。 这一条的验收标准：把「延迟显示避免闪烁」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "setTimeout(() => setSkeleton(true), 200)"
+      }
+    },
+    {
+      "title": "它替代不了失败态",
+      "body": "骨架只是等待态，失败必须切到错误或空态。 这一条的验收标准：把「它替代不了失败态」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "骨架：等待",
+          "错误态：失败",
+          "空态：无数据"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "骨架屏最常引发的问题是什么？",
+    "options": [
+      "尺寸与真实内容不符造成布局跳动",
+      "颜色太浅",
+      "动画太快"
+    ],
+    "answer": 0,
+    "explain": "骨架的意义是预演布局：它提前把每个区块占的位置画出来。占位高度或宽度与真实内容不匹配时，内容到位仍会把下方元素推走，等于你花钱做了一个反而制造抖动的中间态。 回到「骨架屏」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman · 感知性能",
+      "url": "https://www.nngroup.com/articles/progress-indicators/"
+    }
+  ],
+  "subcategory": "加载与性能",
+  "relatedStyles": [
+    "notion-style",
+    "saas-marketing"
+  ],
+  "summary": "先画几个灰块占住位置，看着比空白页安心，也不会跳。 用「骨架屏」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "motion": {
+    "id": "skeleton-screen",
+    "label": "骨架屏：占位块做流光，内容到达后替换"
+  }
+}

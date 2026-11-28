@@ -1,0 +1,144 @@
+{
+  "slug": "source-map",
+  "zh": "源码映射",
+  "en": "Source Map",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "sourcemap"
+  ],
+  "aliasNotes": {},
+  "canonical": "artifact-verify",
+  "updated": "2026-11-22",
+  "question": "线上报错只有一行压缩代码的位置，怎么找回原来的文件和行号？",
+  "definition": "源码映射记录压缩产物与源码的对应关系，用于还原报错位置。",
+  "example": "报错指向 main.a1b2.js:1:48213，映射后是 editor.js:96。 实现「源码映射」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "bundler",
+    "artifact-verify"
+  ],
+  "prompts": {
+    "vague": "线上报错全是压缩后的位置，排查完全没法下手。怎么把它还原回去？",
+    "precise": "目标：让线上报错能定位到源码行。边界：只处理映射文件；不把源码公开；上线流程不改。验收：说明映射文件该怎么生成与存放；给出私有化存放的做法；演示一条线上报错被还原到具体行。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "映射文件怎么用",
+    "steps": [
+      {
+        "label": "构建时生成",
+        "caption": "产出 .map 文件并保留源码信息",
+        "target": "生成",
+        "highlight": [
+          "build"
+        ]
+      },
+      {
+        "label": "不公开暴露",
+        "caption": "映射含源码，别让任何人随便下",
+        "target": "私有",
+        "highlight": [
+          "private"
+        ]
+      },
+      {
+        "label": "报错带 ID",
+        "caption": "前端上报错误栈与构建版本",
+        "target": "上报",
+        "highlight": [
+          "report"
+        ]
+      },
+      {
+        "label": "后台还原",
+        "caption": "用对应版本的 map 解出源码位置",
+        "target": "还原",
+        "highlight": [
+          "resolve"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "线上报错能否定位",
+      "panes": [
+        {
+          "title": "无 source map",
+          "tone": "bad",
+          "lines": [
+            "报错：a.js:1:24817",
+            "压缩后无法对应源码"
+          ],
+          "note": ""
+        },
+        {
+          "title": "有 source map",
+          "tone": "good",
+          "lines": [
+            "指向 Card.tsx:42",
+            "直接看到原始行"
+          ],
+          "note": "只对内部开放"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "map 不能公开",
+      "body": "映射里含原始源码，公开等于把代码送出去。 这一条的验收标准：把「map 不能公开」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "私有存放",
+          "仅内部可读",
+          "按版本对应"
+        ]
+      }
+    },
+    {
+      "title": "版本必须对得上",
+      "body": "用新版本 map 解旧版本报错，位置会错得离谱。 这一条的验收标准：把「版本必须对得上」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "上报时带上 buildVersion，还原时按版本取 map"
+      }
+    },
+    {
+      "title": "只还原不依赖",
+      "body": "映射是排查工具，不能靠它掩盖没处理的错误。 这一条的验收标准：把「只还原不依赖」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有 map",
+            "width": "20%",
+            "value": "排查快"
+          },
+          {
+            "label": "没有 map",
+            "width": "100%",
+            "value": "只能猜"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "源码映射文件为什么不应公开放在静态目录？",
+    "options": [
+      "它包含原始源码，等于公开代码",
+      "文件太大",
+      "浏览器不支持"
+    ],
+    "answer": 0,
+    "explain": "map 文件里嵌有 sourcesContent，也就是完整的原始代码。公开部署等于把未压缩源码送给所有人，应改为私有存放、按需上传到错误监控平台再还原。 回到「源码映射」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · Source map",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Tools/Debugger/How_to/Use_a_source_map"
+    }
+  ],
+  "summary": "线上报错指向压缩后的第一万字符，有它才能还原到源码第几行。 用「源码映射」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

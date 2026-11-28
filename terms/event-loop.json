@@ -1,0 +1,136 @@
+{
+  "slug": "event-loop",
+  "zh": "事件循环",
+  "en": "Event Loop",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "Event Loop",
+    "宏任务与微任务"
+  ],
+  "aliasNotes": {
+    "宏任务与微任务": "两类队列，执行顺序不同"
+  },
+  "canonical": "async-await",
+  "updated": "2026-11-22",
+  "question": "setTimeout 写 0 毫秒，为什么还是排在后面执行？",
+  "definition": "事件循环按轮次执行任务队列，微任务先于下一个宏任务。",
+  "example": "Promise 的回调先执行，setTimeout 排在下一轮。 实现「事件循环」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "promise-all",
+    "async-await"
+  ],
+  "prompts": {
+    "vague": "我明明把 setTimeout 设成 0，结果它比 Promise 晚执行。这个顺序是怎么定的？",
+    "precise": "目标：说清微任务与宏任务的执行顺序，并给出验证方式。边界：只讨论浏览器环境；不改框架；只用一个可运行片段。验收：给出一段输出顺序可预测的代码；说明为什么 Promise 先执行；解释 await 之后的代码排在哪里。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一轮事件循环的顺序",
+    "steps": [
+      {
+        "label": "执行同步代码",
+        "caption": "栈里的代码先跑完，一行不跳",
+        "target": "同步",
+        "highlight": [
+          "sync"
+        ]
+      },
+      {
+        "label": "清空微任务",
+        "caption": "Promise 回调与 queueMicrotask 全部执行",
+        "target": "微任务",
+        "highlight": [
+          "micro"
+        ]
+      },
+      {
+        "label": "取一个宏任务",
+        "caption": "setTimeout 与事件回调，一次取一个",
+        "target": "宏任务",
+        "highlight": [
+          "macro"
+        ]
+      },
+      {
+        "label": "再清微任务",
+        "caption": "每轮宏任务后又把微任务清空",
+        "target": "循环",
+        "highlight": [
+          "loop"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一段代码的输出顺序",
+      "panes": [
+        {
+          "title": "直觉顺序",
+          "tone": "bad",
+          "lines": [
+            "setTimeout(0) 先执行",
+            "Promise 后执行"
+          ],
+          "note": "与真实顺序相反"
+        },
+        {
+          "title": "真实顺序",
+          "tone": "good",
+          "lines": [
+            "同步 → 微任务 → 宏任务",
+            "每轮先清空微任务"
+          ],
+          "note": "长任务会阻塞渲染"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同步优先",
+      "body": "当前执行栈不清空，任何回调都不会运行。所以同步代码永远最先。 这一条的验收标准：把「同步优先」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "console.log('A'); setTimeout(() => log('D'), 0); Promise.resolve().then(() => log('C')); console.log('B')"
+      }
+    },
+    {
+      "title": "微任务先于宏任务",
+      "body": "每轮结束时先把微任务队列清空，setTimeout 才轮到下一轮。 这一条的验收标准：把「微任务先于宏任务」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "同步 A B",
+          "微任务 C",
+          "宏任务 D"
+        ]
+      }
+    },
+    {
+      "title": "await 后面是微任务",
+      "body": "await 之后的代码相当于 then 回调，排在当前同步代码之后。 这一条的验收标准：把「await 后面是微任务」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "async function f() { await x; log('after') }  // after 排在同步之后"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪一段最先执行？",
+    "options": [
+      "同步代码",
+      "Promise.then 回调",
+      "setTimeout 回调"
+    ],
+    "answer": 0,
+    "explain": "执行栈里的同步代码必须全部跑完，才会轮到微任务（Promise 回调），最后才是宏任务（setTimeout），所以同步代码永远最先。 回到「事件循环」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 事件循环",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Event_loop"
+    }
+  ],
+  "summary": "setTimeout 0 排在 Promise 后面执行，就是这个原因。 用「事件循环」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

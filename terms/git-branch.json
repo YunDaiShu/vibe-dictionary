@@ -1,0 +1,140 @@
+{
+  "slug": "git-branch",
+  "zh": "分支",
+  "en": "Branch",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "Git 分支",
+    "branch"
+  ],
+  "aliasNotes": {
+    "Git 分支": "强调这是 Git 里的概念"
+  },
+  "canonical": null,
+  "question": "同事让我先开个分支再改，直接在主分支改不行吗？",
+  "definition": "分支是一条独立的提交线，让你在不影响主线的前提下改动。",
+  "example": "从 main 开 feature/login，改完再合回去。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "我直接在 main 上改代码，被同事说了。开分支到底解决什么问题？我一个人的项目也要开吗？",
+    "precise": "目标：说明分支的作用与最小工作流，并给出一组命令。边界：只用 Git 原生命令；不引入图形工具；不讨论复杂的分支模型。验收：给出一条功能分支从创建到合并的命令序列；说明合并前要先同步主线的理由；指出什么情况下可以直接在主线上改。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一条功能分支的生命周期",
+    "steps": [
+      {
+        "label": "从主线切出",
+        "caption": "git switch -c feature/login",
+        "target": "创建",
+        "highlight": [
+          "create"
+        ]
+      },
+      {
+        "label": "提交若干次",
+        "caption": "小步提交，每次一个完整意图",
+        "target": "提交"
+      },
+      {
+        "label": "同步主线",
+        "caption": "先把主线的新提交合进来，提前解冲突",
+        "target": "同步"
+      },
+      {
+        "label": "合并回主线",
+        "caption": "评审通过后合并，删除分支",
+        "target": "合并"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次分支协作涉及三方",
+      "panes": [
+        {
+          "title": "主干",
+          "status": "稳定",
+          "lines": [
+            "随时可发布",
+            "受保护不可直推"
+          ]
+        },
+        {
+          "title": "功能分支",
+          "status": "开发",
+          "lines": [
+            "从主干切出",
+            "当天或数天内合回"
+          ]
+        },
+        {
+          "title": "合并",
+          "status": "汇入",
+          "lines": [
+            "通过检查与评审",
+            "冲突在本地解决"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "隔离风险",
+      "body": "没写完的代码不进主线，主线上任何时候都能发布。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "未完成不进主干",
+          "主线随时可发布"
+        ]
+      }
+    },
+    {
+      "title": "便于评审",
+      "body": "一条分支对应一个意图，评审时能看清改了哪些、为什么改。",
+      "demo": {
+        "kind": "code",
+        "text": "feat/search → 一条分支一个意图 → PR 只有 3 个文件"
+      }
+    },
+    {
+      "title": "小步提交",
+      "body": "每次提交只做一件事，出问题时能精确回退，而不是整段撤销。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次提交一件事",
+            "width": "20%",
+            "value": "可精确回退"
+          },
+          {
+            "label": "混在一起",
+            "width": "100%",
+            "value": "只能整段撤销"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么合并前要先把主线的新提交同步进分支？",
+    "options": [
+      "提前解决冲突，避免合并时才炸",
+      "让提交历史更好看",
+      "减少提交数量"
+    ],
+    "answer": 0,
+    "explain": "冲突越晚发现越贵。在分支里先同步主线，冲突可以在你自己的环境里慢慢解，也不影响别人；等到合并那一刻才发现，整条主线的发布都会被卡住。"
+  },
+  "further": [
+    {
+      "label": "Git 官方文档 · 分支基础",
+      "url": "https://git-scm.com/book/zh/v2/Git-%E5%88%86%E6%94%AF-%E5%88%86%E6%94%AF%E7%AE%80%E4%BB%8B"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "在不动主线的前提下，另开一条线随便改。"
+}

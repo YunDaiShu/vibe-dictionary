@@ -1,0 +1,159 @@
+{
+  "tier": "b",
+  "aliases": [
+    "MQ"
+  ],
+  "aliasNotes": {
+    "MQ": "Message Queue 缩写"
+  },
+  "canonical": "webhook",
+  "updated": "2026-11-22",
+  "slug": "message-queue",
+  "zh": "消息队列",
+  "en": "Message Queue",
+  "category": "backend",
+  "question": "下单要发短信、加积分、通知仓库，接口越来越慢，能不能拆开？",
+  "definition": "消息队列把耗时或可异步的动作挪出主流程，由消费者处理。",
+  "example": "下单只写库与投递消息，短信由消费者异步发。",
+  "prerequisites": [
+    "webhook",
+    "idempotency"
+  ],
+  "prompts": {
+    "vague": "下单接口里连着做五件事，越加越慢还容易失败。怎么拆成异步？",
+    "precise": "目标：把非关键动作挪到队列，保证主流程快且不丢消息。边界：只拆短信与积分；不改订单主流程；消费者要幂等。验收：说明哪些动作必须同步、哪些可以异步；给出投递失败的处理；演示重复投递只发一条短信。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "下单主流程被缩短",
+    "steps": [
+      {
+        "label": "写订单",
+        "caption": "数据库落库，这一步必须同步",
+        "target": "同步",
+        "highlight": [
+          "sync"
+        ]
+      },
+      {
+        "label": "投递消息",
+        "caption": "写进队列就返回，不等下游",
+        "target": "投递",
+        "highlight": [
+          "publish"
+        ]
+      },
+      {
+        "label": "消费者处理",
+        "caption": "发短信、加积分，各自独立重试",
+        "target": "消费",
+        "highlight": [
+          "consume"
+        ]
+      },
+      {
+        "label": "失败进死信",
+        "caption": "多次失败后进死信队列等人工处理",
+        "target": "兜底",
+        "highlight": [
+          "dlq"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次下单经过的三个角色",
+      "panes": [
+        {
+          "title": "下单接口",
+          "status": "同步",
+          "lines": [
+            "校验库存",
+            "写入订单",
+            "投递消息后立即返回"
+          ]
+        },
+        {
+          "title": "消息队列",
+          "status": "缓冲",
+          "lines": [
+            "持久化消息",
+            "至少投递一次",
+            "失败进死信队列"
+          ]
+        },
+        {
+          "title": "消费者",
+          "status": "异步",
+          "lines": [
+            "发短信",
+            "加积分",
+            "重复消息需幂等"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只会至少一次",
+      "body": "主流队列保证至少投递一次，重复是常态，消费者必须幂等。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "至少一次",
+          "重复是常态",
+          "消费端幂等"
+        ]
+      }
+    },
+    {
+      "title": "同步的事不能挪",
+      "body": "扣库存、算价格必须在下单时完成，异步化会造成超卖。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "扣库存：同步",
+          "发短信：异步",
+          "加积分：异步"
+        ]
+      }
+    },
+    {
+      "title": "死信队列是必需品",
+      "body": "重试到上限的消息要有去处，否则只能干瞪眼。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "重试 3 次",
+            "width": "30%",
+            "value": "多数能成功"
+          },
+          {
+            "label": "进死信队列",
+            "width": "100%",
+            "value": "需要人工看"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "消息队列消费端为什么必须幂等？",
+    "options": [
+      "队列通常保证至少投递一次，可能重复",
+      "消息会被篡改",
+      "消费者会并发报错"
+    ],
+    "answer": 0,
+    "explain": "至少一次投递意味着同一条消息可能到达多次，网络重试与确认超时都会造成重复。消费者若不做去重，就会重复发短信、重复加积分，用户看到的结果与预期完全不同。"
+  },
+  "further": [
+    {
+      "label": "RabbitMQ · 可靠性投递",
+      "url": "https://www.rabbitmq.com/docs/reliability"
+    }
+  ],
+  "summary": "把发短信、加积分这种慢活挪出主流程，让消费者慢慢做。"
+}

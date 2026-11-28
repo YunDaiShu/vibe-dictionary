@@ -1,0 +1,140 @@
+{
+  "tier": "b",
+  "aliases": [
+    "下拉刷新",
+    "onPullDownRefresh"
+  ],
+  "aliasNotes": {},
+  "canonical": "loading-state",
+  "updated": "2026-11-22",
+  "slug": "pull-refresh",
+  "zh": "下拉刷新",
+  "en": "Pull to Refresh",
+  "category": "frontend",
+  "question": "列表下拉以后一直转圈不消失，用户以为卡死了，问题在哪？",
+  "definition": "下拉刷新由页面配置开启，触发后必须显式关闭才有结束感。",
+  "example": "onPullDownRefresh 里请求完调用 wx.stopPullDownRefresh。 实现「下拉刷新」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "loading-state",
+    "page-lifecycle"
+  ],
+  "prompts": {
+    "vague": "我的下拉刷新转圈一直不消失，接口成功了还是转，是哪里没调？",
+    "precise": "目标：让下拉刷新有明确的开始与结束，并处理失败。边界：只改这一个页面；不改接口；失败要有提示。验收：说明开启与关闭分别在哪里配置；给出成功与失败两条路径的写法；演示转圈会在两种情况下都停止。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次下拉刷新的完整闭环",
+    "steps": [
+      {
+        "label": "页面配置开启",
+        "caption": "enablePullDownRefresh: true",
+        "target": "开启",
+        "highlight": [
+          "enable"
+        ]
+      },
+      {
+        "label": "用户下拉",
+        "caption": "触发 onPullDownRefresh",
+        "target": "触发",
+        "highlight": [
+          "hook"
+        ]
+      },
+      {
+        "label": "请求数据",
+        "caption": "成功或失败都要走到下一步",
+        "target": "请求",
+        "highlight": [
+          "fetch"
+        ]
+      },
+      {
+        "label": "必须关闭",
+        "caption": "wx.stopPullDownRefresh 收尾",
+        "target": "关闭",
+        "highlight": [
+          "stop"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三处配合才算闭环",
+      "panes": [
+        {
+          "title": "页面配置",
+          "status": "开关",
+          "lines": [
+            "enablePullDownRefresh: true"
+          ]
+        },
+        {
+          "title": "页面逻辑",
+          "status": "两件事",
+          "lines": [
+            "onPullDownRefresh 发请求",
+            "finally 里 stop"
+          ]
+        },
+        {
+          "title": "用户感知",
+          "status": "结束感",
+          "lines": [
+            "转圈出现",
+            "旋转停止",
+            "失败提示"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "关闭要放在 finally",
+      "body": "只在成功分支关闭，失败时就会一直转圈。 这一条的验收标准：把「关闭要放在 finally」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "try { await load() } finally { wx.stopPullDownRefresh() }"
+      }
+    },
+    {
+      "title": "配置不开就不触发",
+      "body": "页面 json 里没开启，代码写得再对也不会执行。 这一条的验收标准：把「配置不开就不触发」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "{ \"enablePullDownRefresh\": true }"
+      }
+    },
+    {
+      "title": "别和上拉加载混",
+      "body": "下拉是刷新第一页，上拉是加载下一页，状态要分开。 这一条的验收标准：把「别和上拉加载混」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "下拉：回到第一页",
+          "上拉：追加下一页",
+          "两个 loading 独立"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下拉刷新一直转圈最可能的原因？",
+    "options": [
+      "失败分支没有调用 stopPullDownRefresh",
+      "没有写 onShow",
+      "列表太长"
+    ],
+    "answer": 0,
+    "explain": "转圈由页面控制，必须显式停止。只写在成功分支里，接口一失败就永远停不下来，用户会以为还在加载。放在 finally 最稳。 回到「下拉刷新」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 下拉刷新",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/reference/api/Page.html"
+    }
+  ],
+  "summary": "下拉之后转圈要能停下来，不然用户以为还在刷。 用「下拉刷新」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

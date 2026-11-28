@@ -1,0 +1,144 @@
+{
+  "slug": "clickjacking",
+  "zh": "点击劫持",
+  "en": "Clickjacking",
+  "tier": "c",
+  "category": "backend",
+  "aliases": [
+    "界面伪装攻击",
+    "Clickjacking"
+  ],
+  "aliasNotes": {
+    "界面伪装攻击": "把目标站嵌进透明层骗取点击"
+  },
+  "canonical": "csrf",
+  "question": "用户说自己没点过转账，记录里却有一笔，这种可能是怎么来的？",
+  "definition": "点击劫持把目标页面透明嵌套，诱导用户点到看不见的按钮。",
+  "example": "诱饵页上放一个「领奖」按钮，下面压着转账确认。",
+  "prerequisites": [
+    "csrf",
+    "csp"
+  ],
+  "prompts": {
+    "vague": "安全报告提到点击劫持，说我们的页面能被别人的站嵌进去。嵌入有什么风险？",
+    "precise": "目标：阻止自家页面被第三方框架嵌套。边界：只加一个响应头与一处分层校验；不改页面设计；不影响正常嵌入需求。验收：说明攻击怎么构造；给出禁止被嵌入的头写法；演示被嵌时页面拒绝显示。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次点击劫持怎么发生",
+    "steps": [
+      {
+        "label": "做诱饵",
+        "caption": "用奖励诱导用户点击",
+        "target": "诱饵",
+        "highlight": [
+          "bait"
+        ]
+      },
+      {
+        "label": "透明嵌套",
+        "caption": "把目标站放进 iframe，透明度调到看不见",
+        "target": "嵌套",
+        "highlight": [
+          "iframe"
+        ]
+      },
+      {
+        "label": "点击落到真按钮",
+        "caption": "用户以为在领奖，实际在确认",
+        "target": "点击",
+        "highlight": [
+          "click"
+        ]
+      },
+      {
+        "label": "拒绝被嵌套",
+        "caption": "用响应头禁止他人嵌入",
+        "target": "防护",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次点击劫持的三方",
+      "panes": [
+        {
+          "title": "攻击者页面",
+          "status": "诱饵",
+          "lines": [
+            "「恭喜中奖，点此领取」",
+            "透明 iframe 压在按钮上"
+          ]
+        },
+        {
+          "title": "你的页面",
+          "status": "被嵌套",
+          "lines": [
+            "完整加载在 iframe 里",
+            "用户看不到真实内容"
+          ]
+        },
+        {
+          "title": "服务端",
+          "status": "收到合法请求",
+          "lines": [
+            "有会话、有确认动作",
+            "无法区分是否本意"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "防护只需一个响应头",
+      "body": "禁止被 iframe 嵌入，攻击就没有载体。成本极低，值得每个站都加。",
+      "demo": {
+        "kind": "code",
+        "text": "Content-Security-Policy: frame-ancestors 'none'"
+      }
+    },
+    {
+      "title": "它不是 CSRF",
+      "body": "CSRF 借的是自动携带的凭证，点击劫持借的是用户的真实点击。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "CSRF 借凭证",
+          "点击劫持借真实点击"
+        ]
+      }
+    },
+    {
+      "title": "内嵌需求要白名单",
+      "body": "确实需要被特定站点嵌入时，用允许名单，而不是全放开。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "全拒绝（默认）",
+          "白名单指定站点"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "防止点击劫持最直接的手段是？",
+    "options": [
+      "禁止页面被第三方 iframe 嵌入",
+      "给按钮加二次确认弹窗",
+      "加密所有请求"
+    ],
+    "answer": 0,
+    "explain": "攻击的前提是你的页面能被嵌进别人的框架。禁止嵌入后，透明覆盖这层结构就不存在了。二次确认只在部分场景有效，加密不影响点击路径。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 点击劫持",
+      "url": "https://owasp.org/www-community/attacks/Clickjacking"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "你看到的「恭喜中奖」，下面其实叠着一个看不见的确认按钮。"
+}

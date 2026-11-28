@@ -1,0 +1,127 @@
+{
+  "slug": "dom",
+  "zh": "DOM",
+  "en": "DOM",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "文档对象模型",
+    "Document Object Model"
+  ],
+  "aliasNotes": {
+    "文档对象模型": "它的字面翻译，强调是树形结构"
+  },
+  "canonical": null,
+  "question": "我点了「添加」，页面上多了一条任务，但右键查看源代码里没有它，为什么？",
+  "definition": "DOM 是浏览器把 HTML 解析成的树，脚本可以增删改这棵树。",
+  "example": "用脚本插入一条任务后，DOM 有两条，源代码只有一条。 实现「DOM」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "我用脚本加了一条任务，界面上能看到，但查看源代码找不到。这个「看到的」和「源代码」到底是不是同一个东西？",
+    "precise": "目标：说清源代码与 DOM 的区别，并给出用浏览器开发者工具验证的步骤。边界：只讲概念与验证方法，不要引入框架；不要建议看「查看源代码」。验收：给出一个两行可复现的例子，并说明在 Elements 面板应该看到几项。"
+  },
+  "flow": {
+    "kind": "tree-diff",
+    "title": "从 HTML 源码到运行中的 DOM",
+    "steps": [
+      {
+        "label": "服务端返回 HTML",
+        "caption": "一份静态文本，只有一条任务",
+        "target": "源码",
+        "highlight": [
+          "source"
+        ]
+      },
+      {
+        "label": "浏览器解析成树",
+        "caption": "每个标签变成节点",
+        "target": "解析"
+      },
+      {
+        "label": "脚本插入节点",
+        "caption": "树多了一个子节点，源码没变",
+        "target": "插入"
+      },
+      {
+        "label": "Elements 面板",
+        "caption": "看到的是当前树，不是原始文本",
+        "target": "验证位置"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种更新页面的方式",
+      "panes": [
+        {
+          "title": "整段重写",
+          "tone": "bad",
+          "lines": [
+            "innerHTML = 新内容",
+            "焦点与滚动丢失"
+          ],
+          "note": ""
+        },
+        {
+          "title": "定点更新",
+          "tone": "good",
+          "lines": [
+            "只改变化的节点",
+            "保留焦点与滚动"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "源码是原料",
+      "body": "查看源代码看到的是服务器发出的那份文本，它永远不会因为你点击而改变。 这一条的验收标准：把「源码是原料」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "查看源代码＝服务器原文",
+          "Elements＝当前 DOM"
+        ]
+      }
+    },
+    {
+      "title": "DOM 是现场",
+      "body": "脚本改的是这棵活着的树。要看现状，用 Elements 面板，不看源代码。 这一条的验收标准：把「DOM 是现场」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "脚本改的是活树",
+          "刷新会重置"
+        ]
+      }
+    },
+    {
+      "title": "两者会不一致",
+      "body": "这种不一致正是脚本在工作的证据。排查问题时先确定你看的是哪一份。 这一条的验收标准：把「两者会不一致」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "document.querySelector('.btn').textContent = '已保存'"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "脚本插入节点后，哪里能看到它？",
+    "options": [
+      "开发者工具的 Elements 面板",
+      "查看网页源代码",
+      "浏览器缓存"
+    ],
+    "answer": 0,
+    "explain": "Elements 面板展示的是浏览器解析并修正后的实时 DOM 树，脚本改动也会反映在这里。查看源代码拿到的仍是服务器返回的原始 HTML，两者不一致完全正常，排查时应以前者为准。 回到「DOM」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 文档对象模型",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "布局与结构",
+  "summary": "浏览器把 HTML 变成一棵能改的树，页面上的增删改都是在动这棵树。 用「DOM」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

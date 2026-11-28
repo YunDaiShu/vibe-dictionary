@@ -1,0 +1,160 @@
+{
+  "slug": "pin-input",
+  "zh": "验证码输入框",
+  "en": "PIN input",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "分格验证码"
+  ],
+  "aliasNotes": {
+    "分格验证码": "按形态取名，规范叫法偏 PIN 输入"
+  },
+  "canonical": "input",
+  "updated": "2026-11-28",
+  "question": "六个格子填验证码，为什么总有人填到第四个就填不进去了？",
+  "definition": "验证码输入框把六位码拆成六个格子，输入后自动跳格并支持整段粘贴。",
+  "example": "收到短信里的 841302，整段粘贴自动填满六格并立刻提交；逐位输入时填完一格自动跳到下一格，退格回上一格，中间插一位也不影响后面的数字，粘贴带空格也认。",
+  "prerequisites": [
+    "input",
+    "form-validation"
+  ],
+  "prompts": {
+    "vague": "六个输入框拼一排，输一个跳一个不就好了？",
+    "precise": "目标：实现六位验证码输入。边界：只做输入与自动提交，不做倒计时重发；只接受数字。验收：整段粘贴一次填满；退格回到上一格；中间插入不打乱后续；六格填满自动提交一次不重复；读屏能读出已填几位。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "六个格子的四条规矩",
+    "steps": [
+      {
+        "label": "自动跳格",
+        "caption": "填一位跳下一格",
+        "target": "跳格",
+        "highlight": [
+          "next"
+        ]
+      },
+      {
+        "label": "粘贴一次填满",
+        "caption": "整段码不该分六次贴",
+        "target": "粘贴",
+        "highlight": [
+          "paste"
+        ]
+      },
+      {
+        "label": "退格回上一格",
+        "caption": "删完要往回走",
+        "target": "删除",
+        "highlight": [
+          "back"
+        ]
+      },
+      {
+        "label": "自动提交一次",
+        "caption": "填满就发，别重复",
+        "target": "提交",
+        "highlight": [
+          "submit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "输入验证码",
+      "url": "login.example.com",
+      "title2": "短信验证码",
+      "field": {
+        "label": "六位验证码",
+        "value": "8 4 _ _ _ _"
+      },
+      "actions": [
+        {
+          "label": "验证",
+          "primary": true
+        },
+        {
+          "label": "重新发送（42 秒）"
+        }
+      ],
+      "states": [
+        {
+          "hint": "填一位自动跳格"
+        },
+        {
+          "hint": "整段粘贴一次填满"
+        },
+        {
+          "hint": "退格回到上一格"
+        },
+        {
+          "hint": "填满即自动验证一次"
+        }
+      ],
+      "hint": "填到第四位试试"
+    }
+  },
+  "points": [
+    {
+      "title": "粘贴是主路径",
+      "body": "验证码几乎都是从短信里复制出来的，最顺的路径是整段粘贴。做了自动跳格却没处理粘贴，六位码会被塞进第一格又被截成一位，用户只能手动一位一位敲，白白多花十几秒。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "整段粘贴一次填满",
+          "带空格也认",
+          "自动去非数字"
+        ]
+      }
+    },
+    {
+      "title": "退格与插入要顺着走",
+      "body": "在第三格按退格，光标应该回到第二格而不是清空全部；在第一格插一位，后面的数字整体后移而不是覆盖。这两条做错，六格就变成六个各自为政的小输入框，改一位要重填三段。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "退格与插入按位移动",
+            "width": "100%",
+            "value": "像一格"
+          },
+          {
+            "label": "各自独立",
+            "width": "30%",
+            "value": "改一位重填"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别做成六个标签页",
+      "body": "六个独立输入框，读屏会把它们念成六个「文本框 1 之 6」，用户每次都要重新确认位置。做成一个整体并播报「已输入 4 位，共 6 位」，比六个框的语义清楚，也能避免提交时空格被判为空。",
+      "demo": {
+        "kind": "code",
+        "text": "整组一个输入语义，播报：已输入 4 位，共 6 位"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "六位验证码粘进第一个格子只出现一位，问题出在哪？",
+    "options": [
+      "没有处理粘贴事件，直接把值截断了",
+      "格子太小放不下",
+      "短信编码不对"
+    ],
+    "answer": 0,
+    "explain": "粘贴会一次给出完整字符串，分格控件必须自己把它拆开逐格填入。不处理就只能落到聚焦那一格，剩下的被截断，用户被迫手动敲五位，还容易看错码。"
+  },
+  "further": [
+    {
+      "label": "MDN · inputmode 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inputmode"
+    },
+    {
+      "label": "MDN · paste 事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/paste_event"
+    }
+  ],
+  "summary": "验证码六格要能整段粘贴、退格与插入按位移动、填满只提交一次，并作为一组播报进度。"
+}

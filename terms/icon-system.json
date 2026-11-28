@@ -1,0 +1,150 @@
+{
+  "slug": "icon-system",
+  "zh": "图标系统",
+  "en": "Icon System",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "图标规范"
+  ],
+  "aliasNotes": {},
+  "canonical": "design-token",
+  "updated": "2026-11-22",
+  "question": "页面上的图标粗细、大小、圆角都不一样，看着很杂，怎么统一？",
+  "definition": "图标系统用统一画布、线宽与风格让整站图标看起来同源。",
+  "example": "全部图标 24px 画布、1.7px 线宽、圆角端点。 实现「图标系统」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "design-token",
+    "radius"
+  ],
+  "prompts": {
+    "vague": "我们图标是从各处下的，风格不一。怎么整理成一套？",
+    "precise": "目标：定义一套可扩展的图标规范并替换现有图标。边界：只处理界面图标；不改品牌标志；不引入图标库。验收：说明画布、线宽与端点的取值；给出命名与存放方式；演示替换后整页风格一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三个参数决定图标是否同源",
+    "steps": [
+      {
+        "label": "统一画布",
+        "caption": "24×24 是通用基准，缩放不失真",
+        "target": "画布",
+        "highlight": [
+          "canvas"
+        ]
+      },
+      {
+        "label": "统一线宽",
+        "caption": "1.5–2px 之间取一个，全站不混用",
+        "target": "线宽",
+        "highlight": [
+          "stroke"
+        ]
+      },
+      {
+        "label": "统一端点",
+        "caption": "圆头或平头二选一",
+        "target": "端点",
+        "highlight": [
+          "cap"
+        ]
+      },
+      {
+        "label": "统一命名",
+        "caption": "按用途命名，便于查找与替换",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "图标是否同源",
+      "panes": [
+        {
+          "title": "混用线宽",
+          "tone": "bad",
+          "lines": [
+            "1px / 2px / 3px 混着用",
+            "端点有圆有平"
+          ],
+          "note": "看着像两套图标"
+        },
+        {
+          "title": "统一规范",
+          "tone": "good",
+          "lines": [
+            "24×24 画布",
+            "1.7px 线宽",
+            "圆头端点"
+          ],
+          "note": "整页一致"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "线宽必须唯一",
+      "body": "混用 1px 与 2px，视觉重量差一倍，看起来像两套图。 这一条的验收标准：把「线宽必须唯一」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "24×24 画布",
+          "1.7px 线宽",
+          "圆头端点"
+        ]
+      }
+    },
+    {
+      "title": "用 SVG 不用图标字体",
+      "body": "SVG 可继承颜色与尺寸，字体图标无法做多色。 这一条的验收标准：把「用 SVG 不用图标字体」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.7\">"
+      }
+    },
+    {
+      "title": "命名按用途",
+      "body": "叫 search 而不是 magnifier，替换时不至于混乱。 这一条的验收标准：把「命名按用途」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按用途命名",
+            "width": "20%",
+            "value": "好维护"
+          },
+          {
+            "label": "按形状命名",
+            "width": "100%",
+            "value": "易重复"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "图标混用不同线宽会带来什么结果？",
+    "options": [
+      "视觉重量不一致，看起来像两套图标",
+      "文件变大",
+      "无法着色"
+    ],
+    "answer": 0,
+    "explain": "线宽直接决定图标的视觉重量。1px 与 2px 混用时，即使图形来自同一套画布，看起来也像两套图标：细的显得弱、粗的抢注意力，整页会显得杂乱。统一线宽比统一图形风格更有效，成本也低得多。 回到「图标系统」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · SVG 属性",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/SVG/Attribute/stroke-width"
+    }
+  ],
+  "summary": "所有图标的线宽、画布、端点统一，看着才像一家人。 用「图标系统」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "relatedStyles": [
+    "flat",
+    "material",
+    "minimalism"
+  ]
+}

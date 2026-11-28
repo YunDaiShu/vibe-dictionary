@@ -1,0 +1,146 @@
+{
+  "slug": "quote",
+  "zh": "引用",
+  "en": "Quote",
+  "tier": "c",
+  "category": "frontend",
+  "aliases": [
+    "引用块",
+    "引文块"
+  ],
+  "aliasNotes": {
+    "引用块": "突出展示引用的文字块",
+    "引文块": "突出展示引用文字的块级元素，视觉上与正文区分"
+  },
+  "canonical": "component",
+  "question": "文章里引了别人的一句话，怎么排版才看得出是引用而不是正文？",
+  "definition": "引用是突出展示引用文字的块级元素，带出处。",
+  "example": "文章引用用户原话：左侧竖线加引号，斜体显示原文，下方标注出处与链接，读屏播报「引用」；多段引用每段独立标出处，不合并成一大段，引用内链接保持可点。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我做个引用样式，把用户说的话突出一下，标上出处和链接。",
+    "precise": "目标：实现一个引用块。边界：只做单段引用；带出处；不引入库。验收：引用与正文视觉区分；出处可读；语义使用 blockquote；链接可点；对比度达标；窄屏不破版。 实现时引用内的链接保留可点，出处格式统一为「来源 · 时间」。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一段引用的语义落地",
+    "steps": [
+      {
+        "label": "引用",
+        "caption": "引用原文完整保留",
+        "target": "引用",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "标注",
+        "caption": "左侧竖线与引号标识",
+        "target": "标注",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "出处",
+        "caption": "标注来源与链接",
+        "target": "出处",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "区分",
+        "caption": "与正文视觉拉开",
+        "target": "区分",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "引用原文",
+          "status": "",
+          "lines": [
+            "「这个功能真好用」"
+          ]
+        },
+        {
+          "title": "出处",
+          "status": "",
+          "lines": [
+            "用户访谈 · 2026-11"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "用真引用元素",
+      "body": "blockquote 与 cite 表达引用语义，读屏播报「引用」；用普通段落加个边框，语义就丢了，搜索引擎也读不出这是引用，样式再像也不是引用。",
+      "demo": {
+        "kind": "code",
+        "text": "<blockquote><p>…</p></blockquote>"
+      }
+    },
+    {
+      "title": "出处别丢",
+      "body": "引用要标来源，链接可点；没有出处的引用像道听途说，读者无从核对，可信度打折，出处是引用的凭证。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "出处标注",
+          "链接可点"
+        ]
+      }
+    },
+    {
+      "title": "视觉要克制",
+      "body": "左侧竖线加浅底足够区分，别整段大字加粗加引号；引用是配角，正文才是主角，视觉克制信息才清楚。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "竖线浅底",
+            "width": "25%",
+            "value": "克制"
+          },
+          {
+            "label": "大字加粗",
+            "width": "100%",
+            "value": "抢戏"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "引用块的语义元素是什么？",
+    "options": [
+      "blockquote",
+      "div",
+      "span"
+    ],
+    "answer": 0,
+    "explain": "blockquote 自带引用语义，读屏与搜索引擎都能识别；div 加边框只是视觉模拟，语义丢失，出处与链接让引用可以被读者核对。"
+  },
+  "further": [
+    {
+      "label": "MDN · blockquote 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/blockquote"
+    },
+    {
+      "label": "MDN · cite 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/cite"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "用真引用元素，出处别丢，视觉要克制；引用是配角，竖线浅底足够，语义靠元素，多段引用各标出处。"
+}

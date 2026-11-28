@@ -1,0 +1,134 @@
+{
+  "slug": "spinner",
+  "zh": "加载圈",
+  "en": "Spinner",
+  "tier": "c",
+  "category": "frontend",
+  "aliases": [
+    "转圈"
+  ],
+  "aliasNotes": {
+    "转圈": "表示短时等待的旋转图标，用在按钮与卡片等局部区域，不等同整页加载"
+  },
+  "canonical": "component",
+  "question": "一个转圈图标，什么时候用它才不显得页面像卡死了？",
+  "definition": "加载圈是表示进行中的旋转图标，用于短时与局部等待。",
+  "example": "按钮点击后文字旁出现小转圈并禁用，读屏播报「保存中」；请求结束转圈消失、按钮恢复，失败时恢复并提示重试。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我加个加载中的图标，转圈的那种，别的不用管。",
+    "precise": "目标：实现一个按钮加载态。边界：只做旋转图标与禁用；不做进度；不引入任何库。验收：点击后按钮禁用并显示转圈；读屏播报加载中；完成后恢复；超时十秒给兜底提示；转圈不阻塞页面其他操作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次短等待",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "点击按钮发起请求，进入等待",
+        "target": "触发",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "等待",
+        "caption": "按钮禁用，旁边出现小转圈",
+        "target": "等待",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "完成",
+        "caption": "请求结束，转圈消失按钮恢复",
+        "target": "完成",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "失败",
+        "caption": "失败时恢复按钮并提示重试",
+        "target": "失败",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "保存中",
+      "url": "editor.example.com",
+      "field": {
+        "label": "保存草稿…",
+        "value": [
+          {
+            "label": "取消",
+            "primary": false
+          }
+        ]
+      }
+    }
+  },
+  "points": [
+    {
+      "title": "局部等待用转圈",
+      "body": "按钮内、卡片内的短等待用转圈合适；整页加载用骨架屏，别让一个小转圈扛起整页的等待预期，场景与控件要匹配。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "局部 → 转圈",
+          "整页 → 骨架屏"
+        ]
+      }
+    },
+    {
+      "title": "等待要有文案",
+      "body": "只有转圈用户不知道在干嘛。「保存中…」加在图标旁，读屏用 aria-busy 播报加载状态，等待就有了内容。",
+      "demo": {
+        "kind": "code",
+        "text": "转圈 + 「保存中…」+ aria-busy"
+      }
+    },
+    {
+      "title": "超时要给说法",
+      "body": "转圈超过十秒还没结果，多半出了问题。给超时兜底：提示稍后再试并恢复按钮，别让用户对着转圈猜。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "超时兜底",
+            "width": "25%",
+            "value": "可控"
+          },
+          {
+            "label": "无限转圈",
+            "width": "100%",
+            "value": "卡死"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "按钮内的短等待，最好的反馈形式是什么？",
+    "options": [
+      "小转圈加等待文案与禁用态",
+      "整页灰色遮罩",
+      "什么都不显示，安静等待"
+    ],
+    "answer": 0,
+    "explain": "局部等待要小、要有文案；整页遮罩打断性强，只适合必须阻断的场景；什么都不显示会让用户以为点击没生效而连点，造成重复提交。"
+  },
+  "further": [
+    {
+      "label": "MDN · aria-busy",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Attributes/aria-busy"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "转圈只管局部短等待，旁边要有文案，超时给兜底，别让它转一辈子；等待要有内容与终点。"
+}

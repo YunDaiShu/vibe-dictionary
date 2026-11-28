@@ -1,0 +1,155 @@
+{
+  "tier": "b",
+  "aliases": [
+    "无状态"
+  ],
+  "aliasNotes": {},
+  "canonical": "session",
+  "updated": "2026-11-22",
+  "slug": "stateless-service",
+  "zh": "无状态服务",
+  "en": "Stateless Service",
+  "category": "backend",
+  "question": "为什么加了一台机器，用户却要重新登录一次？",
+  "definition": "无状态服务不在本机保存会话，任何一台都能处理任意请求。",
+  "example": "会话放 Redis，实例可随意扩缩容。",
+  "prerequisites": [
+    "api-gateway",
+    "cache"
+  ],
+  "prompts": {
+    "vague": "我们加到两台机器后，用户一会儿登录一会儿掉线。是不是会话存在本机了？",
+    "precise": "目标：把会话从本机挪到共享存储，让实例可随意扩缩容。边界：只改会话存放位置；不改登录流程；必须兼容已有会话。验收：说明本机会话为什么会掉线；给出共享存储的写法；演示两台机器交替请求仍保持登录。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "有状态与无状态的差别",
+    "steps": [
+      {
+        "label": "会话存在本机",
+        "caption": "这台机器知道你是谁，另一台不知道",
+        "target": "有状态",
+        "highlight": [
+          "local"
+        ]
+      },
+      {
+        "label": "请求打到别的机器",
+        "caption": "找不到会话，要求重新登录",
+        "target": "掉线",
+        "highlight": [
+          "drop"
+        ]
+      },
+      {
+        "label": "会话挪到共享存储",
+        "caption": "任何一台都能读到同一份",
+        "target": "共享",
+        "highlight": [
+          "shared"
+        ]
+      },
+      {
+        "label": "实例可随意扩缩",
+        "caption": "不再需要粘性会话",
+        "target": "伸缩",
+        "highlight": [
+          "scale"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "会话放哪决定能不能扩容",
+      "panes": [
+        {
+          "title": "有状态实例",
+          "status": "受限",
+          "lines": [
+            "会话在本机内存",
+            "换机器即掉线",
+            "只能靠粘性会话"
+          ]
+        },
+        {
+          "title": "共享存储",
+          "status": "推荐",
+          "lines": [
+            "会话进 Redis",
+            "任何实例可读",
+            "扩缩容无约束"
+          ]
+        },
+        {
+          "title": "新增实例",
+          "status": "即用",
+          "lines": [
+            "加入即可分担流量"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "会话必须外置",
+      "body": "存在本机内存里，实例一换用户就掉线，也做不到扩缩容。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "会话进 Redis",
+          "实例不存状态",
+          "可随意扩缩"
+        ]
+      }
+    },
+    {
+      "title": "粘性会话只是补丁",
+      "body": "把同一用户固定到一台机器，扩容与故障转移都会受影响。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "会话外置",
+            "width": "20%",
+            "value": "无约束"
+          },
+          {
+            "label": "粘性会话",
+            "width": "100%",
+            "value": "扩容受限"
+          }
+        ]
+      }
+    },
+    {
+      "title": "本地缓存要当心",
+      "body": "实例本地的缓存也会造成数据不一致，多实例下要尤其小心。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "本地缓存不一致",
+          "多实例要谨慎",
+          "必要时用共享缓存"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "加到多台机器后用户频繁掉线，最可能的原因？",
+    "options": [
+      "会话存在单台机器内存里",
+      "带宽不够",
+      "数据库太慢"
+    ],
+    "answer": 0,
+    "explain": "会话存在本机时，只有那台机器认识这个用户。负载均衡把下一次请求分发到别的实例，就找不到会话，用户表现为莫名掉线或被要求重新登录，而应用日志里一切正常。"
+  },
+  "further": [
+    {
+      "label": "Redis · 会话存储",
+      "url": "https://redis.io/docs/latest/develop/use/patterns/"
+    }
+  ],
+  "summary": "服务本身不存会话，所以随便加几台机器都能接请求。"
+}

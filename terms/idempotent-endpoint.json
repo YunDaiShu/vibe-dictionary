@@ -1,0 +1,133 @@
+{
+  "slug": "idempotent-endpoint",
+  "zh": "幂等接口",
+  "en": "Idempotent Endpoint",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "接口幂等"
+  ],
+  "aliasNotes": {},
+  "canonical": "idempotency",
+  "updated": "2026-11-24",
+  "question": "用户连点两次提交，为什么会出现两笔订单？",
+  "definition": "幂等接口保证同一请求重复执行一次与多次的结果相同。",
+  "example": "用请求键去重，第二次直接返回第一次结果。 实现「幂等接口」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "idempotency",
+    "api-versioning"
+  ],
+  "prompts": {
+    "vague": "用户网络慢就多点了几次提交，结果生成了三笔一样的订单。",
+    "precise": "目标：在接口层做到重复提交不产生副作用。边界：只处理一个下单接口；不改前端交互；键要有有效期。验收：说明请求键从哪来；给出查重与落库的顺序；指出只靠前端禁用按钮为何不够。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个请求键的两次提交",
+    "steps": [
+      {
+        "label": "客户端生成请求键",
+        "caption": "同一次意图复用同一个键",
+        "target": "生成",
+        "highlight": [
+          "key"
+        ]
+      },
+      {
+        "label": "第一次处理",
+        "caption": "落库并记录该键的结果",
+        "target": "首次",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "第二次到达",
+        "caption": "查键已存在，直接返回旧结果",
+        "target": "查重",
+        "highlight": [
+          "dup"
+        ]
+      },
+      {
+        "label": "键要设有效期",
+        "caption": "过期后允许新意图",
+        "target": "过期",
+        "highlight": [
+          "ttl"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "重复提交的两次请求",
+      "method": "POST",
+      "path": "/api/orders",
+      "requestHeaders": [
+        "Idempotency-Key: 7f2a-9c1",
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK",
+      "response": "{ orderId: 1007, reused: true }",
+      "note": "第二次请求命中同一个键，直接返回第一次的订单号，不再新建"
+    }
+  },
+  "points": [
+    {
+      "title": "前端禁用不够",
+      "body": "网络重试、多标签页、脚本直调都能绕过前端限制，去重必须落在服务端。 这一条的验收标准：把「前端禁用不够」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "网络重试",
+          "多标签",
+          "脚本直接调"
+        ]
+      }
+    },
+    {
+      "title": "键由客户端生成",
+      "body": "服务端无法判断两次提交是不是同一意图。 这一条的验收标准：把「键由客户端生成」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "客户端生成",
+            "width": "20%",
+            "value": "可复用"
+          },
+          {
+            "label": "服务端生成",
+            "width": "100%",
+            "value": "每次都新"
+          }
+        ]
+      }
+    },
+    {
+      "title": "查重与落库要在一个事务",
+      "body": "查重与写入若分成两步，两个并发请求仍会都通过检查，各写一条，必须放进同一个事务或靠唯一索引。 这一条的验收标准：把「查重与落库要在一个事务」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "键列加唯一索引，插入失败即视为重复"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么不能只靠前端把按钮禁用来防重复提交？",
+    "options": [
+      "网络重试、多标签页或脚本直调都能绕过前端限制",
+      "按钮禁用不生效",
+      "前端无法处理点击"
+    ],
+    "answer": 0,
+    "explain": "前端限制只是体验层的减少误操作。真正的保证必须在服务端：用请求键加唯一约束，让重复请求在数据层被识别并复用第一次的结果。 回到「幂等接口」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Stripe · 幂等请求",
+      "url": "https://docs.stripe.com/api/idempotent_requests"
+    }
+  ],
+  "summary": "用户手抖点了两下提交，也不该出现两笔订单。 用「幂等接口」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

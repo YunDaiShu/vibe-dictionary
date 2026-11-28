@@ -1,0 +1,135 @@
+{
+  "slug": "closure",
+  "zh": "闭包",
+  "en": "Closure",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "Closures",
+    "函数闭包"
+  ],
+  "aliasNotes": {
+    "函数闭包": "强调函数与其环境的绑定"
+  },
+  "canonical": null,
+  "question": "面试总问闭包，闭包到底解决了什么问题？",
+  "definition": "闭包是函数连同它能访问的外部变量一起形成的组合。",
+  "example": "计数器函数返回一个内部函数，内部函数记住了 count。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "我知道闭包是函数里面套函数，但说不清有什么用。循环里绑事件老是拿到最后一个值，是不是和闭包有关？",
+    "precise": "目标：用一个计数器例子说明闭包保存状态，并解释循环里变量捕获的问题。边界：不用类改写；不引入框架；只讲函数作用域。验收：给出可运行的两段代码（计数器、循环绑定）；指出为什么第一段能保存状态；说明用 let 或立即执行函数如何修好第二段。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "外层函数返回之后，变量还活着",
+    "steps": [
+      {
+        "label": "外层执行",
+        "caption": "counter() 里创建了局部变量 n = 0",
+        "target": "n = 0",
+        "highlight": [
+          "n"
+        ]
+      },
+      {
+        "label": "返回内部函数",
+        "caption": "返回 () => ++n，它引用了外层作用域",
+        "target": "返回的函数",
+        "highlight": [
+          "fn"
+        ]
+      },
+      {
+        "label": "外层已经结束",
+        "caption": "按常规应该回收，但被引用的 n 仍然保留",
+        "target": "仍然存活的 n",
+        "highlight": [
+          "alive"
+        ]
+      },
+      {
+        "label": "每次调用共享一份",
+        "caption": "next() 反复读写同一个 n，计数因此连续",
+        "target": "共享的 n",
+        "highlight": [
+          "share"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "counter() 的作用域",
+      "leftLabel": "counter() 执行时",
+      "rightLabel": "counter() 返回之后",
+      "left": [
+        "let n = 0",
+        "return () => ++n"
+      ],
+      "right": [
+        "闭包环境：n（仍在内存里）",
+        "next() → n = 1",
+        "next() → n = 2"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "notes": [
+        "现在 n 还只是普通局部变量",
+        "内部函数把 n 记了下来",
+        "外层函数已返回，n 因为被引用而没有被回收",
+        "每次调用都在同一个 n 上累加，这就是闭包保存状态的方式"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "状态不用挂到全局",
+      "body": "闭包把变量藏在函数里，外部只能通过返回的函数访问，比全局变量安全。",
+      "demo": {
+        "kind": "code",
+        "text": "function counter() { let n = 0; return () => ++n; }"
+      }
+    },
+    {
+      "title": "循环陷阱来自共享变量",
+      "body": "var 只有一个变量被所有回调共享；换成 let 每次循环生成新的绑定，问题消失。",
+      "demo": {
+        "kind": "code",
+        "text": "for (var i = 0; i < 3; i++) setTimeout(() => log(i))  // 3 3 3"
+      }
+    },
+    {
+      "title": "它会延长变量寿命",
+      "body": "外层函数返回后内存不释放。大量创建闭包又不释放，会积累内存。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "外层返回后不释放",
+          "大量创建会积累内存"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "循环里用 var 绑定事件，回调都拿到最后一个值，原因是？",
+    "options": [
+      "所有回调共享同一个变量绑定",
+      "setTimeout 有 bug",
+      "变量被自动复制"
+    ],
+    "answer": 0,
+    "explain": "var 是函数作用域，整个循环只有一个 i。回调执行时循环早已结束，读到的自然是最终值。换成 let 会为每次迭代创建独立绑定。"
+  },
+  "further": [
+    {
+      "label": "MDN · 闭包",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Closures"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "函数被返回出去之后，仍然记得外面那个变量。"
+}

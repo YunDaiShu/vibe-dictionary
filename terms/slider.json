@@ -1,0 +1,126 @@
+{
+  "slug": "slider",
+  "zh": "滑杆",
+  "en": "Slider",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "滑块",
+    "区间选择"
+  ],
+  "aliasNotes": {
+    "滑块": "在连续范围内选择数值的控件",
+    "区间选择": "双滑块选择价格区间等范围，两端各自可调，读屏分别播报两个端点值"
+  },
+  "canonical": "form",
+  "question": "音量、亮度、价格区间这些连续值，怎么让键盘用户也能调？",
+  "definition": "滑杆是在连续范围内选择数值的控件，拖动或按键调整。",
+  "example": "音量滑杆范围 0 到 100，当前值 42 以数值气泡显示；方向键步进、Home 到最小、End 到最大，读屏实时播报「音量 42」。移动端拖动时手指会遮住滑块，数值气泡要显示在手指上方；步进值按场景设，音量用一档一档，价格区间用整数。实现时把滑杆的轨道、已填充部分、滑块三者对比度做足，键盘焦点环清晰可见。",
+  "prerequisites": [
+    "form",
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我加个滑杆，能拖动调大小就行，别的不需要。",
+    "precise": "目标：实现一个音量滑杆。边界：范围 0 到 100；键盘可调；当前值可读。验收：拖动与方向键都能调；数值播报；有刻度提示；对比度达标。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次调值",
+    "steps": [
+      {
+        "label": "识别范围",
+        "caption": "最小与最大值可见",
+        "target": "范围"
+      },
+      {
+        "label": "调整",
+        "caption": "拖动或方向键步进",
+        "target": "调整"
+      },
+      {
+        "label": "读值",
+        "caption": "当前值随时可读",
+        "target": "读值"
+      },
+      {
+        "label": "确认",
+        "caption": "松开即生效",
+        "target": "确认"
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "播放器音量设置",
+      "url": "player.example.com",
+      "field": {
+        "label": "音量",
+        "value": "42 / 100"
+      },
+      "actions": [
+        {
+          "label": "静音",
+          "primary": false
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "键盘要能调",
+      "body": "方向键步进、Home 到最小、End 到最大，滑杆的标准键盘交互一条都不能少；只能拖的滑杆，键盘用户完全无法使用。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "左右键步进",
+          "Home/End 极值"
+        ]
+      }
+    },
+    {
+      "title": "当前值要读得出来",
+      "body": "滑块位置不是值。用 aria-valuenow 暴露数值，读屏报「音量 42」，拖动时实时更新；数值气泡是给看得见的人的，aria 是给所有人的。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-valuemin=0 aria-valuemax=100 aria-valuenow=42"
+      }
+    },
+    {
+      "title": "给个刻度提示",
+      "body": "拖动时浮出数值气泡，松开后落在刻度上，用户才知道自己调到了哪；没有数值反馈的滑杆，调音量全靠感觉，想回到 42 只能瞎试。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "数值气泡",
+            "width": "25%",
+            "value": "清楚"
+          },
+          {
+            "label": "光秃秃的杆",
+            "width": "100%",
+            "value": "盲调"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "滑杆的键盘极值键是哪两个？",
+    "options": [
+      "Home 与 End",
+      "PageUp 与 PageDown",
+      "空格与回车"
+    ],
+    "answer": 0,
+    "explain": "Home 跳到最小值、End 跳到最大值，方向键步进，这是滑杆键盘交互的标准约定；空格通常用于切换开关，与滑杆无关。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA slider role",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/slider_role"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "范围可见、方向键能调、数值读得出，滑杆才不只是根杆；数值气泡与 aria 值双通道，键盘极值键齐全，移动端气泡抬到手指上方。"
+}

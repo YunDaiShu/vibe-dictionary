@@ -1,0 +1,159 @@
+{
+  "slug": "multimodal-interface",
+  "zh": "多模态界面",
+  "en": "Multimodal interface",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "多模态输入"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "多模态输入": "强调输入侧，多模态界面还包括输出"
+  },
+  "canonical": "multimodal",
+  "updated": "2026-11-28",
+  "question": "一个输入框同时收文字、图片和文件，到底该怎么组织才不混乱？",
+  "definition": "多模态界面允许用户用文字、图片、语音等多种方式输入与接收结果。",
+  "example": "输入框左侧粘贴图片后立刻生成一个 64 像素缩略图标签，可单独删除；语音录制时显示波形与时长，转成文字后仍保留原始音频入口，发送前用户能核对三种输入是否都带上了。",
+  "prerequisites": [
+    "multimodal",
+    "file-upload"
+  ],
+  "prompts": {
+    "vague": "输入框支持拖图片进来就行了吧，其他先不管？",
+    "precise": "目标：让输入框同时接收文字、图片与语音。边界：只做输入与预览，不做图片编辑；单条最多四张图。验收：每种附件有独立可删的预览；超出数量或大小当场提示；语音可回听；发送前能核对全部内容。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "多模态的四个环节",
+    "steps": [
+      {
+        "label": "分别预览",
+        "caption": "图、语音、文字各自可见",
+        "target": "预览",
+        "highlight": [
+          "preview"
+        ]
+      },
+      {
+        "label": "可单独删除",
+        "caption": "删一张不影响其他",
+        "target": "删除",
+        "highlight": [
+          "remove"
+        ]
+      },
+      {
+        "label": "限制要当场说",
+        "caption": "超四张就提示",
+        "target": "限制",
+        "highlight": [
+          "limit"
+        ]
+      },
+      {
+        "label": "发送前能核对",
+        "caption": "别把半成品发出去",
+        "target": "核对",
+        "highlight": [
+          "review"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次多模态输入的三块",
+      "panes": [
+        {
+          "title": "输入区",
+          "status": "三张 + 一段话",
+          "lines": [
+            "图 1、图 2、图 3 缩略图",
+            "文字：按这三张图配色",
+            "语音：已转文字"
+          ]
+        },
+        {
+          "title": "限制提示",
+          "status": "未超限",
+          "lines": [
+            "最多 4 张，已用 3 张",
+            "单张上限 8MB"
+          ]
+        },
+        {
+          "title": "发送前核对",
+          "status": "可回听",
+          "lines": [
+            "语音原声可重放",
+            "逐项可删除"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "每种模态都要能单独操作",
+      "body": "三张图粘上去，用户只想删中间那张，如果附件只能整体清空，就只能从头再来。每个附件一个独立标签带删除按钮，是最基本的要求。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "独立标签",
+          "单独删除",
+          "缩略图 64px"
+        ]
+      }
+    },
+    {
+      "title": "限制在入口处说清",
+      "body": "上传到第五张才提示「最多四张」，前面的等待全废。把数量与大小限制写在入口旁，超限时立刻拒绝并说明，用户不会白等一次上传。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "入口写明限制",
+            "width": "100%",
+            "value": "不白等"
+          },
+          {
+            "label": "上传后才拒绝",
+            "width": "35%",
+            "value": "白等一轮"
+          }
+        ]
+      }
+    },
+    {
+      "title": "语音必须可回听",
+      "body": "语音转文字会出错，尤其专有名词。保留原始音频的回放入口，发送前能听一遍，用户才敢用语音输入正式内容，错误也能自己发现。",
+      "demo": {
+        "kind": "code",
+        "text": "语音附件保留音频地址，转写文本可编辑"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "多模态输入里，每个附件最需要具备的能力是什么？",
+    "options": [
+      "独立预览与单独删除",
+      "自动美化",
+      "自动翻译"
+    ],
+    "answer": 0,
+    "explain": "用户经常需要删掉其中一个而保留其余，独立预览与单独删除让修改变得精准。整批清空或无法删除，会迫使用户把全部内容重来一遍。"
+  },
+  "further": [
+    {
+      "label": "MDN · File API 与预览",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_API"
+    },
+    {
+      "label": "MDN · MediaRecorder",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder"
+    }
+  ],
+  "summary": "多模态输入要让每种附件独立可删、限制写在入口、语音可回听，发送前能核对全部内容。"
+}

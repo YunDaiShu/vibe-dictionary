@@ -1,0 +1,176 @@
+{
+  "slug": "tokenization",
+  "zh": "分词",
+  "en": "Tokenization",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "Token 化",
+    "分词语义切分"
+  ],
+  "aliasNotes": {
+    "Token 化": "强调它把文本切成 token 的过程"
+  },
+  "canonical": null,
+  "question": "AI 说我的输入超了 token 上限，token 是字还是词？",
+  "definition": "分词是把文本切成模型处理的最小单位，一个 token 可能是字、词或词的一部分。",
+  "example": "中文常按字或词组切，英文常见词根切分，所以同一段中英文 token 数不同。",
+  "prerequisites": [
+    "prompt"
+  ],
+  "prompts": {
+    "vague": "我一段中文被提示超 token，但字不多。为什么同样长度的英文没超？我该怎么压缩输入？",
+    "precise": "目标：说明中英文 token 计数的差异，并给出压缩输入的具体策略。边界：不改变原意；不删关键约束；不引入付费工具。验收：给出压缩前后各一份文本与预估 token 数；说明哪些内容被合并且为什么无损；指出哪部分最占 token。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同样意思，中英文占的额度不同",
+    "steps": [
+      {
+        "label": "中文按字切",
+        "caption": "一个汉字常常就是一个 token，额度消耗快",
+        "target": "中文的消耗",
+        "highlight": [
+          "zh"
+        ]
+      },
+      {
+        "label": "英文按词切",
+        "caption": "一个常见单词往往一到两个 token",
+        "target": "英文的消耗",
+        "highlight": [
+          "en"
+        ]
+      },
+      {
+        "label": "上下文也占额度",
+        "caption": "系统提示与历史对话一起算，不只是你这句话",
+        "target": "上下文占用",
+        "highlight": [
+          "ctx"
+        ]
+      },
+      {
+        "label": "压缩策略",
+        "caption": "先删重复约束与客套话，关键约束最后删",
+        "target": "压缩顺序",
+        "highlight": [
+          "trim"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一句话的 token 消耗",
+      "panes": [
+        {
+          "title": "中文 24 字",
+          "tone": "bad",
+          "head": [
+            "token",
+            "结论"
+          ],
+          "rows": [
+            [
+              "≈24",
+              "更占额度"
+            ]
+          ],
+          "note": "常按单字切"
+        },
+        {
+          "title": "对应英文",
+          "tone": "good",
+          "head": [
+            "token",
+            "结论"
+          ],
+          "rows": [
+            [
+              "≈14",
+              "更省"
+            ]
+          ],
+          "note": "常见词压得紧"
+        },
+        {
+          "title": "加上上下文",
+          "tone": "bad",
+          "head": [
+            "token",
+            "结论"
+          ],
+          "rows": [
+            [
+              "≈3×",
+              "真正的大头"
+            ]
+          ],
+          "note": "系统提示与历史"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "token 不等于字数",
+      "body": "中文常见一字一 token 或两字一 token，英文一个词可能拆成多个。按字数估算常常偏差很大。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "中文常一字一 token",
+          "英文一词可能拆多 token"
+        ]
+      }
+    },
+    {
+      "title": "上限含上下文",
+      "body": "系统提示、历史对话、附件都占额度，不只是你这一条消息。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "你这一条",
+            "width": "20%",
+            "value": "少量"
+          },
+          {
+            "label": "系统提示+历史",
+            "width": "100%",
+            "value": "大头"
+          }
+        ]
+      }
+    },
+    {
+      "title": "压缩优先删重复",
+      "body": "先合并重复约束与客套话，再考虑删例子。关键约束永远最后删。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先删重复约束",
+          "再删客套话",
+          "关键约束最后删"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同样意思的一段中文和一段英文，哪个通常更占 token？",
+    "options": [
+      "中文通常更多，因为按字切分",
+      "英文通常更多",
+      "完全一样"
+    ],
+    "answer": 0,
+    "explain": "多数词表对英文的压缩率更高：一个常见英文单词往往只对应一两个 token，而中文常按单字切分。因此同样意思的一段话，中文通常比英文更占额度，也更贵。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · Tokenizer 说明",
+      "url": "https://platform.openai.com/tokenizer"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "模型不是按字读的，是按 token 切，一个 token 可能半个词。"
+}

@@ -1,0 +1,149 @@
+{
+  "slug": "response-speed",
+  "zh": "响应速度",
+  "en": "Response Speed",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "响应时长",
+    "响应延迟"
+  ],
+  "aliasNotes": {
+    "响应时长": "模型从请求到返回的耗时表现",
+    "响应延迟": "模型从请求到返回的耗时，首字与全文分开衡量"
+  },
+  "canonical": "streaming-response",
+  "question": "AI 回答快慢不一，哪些因素在影响它的响应速度？",
+  "definition": "响应速度是模型从请求到返回的耗时，受模型、负载与长度影响。",
+  "example": "首字 300 毫秒、全文 2 秒是常见水平；长输出与高峰期会明显变慢，流式让等待可感知。 压测时按真实分布发请求，峰值与均值一起看，别只看最好成绩。 测量脚本固定输入与参数，复现时能对齐到毫秒。 首字延迟纳入上线门槛，超过阈值不发布，速度是功能的一部分。",
+  "prerequisites": [
+    "streaming-response"
+  ],
+  "prompts": {
+    "vague": "AI 回复好慢，帮我看看哪里能提速。",
+    "precise": "目标：定位响应速度瓶颈。边界：只做测量；不引入库。验收：区分首字与总时长；列出影响因素；给出流式与缓存两类手段；测量数据可复现；结论带数字。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次耗时拆解",
+    "steps": [
+      {
+        "label": "请求",
+        "caption": "客户端发出请求",
+        "target": "请求",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "排队",
+        "caption": "服务端排队与调度",
+        "target": "排队",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "生成",
+        "caption": "模型逐 Token 生成",
+        "target": "生成",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "返回",
+        "caption": "结果回到客户端",
+        "target": "返回",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "首字",
+          "status": "300ms",
+          "lines": [
+            "排队 + 首批生成"
+          ]
+        },
+        {
+          "title": "全文",
+          "status": "2s",
+          "lines": [
+            "按长度线性"
+          ]
+        },
+        {
+          "title": "高峰期",
+          "status": "翻倍",
+          "lines": [
+            "排队变长"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "首字与全文分开看",
+      "body": "用户先感知首字延迟，再感知总时长；优化先压首字，流式是最有效手段，首字出现前用户最焦虑。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首字延迟",
+          "总时长"
+        ]
+      }
+    },
+    {
+      "title": "排队是大头",
+      "body": "高峰期慢多半是排队不是生成慢；换档位、错峰或缓存都能绕开排队，缓存命中直接跳过生成。",
+      "demo": {
+        "kind": "code",
+        "text": "缓存命中 跳过排队"
+      }
+    },
+    {
+      "title": "长度线性变慢",
+      "body": "输出越长总时长越长；要求模型精简输出、分步生成，都能显著缩短等待，长度是成本也是延迟。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "精简输出",
+            "width": "25%",
+            "value": "快"
+          },
+          {
+            "label": "长篇大论",
+            "width": "100%",
+            "value": "慢"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "用户对 AI 响应速度的第一感知是什么？",
+    "options": [
+      "首字延迟",
+      "全文总时长",
+      "网络带宽大小"
+    ],
+    "answer": 0,
+    "explain": "首字出现前用户不知道请求是否在工作，这段等待最焦虑；流式把首字提前，感知速度立刻改善。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 延迟优化",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/streaming"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "首字与全文分开看，排队是大头，长度线性变慢；先压首字，流式最有效。，先压首字，流式最有效，测量可复现。"
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "progress",
+  "zh": "进度条",
+  "en": "Progress",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "进度指示",
+    "不确定进度"
+  ],
+  "aliasNotes": {
+    "不确定进度": "时长未知时用循环动画，不显示编造的百分比数字"
+  },
+  "canonical": "component",
+  "question": "上传一个文件，进度条卡在 99% 不动，到底哪里出了问题？",
+  "definition": "进度条用视觉比例表示任务完成程度，确定进度与不确定进度两种形态。",
+  "example": "上传按字节数计算百分比，进度条随真实数据推进；等待响应时用循环动画表示进行中，不编造数字，失败时停在当前位置并给出错误信息。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个进度条，最好能动起来。",
+    "precise": "目标：实现一个上传进度条。边界：只做确定进度；百分比按字节计算；完成态可辨。验收：进度值可读；完成有结果反馈；不确定阶段有动画；读屏可读进度；失败停在当前位置。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个上传的进度",
+    "steps": [
+      {
+        "label": "开始",
+        "caption": "任务启动，进度归零",
+        "target": "开始",
+        "highlight": [
+          "start"
+        ]
+      },
+      {
+        "label": "推进",
+        "caption": "按完成比例实时更新",
+        "target": "推进",
+        "highlight": [
+          "tick"
+        ]
+      },
+      {
+        "label": "完成",
+        "caption": "到达 100% 后短暂显示结果",
+        "target": "完成",
+        "highlight": [
+          "done"
+        ]
+      },
+      {
+        "label": "失败",
+        "caption": "中断时停在当前位置并报错",
+        "target": "失败",
+        "highlight": [
+          "fail"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "上传文件",
+      "url": "drive.example.com",
+      "field": {
+        "label": "报告.pdf",
+        "value": "18.2 / 24.6 MB"
+      },
+      "actions": [
+        {
+          "label": "取消上传",
+          "primary": false
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "卡 99% 常常是假的",
+      "body": "进度按阶段猜而不是按实际进度算，就会卡在最后。能按字节就别按阶段，真实数据推进，99% 卡住的事就不会发生。",
+      "demo": {
+        "kind": "code",
+        "text": "进度 = 已传字节 / 总字节"
+      }
+    },
+    {
+      "title": "不确定就用循环动画",
+      "body": "不知道要多久的任务，用不确定进度条表达「在做」，别编一个假百分比。假进度骗得了一次，卡住之后用户再也不信。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "确定 → 百分比",
+          "不确定 → 循环动画"
+        ]
+      }
+    },
+    {
+      "title": "进度也要能读",
+      "body": "视觉百分比之外，用 aria 属性暴露当前值，读屏器才能播报「已完成 60%」。进度条的语义是数值，不是一根彩条。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria 值",
+            "width": "30%",
+            "value": "可达"
+          },
+          {
+            "label": "纯视觉",
+            "width": "100%",
+            "value": "读屏无感"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "任务时长未知时，进度条应该怎么表现？",
+    "options": [
+      "用循环动画表示进行中",
+      "显示随机百分比",
+      "不显示任何反馈"
+    ],
+    "answer": 0,
+    "explain": "编造的百分比会在最后卡住并失信；不给任何反馈会让用户以为页面死了；循环动画诚实表达「任务在进行，时长未知」，是唯一稳妥的做法。"
+  },
+  "further": [
+    {
+      "label": "MDN · progress 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/progress"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "能算就算，不能算就转圈，别拿假百分比骗人；进度用 aria 值暴露，失败停在原地并报错。"
+}

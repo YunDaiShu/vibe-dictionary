@@ -1,0 +1,159 @@
+{
+  "slug": "error-message",
+  "zh": "错误文案",
+  "en": "Error Message",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "报错提示",
+    "错误信息"
+  ],
+  "aliasNotes": {
+    "报错提示": "口语，指出错时给用户看的那句话"
+  },
+  "canonical": "empty-state",
+  "updated": "2026-11-22",
+  "question": "用户保存失败只看到「操作失败，请重试」，一直来问到底怎么了，这句提示该怎么写？",
+  "definition": "错误文案要说明发生了什么、为什么、下一步能做什么。",
+  "example": "「昵称已被占用，换一个」比「操作失败」有用得多。",
+  "prerequisites": [
+    "empty-state"
+  ],
+  "prompts": {
+    "vague": "我们所有报错都是一句「操作失败」，用户看不懂，客服压力很大。错误提示该怎么写？",
+    "precise": "目标：把三类常见错误改成有原因、有动作的文案。边界：只改文案，不改接口；不暴露内部字段名与堆栈；每条不超过两句话。验收：每条文案说清原因与下一步；不出现技术术语；收集五个真实错误各改一版并对比。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一件事的三种说法",
+    "steps": [
+      {
+        "label": "技术语言",
+        "caption": "「422 Unprocessable Entity」，用户完全看不懂",
+        "target": "技术语言",
+        "highlight": [
+          "tech"
+        ]
+      },
+      {
+        "label": "空泛说法",
+        "caption": "「操作失败」，没说原因也没说怎么办",
+        "target": "空泛",
+        "highlight": [
+          "vague"
+        ]
+      },
+      {
+        "label": "说清原因",
+        "caption": "「昵称已被占用」，用户立刻知道改什么",
+        "target": "具体原因",
+        "highlight": [
+          "reason"
+        ]
+      },
+      {
+        "label": "再给动作",
+        "caption": "「换一个昵称」或「重试」，把路指出来",
+        "target": "下一步",
+        "highlight": [
+          "action"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一错误的三种文案",
+      "panes": [
+        {
+          "title": "技术语言",
+          "tone": "bad",
+          "lines": [
+            "422 Unprocessable Entity",
+            "field nickName"
+          ],
+          "note": "用户看不懂，还有泄露风险"
+        },
+        {
+          "title": "空泛说法",
+          "tone": "bad",
+          "lines": [
+            "操作失败",
+            "请重试"
+          ],
+          "note": "没有原因也没有动作"
+        },
+        {
+          "title": "原因 + 动作",
+          "tone": "good",
+          "lines": [
+            "昵称已被占用",
+            "换一个再试"
+          ],
+          "note": "用户能自助解决"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "三段结构",
+      "body": "发生了什么、为什么、能做什么。缺任何一段，用户都只能来问你。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "发生了什么",
+          "为什么",
+          "能做什么"
+        ]
+      }
+    },
+    {
+      "title": "别暴露技术细节",
+      "body": "字段名、堆栈、状态码属于日志。给用户看这些，既看不懂也有安全风险。",
+      "demo": {
+        "kind": "code",
+        "text": "给用户：昵称已被占用；给日志：409 duplicate key"
+      }
+    },
+    {
+      "title": "保住用户输入",
+      "body": "报错后表单被清空，是最让人恼火的细节。数据要留着，只提示哪一项要改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "保留输入",
+            "width": "20%",
+            "value": "只改错项"
+          },
+          {
+            "label": "清空表单",
+            "width": "100%",
+            "value": "全部重填"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪句错误提示最有用？",
+    "options": [
+      "昵称已被占用，换一个再试",
+      "操作失败，请重试",
+      "Error 422"
+    ],
+    "answer": 0,
+    "explain": "好的错误文案说清原因并给出下一步，用户能自己解决，就不用来找你。空泛提示让人反复试错，技术码对用户没有意义却泄露实现细节，两者最终都把成本推给客服和用户自己。"
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman · 错误信息设计",
+      "url": "https://www.nngroup.com/articles/error-message-guidelines/"
+    }
+  ],
+  "summary": "写清楚发生了什么、为什么、现在能做什么。",
+  "motion": {
+    "id": "error",
+    "label": "错误反馈：提示贴在字段旁，并说明需要改成什么"
+  }
+}

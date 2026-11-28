@@ -1,0 +1,123 @@
+{
+  "slug": "csp",
+  "zh": "内容安全策略",
+  "en": "CSP",
+  "tier": "c",
+  "category": "backend",
+  "aliases": [
+    "Content-Security-Policy",
+    "CSP"
+  ],
+  "aliasNotes": {
+    "CSP": "响应头缩写"
+  },
+  "canonical": "xss",
+  "question": "安全扫描说我们缺一个响应头，加上以后页面样式全崩了，这头到底管什么？",
+  "definition": "内容安全策略限制页面能加载与执行哪些资源，是 XSS 的第二道闸。",
+  "example": "禁止内联脚本后，注入的 script 标签也不会执行。 实现「内容安全策略」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "xss"
+  ],
+  "prompts": {
+    "vague": "我们想加 CSP，但一加就坏页面。怎么加才能既安全又不出事？",
+    "precise": "目标：分两步上线一个不会打挂页面的 CSP。边界：不改业务代码；先只报告不拦截；逐条放开必要来源。验收：说明先用报告模式观察什么；给出常见三处的放行写法；演示注入脚本被拦下而页面正常。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从只报告到真正拦截",
+    "steps": [
+      {
+        "label": "只报告模式",
+        "caption": "先观察哪些资源会被拦，不真的挡",
+        "target": "观察",
+        "highlight": [
+          "report"
+        ]
+      },
+      {
+        "label": "收紧默认来源",
+        "caption": "默认不允许，逐个放开",
+        "target": "白名单",
+        "highlight": [
+          "allow"
+        ]
+      },
+      {
+        "label": "禁内联脚本",
+        "caption": "注入的 script 直接失效",
+        "target": "拦截",
+        "highlight": [
+          "block"
+        ]
+      },
+      {
+        "label": "保留上报",
+        "caption": "用 report-uri 收集被拦事件",
+        "target": "监控",
+        "highlight": [
+          "monitor"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "CSP 拦下注入脚本",
+      "method": "GET",
+      "path": "/article/7",
+      "requestHeaders": [
+        "Accept: text/html"
+      ],
+      "status": "200 OK",
+      "response": "Content-Security-Policy: default-src 'self'; script-src 'self'",
+      "note": "注入的内联 script 因不在白名单被拒绝执行，页面其余功能正常"
+    }
+  },
+  "points": [
+    {
+      "title": "先报告再拦截",
+      "body": "直接上拦截会打挂页面。先跑报告模式两周，把真实来源摸清楚。 这一条的验收标准：把「先报告再拦截」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Content-Security-Policy-Report-Only: default-src 'self'"
+      }
+    },
+    {
+      "title": "默认为空",
+      "body": "default-src 'self' 起步，需要什么放开什么。反过来做等于没设。 这一条的验收标准：把「默认为空」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "default-src 'self'; script-src 'self'; img-src *"
+      }
+    },
+    {
+      "title": "它不是万能的",
+      "body": "CSP 挡不住服务端漏洞，也不替代输入过滤。两件事都要做。 这一条的验收标准：把「它不是万能的」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "挡不住服务端漏洞",
+          "不替代输入过滤",
+          "两件都要做"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给老项目加 CSP，第一步该做什么？",
+    "options": [
+      "先用只报告模式观察会被拦的资源",
+      "直接上最严格的策略",
+      "只允许本站脚本并删掉上报"
+    ],
+    "answer": 0,
+    "explain": "老项目的资源来源往往比想象中杂，内联脚本、第三方统计、字体域名都算。直接拦截会大面积白屏且难以定位，先报告能拿到完整清单再逐条放开。 回到「内容安全策略」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSP",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CSP"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "告诉浏览器只允许执行来自本站的脚本，注入的那种就不跑了。 用「内容安全策略」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

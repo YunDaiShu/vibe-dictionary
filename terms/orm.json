@@ -1,0 +1,162 @@
+{
+  "slug": "orm",
+  "zh": "对象关系映射",
+  "en": "ORM",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "对象关系映射",
+    "Object Relational Mapping"
+  ],
+  "aliasNotes": {
+    "对象关系映射": "全称，强调对象与表之间的翻译"
+  },
+  "canonical": null,
+  "question": "AI 让我用 ORM 查数据，说别写 SQL，这样到底好不好？",
+  "definition": "ORM 把数据库表映射成代码里的对象，用方法调用代替手写 SQL。",
+  "example": "User.findAll({where:{active:true}}) 取代一段 SELECT。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "项目里用 ORM，我写查询老是拿到多余的数据，有时候还慢。ORM 是不是不该用？什么时候该写原生 SQL？",
+    "precise": "目标：说明 ORM 的适用边界，并给本次查询的两种写法对比。边界：不引入新依赖；不改表结构；只优化这一个列表查询。验收：给出 ORM 与原生 SQL 两个版本；说明字段选择如何避免多取；贴出执行计划或耗时对比；说明 N+1 是怎么产生的。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一份列表，两种查询次数",
+    "steps": [
+      {
+        "label": "先取主表",
+        "caption": "一次查询拿到 100 条用户",
+        "target": "第一次查询",
+        "highlight": [
+          "one"
+        ]
+      },
+      {
+        "label": "逐条取关联",
+        "caption": "循环里每条再查一次资料，共 101 次",
+        "target": "N+1 查询",
+        "highlight": [
+          "nplus1"
+        ]
+      },
+      {
+        "label": "改成预加载",
+        "caption": "一次联表把关联数据一起取回",
+        "target": "只有 1 次",
+        "highlight": [
+          "eager"
+        ]
+      },
+      {
+        "label": "代价在写入",
+        "caption": "复杂查询写原生 SQL 往往更清楚也更快",
+        "target": "何时放弃 ORM",
+        "highlight": [
+          "raw"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一份列表的查询次数",
+      "panes": [
+        {
+          "title": "N+1 写法",
+          "tone": "bad",
+          "head": [
+            "查询",
+            "耗时"
+          ],
+          "rows": [
+            [
+              "101 次",
+              "800ms"
+            ]
+          ],
+          "note": "循环里逐条查"
+        },
+        {
+          "title": "预加载",
+          "tone": "good",
+          "head": [
+            "查询",
+            "耗时"
+          ],
+          "rows": [
+            [
+              "1 次",
+              "12ms"
+            ]
+          ],
+          "note": "一次联表取回"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "省的是样板代码",
+      "body": "增删改查的重复劳动被消掉，简单业务收益明显。",
+      "demo": {
+        "kind": "code",
+        "text": "User.findAll()  // 一行调用，背后是一条 SELECT"
+      }
+    },
+    {
+      "title": "隐藏的是真实代价",
+      "body": "一次方法调用可能变成几十条查询。不看生成的 SQL，就不知道自己在花什么。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "循环里查询",
+            "width": "100%",
+            "value": "101 次"
+          },
+          {
+            "label": "预加载",
+            "width": "2%",
+            "value": "1 次"
+          }
+        ]
+      }
+    },
+    {
+      "title": "复杂查询别硬套",
+      "body": "多表聚合、窗口函数用 ORM 写出来常常比 SQL 更难懂也更容易慢。遇到这类查询，写原生 SQL 是专业选择，不是偷懒。 另外，迁移脚本要入库：改表结构必须留下可回放的迁移文件，别在数据库里手点。否则换环境、回滚、多人协作三件事都会出问题。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "多表聚合",
+          "窗口函数",
+          "原生 SQL 更清楚"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "ORM 最常见的性能陷阱是？",
+    "options": [
+      "N+1 查询：循环里每项都发一次请求",
+      "ORM 不支持事务",
+      "ORM 无法分页"
+    ],
+    "answer": 0,
+    "explain": "取列表后逐条取关联数据会变成一次加 N 次查询，数据量一大就崩。解法是预加载或一次联表，关键是打开日志看生成的真实 SQL，而不是相信方法名。"
+  },
+  "further": [
+    {
+      "label": "MDN · 数据库基础",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Learn_web_development/Extensions/Server-side"
+    },
+    {
+      "label": "Prisma 文档 · 查询与关系",
+      "url": "https://www.prisma.io/docs/orm/prisma-client/queries/relation-queries"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "用代码里的对象和方法代替手写 SQL，一行调用换一段查询。"
+}

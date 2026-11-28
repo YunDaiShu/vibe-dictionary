@@ -1,0 +1,174 @@
+{
+  "slug": "holy-grail-layout",
+  "zh": "圣杯布局",
+  "en": "Holy grail layout",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "三栏布局"
+  ],
+  "aliasNotes": {
+    "三栏布局": "描述结构，圣杯布局特指头尾加中三栏那套经典结构"
+  },
+  "canonical": "grid",
+  "updated": "2026-11-28",
+  "question": "页头、页脚、中间三栏，这套经典结构为什么当年那么难写？",
+  "definition": "圣杯布局是页头、页脚固定，中间主栏加左右侧栏自适应的三段式结构。",
+  "example": "详情页顶部页头 56 像素、底部页脚 64 像素，中间左侧目录 220 像素、主栏自适应、右侧 280 像素；用网格四行三列几行代码写完，主栏永远比两侧先读到，窄屏自动塌成单栏。",
+  "prerequisites": [
+    "grid",
+    "layout-thrash"
+  ],
+  "prompts": {
+    "vague": "三栏布局用浮动加负边距拼一下不就行了？",
+    "precise": "目标：用网格实现圣杯布局。边界：只做布局，不改内容与导航；三栏在 1024 像素以下塌成单栏。验收：页头页脚固定高度；主栏在文档顺序里靠前；中间区域撑满剩余高度；无横向滚动；滚动时页脚不遮挡内容。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一套网格的四条规矩",
+    "steps": [
+      {
+        "label": "行列先定",
+        "caption": "三列四行一次算清",
+        "target": "网格",
+        "highlight": [
+          "grid"
+        ]
+      },
+      {
+        "label": "主栏先读",
+        "caption": "DOM 顺序放在最前",
+        "target": "顺序",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "撑满高度",
+        "caption": "中间区域吃掉剩余空间",
+        "target": "高度",
+        "highlight": [
+          "fill"
+        ]
+      },
+      {
+        "label": "窄屏塌单栏",
+        "caption": "侧栏下沉到文末",
+        "target": "响应",
+        "highlight": [
+          "stack"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "圣杯布局的三个区域",
+      "columns": [
+        {
+          "title": "页头",
+          "note": "56px 固定",
+          "items": [
+            {
+              "text": "导航与搜索",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "中间三栏",
+          "note": "220 / auto / 280",
+          "items": [
+            {
+              "text": "左：目录",
+              "step": 2
+            },
+            {
+              "text": "中：正文（DOM 最前）",
+              "step": 2
+            },
+            {
+              "text": "右：相关词条",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "页脚",
+          "note": "64px 固定",
+          "items": [
+            {
+              "text": "站点地图与订阅",
+              "step": 3
+            },
+            {
+              "text": "1024 像素以下塌成单栏",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "DOM 顺序决定读屏顺序",
+      "body": "视觉上左侧目录在前，但读屏应当先读正文。把主栏写在 DOM 最前，用网格区域把它放到中间，视觉与语义就各就各位，键盘用户也不用先跳过整列目录。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "主栏 DOM 最前",
+          "网格放置到中间",
+          "目录靠后"
+        ]
+      }
+    },
+    {
+      "title": "高度用网格撑，别用 calc",
+      "body": "以前靠负边距与 calc 把中间区域撑满，一改页头高度就全乱。用网格的行定义与 minmax，页头页脚各占一行，中间行吃掉剩余空间，改任何一栏高度都不会连带崩塌。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "网格行定义",
+            "width": "100%",
+            "value": "稳"
+          },
+          {
+            "label": "负边距 + calc",
+            "width": "30%",
+            "value": "易崩"
+          }
+        ]
+      }
+    },
+    {
+      "title": "窄屏必须塌成单栏",
+      "body": "三栏在平板上会把正文压到 380 像素，每行只剩二十字。1024 像素以下塌成单栏，目录与相关词条下沉，正文宽度回到舒适区，这套结构才算真的响应式。",
+      "demo": {
+        "kind": "code",
+        "text": "grid-template-columns: 220px minmax(0,1fr) 280px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "圣杯布局里，主栏在 DOM 中的顺序应该放在哪？",
+    "options": [
+      "最前面，读屏与键盘先到正文",
+      "中间，与视觉位置一致",
+      "最后，让侧栏先出现"
+    ],
+    "answer": 0,
+    "explain": "视觉位置由网格决定，语义顺序由 DOM 决定。主栏放在最前，读屏与键盘用户能先接触正文，不必先穿过整列目录，这也是这套结构常被强调的原因。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS Grid 布局",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout"
+    },
+    {
+      "label": "MDN · minmax()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/minmax"
+    }
+  ],
+  "summary": "圣杯布局用网格三列四行实现：主栏 DOM 最前、中间行吃掉剩余高度、窄屏塌单栏。"
+}

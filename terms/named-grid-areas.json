@@ -1,0 +1,158 @@
+{
+  "slug": "named-grid-areas",
+  "zh": "命名网格区域",
+  "en": "Named grid areas",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "网格区域命名"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "网格区域命名": "同义，指用名字描述网格布局"
+  },
+  "canonical": "grid",
+  "updated": "2026-11-28",
+  "question": "网格布局写了一堆线号，改一次布局要数半天，有没有更直观的写法？",
+  "definition": "命名网格区域用一张文字图描述布局，把行列位置写成可读的名字。",
+  "example": "词条页的布局写成三行三列的文字图：第一行通栏标题、第二行左侧目录加主内容、第三行页脚；改布局只需要改这几行字符，不用再数 1 到 4 的网格线。",
+  "prerequisites": [
+    "grid",
+    "holy-grail-layout"
+  ],
+  "prompts": {
+    "vague": "网格布局用线号写就行了吧，反正能跑起来？",
+    "precise": "目标：用命名区域重写词条页布局。边界：只改布局声明方式，不改视觉；窄屏保留同一套区域名。验收：布局图能直接读出结构；改区域不改其他声明；窄屏通过重写区域图完成；不出现空的区域名占位错误。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "区域图的四个写法",
+    "steps": [
+      {
+        "label": "画文字图",
+        "caption": "每行代表一行网格",
+        "target": "画图",
+        "highlight": [
+          "draw"
+        ]
+      },
+      {
+        "label": "同名成块",
+        "caption": "相邻同名合并为一个区域",
+        "target": "合并",
+        "highlight": [
+          "merge"
+        ]
+      },
+      {
+        "label": "点号占位",
+        "caption": "空位用一个点表示",
+        "target": "占位",
+        "highlight": [
+          "dot"
+        ]
+      },
+      {
+        "label": "窄屏重画",
+        "caption": "同一套名字重排",
+        "target": "响应",
+        "highlight": [
+          "mobile"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "同一布局的两种写法",
+      "rules": [
+        {
+          "selector": "grid-template-areas: \"head head\" \"side main\" \"foot foot\"",
+          "prop": "可读性",
+          "value": "结构一眼可见",
+          "winner": true
+        },
+        {
+          "selector": "grid-column: 2 / 4; grid-row: 2",
+          "prop": "线号定位",
+          "value": "改布局要重新数线",
+          "winner": false
+        },
+        {
+          "selector": "grid-template-areas 窄屏重写",
+          "prop": "响应式",
+          "value": "只改字符，区域名不变",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "布局以字符图的方式被读懂"
+    }
+  },
+  "points": [
+    {
+      "title": "布局写在代码里就该看得懂",
+      "body": "区域图本身就是一张示意图，谁读代码都能立刻说出结构。线号写法要心算 2 到 4 是第几列，改一次布局常常数错，前者把这件事变成阅读而不是计算。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "文字图",
+          "同名合并",
+          "点号占位"
+        ]
+      }
+    },
+    {
+      "title": "窄屏只改字符",
+      "body": "同一套区域名，窄屏把文字图重画成单列，元素顺序按重要度排。不必重写所有定位属性，改错的可能性也小，这是移动优先最省事的实现方式。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "重画区域图",
+            "width": "100%",
+            "value": "改动集中"
+          },
+          {
+            "label": "逐条改定位",
+            "width": "35%",
+            "value": "容易漏"
+          }
+        ]
+      }
+    },
+    {
+      "title": "区域名要短且唯一",
+      "body": "区域名写成一个单词，比如头部、侧栏、主区、页脚，全站统一。名字越长越容易拼错，拼错后区域不会生效，浏览器静默忽略，排查起来非常费时。",
+      "demo": {
+        "kind": "code",
+        "text": "grid-template-areas: \"head head\" \"side main\" \"foot foot\""
+      }
+    }
+  ],
+  "quiz": {
+    "question": "命名网格区域相比线号定位，最大的好处是什么？",
+    "options": [
+      "布局结构直接可读、修改更集中",
+      "渲染速度更快",
+      "支持更多浏览器"
+    ],
+    "answer": 0,
+    "explain": "区域图就是结构示意，读代码即可理解布局，改布局只动这张图，出错概率低。两者渲染性能与兼容性差别并不大，收益全在可读性与可维护性上。"
+  },
+  "further": [
+    {
+      "label": "MDN · grid-template-areas",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template-areas"
+    },
+    {
+      "label": "MDN · CSS Grid 布局",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout"
+    }
+  ],
+  "summary": "命名网格区域把布局写成可读的文字图，同名相邻即合并，窄屏只需重画这张图。"
+}

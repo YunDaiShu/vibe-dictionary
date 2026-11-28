@@ -1,0 +1,152 @@
+{
+  "slug": "parallax",
+  "zh": "视差滚动",
+  "en": "Parallax",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "视差效果"
+  ],
+  "aliasNotes": {
+    "视差效果": "同义，指前后景以不同速度滚动"
+  },
+  "canonical": "animation",
+  "updated": "2026-11-28",
+  "question": "滚动时背景慢慢移动的那种效果，为什么有的高级有的让人头晕？",
+  "definition": "视差滚动让前后景以不同速度移动，制造纵深，但幅度过大会引起不适。",
+  "example": "首屏背景图滚过 400 像素时只上移 120 像素，形成 0.3 的视差系数；标题以正常速度离开。幅度再大一点、或者给整页都加上视差，读者会开始觉得眼睛跟不上。",
+  "prerequisites": [
+    "prefers-reduced-motion",
+    "animation"
+  ],
+  "prompts": {
+    "vague": "给整页都加上视差滚动，看着更有层次吧？",
+    "precise": "目标：为首屏加一层轻视差。边界：只做首屏背景一个图层，不铺满全站；系数不超过 0.35。验收：滚动流畅无掉帧；减少动效偏好下完全关掉；内容不因视差被推出可视区；移动端可降级为静态。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "视差的四条安全线",
+    "steps": [
+      {
+        "label": "只给一个图层",
+        "caption": "整页视差很快翻车",
+        "target": "范围",
+        "highlight": [
+          "scope"
+        ]
+      },
+      {
+        "label": "系数要小",
+        "caption": "0.2 到 0.35 之间",
+        "target": "幅度",
+        "highlight": [
+          "ratio"
+        ]
+      },
+      {
+        "label": "用变换不用位置",
+        "caption": "transform 才不卡",
+        "target": "性能",
+        "highlight": [
+          "transform"
+        ]
+      },
+      {
+        "label": "能关掉",
+        "caption": "减少动效时归零",
+        "target": "降级",
+        "highlight": [
+          "reduce"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次滚动的视差计算",
+      "panelTitle": "滚动 400 像素",
+      "stages": [
+        {
+          "label": "读取",
+          "detail": "滚动位置 400px"
+        },
+        {
+          "label": "计算",
+          "detail": "背景位移 120px"
+        },
+        {
+          "label": "合成",
+          "detail": "只改 transform"
+        }
+      ],
+      "log": [
+        "滚动位置：400 像素",
+        "背景位移 = 400 × 0.3 = 120 像素",
+        "标题按正常速度位移 400 像素",
+        "减少动效偏好下：系数置 0，背景随页面正常滚动"
+      ],
+      "result": "纵深有了，但没人被甩在后面"
+    }
+  },
+  "points": [
+    {
+      "title": "幅度小才高级",
+      "body": "0.2 到 0.35 的系数刚好让人感到前后有别，超过 0.5 就开始像两个页面在打架。多数「高级感」来自克制：背景只慢一点点，而不是飞出去。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "系数 0.3",
+          "只做首屏",
+          "标题正常速度"
+        ]
+      }
+    },
+    {
+      "title": "只改 transform",
+      "body": "用 background-position 或 top 做视差，每帧都会触发布局与重绘，滚两下就掉帧。改成 transform 位移，动画走在合成层上，滚动才顺，代价几乎为零。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "transform 位移",
+            "width": "16%",
+            "value": "每帧 6ms"
+          },
+          {
+            "label": "改 background-position",
+            "width": "90%",
+            "value": "每帧 22ms"
+          }
+        ]
+      }
+    },
+    {
+      "title": "必须能关掉",
+      "body": "前庭敏感的人看到视差会眩晕，这是减动效偏好的典型场景。检测到偏好后直接把系数置零，让背景与页面同速滚动，内容一点不少，只是不再有纵深。",
+      "demo": {
+        "kind": "code",
+        "text": "reduce 时系数 0，保留静态背景图"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "实现视差滚动时，最该避免的做法是什么？",
+    "options": [
+      "用 background-position 每帧修改",
+      "用 transform 位移",
+      "只给首屏一个图层加视差"
+    ],
+    "answer": 0,
+    "explain": "修改 background-position 会触发重绘甚至布局，滚动时每帧都要重算，很容易掉帧。transform 位移走合成层，成本低得多，这也是视差能顺滑的前提。"
+  },
+  "further": [
+    {
+      "label": "MDN · scroll 驱动动画",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations"
+    },
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    }
+  ],
+  "summary": "视差只给首屏一个图层、系数 0.3 左右、只改 transform，减少动效偏好下必须归零。"
+}

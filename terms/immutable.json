@@ -1,0 +1,144 @@
+{
+  "slug": "immutable",
+  "zh": "不可变数据",
+  "en": "Immutable",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "immutability",
+    "只读数据"
+  ],
+  "aliasNotes": {
+    "只读数据": "强调改动时返回新副本"
+  },
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "同事说你不能直接改这个对象，要生成一个新的，这样复制来复制去不浪费吗？",
+  "definition": "不可变数据指改动时生成新副本，而不是原地修改原对象。",
+  "example": "用展开语法生成新对象，原对象保持不变。",
+  "prerequisites": [
+    "closure"
+  ],
+  "prompts": {
+    "vague": "我直接改对象属性，界面不更新，同事说要生成新对象。为什么非得这样？",
+    "precise": "目标：说明不可变更新解决什么问题、代价是什么。边界：只改这一处数据更新；不引入不可变库；保持数据结构不变。验收：给出原地修改与不可变更新的两段对照代码；说明为什么浅比较能检出变化；指出大数据量下的替代方案。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "改同一个值，两种做法",
+    "steps": [
+      {
+        "label": "原地修改",
+        "caption": "引用没变，浅比较认为「没变化」",
+        "target": "不触发更新",
+        "highlight": [
+          "mutate"
+        ]
+      },
+      {
+        "label": "生成新副本",
+        "caption": "引用变了，框架立刻知道要重画",
+        "target": "触发更新",
+        "highlight": [
+          "copy"
+        ]
+      },
+      {
+        "label": "代价在复制",
+        "caption": "大数组整份复制会慢，需要结构共享",
+        "target": "成本",
+        "highlight": [
+          "cost"
+        ]
+      },
+      {
+        "label": "用在能换来的地方",
+        "caption": "状态更新用它，临时计算结果不必",
+        "target": "取舍",
+        "highlight": [
+          "tradeoff"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "修改状态的两种方式",
+      "panes": [
+        {
+          "title": "直接改原对象",
+          "tone": "bad",
+          "lines": [
+            "state.list.push(x)",
+            "引用没变，界面不刷新"
+          ],
+          "note": "比较引用无法发现变化"
+        },
+        {
+          "title": "生成新对象",
+          "tone": "good",
+          "lines": [
+            "state = { ...state, list: [...] }"
+          ],
+          "note": "引用变化即触发更新"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "比较的是引用",
+      "body": "多数框架用引用是否变化判断要不要重画。原地改动永远相等。",
+      "demo": {
+        "kind": "code",
+        "text": "list.push(4)      // 引用不变 → 不重画\nconst next = [...list, 4]"
+      }
+    },
+    {
+      "title": "复制不是免费的",
+      "body": "大数组整份复制会拖慢。真实项目用结构共享，只复制改动的路径。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "整份复制",
+            "width": "100%",
+            "value": "大数组会慢"
+          },
+          {
+            "label": "结构共享",
+            "width": "25%",
+            "value": "只复制路径"
+          }
+        ]
+      }
+    },
+    {
+      "title": "只用在状态上",
+      "body": "循环里的临时变量没必要复制。把不可变当成状态更新的规矩即可。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "状态更新用不可变",
+          "临时变量不必复制"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "直接修改对象属性后界面不更新，根本原因是？",
+    "options": [
+      "引用没变，浅比较认为数据未改变",
+      "浏览器缓存了旧值",
+      "对象属性不能修改"
+    ],
+    "answer": 0,
+    "explain": "框架通过比较引用来判断是否需要重画。原地修改之后引用仍是同一个对象，比较结果相等，因此不会触发更新，界面看起来毫无反应。"
+  },
+  "further": [
+    {
+      "label": "MDN · 展开语法",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Spread_syntax"
+    }
+  ],
+  "summary": "改数据时生成新副本，别动原来那份，比较起来才准。"
+}

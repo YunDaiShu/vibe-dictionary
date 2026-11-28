@@ -1,0 +1,174 @@
+{
+  "slug": "relative-timestamp",
+  "zh": "相对时间",
+  "en": "Relative timestamp",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "多久以前"
+  ],
+  "aliasNotes": {
+    "多久以前": "口语说法，相对时间还包括「3 天后」这类未来态"
+  },
+  "canonical": "timezone-handling",
+  "updated": "2026-11-28",
+  "question": "「3 分钟前」和「14:32」，到底哪个对用户更有用？",
+  "definition": "相对时间用距现在多久来表达时刻，超过一定跨度再退回绝对日期。",
+  "example": "消息列表里刚发出的显示「刚刚」，两分钟后显示「2 分钟前」，超过三天改成「11 月 24 日」；鼠标悬停或用读屏时补出完整时间「2026-11-24 14:32」，两种表达同时存在。",
+  "prerequisites": [
+    "timezone-handling",
+    "date-picker"
+  ],
+  "prompts": {
+    "vague": "时间显示成多久以前比较friendly吧，全都这么写？",
+    "precise": "目标：为消息列表与文档列表统一时间显示。边界：只改展示，不改存储与排序；超过三天切绝对日期。验收：一分钟内显示刚刚；一小时内显示几分钟前；超过三天显示日期；完整时间可通过悬停与读屏获得。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "时间表达的四个区段",
+    "steps": [
+      {
+        "label": "一分钟内",
+        "caption": "「刚刚」比「0 分钟前」自然",
+        "target": "刚刚",
+        "highlight": [
+          "now"
+        ]
+      },
+      {
+        "label": "一小时到三天",
+        "caption": "分钟、小时、天",
+        "target": "近期",
+        "highlight": [
+          "recent"
+        ]
+      },
+      {
+        "label": "超过三天",
+        "caption": "换成具体日期",
+        "target": "远期",
+        "highlight": [
+          "old"
+        ]
+      },
+      {
+        "label": "始终可查完整",
+        "caption": "悬停与读屏给原文",
+        "target": "精确",
+        "highlight": [
+          "exact"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一时刻的三种表达",
+      "columns": [
+        {
+          "title": "列表里",
+          "note": "相对时间",
+          "items": [
+            {
+              "text": "刚刚",
+              "step": 1
+            },
+            {
+              "text": "12 分钟前",
+              "step": 2
+            },
+            {
+              "text": "11 月 24 日",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "悬停提示",
+          "note": "完整时间",
+          "items": [
+            {
+              "text": "2026-11-24 14:32",
+              "step": 4
+            },
+            {
+              "text": "带时区：UTC+8",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "读屏",
+          "note": "可读原文",
+          "items": [
+            {
+              "text": "读「2026 年 11 月 24 日 14 点 32 分」",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "近的用相对，远的用绝对",
+      "body": "「3 分钟前」让人立刻判断新旧，「2026 年 11 月 24 日」则要算一下才知道离现在多久。三天是个常见分界：之内用相对，之外用日期，既保留即时感，也不会出现「187 天前」这种需要换算的表达。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "1 分钟内：刚刚",
+          "3 天内：几天前",
+          "更早：具体日期"
+        ]
+      }
+    },
+    {
+      "title": "完整时间必须能拿到",
+      "body": "相对时间丢掉了准确性，一旦要核对就得有地方补回来。悬停提示里放完整的年月日与时分，元素的 datetime 属性写标准格式，读屏念完整版本，三条路都通。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "悬停 + datetime + 读屏",
+            "width": "100%",
+            "value": "可核对"
+          },
+          {
+            "label": "只有「3 天前」",
+            "width": "30%",
+            "value": "无法核对"
+          }
+        ]
+      }
+    },
+    {
+      "title": "时区别自己算",
+      "body": "用户在东京看北京的服务器时间，直接按本地时区格式化会差一小时，还可能跨日。存标准时间戳，展示时按用户时区换算，跨时区协作里这一小时的偏差会被当成「消息发错时间」。",
+      "demo": {
+        "kind": "code",
+        "text": "存 ISO 时间戳，展示时用 Intl.DateTimeFormat 带时区"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "列表里显示「3 天前」，用什么方式补上精确时间最合适？",
+    "options": [
+      "悬停提示加 datetime 属性，读屏念完整时间",
+      "再增加一行完整时间显示",
+      "不补，相对时间已经够了"
+    ],
+    "answer": 0,
+    "explain": "大多数场景下相对时间足够，需要精确时再补，所以悬停与读屏是最合适的第二通道。列表里每行都写两遍时间会挤掉正文，信息密度反而下降。"
+  },
+  "further": [
+    {
+      "label": "MDN · time 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/time"
+    },
+    {
+      "label": "MDN · Intl.DateTimeFormat",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/DateTimeFormat"
+    }
+  ],
+  "summary": "相对时间近的用相对、远的用日期，完整时间靠悬停与 datetime 补，时区交给 Intl 换算。"
+}

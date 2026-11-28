@@ -1,0 +1,150 @@
+{
+  "slug": "timeout",
+  "zh": "超时",
+  "en": "Timeout",
+  "tier": "a",
+  "category": "backend",
+  "aliases": [
+    "超时控制",
+    "等待上限"
+  ],
+  "aliasNotes": {
+    "超时控制": "等待响应的最大时限",
+    "等待上限": "等待响应的最大时限，超时走降级"
+  },
+  "canonical": "http-status",
+  "question": "调用一个接口卡了三十秒，为什么整个系统都被拖垮了？",
+  "definition": "超时是等待响应的最大时限，超时后放弃并走降级。",
+  "example": "调用下游设 3 秒超时，超时后快速失败走缓存；没有超时的调用会无限占用线程与连接。 超时指标按下游分组统计，哪家慢一目了然。 级联超时预算从最外层往内分，总时长有上限。 超时配置随服务一起发布，配置变更走评审。",
+  "prerequisites": [
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "接口一卡就全卡，帮我看看。",
+    "precise": "目标：设计超时体系。边界：只做两级调用；不引入框架。验收：每级调用有超时；超时值与 SLA 匹配；超时后降级明确；超时重试幂等；超时指标可观测；不设无限等待。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次超时的处理",
+    "steps": [
+      {
+        "label": "发起",
+        "caption": "带超时发起调用",
+        "target": "发起",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "等待",
+        "caption": "等待响应到时限",
+        "target": "等待",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "超时",
+        "caption": "到点放弃走降级",
+        "target": "超时",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "观测",
+        "caption": "超时率进指标",
+        "target": "观测",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "调用下游",
+          "status": "3s 超时",
+          "lines": [
+            "SLA 2s"
+          ]
+        },
+        {
+          "title": "降级",
+          "status": "走缓存",
+          "lines": [
+            "快速返回"
+          ]
+        },
+        {
+          "title": "指标",
+          "status": "超时率",
+          "lines": [
+            "告警阈值 5%"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "每级都要有超时",
+      "body": "HTTP 调用、数据库、队列都要设超时；一个无限等待就能拖垮线程池与连接池。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "HTTP",
+          "数据库",
+          "队列"
+        ]
+      }
+    },
+    {
+      "title": "超时与 SLA 匹配",
+      "body": "超时值略高于下游承诺的响应时间，留一点抖动余量；太高失去保护意义，太低正常请求也超时。",
+      "demo": {
+        "kind": "code",
+        "text": "超时 = SLA + 余量"
+      }
+    },
+    {
+      "title": "超时要走降级",
+      "body": "超时后快速失败、走缓存或默认值；干等着重试只会把下游打得更垮。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "降级兜底",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "干等重试",
+            "width": "100%",
+            "value": "雪崩"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "超时设置最重要的依据是什么？",
+    "options": [
+      "下游的 SLA 承诺加一点余量",
+      "上游服务的心情",
+      "随便取一个整数"
+    ],
+    "answer": 0,
+    "explain": "超时值围绕下游 SLA 定，略高于承诺响应时间；拍脑袋的整数要么误杀正常请求，要么形同虚设。"
+  },
+  "further": [
+    {
+      "label": "Google SRE · 超时实践",
+      "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "每级都要有超时，超时与 SLA 匹配，超时要走降级；没有超时的调用是雪崩的引线。，没有超时的调用是雪崩的引线。，配置随服务发布，变更走评审。 超时预算从外到内分，总时长有上限。"
+}

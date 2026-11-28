@@ -1,0 +1,150 @@
+{
+  "slug": "scroll-snap",
+  "zh": "滚动吸附",
+  "en": "Scroll Snap",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "scroll snap"
+  ],
+  "aliasNotes": {},
+  "canonical": "overflow",
+  "updated": "2026-11-25",
+  "question": "横向卡片滑到一半停住，怎么让它每次停在一张卡上？",
+  "definition": "滚动吸附让滚动停止时自动对齐到指定位置，实现整页翻页感。",
+  "example": "容器设 scroll-snap-type，子项设 snap-align。 实现「滚动吸附」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "flexbox",
+    "css-nesting"
+  ],
+  "prompts": {
+    "vague": "我们做了横向滑动卡片，但停下时经常卡在两个之间。",
+    "precise": "目标：用滚动吸附让每次停在完整一张卡上。边界：只改这一个横向容器；不改 JS；保留键盘滚动。验收：说明容器与子项各自的属性；给出写法；指出它替代了哪些手写逻辑。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "滚动停止时如何对齐",
+    "steps": [
+      {
+        "label": "容器声明吸附",
+        "caption": "指定方向与严格程度",
+        "target": "容器",
+        "highlight": [
+          "container"
+        ]
+      },
+      {
+        "label": "子项声明对齐点",
+        "caption": "每张卡指定吸附到哪里",
+        "target": "子项",
+        "highlight": [
+          "item"
+        ]
+      },
+      {
+        "label": "滚动中",
+        "caption": "浏览器持续计算最近吸附点",
+        "target": "计算",
+        "highlight": [
+          "calc"
+        ]
+      },
+      {
+        "label": "停止时对齐",
+        "caption": "自动吸附过去，不需要 JS",
+        "target": "对齐",
+        "highlight": [
+          "snap"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "有无吸附的停止位置",
+      "panes": [
+        {
+          "title": "无吸附",
+          "tone": "bad",
+          "lines": [
+            "滚动自由停止",
+            "常停在两张之间",
+            "要手写 JS 校正"
+          ],
+          "note": "体验不整齐"
+        },
+        {
+          "title": "有吸附",
+          "tone": "good",
+          "lines": [
+            "每次停在卡片边缘",
+            "无需 JS",
+            "键盘也生效"
+          ],
+          "note": "翻页感自然"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "容器与子项都要写",
+      "body": "只在容器上声明吸附、子项不写对齐点，浏览器算不出停在哪里，滚动行为与没写一样。 这一条的验收标准：把「容器与子项都要写」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": ".track { scroll-snap-type: x mandatory } .card { scroll-snap-align: start }"
+      }
+    },
+    {
+      "title": "mandatory 可能卡住内容",
+      "body": "内容比容器高时，强制吸附会让部分内容看不到。 这一条的验收标准：把「mandatory 可能卡住内容」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "proximity",
+            "width": "25%",
+            "value": "温和"
+          },
+          {
+            "label": "mandatory",
+            "width": "100%",
+            "value": "可能截断"
+          }
+        ]
+      }
+    },
+    {
+      "title": "减少动效要尊重",
+      "body": "开启减少动效的用户对吸附动画更敏感，应关闭或用极短时长。 这一条的验收标准：把「减少动效要尊重」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "proximity",
+          "留内边距",
+          "监听 reduce"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "滚动吸附需要容器与子项各自设置什么？",
+    "options": [
+      "容器设 scroll-snap-type，子项设 scroll-snap-align",
+      "两者都设 scroll-snap-type",
+      "只需子项设置"
+    ],
+    "answer": 0,
+    "explain": "吸附由两层配合完成：容器声明沿哪个方向吸附、是否强制；子项声明自己对齐到哪个位置。只写一边，浏览器算不出吸附点，滚动行为与完全没写一样，这也是最常见的不生效原因。 回到「滚动吸附」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · scroll-snap-type",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/scroll-snap-type"
+    }
+  ],
+  "summary": "滑一下正好停在整张卡片上，像翻页一样。 用「滚动吸附」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "motion": {
+    "id": "carousel",
+    "label": "轮播：位移用 transform，停在整张卡片上"
+  }
+}

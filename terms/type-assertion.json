@@ -1,0 +1,143 @@
+{
+  "slug": "type-assertion",
+  "zh": "类型断言",
+  "en": "Type Assertion",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "as 语法"
+  ],
+  "aliasNotes": {},
+  "canonical": "type-system",
+  "updated": "2026-11-22",
+  "question": "我加了个 as，编译器就不报错了，但运行还是崩了，这算修复吗？",
+  "definition": "类型断言只告诉编译器「相信我」，不做任何运行时检查。",
+  "example": "把 any 断言成具体类型，编译通过但运行时仍可能错。 实现「类型断言」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "type-system"
+  ],
+  "prompts": {
+    "vague": "类型报错时我就加个 as，编译能过，但上线还是出问题。这样写对不对？",
+    "precise": "目标：分清断言与校验的边界。边界：只改这一处类型处理；不改运行逻辑；不引入类型库。验收：说明断言在编译后会被完全擦除；给出替代做法（运行时校验）；演示错误数据被断言后仍然报错。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "断言擦除后什么都不是",
+    "steps": [
+      {
+        "label": "写 as",
+        "caption": "只影响类型视图，不改数据",
+        "target": "声明",
+        "highlight": [
+          "declare"
+        ]
+      },
+      {
+        "label": "编译通过",
+        "caption": "编译器不再报错",
+        "target": "通过",
+        "highlight": [
+          "pass"
+        ]
+      },
+      {
+        "label": "运行时擦除",
+        "caption": "类型信息在产物里不存在",
+        "target": "擦除",
+        "highlight": [
+          "erase"
+        ]
+      },
+      {
+        "label": "错误数据仍会崩",
+        "caption": "真正的检查要写在运行时",
+        "target": "校验",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种处理空值",
+      "panes": [
+        {
+          "title": "断言非空",
+          "tone": "bad",
+          "lines": [
+            "user!.name",
+            "运行时真为空就崩"
+          ],
+          "note": "把检查关掉"
+        },
+        {
+          "title": "判断后收窄",
+          "tone": "good",
+          "lines": [
+            "if (!user) return",
+            "user.name 合法"
+          ],
+          "note": "编译与运行时一致"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "断言不产生代码",
+      "body": "编译后类型全部消失，运行时没有任何保护。 这一条的验收标准：把「断言不产生代码」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "断言",
+            "width": "2%",
+            "value": "运行时 0 检查"
+          },
+          {
+            "label": "运行时校验",
+            "width": "40%",
+            "value": "能拦住错误数据"
+          }
+        ]
+      }
+    },
+    {
+      "title": "边界数据必须校验",
+      "body": "来自接口、存储、URL 的数据一律当作不可信。 这一条的验收标准：把「边界数据必须校验」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "接口返回",
+          "localStorage",
+          "URL 参数"
+        ]
+      }
+    },
+    {
+      "title": "断言适合表达意图",
+      "body": "在已经校验过的分支里用断言，是合理的收窄手段。 这一条的验收标准：把「断言适合表达意图」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "if (el instanceof HTMLInputElement) { el.value = '' }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "类型断言在编译后的产物里会留下什么？",
+    "options": [
+      "什么也不留，类型信息被完全擦除",
+      "运行时检查代码",
+      "调试标记"
+    ],
+    "answer": 0,
+    "explain": "类型系统只存在于编译期，断言只改变编译器对数据的看法，产物里没有对应代码。运行时该崩还是会崩，因此它无法替代真正的判空。 回到「类型断言」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "TypeScript · 类型断言",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions"
+    }
+  ],
+  "summary": "加个感叹号只是让编译器闭嘴，运行时该崩还是崩。 用「类型断言」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,140 @@
+{
+  "slug": "magic-link",
+  "zh": "魔法链接",
+  "en": "Magic link",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "邮箱登录链接"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "邮箱登录链接": "同义，指一封邮件里的登录链接"
+  },
+  "canonical": "auth-login",
+  "updated": "2026-11-28",
+  "question": "点邮件里那个链接就登录了，为什么有时候点开说链接已失效？",
+  "definition": "魔法链接是发到邮箱的一次性登录链接，点击即完成验证，无需输入密码。",
+  "example": "输入邮箱后收到一封邮件，链接带一次性令牌、有效期 15 分钟且只能用一次；在同一浏览器里点开直接登录，换设备点开则要求重新验证，防止链接被转发后被人抢先使用。",
+  "prerequisites": [
+    "auth-login",
+    "password-hashing"
+  ],
+  "prompts": {
+    "vague": "用户输个邮箱就发个链接过去，点开就登录多方便？",
+    "precise": "目标：实现邮箱魔法链接登录。边界：只做登录，不做注册资料补全；令牌一次性、15 分钟有效。验收：令牌只能使用一次并绑定请求来源；过期给出重新发送入口；链接不在浏览器历史里泄露敏感信息；失败尝试有频率限制。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一封邮件的一生",
+    "steps": [
+      {
+        "label": "请求链接",
+        "caption": "只回「已发送」不暴露是否注册",
+        "target": "请求",
+        "highlight": [
+          "request"
+        ]
+      },
+      {
+        "label": "一次性令牌",
+        "caption": "15 分钟，只能用一次",
+        "target": "令牌",
+        "highlight": [
+          "token"
+        ]
+      },
+      {
+        "label": "点击验证",
+        "caption": "换设备要重新验证",
+        "target": "点击",
+        "highlight": [
+          "click"
+        ]
+      },
+      {
+        "label": "失效要说清",
+        "caption": "给重新发送入口",
+        "target": "失效",
+        "highlight": [
+          "expire"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "魔法链接的验证请求",
+      "method": "POST",
+      "path": "/api/auth/magic?token=8f3c…",
+      "requestHeaders": [
+        "Content-Type: application/json",
+        "X-Request-Source: same-browser"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"ok\": true,\n  \"session\": \"…\",\n  \"usedAt\": \"2026-11-28T09:41:12Z\"\n}",
+      "note": "令牌已标记使用，再次提交将返回 401"
+    }
+  },
+  "points": [
+    {
+      "title": "令牌一次性且有时效",
+      "body": "15 分钟足够用户切到邮箱再点回来，又能限制被截获后的可用窗口。用过立即作废，重放请求返回 401，这两条是魔法链接安全的最低配置。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一次性",
+          "15 分钟有效",
+          "用后即作废"
+        ]
+      }
+    },
+    {
+      "title": "别暴露邮箱是否注册",
+      "body": "无论邮箱是否存在都回「如果该邮箱已注册，链接已发送」，否则这个接口就成了批量探测账号的探测器。同样的回应时间也要接近，避免靠时序判断。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "统一回应",
+            "width": "100%",
+            "value": "不泄露"
+          },
+          {
+            "label": "区分未注册",
+            "width": "35%",
+            "value": "可探测"
+          }
+        ]
+      }
+    },
+    {
+      "title": "换设备要加一道验证",
+      "body": "链接被转发或被邮箱自动扫描打开时，仍然只凭链接就登录会留下口子。绑定请求来源或在陌生设备上补一次验证，用一点点摩擦换掉一整类风险。",
+      "demo": {
+        "kind": "code",
+        "text": "令牌绑定来源标识；异常来源要求二次确认"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "魔法链接的令牌最重要的一条属性是什么？",
+    "options": [
+      "一次性且有时效",
+      "长度尽量短",
+      "可以长期复用"
+    ],
+    "answer": 0,
+    "explain": "链接会经过邮件系统、可能被转发或被扫描，一次性与短时效把被截获的窗口压到最小。长度与可读性都不影响安全，可复用则等于把邮箱变成永久后门。"
+  },
+  "further": [
+    {
+      "label": "MDN · URL 与查询参数安全",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URL"
+    },
+    {
+      "label": "MDN · 凭据管理 API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Credential_Management_API"
+    }
+  ],
+  "summary": "魔法链接用一次性、15 分钟有效的令牌，统一回应不暴露账号是否存在，换设备再验一次。"
+}

@@ -1,0 +1,121 @@
+{
+  "slug": "pagination",
+  "zh": "分页",
+  "en": "Pagination",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "翻页",
+    "页码器"
+  ],
+  "aliasNotes": {
+    "翻页": "把大量数据切块显示的导航控件",
+    "页码器": "仅显示页码数字的紧凑分页形态，配合上下页按钮使用"
+  },
+  "canonical": "component",
+  "question": "几百条数据堆在一个列表里，怎么翻页用户才不迷路？",
+  "definition": "分页把大量数据切块显示，用页码或上下页控件切换。",
+  "example": "列表共 132 条、每页 20 条、当前第 3 页，显示「第 41-60 条」；页码可点，当前页带 aria-current，首页与末页入口都在，键盘可完整操作。列表数据变化时页码要重算：删除一条后总页数可能少一页，当前页越界就自动落到最后一页，而不是显示空白页。",
+  "prerequisites": [
+    "component",
+    "table"
+  ],
+  "prompts": {
+    "vague": "列表太长了，帮我加个分页，能翻页就行，别的你看着办。",
+    "precise": "目标：实现一个列表分页。边界：每页 20 条；页码可见可点；当前页标识。验收：总数与当前区间显示；首页末页可达；当前页状态可读；键盘可操作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次翻页",
+    "steps": [
+      {
+        "label": "显示总数",
+        "caption": "先告诉用户一共多少条",
+        "target": "总数"
+      },
+      {
+        "label": "分块",
+        "caption": "每页固定条数",
+        "target": "分块"
+      },
+      {
+        "label": "切换",
+        "caption": "页码或上下页切换",
+        "target": "切换"
+      },
+      {
+        "label": "定位",
+        "caption": "当前页始终可见可读",
+        "target": "定位"
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "列表分页请求",
+      "method": "GET",
+      "path": "/api/orders?page=3&size=20",
+      "requestHeaders": [
+        "X-Total-Count: 132"
+      ],
+      "status": "200 → 第 41-60 条"
+    }
+  },
+  "points": [
+    {
+      "title": "先报总数",
+      "body": "用户要知道「132 条里正在看第几条」。总数、当前区间、当前页三者一起显示，缺一个定位就靠猜；翻页组件里这三个数比页码本身更重要。",
+      "demo": {
+        "kind": "code",
+        "text": "共 132 条 · 第 41-60 条 · 第 3/7 页"
+      }
+    },
+    {
+      "title": "首页末页都要到",
+      "body": "除了上下页，给首页与末页入口。深页跳浅页是高频操作，别让人一页页点；只有上一页下一页的分页，回到第一页要按几十下。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首页入口",
+          "末页入口"
+        ]
+      }
+    },
+    {
+      "title": "当前页别只靠颜色",
+      "body": "当前页码加 aria-current 与下划线，读屏能报「第 3 页，当前」，色弱用户也分得清；只靠蓝色高亮，信息对两类用户都丢。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria-current",
+            "width": "25%",
+            "value": "可读"
+          },
+          {
+            "label": "只变色",
+            "width": "100%",
+            "value": "分不清"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "分页组件的信息里最不该缺的是什么？",
+    "options": [
+      "总数与当前区间",
+      "每页切换的动画",
+      "页码的主题颜色"
+    ],
+    "answer": 0,
+    "explain": "用户翻页时最需要「一共多少、我在哪段」来定位；动画与颜色是装饰，缺了不影响理解，总数与区间缺了就只能盲翻。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA pagination",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Attributes"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "总数、区间、当前页三样齐了，翻页才不迷路；首页末页都要到，数据变化就重算页码，当前页不只靠颜色标识。"
+}

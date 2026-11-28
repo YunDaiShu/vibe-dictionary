@@ -1,0 +1,163 @@
+{
+  "slug": "frame-rate",
+  "zh": "帧率",
+  "en": "Frame rate",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "刷新率"
+  ],
+  "aliasNotes": {
+    "刷新率": "指屏幕能力，帧率指内容实际产出速度"
+  },
+  "canonical": "animation",
+  "updated": "2026-11-28",
+  "question": "动画看着一卡一卡的，到底是设计问题还是性能问题？",
+  "definition": "帧率是每秒绘制的画面数，60 帧意味着每帧只有约 16.7 毫秒预算。",
+  "example": "卡片展开动画里同时改了宽度、高度与阴影，每帧耗时 24 毫秒，稳定掉到 42 帧；改成只动 transform 与 opacity 后每帧 6 毫秒，稳定 60 帧，观感立刻顺了。",
+  "prerequisites": [
+    "animation",
+    "reflow-repaint"
+  ],
+  "prompts": {
+    "vague": "动画卡就少做点，或者把时长调短一点吧？",
+    "precise": "目标：让卡片展开动画稳定在 60 帧。边界：只改动画属性，不改版式；时长 240 毫秒内。验收：每帧耗时低于 16 毫秒；只动 transform 与 opacity；减少动效偏好下仍有终态；低端机上不低于 45 帧。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "帧预算怎么花",
+    "steps": [
+      {
+        "label": "算预算",
+        "caption": "16.7 毫秒一帧",
+        "target": "预算",
+        "highlight": [
+          "budget"
+        ]
+      },
+      {
+        "label": "选属性",
+        "caption": "transform 与 opacity 最便宜",
+        "target": "属性",
+        "highlight": [
+          "props"
+        ]
+      },
+      {
+        "label": "看耗时",
+        "caption": "布局与重绘是大头",
+        "target": "耗时",
+        "highlight": [
+          "cost"
+        ]
+      },
+      {
+        "label": "低端兜底",
+        "caption": "慢设备也别崩",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种动画的属性成本",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "只动 transform",
+          "style": {
+            "width": "12%"
+          },
+          "value": "6ms/帧",
+          "note": "稳定 60 帧"
+        },
+        {
+          "label": "动 width 与 height",
+          "style": {
+            "width": "62%"
+          },
+          "value": "24ms/帧",
+          "note": "布局每帧重算，约 42 帧"
+        },
+        {
+          "label": "动 box-shadow",
+          "style": {
+            "width": "100%"
+          },
+          "value": "38ms/帧",
+          "note": "重绘大片区域，约 26 帧"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "16.7 毫秒是硬预算",
+      "body": "60 帧意味着一帧只有 16.7 毫秒，扣掉脚本与合成，留给样式的往往不到 10 毫秒。任何一帧超支，用户看到的就是一次卡顿，连做三次就会被感知成「这个站点很慢」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "16.7ms 预算",
+          "样式不到 10ms",
+          "超支即掉帧"
+        ]
+      }
+    },
+    {
+      "title": "动 transform 与 opacity",
+      "body": "改宽度、高度、外边距会触发布局重算，改阴影与背景会触发重绘，两者都昂贵。位移动画交给 transform，淡入淡出交给 opacity，合成层直接搬运，成本低一个数量级。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "transform/opacity",
+            "width": "20%",
+            "value": "便宜"
+          },
+          {
+            "label": "width/height",
+            "width": "75%",
+            "value": "触发布局"
+          }
+        ]
+      }
+    },
+    {
+      "title": "低端机要留余量",
+      "body": "设计稿在旗舰机上 60 帧，低端机上可能只有 40 帧。把动画时长压到 200 毫秒左右、减少同时运动的元素数量，让最慢的设备也接近流畅，比在最快设备上追求极限更有价值。",
+      "demo": {
+        "kind": "code",
+        "text": "同时运动的元素不超过 3 个，时长控制在 240ms 内"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "让动画更流畅，最有效的做法通常是什么？",
+    "options": [
+      "只改变 transform 与 opacity",
+      "把动画时长缩短到 100 毫秒",
+      "增加更多动画层次"
+    ],
+    "answer": 0,
+    "explain": "流畅度取决于每帧耗时，transform 与 opacity 能跳过布局与重绘，成本最低。缩短时长只是让掉帧更快结束，不解决每帧超支，层次更多则只会加重预算压力。"
+  },
+  "further": [
+    {
+      "label": "MDN · 使用 CSS 动画",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations"
+    },
+    {
+      "label": "web.dev · 渲染性能",
+      "url": "https://web.dev/articles/rendering-performance"
+    }
+  ],
+  "summary": "帧率是 16.7 毫秒的预算问题：只动 transform 与 opacity、控制同时运动的元素、给低端机留余量。"
+}

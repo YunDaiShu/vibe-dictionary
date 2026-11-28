@@ -1,0 +1,124 @@
+{
+  "slug": "webhook",
+  "zh": "回调通知",
+  "en": "Webhook",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "Webhook",
+    "回调地址"
+  ],
+  "aliasNotes": {
+    "回调地址": "强调对方主动来打你的 URL"
+  },
+  "canonical": "api",
+  "updated": "2026-11-22",
+  "question": "支付成功后我们的订单自动变成已付款，没人手动点，这是怎么做到的？",
+  "definition": "回调通知是第三方在事件发生时主动请求你提供的地址。",
+  "example": "支付平台在付款成功后 POST 到你的 /notify 地址。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "支付成功了，但我们的订单状态没变。他们说发了通知，我要怎么确认收到没有？",
+    "precise": "目标：接住第三方回调并保证只处理一次。边界：不改订单业务逻辑；只处理这一种事件；必须有幂等校验。验收：给出接收端要做五件事（验签、幂等、落库、返回 200、异步处理）；说明重复通知如何处理；贴出一条真实回调的日志。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一笔支付的通知怎么回来",
+    "steps": [
+      {
+        "label": "你注册回调地址",
+        "caption": "在第三方后台填 https://你的域名/notify",
+        "target": "注册",
+        "highlight": [
+          "register"
+        ]
+      },
+      {
+        "label": "事件发生",
+        "caption": "用户付款成功，第三方触发通知",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "它请求你的接口",
+        "caption": "带着签名与订单号 POST 过来",
+        "target": "接收",
+        "highlight": [
+          "receive"
+        ]
+      },
+      {
+        "label": "验签 + 幂等 + 返回 200",
+        "caption": "处理成功必须回 200，否则它会重试",
+        "target": "处理",
+        "highlight": [
+          "handle"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "第三方回调打到你这里",
+      "method": "POST",
+      "path": "/notify/payment",
+      "requestHeaders": [
+        "X-Signature: 9f2a1c…",
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK",
+      "response": "接收端：验签通过、幂等去重、落库、返回 200",
+      "note": "先落库再返回 200，业务异步做；重复通知靠事件 ID 去重"
+    }
+  },
+  "points": [
+    {
+      "title": "必须幂等",
+      "body": "同一个事件可能被推三次。用事件 ID 或订单号去重，否则会重复发货。",
+      "demo": {
+        "kind": "code",
+        "text": "idempotency_key = event.id   // 同一事件推三次也只处理一次"
+      }
+    },
+    {
+      "title": "必须验签",
+      "body": "你的回调地址是公开的。不验签，任何人都能伪造一条「已付款」。",
+      "demo": {
+        "kind": "code",
+        "text": "verifySignature(rawBody, headers['x-sign'])  // 不验签可伪造"
+      }
+    },
+    {
+      "title": "先落库再处理",
+      "body": "收到通知先存下来并立刻返回 200，业务异步做。处理太慢会被对方判定失败并重试。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先落库",
+          "立刻回 200",
+          "业务异步做"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "收到回调后最正确的处理顺序是？",
+    "options": [
+      "验签 → 去重落库 → 返回 200 → 异步处理业务",
+      "先发货再返回 200",
+      "先返回 200 之后再验签"
+    ],
+    "answer": 0,
+    "explain": "处理回调的正确顺序是：先验证来源签名，再按事件 ID 去重，然后尽快回执 200，最后才做耗时的业务动作。顺序反了会导致重复发货、接受伪造通知，或者让对方以为失败而疯狂重试。"
+  },
+  "further": [
+    {
+      "label": "Stripe · Webhook 最佳实践",
+      "url": "https://docs.stripe.com/webhooks"
+    }
+  ],
+  "summary": "对方有事发生时，主动来敲你留的那个地址。"
+}

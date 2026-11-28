@@ -1,0 +1,145 @@
+{
+  "slug": "npm",
+  "zh": "包管理",
+  "en": "npm",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "包管理器",
+    "依赖管理"
+  ],
+  "aliasNotes": {
+    "依赖管理": "强调它管的是依赖版本与安装"
+  },
+  "canonical": null,
+  "question": "别人的项目下载下来，为什么要先跑一遍安装命令才能跑？",
+  "definition": "包管理器负责下载依赖、锁定版本、记录依赖关系。",
+  "example": "npm install 会把 package.json 里的依赖装进 node_modules。 实现「包管理」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "bundler"
+  ],
+  "prompts": {
+    "vague": "我把项目发给同事，他跑不起来，说缺依赖。为什么我自己电脑上就能跑？",
+    "precise": "目标：说明依赖为什么不进版本库，以及如何保证别人装出同样的版本。边界：不升级任何依赖；不改包管理工具；只处理锁定文件。验收：确认锁定文件已提交；给出别人从零跑起来的完整命令；说明版本号里 ^ 与 ~ 的区别。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一次安装的四步",
+    "steps": [
+      {
+        "label": "读清单",
+        "caption": "package.json 说明要什么",
+        "target": "清单",
+        "highlight": [
+          "manifest"
+        ]
+      },
+      {
+        "label": "看锁定文件",
+        "caption": "lock 文件钉死每个包的具体版本",
+        "target": "锁定"
+      },
+      {
+        "label": "下载并展开",
+        "caption": "装进 node_modules",
+        "target": "安装"
+      },
+      {
+        "label": "记录结果",
+        "caption": "安装后更新 lock 文件",
+        "target": "写回"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次安装涉及三方",
+      "panes": [
+        {
+          "title": "package.json",
+          "status": "声明",
+          "lines": [
+            "版本区间",
+            "脚本与依赖"
+          ]
+        },
+        {
+          "title": "注册源",
+          "status": "拉取",
+          "lines": [
+            "按锁定版本下载",
+            "校验完整性"
+          ]
+        },
+        {
+          "title": "本地目录",
+          "status": "落盘",
+          "lines": [
+            "node_modules",
+            "lock 文件更新"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "lock 文件必须进版本库",
+      "body": "它记录每个依赖的确切版本与校验值。没有它，每个人装出来的东西都不一样。 这一条的验收标准：把「lock 文件必须进版本库」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "package-lock.json 必须提交",
+          "node_modules 不提交"
+        ]
+      }
+    },
+    {
+      "title": "node_modules 不进版本库",
+      "body": "体积巨大且可由 lock 文件还原。提交它只会拖慢仓库。 这一条的验收标准：把「node_modules 不进版本库」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "node_modules",
+            "width": "100%",
+            "value": "数百 MB"
+          },
+          {
+            "label": "lock 文件",
+            "width": "4%",
+            "value": "几十 KB"
+          }
+        ]
+      }
+    },
+    {
+      "title": "版本符号要读懂",
+      "body": "^1.2.3 允许升级次版本，~1.2.3 只允许补丁。升级范围越大，越可能出现意外。 这一条的验收标准：把「版本符号要读懂」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "^1.2.3 允许升次版本",
+          "~1.2.3 只升补丁"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同事装出来的依赖和你不一致，最先该检查什么？",
+    "options": [
+      "lock 文件是否提交且一致",
+      "他的电脑配置",
+      "网络速度"
+    ],
+    "answer": 0,
+    "explain": "lock 文件决定最终装哪个版本。缺失或不一致时，同样的 package.json 会解析出不同结果，问题根源就在这里。 回到「包管理」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "npm 官方文档",
+      "url": "https://docs.npmjs.com/"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "下载依赖、锁住版本、记住谁依赖谁。 用「包管理」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

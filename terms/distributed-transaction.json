@@ -1,0 +1,151 @@
+{
+  "slug": "distributed-transaction",
+  "zh": "分布式事务",
+  "en": "Distributed Transaction",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "两阶段提交"
+  ],
+  "aliasNotes": {},
+  "canonical": "acid",
+  "updated": "2026-11-25",
+  "question": "扣库存和扣余额在两个服务里，怎么保证不会只成功一个？",
+  "definition": "分布式事务跨多个服务协调一致性，用补偿或提交协议达成。",
+  "example": "先扣库存，失败则补偿回滚；或先预留后确认。",
+  "prerequisites": [
+    "acid",
+    "message-queue"
+  ],
+  "prompts": {
+    "vague": "下单要同时扣库存和扣余额，跨两个服务，怎么保证一致？",
+    "precise": "目标：为一个跨服务场景选定一致性方案。边界：只处理下单一个流程；不改数据模型；必须能对账。验收：说明强一致与最终一致的成本差别；给出补偿逻辑;指出补偿失败的兜底动作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两种跨服务一致性做法",
+    "steps": [
+      {
+        "label": "两阶段提交",
+        "caption": "先全部准备，再统一提交",
+        "target": "强一致",
+        "highlight": [
+          "2pc"
+        ]
+      },
+      {
+        "label": "准备阶段要锁资源",
+        "caption": "持锁时间长，吞吐下降明显",
+        "target": "代价",
+        "highlight": [
+          "lock"
+        ]
+      },
+      {
+        "label": "本地消息表",
+        "caption": "本地事务 + 消息投递，异步补偿",
+        "target": "最终一致",
+        "highlight": [
+          "outbox"
+        ]
+      },
+      {
+        "label": "补偿要可重试",
+        "caption": "补偿失败必须能查出来并重跑",
+        "target": "兜底",
+        "highlight": [
+          "compensate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次下单跨三方",
+      "panes": [
+        {
+          "title": "订单服务",
+          "status": "协调者",
+          "lines": [
+            "创建订单为处理中",
+            "调用库存与余额",
+            "全部成功才确认"
+          ]
+        },
+        {
+          "title": "库存服务",
+          "status": "参与方",
+          "lines": [
+            "预占库存",
+            "失败则释放"
+          ]
+        },
+        {
+          "title": "余额服务",
+          "status": "参与方",
+          "lines": [
+            "冻结金额",
+            "失败则解冻"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "强一致代价高",
+      "body": "两阶段提交锁资源时间长，吞吐掉得厉害。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "本地消息表",
+            "width": "25%",
+            "value": "吞吐好"
+          },
+          {
+            "label": "两阶段提交",
+            "width": "100%",
+            "value": "吞吐差"
+          }
+        ]
+      }
+    },
+    {
+      "title": "最终一致要能对账",
+      "body": "补偿可能失败也可能漏发，没有定时对账，不一致只能等用户投诉才发现。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "本地消息表",
+          "定时对账",
+          "补偿可重试"
+        ]
+      }
+    },
+    {
+      "title": "补偿不是回滚",
+      "body": "已经发出的货收不回来，只能反向操作：退款并回补库存。",
+      "demo": {
+        "kind": "code",
+        "text": "补偿：退款 + 回补库存，而不是撤销记录"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "跨服务的最终一致方案，为什么必须配定时对账？",
+    "options": [
+      "补偿可能失败或被漏掉，只有对账能发现长期不一致",
+      "为了统计报表",
+      "为了提高性能"
+    ],
+    "answer": 0,
+    "explain": "消息可能丢、补偿可能失败，系统最终会停在中间态：钱扣了货没发，或库存减了订单没建。定时对账用两边的账目比对找出差异并修复，是最终一致的最后一层保障，没有它就只能等用户投诉。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · 事件溯源与补偿",
+      "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/"
+    }
+  ],
+  "summary": "库存和余额在两边服务里，怎么保证不会只扣一个。"
+}

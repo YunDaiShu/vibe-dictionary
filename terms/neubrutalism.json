@@ -1,0 +1,173 @@
+{
+  "slug": "neubrutalism",
+  "zh": "新粗野主义",
+  "en": "Neubrutalism",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "粗野风"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "粗野风": "同义，指黑边框加硬阴影的风格"
+  },
+  "canonical": "flat-design",
+  "updated": "2026-11-28",
+  "question": "黑边框配硬阴影、颜色撞得厉害，这种风格凭什么还能用？",
+  "definition": "新粗野主义用粗黑描边、无模糊硬阴影与高饱和撞色，强调直接与可读。",
+  "example": "按钮用 2 像素黑色描边、4 像素实心黑色偏移阴影、亮黄底黑字，按下时阴影消失并整体位移 4 像素，像真的被按进去；卡片同样处理，一屏之内三四种颜色，但每个元素边界极其清楚。",
+  "prerequisites": [
+    "flat-design",
+    "contrast"
+  ],
+  "prompts": {
+    "vague": "黑边框加撞色看着挺有个性，随便搭一搭就行了吧？",
+    "precise": "目标：为一组操作按钮实现新粗野主义风格。边界：只用描边与硬阴影，不用模糊投影；一屏最多三种高饱和色。验收：描边宽度统一为 2 像素；阴影无模糊且偏移一致；正文与底色对比度不低于 4.5 比 1；键盘焦点态同样用描边表达。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "新粗野的四个零件",
+    "steps": [
+      {
+        "label": "粗描边",
+        "caption": "2 像素黑边定边界",
+        "target": "描边",
+        "highlight": [
+          "border"
+        ]
+      },
+      {
+        "label": "硬阴影",
+        "caption": "无模糊，偏移统一",
+        "target": "阴影",
+        "highlight": [
+          "shadow"
+        ]
+      },
+      {
+        "label": "撞色",
+        "caption": "高饱和但要控数量",
+        "target": "配色",
+        "highlight": [
+          "color"
+        ]
+      },
+      {
+        "label": "按下位移",
+        "caption": "阴影消失并整体推入",
+        "target": "反馈",
+        "highlight": [
+          "press"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种边框处理的差别",
+      "body": "box",
+      "columns": [
+        {
+          "label": "2px 黑边 + 硬阴影",
+          "style": {
+            "width": "70px",
+            "height": "40px",
+            "borderRadius": "6px",
+            "background": "#ffd93d",
+            "border": "2px solid #111111",
+            "boxShadow": "4px 4px 0 #111111"
+          },
+          "note": "边界清楚，按下即位移"
+        },
+        {
+          "label": "软投影圆角",
+          "style": {
+            "width": "70px",
+            "height": "40px",
+            "borderRadius": "12px",
+            "background": "#ffd93d",
+            "boxShadow": "0 6px 18px rgba(0,0,0,0.18)"
+          },
+          "note": "柔和，但与粗野语言不符"
+        },
+        {
+          "label": "无边框纯色",
+          "style": {
+            "width": "70px",
+            "height": "40px",
+            "borderRadius": "6px",
+            "background": "#ffd93d"
+          },
+          "note": "边界糊在浅底上"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "描边是这套语言的骨架",
+      "body": "所有元素统一用 2 像素黑色描边，边界永远清楚，这是风格能落地的原因。描边宽度不一，或者只有部分元素有边，整体就会显得随便而不是有态度。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "2px 描边",
+          "无模糊阴影",
+          "按下位移 4px"
+        ]
+      }
+    },
+    {
+      "title": "撞色要控数量",
+      "body": "一屏三四种高饱和色反而更好读，因为每种颜色的含义清晰。超过五种，颜色之间的区隔失效，用户开始只看到一片热闹，正文对比度也更容易失守。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三种撞色",
+            "width": "100%",
+            "value": "各司其职"
+          },
+          {
+            "label": "六种以上",
+            "width": "45%",
+            "value": "一片糊"
+          }
+        ]
+      }
+    },
+    {
+      "title": "对比度不能被风格吃掉",
+      "body": "亮黄底配黑字对比度很高，但浅黄配白字就掉到 2 比 1。撞色风格尤其要在每组配色上量一次，风格可以夸张，正文与按钮文字必须读得清。",
+      "demo": {
+        "kind": "code",
+        "text": "每组撞色都量对比度：正文与按钮文字 ≥ 4.5 比 1"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "新粗野主义风格里，让界面看起来「有态度」的核心元素是什么？",
+    "options": [
+      "统一粗细的黑色描边与硬阴影",
+      "大量渐变",
+      "细体字"
+    ],
+    "answer": 0,
+    "explain": "一致的粗描边与无模糊硬阴影构成这套语言的骨架，边界清楚才有那种直接感。渐变与细体会削弱轮廓，让风格变成普通的浅色卡片。"
+  },
+  "further": [
+    {
+      "label": "MDN · box-shadow",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow"
+    },
+    {
+      "label": "WCAG 2.2 · 对比度最小值",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    }
+  ],
+  "summary": "新粗野主义靠统一描边与硬阴影立骨架，撞色控制在三种以内，每组配色都要量对比度。"
+}

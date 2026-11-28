@@ -1,0 +1,171 @@
+{
+  "slug": "cache-partition",
+  "zh": "缓存分区",
+  "en": "Cache Partitioning",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "按站点隔离缓存"
+  ],
+  "aliasNotes": {},
+  "canonical": "cache",
+  "updated": "2026-11-22",
+  "question": "为什么我站点加载的公共库，用户换到别的站还得重新下？",
+  "definition": "缓存分区让不同站点各自缓存同一资源，避免跨站探测。",
+  "example": "同一个 CDN 上的库，在 A 站缓存不会给 B 站用。",
+  "prerequisites": [
+    "cache",
+    "cdn"
+  ],
+  "prompts": {
+    "vague": "以前公共 CDN 上的库能跨站复用，现在好像不复用了，为什么？",
+    "precise": "目标：说清分区带来的隐私收益与性能代价。边界：只讨论浏览器缓存策略；不改资源选择；不评估具体浏览器实现细节。验收：说明分区解决了什么风险；指出对首屏的影响；给出仍能复用的做法（自托管）。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个文件为什么不再跨站复用",
+    "steps": [
+      {
+        "label": "共享缓存时代",
+        "caption": "同一资源全站共用一份，命中率高",
+        "target": "共享",
+        "highlight": [
+          "shared"
+        ]
+      },
+      {
+        "label": "被用于探测",
+        "caption": "攻击者可判断你是否访问过某站",
+        "target": "风险",
+        "highlight": [
+          "risk"
+        ]
+      },
+      {
+        "label": "按站点分区",
+        "caption": "缓存按顶层站点隔离",
+        "target": "隔离",
+        "highlight": [
+          "partition"
+        ]
+      },
+      {
+        "label": "代价是命中率",
+        "caption": "跨站不再复用，首屏可能变慢",
+        "target": "成本",
+        "highlight": [
+          "cost"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "公共库的缓存命中",
+      "panes": [
+        {
+          "title": "未分区",
+          "tone": "good",
+          "head": [
+            "换站点",
+            "结果"
+          ],
+          "rows": [
+            [
+              "命中",
+              "省一次下载"
+            ]
+          ],
+          "note": "但可被用来探测历史"
+        },
+        {
+          "title": "分区后",
+          "tone": "bad",
+          "head": [
+            "换站点",
+            "结果"
+          ],
+          "rows": [
+            [
+              "重新下载",
+              "首屏变慢"
+            ]
+          ],
+          "note": "隐私换性能"
+        },
+        {
+          "title": "自托管",
+          "tone": "good",
+          "head": [
+            "换站点",
+            "结果"
+          ],
+          "rows": [
+            [
+              "命中",
+              "不受影响"
+            ]
+          ],
+          "note": "最稳"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "隐私换性能",
+      "body": "分区防止跨站探测，代价是公共库不再共享缓存。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "防跨站探测",
+          "命中率下降",
+          "首屏略慢"
+        ]
+      }
+    },
+    {
+      "title": "自托管最稳",
+      "body": "资源放在自己域名下，分区规则不影响它。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "自托管",
+            "width": "20%",
+            "value": "命中稳定"
+          },
+          {
+            "label": "公共 CDN",
+            "width": "100%",
+            "value": "换站即失效"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别指望跨站命中",
+      "body": "把性能预算建立在跨站缓存上，现在很容易落空。",
+      "demo": {
+        "kind": "code",
+        "text": "预算按「首次访问」估，而不是「可能命中」"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "浏览器缓存分区带来的主要权衡是什么？",
+    "options": [
+      "提升隐私，但跨站复用消失、命中率下降",
+      "提升速度但降低隐私",
+      "只影响图片不影响脚本"
+    ],
+    "answer": 0,
+    "explain": "分区之后，缓存按「站点 + 资源」隔离，第三方就无法通过缓存是否命中来判断你有没有访问过某个站点，隐私泄露的路径被堵住了。代价是同一份公共库在不同站点各存一份，首次加载需要重新下载，性能换安全。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP 缓存",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Caching"
+    }
+  ],
+  "summary": "同一个公共库，换个站点能不能直接复用，现在不行了。"
+}

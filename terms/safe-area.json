@@ -1,0 +1,157 @@
+{
+  "slug": "safe-area",
+  "zh": "安全区",
+  "en": "Safe area",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "安全区域"
+  ],
+  "aliasNotes": {
+    "安全区域": "同义，指不被系统界面遮挡的可视范围"
+  },
+  "canonical": "breakpoints",
+  "updated": "2026-11-28",
+  "question": "全面屏手机上底部按钮老是被小白条盖住，到底该留多少空？",
+  "definition": "安全区是屏幕上不被刘海、圆角与系统手势条遮挡的区域，需要动态读取。",
+  "example": "底部固定操作条的内边距写成内容内边距加环境变量 safe-area-inset-bottom，在无手势条的设备上为 0，在有手势条的设备上自动变成 34 像素，按钮不会被小白条压住。",
+  "prerequisites": [
+    "breakpoints",
+    "layout-thrash"
+  ],
+  "prompts": {
+    "vague": "底部留 20 像素空白应该够了吧，各种手机都差不多？",
+    "precise": "目标：让底部操作条在所有机型上不被遮挡。边界：只调整固定元素的内边距，不改页面其他间距；横竖屏都要测。验收：无手势条设备不留多余空白；有手势条设备按钮完整可见；横屏左右刘海区也不遮挡；缩放字体后仍不重叠。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "安全区的四个位置",
+    "steps": [
+      {
+        "label": "读到变量",
+        "caption": "系统会给出四个方向的值",
+        "target": "读取",
+        "highlight": [
+          "env"
+        ]
+      },
+      {
+        "label": "底部手势条",
+        "caption": "最常见的一处遮挡",
+        "target": "底部",
+        "highlight": [
+          "bottom"
+        ]
+      },
+      {
+        "label": "横屏左右刘海",
+        "caption": "横过来才出现",
+        "target": "左右",
+        "highlight": [
+          "sides"
+        ]
+      },
+      {
+        "label": "留 0 也不出错",
+        "caption": "没有刘海时值就是 0",
+        "target": "兜底",
+        "highlight": [
+          "zero"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "一次内边距的叠加",
+      "rules": [
+        {
+          "selector": ".bar { padding-bottom: 12px }",
+          "prop": "无手势条设备",
+          "value": "底部空 12px（够）",
+          "winner": true
+        },
+        {
+          "selector": "同一规则在有手势条的设备",
+          "prop": "实际效果",
+          "value": "按钮被小白条压住",
+          "winner": false
+        },
+        {
+          "selector": "padding-bottom: calc(12px + env(safe-area-inset-bottom))",
+          "prop": "两种设备",
+          "value": "都不被遮挡",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "把系统值加进来，两种设备都对"
+    }
+  },
+  "points": [
+    {
+      "title": "别猜一个固定值",
+      "body": "有人统一留 34 像素，在没有手势条的机型上就多出一块空白，在有手势条的机型上又刚好卡住按钮。系统通过环境变量告诉真实值，读它比自己估可靠。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "env(safe-area-inset-bottom)",
+          "无刘海时为 0",
+          "横屏读左右"
+        ]
+      }
+    },
+    {
+      "title": "叠加而不是替换",
+      "body": "安全区要加在原本的内边距之上，而不是替掉它。写成 calc 里的加法，视觉间距与避让同时成立，改设计间距时也不会破坏避让逻辑。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "叠加计算",
+            "width": "100%",
+            "value": "两者都对"
+          },
+          {
+            "label": "直接覆盖",
+            "width": "40%",
+            "value": "间距被吃掉"
+          }
+        ]
+      }
+    },
+    {
+      "title": "横屏也要测",
+      "body": "横屏时刘海跑到左侧，左对齐的标题可能被切掉一半。左右两侧同样读取环境变量，横竖屏各测一次，安全区才算覆盖完整。",
+      "demo": {
+        "kind": "code",
+        "text": "padding-left: calc(16px + env(safe-area-inset-left))"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "处理底部手势条遮挡，最可靠的做法是什么？",
+    "options": [
+      "在原内边距上叠加安全区环境变量",
+      "统一写死 34 像素",
+      "把底部元素改成可滚动"
+    ],
+    "answer": 0,
+    "explain": "不同机型的手势条高度不同，环境变量给出的才是真实值；叠加在原内边距上，视觉间距与避让互不牺牲。写死数值在部分机型上不是压住按钮就是留下多余空白。"
+  },
+  "further": [
+    {
+      "label": "MDN · 视口与安全区",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/env"
+    },
+    {
+      "label": "MDN · viewport meta",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag"
+    }
+  ],
+  "summary": "安全区读取四个方向的环境变量并叠加在原内边距上，横竖屏都要测，别写死一个数值。"
+}

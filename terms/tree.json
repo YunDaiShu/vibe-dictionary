@@ -1,0 +1,149 @@
+{
+  "slug": "tree",
+  "zh": "树",
+  "en": "Tree",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "树形控件"
+  ],
+  "aliasNotes": {
+    "树形控件": "按父子层级展开收起的列表"
+  },
+  "canonical": "component",
+  "question": "文件夹那种一层套一层的列表，网页里怎么做才能让键盘用户也能用？",
+  "definition": "树是展示父子层级数据的控件，节点可展开收起。",
+  "example": "文件树：项目目录下展开 src 文件夹，里面再展开 components；选中的文件高亮，收起再展开后选中状态还在。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我做一个树形目录，能点开文件夹。",
+    "precise": "目标：实现一个两级文件树。边界：只做展开收起；节点可选；不引入组件库。验收：文件夹节点可展开收起；方向键在节点间移动；左右键收展；展开状态读屏可读；选中节点有明确标识；收起再展开状态保持。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次展开的动作",
+    "steps": [
+      {
+        "label": "聚焦节点",
+        "caption": "Tab 进入树，方向键上下移动",
+        "target": "键盘",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "展开",
+        "caption": "回车或右方向键展开文件夹",
+        "target": "展开",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "收起",
+        "caption": "左方向键收起文件夹",
+        "target": "收起",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "选中",
+        "caption": "回车选中当前节点",
+        "target": "选中",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "项目根",
+          "status": "已展开",
+          "lines": [
+            "src 目录",
+            "package.json"
+          ]
+        },
+        {
+          "title": "src",
+          "status": "已展开",
+          "lines": [
+            "components 目录",
+            "main.js"
+          ]
+        },
+        {
+          "title": "components",
+          "status": "收起",
+          "lines": [
+            "三个组件文件"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "层级要有缩进",
+      "body": "缩进是层级的最直接表达，每层固定步进；缩进太浅看不出父子，太深浪费横向空间，一级 16 像素左右最稳，配一条引导线层次更清楚。",
+      "demo": {
+        "kind": "code",
+        "text": "padding-left: 16px 每层"
+      }
+    },
+    {
+      "title": "展开状态要读得出",
+      "body": "aria-expanded 如实播报「src 已展开」，箭头方向跟着变；只有视觉箭头，读屏用户不知道节点能不能点开，展开收起对他就是黑盒。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "aria-expanded",
+          "箭头翻转"
+        ]
+      }
+    },
+    {
+      "title": "收起别丢状态",
+      "body": "文件夹收起后选中项与展开项要记住，再展开时恢复原样；每次重开都回到根节点，长树里找同一个文件要重新点十几下，根本没法用。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "记住状态",
+            "width": "25%",
+            "value": "可用"
+          },
+          {
+            "label": "每次重置",
+            "width": "100%",
+            "value": "没法用"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "树形控件的键盘展开收起键是什么？",
+    "options": [
+      "右方向键展开、左方向键收起",
+      "空格展开、Tab 收起",
+      "回车展开、Esc 收起"
+    ],
+    "answer": 0,
+    "explain": "树的键盘约定是方向键移动、右方向键展开、左方向键收起、回车选中，这套交互在文件树与菜单树里通用；缺了键盘支持，读屏用户完全无法浏览层级。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA · tree view 模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/treeview/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "层级靠缩进，展开靠键盘，状态要读得出；收起再展开原来的位置还在，长树才可用。"
+}

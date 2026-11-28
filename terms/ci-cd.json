@@ -1,0 +1,134 @@
+{
+  "slug": "ci-cd",
+  "zh": "持续集成",
+  "en": "CI/CD",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "流水线",
+    "自动化部署"
+  ],
+  "aliasNotes": {
+    "流水线": "口语，指自动跑的一串检查与发布步骤"
+  },
+  "canonical": null,
+  "question": "每次提交代码，服务器自动跑测试然后把网站更新掉，这套东西叫什么？",
+  "definition": "持续集成是每次提交自动构建与检查，持续交付是自动发布。",
+  "example": "push 到 main 后自动跑测试、构建、部署到线上。",
+  "prerequisites": [
+    "npm"
+  ],
+  "prompts": {
+    "vague": "我们现在上线是手动打包再传服务器，经常漏步骤。能不能让机器自动做？从哪开始最省事？",
+    "precise": "目标：把提交到上线之间的手动步骤变成一条流水线。边界：先只做检查不做部署；不改业务代码；失败必须阻断合并。验收：列出三步（装依赖、跑检查、构建产物）；给出配置文件位置；说明失败时怎么看到日志。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一次 push 触发的过程",
+    "steps": [
+      {
+        "label": "push",
+        "caption": "代码进入远端仓库",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "装依赖",
+        "caption": "按 lock 文件安装",
+        "target": "准备环境"
+      },
+      {
+        "label": "跑检查",
+        "caption": "测试、构建、产物一致性",
+        "target": "检查"
+      },
+      {
+        "label": "部署",
+        "caption": "全部通过才发布，失败就停",
+        "target": "发布"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一条流水线跑什么",
+      "stages": [
+        {
+          "label": "装依赖",
+          "detail": "按 lock 文件"
+        },
+        {
+          "label": "跑检查",
+          "detail": "字段/页面/视口"
+        },
+        {
+          "label": "构建产物",
+          "detail": "生成 bundle"
+        },
+        {
+          "label": "部署",
+          "detail": "全部通过才发"
+        }
+      ],
+      "log": [
+        "npm ci  →  依赖安装完成（3.2s）",
+        "npm run check  →  12 项全绿",
+        "npm run build  →  产物 6 个文件",
+        "deploy  →  已上线 a1b2c3"
+      ],
+      "result": "任一环节失败即中断，不带着问题发布"
+    }
+  },
+  "points": [
+    {
+      "title": "先做检查再谈部署",
+      "body": "自动跑检查能拦住大部分低级错误，风险最低，收益立刻可见。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "装依赖",
+          "跑检查",
+          "构建产物"
+        ]
+      }
+    },
+    {
+      "title": "失败必须阻断",
+      "body": "红灯还能合并的流水线等于没有。要么阻断合并，要么就别做。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "红灯 → 禁止合并",
+          "绿灯 → 可合并"
+        ]
+      }
+    },
+    {
+      "title": "日志要能定位",
+      "body": "失败时第一眼要看到哪一步、哪条命令、什么输出。否则每次都要本地复现。",
+      "demo": {
+        "kind": "code",
+        "text": "FAIL  npm run check  →  第 3 步「产物一致性」失败"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "流水线里的检查失败了，还应该允许合并吗？",
+    "options": [
+      "不应该，必须修复后再合并",
+      "可以，只要事后补",
+      "看心情"
+    ],
+    "answer": 0,
+    "explain": "允许红灯合并会让检查形同虚设：第一次破例之后，问题越积越多，最后没人再看结果。要么让检查阻断合并，要么干脆删掉这项检查，留个从不生效的摆设只会浪费所有人的时间。"
+  },
+  "further": [
+    {
+      "label": "GitHub Actions 文档",
+      "url": "https://docs.github.com/zh/actions"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "每次提交自动跑构建和检查，通过了自动发版。"
+}

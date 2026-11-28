@@ -1,0 +1,152 @@
+{
+  "slug": "microinteraction",
+  "zh": "微交互",
+  "en": "Microinteraction",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "细节反馈"
+  ],
+  "aliasNotes": {
+    "细节反馈": "偏泛，微交互有完整的触发、反馈、结束三拍"
+  },
+  "canonical": "transition",
+  "updated": "2026-11-28",
+  "question": "点开关时那一下轻响和滑动，真的有人在意吗？",
+  "definition": "微交互是围绕单一动作的小型反馈循环，包含触发、状态变化与结束。",
+  "example": "切换静音开关时，滑块 180 毫秒滑到位、图标由喇叭变喇叭加斜线、播放器静音生效，iOS 上还配一次轻振；整个过程没有弹窗也没有轻提示，用户却明确知道发生了什么。",
+  "prerequisites": [
+    "transition",
+    "easing"
+  ],
+  "prompts": {
+    "vague": "小动效加一点会更灵动吧，越多越显得用心？",
+    "precise": "目标：为静音开关与收藏按钮做微交互。边界：只做这两个控件，不加音效；单次动画不超过 200 毫秒。验收：状态变化在 100 毫秒内可见；动画不阻塞点击；减少动效偏好下仍正确呈现终态；连续快速切换不出现中间态残留。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "微交互的三拍",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "点击、长按、超时都算",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "反馈",
+        "caption": "状态与动效同时到位",
+        "target": "反馈",
+        "highlight": [
+          "feedback"
+        ]
+      },
+      {
+        "label": "结束",
+        "caption": "停在确定的状态上",
+        "target": "结束",
+        "highlight": [
+          "settle"
+        ]
+      },
+      {
+        "label": "可被减弱",
+        "caption": "减少动效下保留终态",
+        "target": "降级",
+        "highlight": [
+          "reduce"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次开关切换的三拍",
+      "panelTitle": "时间线",
+      "stages": [
+        {
+          "label": "触发",
+          "detail": "指针按下"
+        },
+        {
+          "label": "反馈",
+          "detail": "滑块 180ms 滑动"
+        },
+        {
+          "label": "结束",
+          "detail": "图标切到静音"
+        }
+      ],
+      "log": [
+        "0 毫秒：按下，滑块开始移动",
+        "90 毫秒：滑块过半，图标交叉淡出",
+        "180 毫秒：到位，静音生效，轻振一次",
+        "连续点击三次：只保留最终状态，无残留中间态"
+      ],
+      "result": "用户没有读任何文字，也知道开关现在是关的"
+    }
+  },
+  "points": [
+    {
+      "title": "反馈要在 100 毫秒内起步",
+      "body": "微交互的意义是即时确认，动效再精致，起步晚于 100 毫秒就变成迟钝。滑块开始移动、按钮变深、图标切换，第一个信号必须立刻出现，后面的过渡才有意义。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "100ms 内起步",
+          "180ms 到位",
+          "不超过 200ms"
+        ]
+      }
+    },
+    {
+      "title": "结束在确定的状态上",
+      "body": "动画播到一半被打断，界面停在 60% 的位置，用户不知道开关到底是开是关。用可中断的过渡，任何时刻打断都直接补到目标状态，绝不保留中间态。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可中断并补到终态",
+            "width": "100%",
+            "value": "确定"
+          },
+          {
+            "label": "中断停在半路",
+            "width": "40%",
+            "value": "状态不明"
+          }
+        ]
+      }
+    },
+    {
+      "title": "不加音效也能表达",
+      "body": "静音开关本身切换的是声音，此时再配提示音就很讽刺。微交互优先用视觉与触觉，音效留给确实需要跨屏幕提醒的场合，比如长时间任务完成。",
+      "demo": {
+        "kind": "code",
+        "text": "视觉过渡 + 可选轻振，不加提示音"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "微交互被打断时，界面最应该怎么处理？",
+    "options": [
+      "立刻补到目标状态，不保留中间态",
+      "停在被打断的位置等下一次点击",
+      "重新从起点播一遍"
+    ],
+    "answer": 0,
+    "explain": "微交互的目的是传达当前状态，停在半路等于状态未定，用户只能再点一次试探。可中断的过渡在任何时刻都直接落到终态，状态永远确定。"
+  },
+  "further": [
+    {
+      "label": "MDN · 过渡与动画的选择",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_transitions/Using_CSS_transitions"
+    },
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    }
+  ],
+  "summary": "微交互三拍齐全：100 毫秒内起步、180 毫秒到位、可打断并落到确定终态，减少动效时保留状态。"
+}

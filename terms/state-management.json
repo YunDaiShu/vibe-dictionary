@@ -1,0 +1,169 @@
+{
+  "slug": "state-management",
+  "zh": "状态管理",
+  "en": "State Management",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "全局状态",
+    "Store"
+  ],
+  "aliasNotes": {
+    "全局状态": "指多个组件共享的数据"
+  },
+  "canonical": "state",
+  "updated": "2026-11-22",
+  "question": "页面里有五个地方要显示同一个数字，怎么改一处就全都更新？",
+  "definition": "状态管理是把共享数据集中存放，变化时统一通知使用方。",
+  "example": "购物车数量放在 store 里，头部角标与结算页自动同步。",
+  "prerequisites": [
+    "state",
+    "props"
+  ],
+  "prompts": {
+    "vague": "同一个数据要在好几个组件里显示，现在靠一层层传，改起来特别累。是不是该上状态管理了？",
+    "precise": "目标：判断是否需要引入共享状态，并给出最小方案。边界：不引入状态管理库；先只抽一个共享值；不改组件结构。验收：说明「层层传」在哪一层开始变痛；给出一个集中存放的位置与更新方式；演示两处同时更新。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从层层传递到集中一处",
+    "steps": [
+      {
+        "label": "数据在顶层",
+        "caption": "每加一层组件就要多传一层",
+        "target": "层层传",
+        "highlight": [
+          "props"
+        ]
+      },
+      {
+        "label": "中间层不需要",
+        "caption": "只为传递而存在的参数开始堆积",
+        "target": "传参疲劳",
+        "highlight": [
+          "drill"
+        ]
+      },
+      {
+        "label": "抽成共享状态",
+        "caption": "放到一个地方，谁用谁读",
+        "target": "集中",
+        "highlight": [
+          "store"
+        ]
+      },
+      {
+        "label": "改一处全更新",
+        "caption": "写入后相关组件自动重画",
+        "target": "通知",
+        "highlight": [
+          "notify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "数据放在哪，谁读它",
+      "panes": [
+        {
+          "title": "页面组件",
+          "status": "拥有者",
+          "lines": [
+            "持有 count",
+            "setCount(n)"
+          ]
+        },
+        {
+          "title": "共享状态",
+          "status": "集中存放",
+          "lines": [
+            "count = 3",
+            "通知订阅者"
+          ]
+        },
+        {
+          "title": "使用方",
+          "status": "角标 + 结算页",
+          "lines": [
+            "读 count",
+            "自动重画"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先别急着上库",
+      "body": "两三个组件共享，用一层 context 或一个模块变量就够，不必引入整套框架。",
+      "demo": {
+        "kind": "workspace",
+        "title": "数据放在哪，谁读它",
+        "panes": [
+          {
+            "title": "页面组件",
+            "status": "拥有者",
+            "lines": [
+              "持有 count",
+              "修改后通知"
+            ]
+          },
+          {
+            "title": "共享状态",
+            "status": "集中存放",
+            "lines": [
+              "count = 3",
+              "订阅者收到更新"
+            ]
+          },
+          {
+            "title": "使用方",
+            "status": "角标与结算页",
+            "lines": [
+              "读 count",
+              "自动重画"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "本地状态别外移",
+      "body": "输入框内容、展开收起这类只属于一个组件的状态，放全局反而更难维护。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "单一来源",
+          "修改走同一个方法",
+          "组件只读"
+        ]
+      }
+    },
+    {
+      "title": "单向流动才好查",
+      "body": "数据往下流、事件往上走。允许双向修改的地方，出错时最难定位。",
+      "demo": {
+        "kind": "code",
+        "text": "改状态 → 通知订阅者 → 重画，单向流动"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "什么时候才真的需要集中式状态管理？",
+    "options": [
+      "多个互不相邻的组件要共享且频繁同步",
+      "组件超过三个",
+      "页面有输入框"
+    ],
+    "answer": 0,
+    "explain": "判断依据是共享范围与同步频率，不是组件数量。只在两个组件之间传递的值，留在父组件就够了；把它外移到全局，只会增加一层间接，让原本一眼能看懂的改动变得难追踪。"
+  },
+  "further": [
+    {
+      "label": "React · 状态管理",
+      "url": "https://react.dev/learn/managing-state"
+    }
+  ],
+  "subcategory": "组件与状态",
+  "summary": "好几个地方要显示同一个数字，改一处全都跟着变。"
+}

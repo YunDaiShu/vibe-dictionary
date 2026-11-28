@@ -1,0 +1,156 @@
+{
+  "slug": "image-ratio",
+  "zh": "图片比例",
+  "en": "Image Aspect Ratio",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "宽高比"
+  ],
+  "aliasNotes": {},
+  "canonical": "image-crop",
+  "updated": "2026-11-25",
+  "question": "图片加载前后页面高度会跳一下，怎么让它先占好位置？",
+  "definition": "图片比例规定占位的宽高关系，让加载前后布局不跳动。",
+  "example": "给容器设 aspect-ratio: 16/9，图片未到时也占位。 实现「图片比例」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "image-crop",
+    "layout-thrash"
+  ],
+  "prompts": {
+    "vague": "页面加载时图片一到位就把下面内容顶下去，用户点错了按钮。",
+    "precise": "目标：消除图片加载引起的布局位移。边界：只改图片容器；不改图片资源；要量 CLS 变化。验收：说明位移的成因；给出两种预留方式；指出只写宽高属性的局限。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "图片加载前后的布局",
+    "steps": [
+      {
+        "label": "占位为零",
+        "caption": "没有宽高时高度是 0",
+        "target": "零高度",
+        "highlight": [
+          "zero"
+        ]
+      },
+      {
+        "label": "图片到达",
+        "caption": "撑开容器，下方内容被推走",
+        "target": "跳动",
+        "highlight": [
+          "shift"
+        ]
+      },
+      {
+        "label": "预留比例",
+        "caption": "aspect-ratio 先占好高度",
+        "target": "预留",
+        "highlight": [
+          "ratio"
+        ]
+      },
+      {
+        "label": "不跳动",
+        "caption": "加载完成也不影响布局",
+        "target": "稳定",
+        "highlight": [
+          "stable"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种写法的 CLS",
+      "panes": [
+        {
+          "title": "不写宽高",
+          "tone": "bad",
+          "head": [
+            "CLS",
+            "体验"
+          ],
+          "rows": [
+            [
+              "0.32",
+              "内容乱跳"
+            ]
+          ],
+          "note": "用户容易点错"
+        },
+        {
+          "title": "预留比例",
+          "tone": "good",
+          "head": [
+            "CLS",
+            "体验"
+          ],
+          "rows": [
+            [
+              "0.01",
+              "稳定"
+            ]
+          ],
+          "note": "只需一行 CSS"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "位移来自零占位",
+      "body": "没写宽高的图片一开始高度是零，图片到了才撑开，下面所有内容被推走一次。 这一条的验收标准：把「位移来自零占位」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "aspect-ratio",
+          "宽高属性",
+          "骨架占位"
+        ]
+      }
+    },
+    {
+      "title": "CSS 比属性更可靠",
+      "body": "宽高属性在响应式下会被覆盖，比例容器更稳。 这一条的验收标准：把「CSS 比属性更可靠」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aspect-ratio",
+            "width": "20%",
+            "value": "稳"
+          },
+          {
+            "label": "只写 width/height",
+            "width": "100%",
+            "value": "易失效"
+          }
+        ]
+      }
+    },
+    {
+      "title": "CLS 是真实指标",
+      "body": "布局位移超过 0.1 就会被判为需要改进，用户表现为「点着点着按钮跑了」。 这一条的验收标准：把「CLS 是真实指标」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "aspect-ratio: 16 / 9; width: 100%"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "图片容器预留宽高比为什么能消除布局位移？",
+    "options": [
+      "图片到达前后容器高度一致，下方内容不会被推动",
+      "图片加载更快了",
+      "浏览器会缓存布局"
+    ],
+    "answer": 0,
+    "explain": "布局位移来自占位高度从 0 变成真实高度的那一瞬间。提前用比例把高度定下来，加载完成只是往已预留的区域里填内容，下方元素一步都不会移动，CLS 自然接近零。 回到「图片比例」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · CLS",
+      "url": "https://web.dev/articles/cls"
+    }
+  ],
+  "summary": "图片还没到就先按比例占好位置，加载完也不会把下面顶走。 用「图片比例」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,155 @@
+{
+  "slug": "compositing-layer",
+  "zh": "合成层",
+  "en": "Compositing Layer",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "图层提升"
+  ],
+  "aliasNotes": {},
+  "canonical": "reflow-repaint",
+  "updated": "2026-11-22",
+  "question": "为什么加了 will-change 反而更卡了？",
+  "definition": "合成层让元素单独绘制后由 GPU 合成，滥用会吃显存。",
+  "example": "给动画元素加 transform 提示，让它独立成层。 实现「合成层」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "reflow-repaint"
+  ],
+  "prompts": {
+    "vague": "听说加 will-change 能提升性能，我到处加，结果更卡了。为什么？",
+    "precise": "目标：说清成层的收益与代价，并给出合理使用范围。边界：只调整一处动画元素；不全局添加；不改变视觉。验收：说明层数过多会带来什么代价；给出只在动画期间提升的写法；演示改动后帧率与内存变化。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "什么时候该让元素单独成层",
+    "steps": [
+      {
+        "label": "普通绘制",
+        "caption": "所有元素画在一起，任何改动都可能重画一大片",
+        "target": "同层",
+        "highlight": [
+          "same"
+        ]
+      },
+      {
+        "label": "提升为独立层",
+        "caption": "单独绘制，移动时只需重新合成",
+        "target": "成层",
+        "highlight": [
+          "promote"
+        ]
+      },
+      {
+        "label": "代价是显存",
+        "caption": "每层都要占内存，层太多反而更慢",
+        "target": "成本",
+        "highlight": [
+          "vram"
+        ]
+      },
+      {
+        "label": "只在动画期间提升",
+        "caption": "动画结束就撤掉提示",
+        "target": "收敛",
+        "highlight": [
+          "revert"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "层数与内存占用",
+      "panes": [
+        {
+          "title": "3 层",
+          "tone": "good",
+          "head": [
+            "显存",
+            "帧率"
+          ],
+          "rows": [
+            [
+              "40MB",
+              "稳"
+            ]
+          ],
+          "note": "动画元素独立成层"
+        },
+        {
+          "title": "80 层",
+          "tone": "bad",
+          "head": [
+            "显存",
+            "帧率"
+          ],
+          "rows": [
+            [
+              "640MB",
+              "明显卡顿"
+            ]
+          ],
+          "note": "合成本身成瓶颈"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "层不是越多越好",
+      "body": "每个层都要单独分配纹理，过量会拖慢合成。 这一条的验收标准：把「层不是越多越好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按需提升",
+          "动画结束撤掉",
+          "别全局加"
+        ]
+      }
+    },
+    {
+      "title": "只在动画期间提示",
+      "body": "常驻 will-change 会让层一直存在，内存回不来。 这一条的验收标准：把「只在动画期间提示」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "el.addEventListener('mouseenter', () => el.style.willChange = 'transform')"
+      }
+    },
+    {
+      "title": "合成不等于免费",
+      "body": "大图层合成同样耗 GPU，尤其是大面积模糊与滤镜。 这一条的验收标准：把「合成不等于免费」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "小元素位移",
+            "width": "10%",
+            "value": "几乎免费"
+          },
+          {
+            "label": "全屏模糊层",
+            "width": "100%",
+            "value": "GPU 吃满"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么不应给页面所有元素都加 will-change？",
+    "options": [
+      "每个合成层都占显存，过多反而更慢",
+      "会让颜色失真",
+      "浏览器不支持"
+    ],
+    "answer": 0,
+    "explain": "每个合成层都要独立纹理与显存。层数一多，合成开销与内存压力会吃掉动画本身带来的收益，帧率反而下降，所以只给真正在动的元素加。 回到「合成层」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · will-change",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/will-change"
+    }
+  ],
+  "summary": "动画元素单独一层交给显卡合成，加太多反而更卡。 用「合成层」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

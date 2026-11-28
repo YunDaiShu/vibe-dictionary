@@ -1,0 +1,154 @@
+{
+  "slug": "idempotency",
+  "zh": "幂等",
+  "en": "Idempotency",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "幂等性",
+    "Idempotent"
+  ],
+  "aliasNotes": {
+    "幂等性": "强调重复执行结果不变"
+  },
+  "canonical": "api",
+  "updated": "2026-11-22",
+  "question": "用户手抖点了两次支付，怎么保证只扣一次钱？",
+  "definition": "幂等是同一请求执行多次，结果与执行一次相同。",
+  "example": "提交时带同一个请求 ID，重复提交直接返回上次结果。",
+  "prerequisites": [
+    "api",
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "用户网络慢就连点几下提交，结果下了三个订单。这个要怎么防止？",
+    "precise": "目标：让提交接口在重复调用时只生效一次。边界：只改这一个接口；不改数据库结构之外的东西；客户端不需要弹二次确认。验收：说明幂等键从哪来、存在哪；演示同一键提交两次只产生一条记录；给出返回值的约定。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两次点击，一次生效",
+    "steps": [
+      {
+        "label": "第一次提交",
+        "caption": "带幂等键 order-7f2，服务端处理并记录",
+        "target": "首次",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "网络慢再点一次",
+        "caption": "同一个键又发了一次",
+        "target": "重复",
+        "highlight": [
+          "repeat"
+        ]
+      },
+      {
+        "label": "服务端查键",
+        "caption": "发现这个键已处理过，直接返回原结果",
+        "target": "去重",
+        "highlight": [
+          "dedupe"
+        ]
+      },
+      {
+        "label": "只产生一条订单",
+        "caption": "用户看到的是「已提交」，不是报错",
+        "target": "结果",
+        "highlight": [
+          "result"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "幂等键在链路上的位置",
+      "panes": [
+        {
+          "title": "客户端",
+          "status": "复用同一个键",
+          "lines": [
+            "提交带 order-7f2",
+            "重试仍用同一个"
+          ]
+        },
+        {
+          "title": "服务端",
+          "status": "查重与落库",
+          "lines": [
+            "查键是否存在",
+            "不存在则处理后记录",
+            "存在则返回上次结果"
+          ]
+        },
+        {
+          "title": "数据库",
+          "status": "唯一约束兜底",
+          "lines": [
+            "幂等键加唯一索引",
+            "只留一条订单"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "GET 天生幂等",
+      "body": "查询多次结果一样。真正要设计的是 POST，尤其支付与下单。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "GET 幂等",
+          "POST 需设计",
+          "支付最先考虑"
+        ]
+      }
+    },
+    {
+      "title": "键要客户端生成",
+      "body": "由服务端生成就没法去重了。客户端在进入页面时生成一次，重试复用。",
+      "demo": {
+        "kind": "code",
+        "text": "Idempotency-Key 由客户端首次进入时生成"
+      }
+    },
+    {
+      "title": "唯一索引兜底",
+      "body": "并发下先查后写仍有窗口。给幂等键加唯一约束，让数据库来保证。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "唯一索引",
+            "width": "20%",
+            "value": "并发也安全"
+          },
+          {
+            "label": "先查后写",
+            "width": "100%",
+            "value": "有窗口"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "实现提交幂等，最关键的一步是？",
+    "options": [
+      "客户端复用同一个幂等键，服务端据此去重",
+      "把按钮禁用三秒",
+      "接口改成 GET"
+    ],
+    "answer": 0,
+    "explain": "禁用按钮只在单个页面有效，刷新页面、网络自动重试、多标签页都能绕过。真正可靠的是同一个幂等键配合服务端去重与唯一约束，让重复请求在数据层就被识别出来。"
+  },
+  "further": [
+    {
+      "label": "Stripe · 幂等请求",
+      "url": "https://docs.stripe.com/api/idempotent_requests"
+    }
+  ],
+  "summary": "同一个请求发两次，结果和发一次一样，不会多出一笔订单。"
+}

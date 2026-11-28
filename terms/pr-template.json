@@ -1,0 +1,145 @@
+{
+  "slug": "pr-template",
+  "zh": "PR 模板",
+  "en": "PR Template",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "合并请求模板"
+  ],
+  "aliasNotes": {},
+  "canonical": "code-review",
+  "updated": "2026-11-22",
+  "question": "每次提 PR 都要被问一遍「怎么验的」，能不能提前说清楚？",
+  "definition": "PR 模板预置说明结构，让每次提交都带上验证信息。",
+  "example": "改了什么都、怎么验、有什么风险，三段固定。 实现「PR 模板」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "code-review",
+    "commit-message"
+  ],
+  "prompts": {
+    "vague": "同事评审我的 PR 总要追问背景和验证方式。有没有办法一次说清？",
+    "precise": "目标：用模板把背景、验证与风险固定下来。边界：只加模板文件；不改评审流程；每段不超过两行。验收：给出模板内容；说明哪一项最常被漏；演示按模板填写的 PR 明显减少追问。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一份能被快速评审的 PR",
+    "steps": [
+      {
+        "label": "写清做了什么",
+        "caption": "一句话说明改动范围",
+        "target": "背景",
+        "highlight": [
+          "what"
+        ]
+      },
+      {
+        "label": "写清怎么验",
+        "caption": "命令与结果，不要写「已验证」",
+        "target": "验证",
+        "highlight": [
+          "how"
+        ]
+      },
+      {
+        "label": "写清风险点",
+        "caption": "哪里可能出问题，回滚方式",
+        "target": "风险",
+        "highlight": [
+          "risk"
+        ]
+      },
+      {
+        "label": "截图或日志",
+        "caption": "界面改动附一张，比描述有效",
+        "target": "证据",
+        "highlight": [
+          "proof"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种 PR 描述",
+      "panes": [
+        {
+          "title": "一句话",
+          "tone": "bad",
+          "lines": [
+            "PR 标题：改了点东西",
+            "无影响面、无验证"
+          ],
+          "note": "评审要自己猜"
+        },
+        {
+          "title": "按模板填",
+          "tone": "good",
+          "lines": [
+            "改了什么 / 为什么",
+            "受影响页面",
+            "已回归路径"
+          ],
+          "note": "评审有依据"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "「已验证」不算验证",
+      "body": "写命令与输出，评审者才能判断你是否覆盖关键路径。 这一条的验收标准：把「「已验证」不算验证」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "npm run check  →  12 项全绿"
+      }
+    },
+    {
+      "title": "风险段最重要",
+      "body": "说清哪里可能坏、怎么回滚，评审会快很多。 这一条的验收标准：把「风险段最重要」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "影响范围",
+          "回滚方式",
+          "要看的数据"
+        ]
+      }
+    },
+    {
+      "title": "模板要短",
+      "body": "十几个填空的模板没人填，三四段刚好。 这一条的验收标准：把「模板要短」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "3 段模板",
+            "width": "25%",
+            "value": "会被填"
+          },
+          {
+            "label": "12 个问题",
+            "width": "100%",
+            "value": "直接跳过"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "PR 模板里最该避免的写法是？",
+    "options": [
+      "在验证一栏只写「已验证」",
+      "贴上命令与输出",
+      "说明回滚方式"
+    ],
+    "answer": 0,
+    "explain": "「已验证」不提供任何可核对的证据，评审者只能选择相信你或者再问一轮。把命令与结果写出来，评审才能在同一个事实上继续推进。 回到「PR 模板」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "GitHub · PR 模板",
+      "url": "https://docs.github.com/zh/communities/using-templates-to-encourage-useful-issues-and-pull-requests"
+    }
+  ],
+  "summary": "每次 PR 都写清改了什么、影响哪里、怎么验证的。 用「PR 模板」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

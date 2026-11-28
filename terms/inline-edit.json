@@ -1,0 +1,151 @@
+{
+  "slug": "inline-edit",
+  "zh": "行内编辑",
+  "en": "Inline edit",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "就地编辑"
+  ],
+  "aliasNotes": {
+    "就地编辑": "强调在原位置改，不跳详情页"
+  },
+  "canonical": "input",
+  "updated": "2026-11-28",
+  "question": "列表里改个名字，非得点进详情页再保存回来吗？",
+  "definition": "行内编辑在显示位置直接变成输入框，改完就地保存并回到只读状态。",
+  "example": "任务标题点一下变成输入框，回车保存、Esc 取消并恢复原文；保存请求进行中标题右侧显示一个小加载圈，失败则退回原文并提示「未保存，网络中断」，不会让用户以为改动已经生效。",
+  "prerequisites": [
+    "input",
+    "optimistic-ui"
+  ],
+  "prompts": {
+    "vague": "点一下标题就能改，改完自动保存，多方便？",
+    "precise": "目标：为任务标题加行内编辑。边界：只支持标题一项，不做批量；回车保存、Esc 取消。验收：点击进入编辑并全选原文；回车提交、Esc 还原；保存失败退回原文并说明；失焦时按保存处理且不丢改动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一行标题的四步",
+    "steps": [
+      {
+        "label": "点进编辑",
+        "caption": "全选原文，光标就位",
+        "target": "进入",
+        "highlight": [
+          "enter"
+        ]
+      },
+      {
+        "label": "回车保存",
+        "caption": "Esc 一律还原",
+        "target": "提交",
+        "highlight": [
+          "commit"
+        ]
+      },
+      {
+        "label": "失败退回",
+        "caption": "别让人以为改成了",
+        "target": "失败",
+        "highlight": [
+          "fail"
+        ]
+      },
+      {
+        "label": "失焦也要管",
+        "caption": "点别处算保存还是取消",
+        "target": "失焦",
+        "highlight": [
+          "blur"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一行的两种状态",
+      "panes": [
+        {
+          "title": "只读",
+          "lines": [
+            "整理第三季度复盘材料",
+            "负责人：林一",
+            "截止：12 月 3 日"
+          ],
+          "note": "点标题进入编辑"
+        },
+        {
+          "title": "编辑中",
+          "tone": "good",
+          "lines": [
+            "整理第三季度复盘材料（已全选）",
+            "回车保存 · Esc 取消",
+            "保存中，右侧显示加载圈"
+          ],
+          "note": "保存失败会退回原文"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "进入编辑就全选",
+      "body": "点进编辑却要自己先删掉旧文字，等于每次都要多按一次全选。进入编辑态即选中原文，想整段替换直接打字，想微调就点一下光标位置，两种意图都被照顾到。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "点击全选",
+          "微调点光标",
+          "Esc 还原"
+        ]
+      }
+    },
+    {
+      "title": "Esc 必须能反悔",
+      "body": "行内编辑最怕改错还没法撤回。Esc 一律丢弃改动并恢复原文，不管当前是改了一个字还是整段重写，这条确定性让用户敢随手试，不用先担心「按错了怎么办」。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "Esc 还原原文",
+            "width": "100%",
+            "value": "敢改"
+          },
+          {
+            "label": "只能保存",
+            "width": "30%",
+            "value": "不敢动"
+          }
+        ]
+      }
+    },
+    {
+      "title": "保存失败要退回",
+      "body": "界面显示新标题，后端其实没收下，用户切走再回来发现变成旧的，会怀疑产品在吃数据。失败就退回原值并给一句说明与重试，界面只在真实保存成功后停留。",
+      "demo": {
+        "kind": "code",
+        "text": "成功才更新本地值；失败回滚并提示未保存"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "行内编辑中用户按 Esc，应该发生什么？",
+    "options": [
+      "丢弃本次改动，恢复原文并退出编辑",
+      "保存当前改动",
+      "保持编辑态等用户再决定"
+    ],
+    "answer": 0,
+    "explain": "Esc 在编辑语境里就是取消，给出这条确定性，用户才敢随手点开看。若 Esc 也保存，等于每次误触都可能改坏数据，行内编辑就从方便变成了风险。"
+  },
+  "further": [
+    {
+      "label": "MDN · contenteditable",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/contenteditable"
+    },
+    {
+      "label": "MDN · input 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input"
+    }
+  ],
+  "summary": "行内编辑点进即全选、回车保存 Esc 还原、保存失败退回原文并说明，失焦行为要定死。"
+}

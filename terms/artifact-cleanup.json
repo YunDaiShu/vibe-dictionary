@@ -1,0 +1,156 @@
+{
+  "slug": "artifact-cleanup",
+  "zh": "产物清理",
+  "en": "Artifact Cleanup",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "构建目录清理"
+  ],
+  "aliasNotes": {},
+  "canonical": "build-cache",
+  "updated": "2026-11-26",
+  "question": "构建目录越来越大，同一份文件存了十几个版本，怎么清？",
+  "definition": "产物清理按保留策略删除过期构建产物，避免存储膨胀与误用。",
+  "example": "只保留最近十个版本，超期自动删除。",
+  "prerequisites": [
+    "build-cache",
+    "output-naming"
+  ],
+  "prompts": {
+    "vague": "我们的构建产物目录快撑满磁盘了，不敢删也不知道删哪个。",
+    "precise": "目标：定出可执行的保留策略。边界：只处理一个产物目录；不改构建流程；先确认回滚需要几个版本。验收：说明保留几个版本合适；给出自动清理的触发条件；指出清错产物会导致什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "产物从生成到被清理",
+    "steps": [
+      {
+        "label": "每次构建一份",
+        "caption": "带哈希与时间戳",
+        "target": "生成",
+        "highlight": [
+          "gen"
+        ]
+      },
+      {
+        "label": "部署引用其一",
+        "caption": "线上只指向一个版本",
+        "target": "引用",
+        "highlight": [
+          "ref"
+        ]
+      },
+      {
+        "label": "按策略保留",
+        "caption": "最近若干版本加当前线上版本",
+        "target": "保留",
+        "highlight": [
+          "keep"
+        ]
+      },
+      {
+        "label": "自动清理",
+        "caption": "定时任务删除超期产物",
+        "target": "清理",
+        "highlight": [
+          "clean"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种保留策略",
+      "panes": [
+        {
+          "title": "全部保留",
+          "tone": "bad",
+          "head": [
+            "磁盘",
+            "结果"
+          ],
+          "rows": [
+            [
+              "每月涨 40GB",
+              "迟早撑满"
+            ]
+          ],
+          "note": ""
+        },
+        {
+          "title": "留 10 个加线上版本",
+          "tone": "good",
+          "head": [
+            "磁盘",
+            "结果"
+          ],
+          "rows": [
+            [
+              "稳定在 4GB",
+              "回滚够用"
+            ]
+          ],
+          "note": "回滚窗口有边界"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "保留数量对应回滚能力",
+      "body": "只留最新一版，出事想回退时发现旧包已经被删，只能原地修，恢复时间被拉长。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "留十个",
+            "width": "25%",
+            "value": "能回滚"
+          },
+          {
+            "label": "只留最新",
+            "width": "100%",
+            "value": "无法回退"
+          }
+        ]
+      }
+    },
+    {
+      "title": "线上版本永不删",
+      "body": "清理规则里必须显式排除当前部署的那一版，否则回滚时找不到包，事故现场雪上加霜。",
+      "demo": {
+        "kind": "code",
+        "text": "排除：线上正在使用的那个构建号"
+      }
+    },
+    {
+      "title": "清理也要能审计",
+      "body": "删了哪些版本、什么时候删、依据什么规则，出问题时这些记录是唯一的回溯线索。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "清理日志",
+          "保留白名单",
+          "定时执行"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自动清理构建产物时，必须排除哪一类？",
+    "options": [
+      "当前线上正在使用的那个版本",
+      "体积最大的",
+      "最早的"
+    ],
+    "answer": 0,
+    "explain": "清理的目标是过期副本，而线上正在使用的那一份一旦被删，回滚与热更新都会直接失败，事故现场会更糟。所以清理规则里必须显式排除「当前部署版本」与「最近一次回滚目标」，其余才按时间淘汰。"
+  },
+  "further": [
+    {
+      "label": "Docker · 清理镜像",
+      "url": "https://docs.docker.com/config/pruning/"
+    }
+  ],
+  "summary": "构建产物堆了十几个版本，磁盘要满了，按策略自动删旧的。"
+}

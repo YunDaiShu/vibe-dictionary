@@ -1,0 +1,140 @@
+{
+  "slug": "form-validation",
+  "zh": "表单校验",
+  "en": "Form Validation",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "输入校验",
+    "Validation"
+  ],
+  "aliasNotes": {
+    "输入校验": "强调检查输入是否合法"
+  },
+  "canonical": null,
+  "updated": "2026-11-22",
+  "question": "前端已经校验过邮箱格式了，后端还要再校验一遍吗？",
+  "definition": "表单校验在前后端各做一次，前端管体验，后端管安全。",
+  "example": "前端即时提示格式错，后端仍然拒绝不合法数据。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "我表单前端已经做了校验，后端同事还要求再写一遍，是不是重复劳动？",
+    "precise": "目标：说清前后端校验各自负责什么，并给出最小实现。边界：不改业务规则；不引入校验库；错误文案要给到具体字段。验收：说明前端能拦什么、拦不住什么；给出后端校验的三个必查项；演示绕过前端直接发请求会被拒绝。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次提交的两道关",
+    "steps": [
+      {
+        "label": "前端即时校验",
+        "caption": "格式错立刻提示，不用等请求回来",
+        "target": "第一道",
+        "highlight": [
+          "client"
+        ]
+      },
+      {
+        "label": "请求仍可能被伪造",
+        "caption": "绕过页面直接发请求，前端校验形同不存在",
+        "target": "可绕过",
+        "highlight": [
+          "bypass"
+        ]
+      },
+      {
+        "label": "后端必查",
+        "caption": "类型、长度、权限、业务规则都要再验",
+        "target": "第二道",
+        "highlight": [
+          "server"
+        ]
+      },
+      {
+        "label": "错误回到具体字段",
+        "caption": "哪一项错就标哪一项，不要只说「提交失败」",
+        "target": "定位",
+        "highlight": [
+          "field"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "注册表单",
+      "url": "app.example.com/signup",
+      "title2": "创建账号",
+      "field": {
+        "label": "邮箱",
+        "value": "me@example.com"
+      },
+      "actions": [
+        {
+          "label": "提交",
+          "primary": true
+        }
+      ],
+      "hint": "前端先拦格式错误；绕过前端直接请求，后端仍会拒绝"
+    }
+  },
+  "points": [
+    {
+      "title": "前端校验是体验",
+      "body": "它让用户少等一次往返。因为可以绕过，所以它不承担安全职责。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "前端：少一次往返",
+          "后端：唯一底线",
+          "两处都要"
+        ]
+      }
+    },
+    {
+      "title": "后端校验是底线",
+      "body": "任何来自客户端的字段都不可信。类型、长度、权限必须在服务端再验一次。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "服务端校验",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "只靠前端",
+            "width": "100%",
+            "value": "可绕过"
+          }
+        ]
+      }
+    },
+    {
+      "title": "错误要落到字段",
+      "body": "「提交失败」这四个字让用户无从下手。标出哪一项错、错在哪，才是可用表单。",
+      "demo": {
+        "kind": "code",
+        "text": "错误信息贴在该字段下方，而不是顶部汇总"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么后端不能信任前端校验？",
+    "options": [
+      "请求可以被直接构造，绕过页面",
+      "前端代码运行太慢",
+      "浏览器会篡改数据"
+    ],
+    "answer": 0,
+    "explain": "任何人都能用命令行或脚本直接请求接口，页面上的校验根本不参与。只有服务端校验才真正约束数据，前端校验的作用是让用户少等一次。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 输入验证",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+    }
+  ],
+  "subcategory": "表单与交互",
+  "summary": "前端检查是为了少等一次，后端检查才是真的拦得住。"
+}

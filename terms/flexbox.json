@@ -1,0 +1,168 @@
+{
+  "slug": "flexbox",
+  "zh": "弹性布局",
+  "en": "Flexbox",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "Flex",
+    "弹性盒子"
+  ],
+  "aliasNotes": {
+    "弹性盒子": "旧称，强调它是一维布局模型"
+  },
+  "canonical": null,
+  "question": "三个卡片我想让它们等宽排一行，屏幕窄了自动换行，用什么最省事？",
+  "definition": "弹性布局是一维布局模型，按主轴排列子元素并分配剩余空间。",
+  "example": "display:flex 加 flex:1，三个卡片自动等分一行。",
+  "prerequisites": [
+    "css-specificity"
+  ],
+  "prompts": {
+    "vague": "我需要一行放三个卡片，宽度相等，窗口窄了要换行，现在用浮动写得很乱。有没有更简单的写法？",
+    "precise": "目标：用弹性布局实现三卡等宽、窄屏自动换行。边界：不要用绝对定位；不要写死像素宽度；间距统一用一个变量。验收：1440px 与 375px 各截图一次；卡片高度一致；没有横向滚动条。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三张卡片，三种宽度分配",
+    "steps": [
+      {
+        "label": "写死百分比",
+        "caption": "width:33% 遇上间距就溢出，第三张被挤下去",
+        "target": "溢出的第三张",
+        "highlight": [
+          "33"
+        ]
+      },
+      {
+        "label": "flex:1 等分",
+        "caption": "剩余空间三等分，容器变宽也自动重算",
+        "target": "等分的一行",
+        "highlight": [
+          "flex1"
+        ]
+      },
+      {
+        "label": "打开换行",
+        "caption": "窄屏时 flex-wrap 折到下一行，不再压缩",
+        "target": "折行的卡片",
+        "highlight": [
+          "wrap"
+        ]
+      },
+      {
+        "label": "间距用 gap",
+        "caption": "不用 margin 拼，卡片之间距离始终一致",
+        "target": "一致的间隙",
+        "highlight": [
+          "gap"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "一行放三张卡片的三种写法",
+      "panes": [
+        {
+          "title": "width:33%",
+          "tone": "bad",
+          "head": [
+            "卡片",
+            "结果"
+          ],
+          "rows": [
+            [
+              "A",
+              "占满"
+            ],
+            [
+              "B",
+              "占满"
+            ],
+            [
+              "C",
+              "被挤到下一行"
+            ]
+          ],
+          "note": "加间距就溢出"
+        },
+        {
+          "title": "flex:1",
+          "tone": "good",
+          "head": [
+            "卡片",
+            "结果"
+          ],
+          "rows": [
+            [
+              "A",
+              "三分之一"
+            ],
+            [
+              "B",
+              "三分之一"
+            ],
+            [
+              "C",
+              "三分之一"
+            ]
+          ],
+          "note": "剩余空间三等分"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先定主轴",
+      "body": "弹性布局所有属性都相对主轴说话。搞不清主轴方向，justify 与 align 一定用反。",
+      "demo": {
+        "kind": "code",
+        "text": "flex-direction: row  → 主轴水平；column → 主轴垂直"
+      }
+    },
+    {
+      "title": "flex:1 的含义",
+      "body": "它是「放大比例 1、收缩 1、基准 0」的简写。基准设为 0 才会真正等分。",
+      "demo": {
+        "kind": "code",
+        "text": "flex: 1  ===  flex-grow:1; flex-shrink:1; flex-basis:0"
+      }
+    },
+    {
+      "title": "换行要显式开",
+      "body": "默认不换行，空间不够时子元素被强行压缩而不是折行。需要多行就写 flex-wrap:wrap，同时用 gap 控制间距，别用 margin 拼。 另外，justify 与 align 的分工：justify-content 沿主轴分配，align-items 沿交叉轴对齐。主轴一换成竖的，两者效果就互换，这是最常见的错误来源。",
+      "demo": {
+        "kind": "code",
+        "text": "flex-wrap: wrap  /* 不写就会挤压，不会换行 */"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "三个子元素想等分一行，最直接的写法是？",
+    "options": [
+      "容器 display:flex，子元素 flex:1",
+      "子元素写 width:33%",
+      "容器 display:block，子元素浮动"
+    ],
+    "answer": 0,
+    "explain": "flex:1 让子元素等分主轴空间，容器变化时自动重算。写死 33% 遇到 gap 或 padding 就会溢出；浮动还要额外清浮动，且无法等高。要换行再加 flex-wrap，间距用 gap 而不是 margin。"
+  },
+  "further": [
+    {
+      "label": "MDN · 弹性盒子布局",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_flexible_box_layout"
+    },
+    {
+      "label": "MDN · 对齐与间距",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_box_alignment"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "布局与结构",
+  "summary": "一行里几块内容自动分好宽度，不用手算百分比。",
+  "relatedStyles": [
+    "bento",
+    "saas-marketing"
+  ]
+}

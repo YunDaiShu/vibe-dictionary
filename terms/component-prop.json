@@ -1,0 +1,134 @@
+{
+  "tier": "b",
+  "aliases": [
+    "组件属性",
+    "自定义组件"
+  ],
+  "aliasNotes": {},
+  "canonical": "component",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "属性是唯一入口",
+      "body": "组件内部不去查全局状态，需要什么由外部传进来。 这一条的验收标准：把「属性是唯一入口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "properties: { item: { type: Object, value: {} } }"
+      }
+    },
+    {
+      "title": "事件是唯一出口",
+      "body": "内部想改数据只能抛事件，由页面决定怎么改。 这一条的验收标准：把「事件是唯一出口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "this.triggerEvent('buy', { id: this.data.item.id })"
+      }
+    },
+    {
+      "title": "样式要隔离",
+      "body": "小程序组件默认样式隔离，不要依赖页面里的类名。 这一条的验收标准：把「样式要隔离」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "styleIsolation",
+          "不依赖页面类名",
+          "用组件内类名"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自定义组件对外暴露数据应该通过什么？",
+    "options": [
+      "属性（properties）",
+      "全局变量",
+      "直接读父页面 data"
+    ],
+    "answer": 0,
+    "explain": "属性是组件与外界唯一的输入契约：可被校验、被类型检查、被测试观察到。直接去读父页面的状态，组件就与那个具体页面绑死，换一处就复用不了，也测不出来。 回到「自定义组件」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 自定义组件",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/custom-component/"
+    }
+  ],
+  "slug": "component-prop",
+  "zh": "自定义组件",
+  "en": "Custom Component",
+  "category": "frontend",
+  "question": "小程序里同一段卡片代码在三个页面复制了三遍，改一次要改三处，怎么办？",
+  "definition": "自定义组件把可复用的界面与逻辑封装成独立单元，对外只暴露属性。",
+  "example": "product-card 组件接收 item 属性，三个页面共用。 实现「自定义组件」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "component",
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "我把同一段卡片代码复制到了三个页面，现在改个样式要改三遍，怎么抽成组件？",
+    "precise": "目标：把一个重复卡片抽成自定义组件并替换三处。边界：只抽这一个组件；不改页面结构；属性与事件命名要清楚。验收：给出组件目录与四类文件；说明属性与事件各自负责什么；演示改一处三处同时生效。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "抽成组件后的调用关系",
+    "steps": [
+      {
+        "label": "定义组件",
+        "caption": "四类文件：结构、样式、逻辑、配置",
+        "target": "定义",
+        "highlight": [
+          "define"
+        ]
+      },
+      {
+        "label": "声明属性",
+        "caption": "对外只暴露 item 与 onTap",
+        "target": "接口",
+        "highlight": [
+          "props"
+        ]
+      },
+      {
+        "label": "页面引用",
+        "caption": "三个页面各引一次，写法一致",
+        "target": "复用",
+        "highlight": [
+          "reuse"
+        ]
+      },
+      {
+        "label": "改一处全生效",
+        "caption": "样式与结构只维护一份",
+        "target": "维护",
+        "highlight": [
+          "single"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "组件传值的两种方式",
+      "panes": [
+        {
+          "title": "层层透传",
+          "tone": "bad",
+          "lines": [
+            "A → B → C → D",
+            "中间层只做搬运"
+          ],
+          "note": "改字段要改四层"
+        },
+        {
+          "title": "按需注入",
+          "tone": "good",
+          "lines": [
+            "D 直接从上下文取",
+            "中间层不感知"
+          ],
+          "note": "耦合降低"
+        }
+      ]
+    }
+  },
+  "summary": "把一块界面和它的逻辑封起来，对外只留几个属性。 用「自定义组件」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

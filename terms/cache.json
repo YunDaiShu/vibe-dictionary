@@ -1,0 +1,135 @@
+{
+  "slug": "cache",
+  "zh": "缓存",
+  "en": "Cache",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "浏览器缓存",
+    "HTTP 缓存"
+  ],
+  "aliasNotes": {
+    "浏览器缓存": "特指浏览器本地存的那一份响应"
+  },
+  "canonical": null,
+  "question": "我改了样式，部署上去了，用户看到的还是旧样子，是不是缓存搞的？",
+  "definition": "缓存是把响应存下来复用，用新鲜度规则决定还用不用旧的那份。",
+  "example": "CSS 带一年强缓存，靠文件名里的哈希在更新时换新地址。",
+  "prerequisites": [
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "我上线了新样式，自己刷新也没变，用户也说没变。清缓存就好了，但这样每次都让用户清缓存不现实。怎么根治？",
+    "precise": "目标：把静态资源改成「内容哈希文件名 + 长强缓存」，HTML 用不缓存或短缓存。边界：只改构建产物与响应头，不改业务逻辑；保留旧文件一个版本以便回滚。验收：连续部署两次，第二次文件名变化且页面立即更新；用开发者工具确认 CSS 命中强缓存；说明 HTML 为什么不加长缓存。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一次请求要不要走缓存",
+    "steps": [
+      {
+        "label": "先看浏览器缓存",
+        "caption": "命中强缓存就直接用，不发请求",
+        "target": "强缓存",
+        "highlight": [
+          "browser"
+        ]
+      },
+      {
+        "label": "再问 CDN",
+        "caption": "边缘节点有副本就就近返回",
+        "target": "边缘节点",
+        "highlight": [
+          "cdn"
+        ]
+      },
+      {
+        "label": "回源校验",
+        "caption": "带 ETag 问源站改没改",
+        "target": "回源",
+        "highlight": [
+          "origin"
+        ]
+      },
+      {
+        "label": "304 或 200",
+        "caption": "没改就用本地那份，改了就拿新的",
+        "target": "协商结果",
+        "highlight": [
+          "result"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一次 asset.css 请求",
+      "method": "GET",
+      "path": "/assets/app.css",
+      "requestHeaders": [
+        "If-None-Match: \"a1b2c3\"",
+        "Accept-Encoding: br, gzip"
+      ],
+      "status": "304 Not Modified",
+      "response": "（无正文，继续用本地缓存）",
+      "note": "带 ETag 询问，服务端回 304，浏览器复用本地副本，省掉一次下载"
+    }
+  },
+  "points": [
+    {
+      "title": "两类策略",
+      "body": "强缓存不问服务端，最快但难失效；协商缓存每次问一句，改动能立刻生效。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "强缓存 Cache-Control: max-age",
+          "协商缓存 ETag",
+          "内容哈希文件名"
+        ]
+      }
+    },
+    {
+      "title": "用文件名解决失效",
+      "body": "内容变了文件名就变，强缓存可以放一年。这是最省事也最可靠的一招。",
+      "demo": {
+        "kind": "code",
+        "text": "app.a1b2c3.css  →  内容变了文件名就变，缓存自然失效"
+      }
+    },
+    {
+      "title": "HTML 别长缓存",
+      "body": "HTML 是入口，它引用的资源名会变。入口被缓存住，后面的更新全都到不了用户。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "HTML 不缓存",
+            "width": "6%",
+            "value": "0s"
+          },
+          {
+            "label": "CSS 一年",
+            "width": "100%",
+            "value": "1 年"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "CSS 想用一年强缓存，又要在更新后立刻生效，正确做法是？",
+    "options": [
+      "文件名带内容哈希，内容变则文件名变",
+      "每次都让用户清缓存",
+      "把强缓存时间设成一天"
+    ],
+    "answer": 0,
+    "explain": "强缓存的失效靠换 URL，而不是靠「通知浏览器」。文件名带内容哈希时，内容一改地址就变，浏览器自然去取新文件；没变的文件继续命中缓存，缓存与更新不再冲突。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP 缓存",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Caching"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "东西存一份留着下次直接用，但什么时候该扔得说清楚。"
+}

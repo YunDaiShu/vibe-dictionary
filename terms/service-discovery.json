@@ -1,0 +1,153 @@
+{
+  "slug": "service-discovery",
+  "zh": "服务发现",
+  "en": "Service Discovery",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "注册中心"
+  ],
+  "aliasNotes": {},
+  "canonical": "api-gateway",
+  "updated": "2026-11-24",
+  "question": "服务扩缩容后地址一直变，调用方怎么知道该连哪台？",
+  "definition": "服务发现让实例登记到注册中心，调用方按服务名查询可用地址。",
+  "example": "订单服务查 user-service，拿到三个健康实例地址。",
+  "prerequisites": [
+    "api-gateway",
+    "health-check"
+  ],
+  "prompts": {
+    "vague": "我们服务地址写死在配置文件里，一扩缩容就要改配置发版。",
+    "precise": "目标：用服务名替代写死地址并说明健康检查的作用。边界：只改一处调用；不改网络结构；先跑通一个服务。验收：说明注册与查询的流程；给出地址变化后的表现；指出不健康实例为何必须摘除。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从写死地址到按名查询",
+    "steps": [
+      {
+        "label": "实例注册",
+        "caption": "启动时登记自己的地址与端口",
+        "target": "注册",
+        "highlight": [
+          "register"
+        ]
+      },
+      {
+        "label": "健康检查",
+        "caption": "定时探测，不通过的摘除",
+        "target": "健康",
+        "highlight": [
+          "health"
+        ]
+      },
+      {
+        "label": "调用方查询",
+        "caption": "按服务名拿到当前可用列表",
+        "target": "查询",
+        "highlight": [
+          "lookup"
+        ]
+      },
+      {
+        "label": "负载与重试",
+        "caption": "在列表里选一个，失败换下一个",
+        "target": "调用",
+        "highlight": [
+          "call"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三方在服务发现里的角色",
+      "panes": [
+        {
+          "title": "服务实例",
+          "status": "登记",
+          "lines": [
+            "启动时注册",
+            "定时心跳",
+            "下线时注销"
+          ]
+        },
+        {
+          "title": "注册中心",
+          "status": "目录",
+          "lines": [
+            "保存实例列表",
+            "执行健康检查",
+            "推送变更"
+          ]
+        },
+        {
+          "title": "调用方",
+          "status": "使用者",
+          "lines": [
+            "按名查询",
+            "本地缓存列表",
+            "失败换实例重试"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "地址不该进配置",
+      "body": "地址写死在配置里，每次扩缩容都要改配置发版，服务发现就是为了去掉这一步。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按服务名",
+          "动态列表",
+          "无需发版"
+        ]
+      }
+    },
+    {
+      "title": "不健康必须摘除",
+      "body": "实例列表里留着已经挂掉的节点，请求会持续分到它上面并超时。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "摘除及时",
+            "width": "20%",
+            "value": "自动恢复"
+          },
+          {
+            "label": "摘除滞后",
+            "width": "100%",
+            "value": "部分请求超时"
+          }
+        ]
+      }
+    },
+    {
+      "title": "本地缓存防抖动",
+      "body": "注册中心短暂不可用时，调用方靠本地缓存的实例列表仍能继续发请求。",
+      "demo": {
+        "kind": "code",
+        "text": "缓存实例列表，失败时用旧列表兜底"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "服务发现解决了什么核心问题？",
+    "options": [
+      "实例地址动态变化时，调用方仍能按服务名找到可用实例",
+      "让请求更快",
+      "减少代码量"
+    ],
+    "answer": 0,
+    "explain": "扩缩容与故障替换都会改变地址。服务发现把地址维护集中到注册中心，调用方只认服务名并可获得健康实例列表，从而不必每次改配置发版。"
+  },
+  "further": [
+    {
+      "label": "Consul · 服务发现",
+      "url": "https://developer.hashicorp.com/consul/docs/concepts/service-discovery"
+    }
+  ],
+  "summary": "服务扩缩容地址一直变，调用方按名字查当前可用实例。"
+}

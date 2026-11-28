@@ -1,0 +1,157 @@
+{
+  "slug": "prefers-reduced-motion",
+  "zh": "减少动效偏好",
+  "en": "Reduced motion",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "减少动态效果"
+  ],
+  "aliasNotes": {
+    "减少动态效果": "系统设置里的原文，代码里写作 prefers-reduced-motion"
+  },
+  "canonical": "animation",
+  "updated": "2026-11-28",
+  "question": "有人一看出场动画就头晕，页面怎么知道该收着点，总不能让他自己忍着吧？",
+  "definition": "减少动效偏好是系统级的无障碍开关，页面应当据此减弱或去掉动画。",
+  "example": "用户在系统里打开「减少动态效果」后，首页卡片 320 毫秒的上滑淡入直接变成静态显示，进度条的流动条纹改成实心填充，视差滚动也只留 8 像素位移，内容和入口一个都没少。",
+  "prerequisites": [
+    "animation",
+    "easing"
+  ],
+  "prompts": {
+    "vague": "动画好看就行了吧，谁会真去关那个系统开关？",
+    "precise": "目标：让全站动画尊重减少动效偏好。边界：只降级动效，不减功能与内容；不做全部关掉的一刀切。验收：开关打开后位移类动画不超过 10 像素；信息不因动画消失而不可见；切换偏好后无需刷新即生效。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条偏好串起四层动效",
+    "steps": [
+      {
+        "label": "读系统偏好",
+        "caption": "媒体查询先问一句",
+        "target": "读取",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "位移与缩放",
+        "caption": "先砍空间移动，眩晕主因",
+        "target": "位移",
+        "highlight": [
+          "move"
+        ]
+      },
+      {
+        "label": "保留信息可见",
+        "caption": "末尾态必须是可见的",
+        "target": "信息",
+        "highlight": [
+          "visible"
+        ]
+      },
+      {
+        "label": "站内开关跟随",
+        "caption": "站内开关不覆盖系统意图",
+        "target": "跟随",
+        "highlight": [
+          "follow"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "减少动效时哪条规则生效",
+      "rules": [
+        {
+          "selector": "默认：卡片入场",
+          "prop": "transform",
+          "value": "translateY(24px)",
+          "winner": false
+        },
+        {
+          "selector": "reduce：卡片入场",
+          "prop": "transform",
+          "value": "none",
+          "winner": true
+        },
+        {
+          "selector": "reduce：淡入",
+          "prop": "opacity",
+          "value": "0 → 1，120ms",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "位移归零，只留一层淡入"
+    }
+  },
+  "points": [
+    {
+      "title": "空间移动最伤人",
+      "body": "上滑、缩放、视差这类让画面在空间里移动的动效，是最容易引起前庭不适的一类。降到非动效层：淡入、颜色变化、透明度过渡，信息一点不少，眩晕感基本消失。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "淡入",
+          "颜色过渡",
+          "保留终态"
+        ]
+      }
+    },
+    {
+      "title": "不做全关的一刀切",
+      "body": "把动画全部砍掉，用户会看到进度条不动、加载中的骨架屏僵在那里，反而不知道系统是不是卡住了。正确的降级是换一种不位移的表达，比如实心填充、静态骨架加一句文字。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "换表达而非全删",
+            "width": "100%",
+            "value": "仍有反馈"
+          },
+          {
+            "label": "全部关掉",
+            "width": "25%",
+            "value": "像卡死"
+          }
+        ]
+      }
+    },
+    {
+      "title": "信息不能只在动画里",
+      "body": "常有人把成功提示写在动画结束回调里，动画一被降级，提示就再也不出现了。任何动画都只能是修饰，内容与状态必须独立存在，这条在减少动效下会被直接验证出来。",
+      "demo": {
+        "kind": "code",
+        "text": "提示由状态驱动，不写在 transitionend 里"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "用户开启减少动效后，最合适的做法是什么？",
+    "options": [
+      "把位移类动画换成淡入，内容全部保留",
+      "把所有动画删掉，什么都不动",
+      "照常播放，动效不影响的"
+    ],
+    "answer": 0,
+    "explain": "偏好的意图是避免空间移动带来的不适，不是要一个死掉的界面。淡入与颜色过渡属于非位移动效，既保留了状态变化的反馈，也不会让人头晕，功能与内容因此都不受损。"
+  },
+  "further": [
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    },
+    {
+      "label": "WCAG 2.2 · 动画交互 2.3.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html"
+    }
+  ],
+  "summary": "减少动效偏好要求把位移与缩放换成淡入与颜色，信息永远不能只活在动画里。"
+}

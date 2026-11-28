@@ -1,0 +1,151 @@
+{
+  "slug": "system-prompt",
+  "zh": "系统提示",
+  "en": "System Prompt",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "system message",
+    "角色设定"
+  ],
+  "aliasNotes": {
+    "角色设定": "口语，指让模型扮演谁"
+  },
+  "canonical": "prompt",
+  "question": "同样的问题，别人的 AI 回答得又准又不啰嗦，我的怎么问都答不到点上？",
+  "definition": "系统提示是一次对话开头设定的角色与规则，优先于后续提问。",
+  "example": "开头写「只回答代码，不解释」，后面就不用每次重复。",
+  "prerequisites": [
+    "prompt",
+    "context-window"
+  ],
+  "prompts": {
+    "vague": "我每次都要重复说一遍「不要解释、直接给代码」，有没有办法一次设定好？",
+    "precise": "目标：把重复的约束写进系统提示，减少每轮重复。边界：不改变业务逻辑；只整理这一处设定；规则不超过十条。验收：给出系统提示的结构（身份、输出格式、禁止项）；演示设好之后单轮提问的简短程度；说明哪些内容不该放进系统提示。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "系统提示与用户提问的分工",
+    "steps": [
+      {
+        "label": "身份",
+        "caption": "你是一个只返回代码的助手",
+        "target": "角色",
+        "highlight": [
+          "role"
+        ]
+      },
+      {
+        "label": "输出格式",
+        "caption": "只给代码块，不要解释",
+        "target": "格式",
+        "highlight": [
+          "format"
+        ]
+      },
+      {
+        "label": "禁止项",
+        "caption": "不要编造不存在的函数名",
+        "target": "约束",
+        "highlight": [
+          "ban"
+        ]
+      },
+      {
+        "label": "用户提问只写任务",
+        "caption": "具体需求交给每轮消息",
+        "target": "分工",
+        "highlight": [
+          "split"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "有无系统提示的两种体验",
+      "panes": [
+        {
+          "title": "没有系统提示",
+          "tone": "bad",
+          "lines": [
+            "「把这段改成箭头函数，不要解释，只给代码…」",
+            "每轮都要重复一遍"
+          ],
+          "note": "说长了容易漏"
+        },
+        {
+          "title": "有系统提示",
+          "tone": "good",
+          "lines": [
+            "系统：只返回代码块",
+            "禁止：编造函数名",
+            "提问只写任务"
+          ],
+          "note": "提问变短，输出稳定"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只放稳定规则",
+      "body": "身份、输出格式、禁止项。具体任务每轮不同，写在消息里。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "身份",
+          "输出格式",
+          "禁止项"
+        ]
+      }
+    },
+    {
+      "title": "越短越有效",
+      "body": "十几条规则会互相稀释，模型反而记不住重点。三条核心约束足够。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三条约束",
+            "width": "25%",
+            "value": "记得住"
+          },
+          {
+            "label": "十几条",
+            "width": "100%",
+            "value": "互相稀释"
+          }
+        ]
+      }
+    },
+    {
+      "title": "它不是安全边界",
+      "body": "系统提示可以被诱导覆盖。真正重要的限制要靠代码校验或权限控制。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "可被诱导覆盖",
+          "关键限制靠代码校验"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪项最该写进系统提示？",
+    "options": [
+      "输出只给代码块，不解释",
+      "这次把这个函数改成异步",
+      "用户的订单号"
+    ],
+    "answer": 0,
+    "explain": "输出格式、语气、禁止事项是每次都要遵守的稳定规则，适合放在系统提示里。具体任务与当次数据属于单轮消息，混进系统提示会让设定越写越长、越写越乱，还会破坏缓存命中。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 系统提示",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/system-prompts"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "开口之前先立规矩的那段话，优先级高于后面用户说的。"
+}

@@ -1,0 +1,150 @@
+{
+  "slug": "opacity",
+  "zh": "不透明度",
+  "en": "Opacity",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "透明度",
+    "透明档位"
+  ],
+  "aliasNotes": {
+    "透明度": "元素整体的透明程度",
+    "透明档位": "按场景划分的透明度刻度，保证禁用可读、遮罩可辨"
+  },
+  "canonical": "design-token",
+  "question": "禁用态用透明度表达，为什么有的页面灰得看不清？",
+  "definition": "不透明度是元素整体的透明程度，取值 0 到 1。",
+  "example": "禁用按钮 opacity 0.45 但文字仍可读；悬浮遮罩 0.5；整元素透明用 opacity，只透明背景用 rgba。 实现时透明度档位写进变量：禁用 0.45、遮罩 0.5、装饰 0.08，不随手取小数。",
+  "prerequisites": [
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "帮我把禁用按钮调灰一点，但要看得清字。",
+    "precise": "目标：定义一套透明度规范。边界：只做透明度；三档；不引入库。验收：禁用态文字仍可读；遮罩不遮内容判断；透明度与颜色叠加可控；对比度达标。 实现时文字与背景叠加后的对比度要重新验证。实现时叠加背景后重测对比度，不足就加深背景而不是再降透明度。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次透明度的取舍流程",
+    "steps": [
+      {
+        "label": "定档",
+        "caption": "禁用、遮罩、装饰三档",
+        "target": "定档",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "应用",
+        "caption": "按场景用对应档位",
+        "target": "应用",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "验证",
+        "caption": "文字可读性验证",
+        "target": "验证",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "兜底",
+        "caption": "对比度不足就换色",
+        "target": "兜底",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "整元素透明",
+          "tone": "bad",
+          "lines": [
+            "禁用按钮文字一起灰",
+            "对比度掉到不合格"
+          ],
+          "note": ""
+        },
+        {
+          "title": "只透明背景",
+          "tone": "good",
+          "lines": [
+            "文字保持深色可读",
+            "背景 rgba 半透明"
+          ],
+          "note": "透明背景与透明元素是两回事"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "禁用也要可读",
+      "body": "opacity 0.45 是禁用态上限，文字还要能辨认；再低就只是灰块，用户不知道按钮上写的什么，禁用不等于消失。",
+      "demo": {
+        "kind": "code",
+        "text": "opacity: 0.45 上限"
+      }
+    },
+    {
+      "title": "背景透明用 rgba",
+      "body": "只想让背景透一点，用 rgba 背景色，别把整元素 opacity 调低；文字跟着透明是常见事故，检查一眼就能发现。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "rgba 背景",
+          "opacity 整元素"
+        ]
+      }
+    },
+    {
+      "title": "遮罩别挡判断",
+      "body": "弹窗遮罩 0.5 左右即可，压暗背景同时用户还能看到页面轮廓；全黑遮罩会让人以为页面没了，产生失联感。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "遮罩 0.5",
+            "width": "25%",
+            "value": "有轮廓"
+          },
+          {
+            "label": "全黑",
+            "width": "100%",
+            "value": "失联"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "禁用按钮想变灰，正确做法是什么？",
+    "options": [
+      "背景用灰或 rgba，文字保持可读",
+      "整元素 opacity 调 0.2",
+      "加闪烁动画提醒"
+    ],
+    "answer": 0,
+    "explain": "禁用态的目的是表达不可用，不是让内容消失；整元素低透明度把文字一起变灰，可读性先崩。"
+  },
+  "further": [
+    {
+      "label": "MDN · opacity",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/opacity"
+    },
+    {
+      "label": "MDN · 颜色与透明",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/color_value"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "禁用也要可读，背景透明用 rgba，遮罩别挡判断；透明是手段，可读是底线。透明度要分档管理，禁用、遮罩、装饰各司其职，叠加后的可读性永远先验证。"
+}

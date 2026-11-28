@@ -1,0 +1,164 @@
+{
+  "slug": "drop-zone",
+  "zh": "拖放区域",
+  "en": "Drop zone",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "上传落点"
+  ],
+  "aliasNotes": {
+    "上传落点": "限定在上传场景，拖放区域也用于排序"
+  },
+  "canonical": "file-upload",
+  "updated": "2026-11-28",
+  "question": "那个虚线框写着把文件拖到这里，到底怎么才算一个合格的落点？",
+  "definition": "拖放区域接收被拖入的文件或元素，要在悬停时明确表示此处可以放。",
+  "example": "上传区平时是一圈虚线加「拖文件到这里，或点击选择」；文件拖进窗口时框变实线、背景转浅，文案改成「松手即上传 3 个文件」；离开或放下后 200 毫秒内恢复，超出 20MB 的文件当场标红并说清上限。",
+  "prerequisites": [
+    "file-upload",
+    "drag-and-drop"
+  ],
+  "prompts": {
+    "vague": "弄个虚线框接住文件就行了，拖进来能传吧？",
+    "precise": "目标：实现多文件上传的拖放区域。边界：只做上传与预览，不做图片裁剪；单文件上限 20MB。验收：拖动进入、离开、放下三态可见；非文件内容拖入时给出拒绝提示；超限文件当场标红并写明上限；点击选择与键盘操作等效。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "落点的三种状态",
+    "steps": [
+      {
+        "label": "平时说清做什么",
+        "caption": "虚线加一句操作说明",
+        "target": "常态",
+        "highlight": [
+          "idle"
+        ]
+      },
+      {
+        "label": "进入立刻回应",
+        "caption": "框变实线，文案换掉",
+        "target": "悬停",
+        "highlight": [
+          "over"
+        ]
+      },
+      {
+        "label": "放下给结果",
+        "caption": "成功预览，失败说原因",
+        "target": "放下",
+        "highlight": [
+          "drop"
+        ]
+      },
+      {
+        "label": "键盘与点击兜底",
+        "caption": "不是人人都在拖",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一个上传区背后的四块",
+      "panes": [
+        {
+          "title": "拖拽来源",
+          "status": "系统文件",
+          "lines": [
+            "报表-2026-11.xlsx",
+            "2.4 MB"
+          ]
+        },
+        {
+          "title": "落点",
+          "status": "悬停中",
+          "lines": [
+            "背景转浅、边框实线",
+            "文案：松手即上传 2 个文件"
+          ]
+        },
+        {
+          "title": "结果区",
+          "status": "一条被拒",
+          "lines": [
+            "报表-2026-11.xlsx 已上传",
+            "产品视频.mp4 超出 20MB 上限"
+          ]
+        },
+        {
+          "title": "读屏播报",
+          "status": "一次一句",
+          "lines": [
+            "已上传 1 个文件",
+            "1 个文件超限，未上传"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "三态都要看得见",
+      "body": "常态说清怎么用、悬停说清能放、放下说清结果，这三态缺一个，用户就得靠猜。最常见的缺失是放下以后毫无变化，文件已经在传了，人却以为没接住，又拖了一次。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "虚线常态",
+          "实线悬停",
+          "预览结果"
+        ]
+      }
+    },
+    {
+      "title": "挡住整页的默认打开",
+      "body": "不拦 dragover 的默认行为，浏览器会直接打开那个文件，把用户正在填的表单顶掉。整页监听 drop 与 dragover 并阻止默认，只在自己区域里接受，这个坑几乎每个上传页都踩过一次。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "拦默认并限定区域",
+            "width": "100%",
+            "value": "表单保住"
+          },
+          {
+            "label": "不拦",
+            "width": "20%",
+            "value": "页面被顶掉"
+          }
+        ]
+      }
+    },
+    {
+      "title": "上传也有键盘路径",
+      "body": "拖放在触屏和键盘上都不存在，所以区域本身要能点击、能聚焦、能回车打开文件选择。三条路径共用同一套校验与预览，别让拖放路径单独享有一份「更宽松」的规则。",
+      "demo": {
+        "kind": "code",
+        "text": "点击、回车、拖放共用同一个 handleFiles(files)"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "文件被拖到上传区之外松开，最该发生什么？",
+    "options": [
+      "什么都不做，页面保持原样",
+      "浏览器打开这个文件",
+      "自动跳到上传页"
+    ],
+    "answer": 0,
+    "explain": "页面外的落点没有语义，浏览器默认行为却是导航到该文件，结果正在填的表单被替换掉。在整页拦住默认并只在自己的区域里接受文件，才能让误拖变成一次无害的空操作。"
+  },
+  "further": [
+    {
+      "label": "MDN · 文件拖放与 File API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_API"
+    },
+    {
+      "label": "MDN · dragover 事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLElement/dragover_event"
+    }
+  ],
+  "summary": "拖放区域三态要清楚：常态说明、悬停回应、放下给结果，同时拦默认、留点击与键盘路径。"
+}

@@ -1,0 +1,141 @@
+{
+  "slug": "structured-planning",
+  "zh": "结构化规划",
+  "en": "Structured Planning",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [],
+  "aliasNotes": {},
+  "canonical": "prompt",
+  "question": "让 AI 干一件大活，它总是东一榔头西一棒，能不让它先列个计划再动手？",
+  "definition": "结构化规划指在动手前让模型产出分步骤、带验收条件的计划，再按计划执行。",
+  "example": "先输出三步计划：查数据、写脚本、跑验证，每步带完成标准；执行中偏离计划就停下来说明。",
+  "prerequisites": [
+    "prompt",
+    "agent-loop"
+  ],
+  "prompts": {
+    "vague": "帮我把这件事做了，越快越好，别啰嗦。",
+    "precise": "目标：让模型先出计划再执行。边界：计划不超过五步；每步带完成标准；执行中偏离计划必须说明。验收：给出计划模板；说明什么任务需要先规划；演示计划与执行对照。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "先规划后动手",
+    "steps": [
+      {
+        "label": "拆目标",
+        "caption": "总目标拆成可验证的步骤",
+        "target": "拆解",
+        "highlight": [
+          "split"
+        ]
+      },
+      {
+        "label": "定标准",
+        "caption": "每步写出完成判据",
+        "target": "标准",
+        "highlight": [
+          "crit"
+        ]
+      },
+      {
+        "label": "按序执行",
+        "caption": "一步完成再走下一步",
+        "target": "执行",
+        "highlight": [
+          "run"
+        ]
+      },
+      {
+        "label": "对照检查",
+        "caption": "偏离计划就停下来说明",
+        "target": "检查",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "直接开干",
+          "tone": "bad",
+          "lines": [
+            "边做边想，漏掉前置",
+            "做完才发现方向错"
+          ],
+          "note": ""
+        },
+        {
+          "title": "先列计划",
+          "tone": "good",
+          "lines": [
+            "三步计划 + 完成标准",
+            "偏离即说明"
+          ],
+          "note": "计划三行，返工少一半"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "每步要有完成判据",
+      "body": "「查一下资料」不是一步，「拿到三个来源并注明出处」才是。判据可验证，执行才不会糊弄；判据写不出来，说明这步还没想清楚。",
+      "demo": {
+        "kind": "code",
+        "text": "步骤 1：检索 → 判据：拿到 3 个来源"
+      }
+    },
+    {
+      "title": "步骤不超过五步",
+      "body": "步骤越多越容易在中间迷路，检查成本也越高。超过五步说明目标还太大，先拆成两个任务，各自再规划。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "≤5 步",
+          "每步可验证"
+        ]
+      }
+    },
+    {
+      "title": "偏离必须报备",
+      "body": "执行中发现计划不对，停下来说明原因与新方向，而不是闷头跑偏。报备让结果可追溯，也让计划能被修正而不是被抛弃。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "偏离即报",
+            "width": "20%",
+            "value": "可控"
+          },
+          {
+            "label": "闷头跑偏",
+            "width": "100%",
+            "value": "失控"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "结构化规划中「完成判据」的作用是？",
+    "options": [
+      "让每步结果可以被验证",
+      "让计划看起来更长",
+      "限制模型字数"
+    ],
+    "answer": 0,
+    "explain": "判据是把模糊步骤变成可检查结果的标尺，没有它就无法判断一步是否真的完成，计划也就失去了约束力，执行会退回随意发挥。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · 结构化输出",
+      "url": "https://platform.openai.com/docs/guides/structured-outputs"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "先要一张不超过五步、每步带判据的计划，再让它动手，跑偏就停下来报备；判据写不出来就先别动手。"
+}

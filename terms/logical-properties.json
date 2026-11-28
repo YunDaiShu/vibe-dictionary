@@ -1,0 +1,157 @@
+{
+  "slug": "logical-properties",
+  "zh": "逻辑属性",
+  "en": "Logical properties",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "方向无关属性"
+  ],
+  "aliasNotes": {
+    "方向无关属性": "说明它不绑定左右上下"
+  },
+  "canonical": "rtl-mirroring",
+  "updated": "2026-11-28",
+  "question": "阿拉伯语页面要从右往左排，为什么左边的间距全都跑到右边去了？",
+  "definition": "逻辑属性按书写方向描述边距与边框，在左右排版与右左排版下自动镜像。",
+  "example": "卡片写成 margin-inline-start 加 padding-inline-end，英文页面左侧留白、阿拉伯语页面自动变成右侧留白；换成 margin-left 就写死在左边，切语言时整页错位。",
+  "prerequisites": [
+    "rtl-mirroring",
+    "padding"
+  ],
+  "prompts": {
+    "vague": "阿拉伯语版本再单独写一套样式不就行了？",
+    "precise": "目标：把组件的内外边距改成逻辑属性。边界：只改间距与边框方向，不改尺寸；不引入第二套样式表。验收：切到右左排版后间距自动镜像；图标与文字顺序正确；边框只出现在起始侧；两种方向下无横向溢出。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "四个方向的替换表",
+    "steps": [
+      {
+        "label": "左右换起止",
+        "caption": "left 换 inline-start",
+        "target": "水平",
+        "highlight": [
+          "inline"
+        ]
+      },
+      {
+        "label": "上下换块向",
+        "caption": "top 换 block-start",
+        "target": "垂直",
+        "highlight": [
+          "block"
+        ]
+      },
+      {
+        "label": "边框与圆角",
+        "caption": "同一套规则跟着镜像",
+        "target": "边框",
+        "highlight": [
+          "border"
+        ]
+      },
+      {
+        "label": "验证镜像",
+        "caption": "切语言看一遍",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "同一处间距的两种写法",
+      "rules": [
+        {
+          "selector": "margin-left: 16px",
+          "prop": "左右排版",
+          "value": "左侧 16px（对）",
+          "winner": true
+        },
+        {
+          "selector": "同一处在右左排版",
+          "prop": "实际效果",
+          "value": "左侧 16px（错，应在右侧）",
+          "winner": false
+        },
+        {
+          "selector": "margin-inline-start: 16px",
+          "prop": "两种排版",
+          "value": "起始侧 16px（都对）",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "换成逻辑属性，两种方向都对"
+    }
+  },
+  "points": [
+    {
+      "title": "方向靠书写模式决定",
+      "body": "逻辑属性的 start 指文字起始侧，英文在左、阿拉伯语在右，值一样而效果相反，正是我们想要的。把左右写死，等于假定全世界都用同一种书写方向。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "inline-start",
+          "inline-end",
+          "block-start"
+        ]
+      }
+    },
+    {
+      "title": "圆角也要镜像",
+      "body": "气泡卡片右下角收窄表示发送方，切到右左排版时该收窄的是左下角。逻辑圆角属性跟着书写模式走，一处定义两种方向都对，比写两份样式可靠得多。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "逻辑圆角",
+            "width": "100%",
+            "value": "自动镜像"
+          },
+          {
+            "label": "固定角位",
+            "width": "40%",
+            "value": "方向反了"
+          }
+        ]
+      }
+    },
+    {
+      "title": "图标与方向一并考虑",
+      "body": "箭头、返回图标、进度方向都要跟着镜像，光改间距还不够。用方向无关的图标或按方向条件渲染，整页在右左排版下才连贯，不会出现「整体镜像、箭头还朝右」的割裂。",
+      "demo": {
+        "kind": "code",
+        "text": "方向相关图标加 dir 条件，或用 transform 镜像"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "右左排版页面里，margin-inline-start 会作用在哪一侧？",
+    "options": [
+      "文字起始侧，也就是右侧",
+      "永远是左侧",
+      "由浏览器随机决定"
+    ],
+    "answer": 0,
+    "explain": "inline-start 指书写的起始方向，在右左排版里起始侧就是右边。正因为它随方向变化，同一份样式才能在两种语言下都正确，不用维护第二套。"
+  },
+  "further": [
+    {
+      "label": "MDN · 逻辑属性与值",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_logical_properties_and_values"
+    },
+    {
+      "label": "MDN · dir 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/dir"
+    }
+  ],
+  "summary": "逻辑属性按书写方向描述边距与边框，一份样式在左右与右左排版下自动镜像。"
+}

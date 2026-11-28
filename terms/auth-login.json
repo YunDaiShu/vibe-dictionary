@@ -1,0 +1,132 @@
+{
+  "slug": "auth-login",
+  "zh": "授权登录",
+  "en": "Authorized Login",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "一键登录"
+  ],
+  "aliasNotes": {},
+  "canonical": "token",
+  "updated": "2026-11-22",
+  "question": "小程序一进来就知道我是谁，它是怎么拿到我的账号的？",
+  "definition": "授权登录由平台提供身份凭证，业务后端换取自己的会话。",
+  "example": "用平台临时凭证换后端令牌，不接触原始密码。 实现「授权登录」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "token",
+    "two-factor"
+  ],
+  "prompts": {
+    "vague": "小程序要登录，能不能直接让用户注册账号密码？该怎么接平台身份？",
+    "precise": "目标：用平台凭证换自家会话并处理首次注册与拒绝授权。边界：只做登录；不动业务流程；不存储平台原始凭证。验收：说明凭证交换的完整流程；给出拒绝授权时的兜底；指出哪些信息不该请求。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "凭证怎么换成自家会话",
+    "steps": [
+      {
+        "label": "取临时凭证",
+        "caption": "平台返回一次性 code，几分钟失效",
+        "target": "凭证",
+        "highlight": [
+          "code"
+        ]
+      },
+      {
+        "label": "后端交换",
+        "caption": "用 code 换 openId 与会话，密钥不出服务端",
+        "target": "交换",
+        "highlight": [
+          "exchange"
+        ]
+      },
+      {
+        "label": "建立自家会话",
+        "caption": "签发自己的令牌，后续只认它",
+        "target": "会话",
+        "highlight": [
+          "session"
+        ]
+      },
+      {
+        "label": "拒绝要有兜底",
+        "caption": "用户不给授权时仍能浏览部分内容",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "用临时凭证换会话",
+      "method": "POST",
+      "path": "/api/login",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK",
+      "response": "{ \"token\": \"eyJ…\", \"expiresIn\": 604800 }",
+      "note": "小程序只把 code 发给自己的后端；平台密钥永远不出服务端"
+    }
+  },
+  "points": [
+    {
+      "title": "临时凭证必须一次性",
+      "body": "code 只能换一次，重复使用会被拒。 这一条的验收标准：把「临时凭证必须一次性」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "code 有效期约 5 分钟，且只能用一次"
+      }
+    },
+    {
+      "title": "平台密钥不出后端",
+      "body": "小程序包可以被反编译，任何写在客户端的密钥都等于公开。 这一条的验收标准：把「平台密钥不出后端」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "密钥在后端",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "密钥在客户端",
+            "width": "100%",
+            "value": "必泄露"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别索要多余信息",
+      "body": "只要必要昵称与头像，索要手机号需单独授权与说明。 这一条的验收标准：把「别索要多余信息」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "最小必要",
+          "单独授权",
+          "说明用途"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "授权登录中，平台的临时凭证（code）应该怎么处理？",
+    "options": [
+      "只发给自家后端，由后端用它换取身份",
+      "直接存到本地长期使用",
+      "写进小程序代码里"
+    ],
+    "answer": 0,
+    "explain": "code 是一次性凭证，几分钟就失效，且平台密钥只能保存在服务端。客户端只负责把 code 转交后端，由后端完成交换与会话签发；把密钥放进小程序，等于公开。 回到「授权登录」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 登录凭证校验",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/user-login/code2Session.html"
+    }
+  ],
+  "summary": "小程序一进来就知道我是谁，靠的是平台凭证换自家会话。 用「授权登录」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

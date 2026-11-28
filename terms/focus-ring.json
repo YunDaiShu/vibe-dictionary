@@ -1,0 +1,154 @@
+{
+  "slug": "focus-ring",
+  "zh": "焦点环",
+  "en": "Focus Ring",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "focus-visible"
+  ],
+  "aliasNotes": {},
+  "canonical": "contrast",
+  "updated": "2026-11-23",
+  "question": "用键盘 Tab 走一遍，完全看不出焦点在哪，怎么改？",
+  "definition": "焦点环标示当前键盘焦点位置，必须清晰且只在需要时出现。",
+  "example": "键盘操作时显示 2px 描边，鼠标点击时不显示。 实现「焦点环」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "contrast",
+    "touch-target"
+  ],
+  "prompts": {
+    "vague": "我把 outline 去掉了，界面干净了，但键盘用户完全没法用。",
+    "precise": "目标：在保留键盘可见性的同时避免鼠标点击时出现描边。边界：只改交互元素的焦点样式；不改布局；保持对比度达标。验收：说明为何不能直接去掉 outline；给出只对键盘生效的写法；演示焦点在深色底上也清楚。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "焦点样式该在什么时候出现",
+    "steps": [
+      {
+        "label": "鼠标点击",
+        "caption": "不显示描边，界面干净",
+        "target": "鼠标",
+        "highlight": [
+          "mouse"
+        ]
+      },
+      {
+        "label": "键盘 Tab",
+        "caption": "必须清楚显示当前焦点",
+        "target": "键盘",
+        "highlight": [
+          "key"
+        ]
+      },
+      {
+        "label": "用 focus-visible",
+        "caption": "浏览器替你判断输入方式",
+        "target": "区分",
+        "highlight": [
+          "visible"
+        ]
+      },
+      {
+        "label": "对比度要够",
+        "caption": "深色底上也要能看见",
+        "target": "可见",
+        "highlight": [
+          "contrast"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种焦点处理",
+      "panes": [
+        {
+          "title": "直接去掉 outline",
+          "tone": "bad",
+          "lines": [
+            "键盘走一遍",
+            "完全不知道焦点在哪",
+            "只能靠猜"
+          ],
+          "note": "最省事也最伤人"
+        },
+        {
+          "title": "focus-visible",
+          "tone": "good",
+          "lines": [
+            "鼠标无描边",
+            "键盘 2px 描边加偏移",
+            "深色底同样可见"
+          ],
+          "note": "两全"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "去掉 outline 等于拿走导航",
+      "body": "键盘用户完全依赖这圈描边判断自己在哪，去掉之后就只能在黑暗里按 Tab。 这一条的验收标准：把「去掉 outline 等于拿走导航」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不可见",
+          "等于无法操作",
+          "无障碍硬伤"
+        ]
+      }
+    },
+    {
+      "title": "focus-visible 是正解",
+      "body": "浏览器按输入方式自动切换，不用自己判断。 这一条的验收标准：把「focus-visible 是正解」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": ":focus-visible { outline: 2px solid var(--accent) }"
+      }
+    },
+    {
+      "title": "偏移让描边不糊边",
+      "body": "描边紧贴元素边框时，两者颜色接近就分不清是聚焦还是普通边框，加 2px 偏移才清楚。 这一条的验收标准：把「偏移让描边不糊边」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "带 offset",
+            "width": "25%",
+            "value": "清楚"
+          },
+          {
+            "label": "贴着边框",
+            "width": "100%",
+            "value": "看不清"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么不能直接用 outline none 去掉焦点描边？",
+    "options": [
+      "键盘用户会失去位置提示，无法判断当前焦点在哪个元素",
+      "会让页面变慢",
+      "会影响打印"
+    ],
+    "answer": 0,
+    "explain": "焦点环是键盘导航唯一的视觉反馈。去掉它，键盘与读屏用户就不知道自己在哪。正确做法是用 focus-visible 只对键盘操作显示。 回到「焦点环」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · focus-visible",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/:focus-visible"
+    }
+  ],
+  "summary": "用键盘 Tab 时那个高亮框，不能直接删掉。 用「焦点环」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "relatedStyles": [
+    "minimalism",
+    "dark-ui"
+  ],
+  "motion": {
+    "id": "tooltip",
+    "label": "提示气泡：键盘聚焦时同样会出现，不依赖鼠标"
+  }
+}

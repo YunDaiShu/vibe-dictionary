@@ -1,0 +1,158 @@
+{
+  "slug": "semantic-color",
+  "zh": "语义色",
+  "en": "Semantic color",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "功能性色彩"
+  ],
+  "aliasNotes": {
+    "功能性色彩": "强调按功能取名，不按色相取名"
+  },
+  "canonical": "design-token",
+  "updated": "2026-11-28",
+  "question": "按钮的蓝色到底该叫蓝还是叫主色，这层名字差在哪？",
+  "definition": "语义色按用途命名（主色、成功、危险、弱化），而不是按色相命名。",
+  "example": "变量里写「危险色」指向红色，暗色主题里它换成更亮的红而不是同一个红；组件只引用「危险色」，改主题时一个文件改完，两百个按钮与轻提示全部跟上。",
+  "prerequisites": [
+    "design-token",
+    "dark-pattern"
+  ],
+  "prompts": {
+    "vague": "颜色直接写十六进制不就完了，搞那么多变量名太麻烦？",
+    "precise": "目标：把组件里的硬编码颜色改成语义色。边界：只改颜色引用，不改布局与文案；一档颜色只对应一个语义。验收：组件内不出现十六进制色值；暗色主题只换变量不换组件；危险与成功在两种主题下对比度均不低于 4.5 比 1。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从色相名到语义名",
+    "steps": [
+      {
+        "label": "按用途取名",
+        "caption": "主色、危险、提醒、弱化",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "浅层色板兜底",
+        "caption": "语义层之下还有色阶",
+        "target": "分层",
+        "highlight": [
+          "layer"
+        ]
+      },
+      {
+        "label": "主题只换变量",
+        "caption": "暗色改值不改组件",
+        "target": "主题",
+        "highlight": [
+          "theme"
+        ]
+      },
+      {
+        "label": "对比度两种主题都过",
+        "caption": "亮红在深底上常常不够",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "一个按钮的颜色从哪来",
+      "rules": [
+        {
+          "selector": ".btn--danger",
+          "prop": "background",
+          "value": "var(--danger)",
+          "winner": true
+        },
+        {
+          "selector": "html[data-mode=\"dark\"]",
+          "prop": "--danger",
+          "value": "换为更亮的红",
+          "winner": true
+        },
+        {
+          "selector": ".btn { background: #d92d20 }",
+          "prop": "硬编码色值",
+          "value": "主题切换时不动",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "组件只认语义名，主题只改变量"
+    }
+  },
+  "points": [
+    {
+      "title": "名字说用途不说颜色",
+      "body": "叫「蓝色」的变量在品牌换色那天要么改名要么说谎。叫「主色」的变量可以直接换值，组件一行不动。语义命名的价值就在换主题、换品牌的那一天集中体现。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "--primary",
+          "--danger",
+          "--success",
+          "--text-muted"
+        ]
+      }
+    },
+    {
+      "title": "两层变量别压成一层",
+      "body": "色板层写下所有可用的红（红 500、红 600），语义层再从色板里挑一个赋给「危险」。只写一层，暗色主题里想换一个更亮的红就得改语义值，容易与色板脱节，后续新增的界面也会各挑各的。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "色板 + 语义两层",
+            "width": "100%",
+            "value": "可演进"
+          },
+          {
+            "label": "只有一层",
+            "width": "40%",
+            "value": "越改越乱"
+          }
+        ]
+      }
+    },
+    {
+      "title": "主题切换是检验",
+      "body": "亮色下看着清楚的危险红，放到深色底上对比度可能只有 3 比 1。语义色在暗色主题里必须重新给值，并逐个量对比度，否则提示文字会在深底上糊成一片，报错反而看不见。",
+      "demo": {
+        "kind": "code",
+        "text": "html[data-mode=dark] { --danger: 更亮的红 }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "语义色变量最该按什么命名？",
+    "options": [
+      "用途，比如危险、成功、主色",
+      "色相，比如蓝、红、绿",
+      "数值，比如 500、600"
+    ],
+    "answer": 0,
+    "explain": "组件关心的是「这代表什么」，不是「它是什么颜色」。按用途命名，换主题与换品牌时只需改变量值；按色相命名则每次调整都要先做一次语义翻译，迟早出错。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS 自定义属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties"
+    },
+    {
+      "label": "WCAG 2.2 · 对比度最小值",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    }
+  ],
+  "summary": "语义色按用途命名、分色板与语义两层，主题切换只改变量，两种主题都要过对比度。"
+}

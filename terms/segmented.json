@@ -1,0 +1,153 @@
+{
+  "slug": "segmented",
+  "zh": "分段控件",
+  "en": "Segmented",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "分段选择",
+    "分段切换"
+  ],
+  "aliasNotes": {
+    "分段选择": "并排的等宽分段切换控件",
+    "分段切换": "并排等宽的分段选择控件，选中项用滑块指示"
+  },
+  "canonical": "tabs",
+  "question": "「日 / 周 / 月」三个切换，什么时候用分段控件、什么时候用页签？",
+  "definition": "分段控件是并排的等宽分段切换控件，选中项用滑块高亮。",
+  "example": "数据趋势图上方「日 / 周 / 月」分段切换，选中项滑块平滑移动，图表数据随切换立即更新；滑块与选项等宽，动画不引起重排。",
+  "prerequisites": [
+    "tabs"
+  ],
+  "prompts": {
+    "vague": "帮我做个切换，日周月那种，点一下马上变。",
+    "precise": "目标：实现一个日周月分段控件。边界：只做三段；等宽；不引入库。验收：选中项滑块高亮；方向键切换；选中状态读屏可读；切换立即生效；对比度达标。 实现时滑块宽度与选项等宽，切换动画用 transform，不引起重排。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次分段切换的反馈",
+    "steps": [
+      {
+        "label": "识别",
+        "caption": "三段并排等宽展示",
+        "target": "识别",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "切换",
+        "caption": "点击或方向键切换",
+        "target": "切换",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "反馈",
+        "caption": "滑块移到选中项下方",
+        "target": "反馈",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "生效",
+        "caption": "内容随选择立即更新",
+        "target": "生效",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "日",
+          "status": "未选",
+          "lines": [
+            "最近 24 小时"
+          ]
+        },
+        {
+          "title": "周",
+          "status": "选中",
+          "lines": [
+            "最近 7 天"
+          ]
+        },
+        {
+          "title": "月",
+          "status": "未选",
+          "lines": [
+            "最近 30 天"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "少选项用分段",
+      "body": "两到五个并列选项用分段控件一目了然；超过五个塞不下，用页签或下拉；分段控件的选项数有上限，超了就读不动。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "2-5 项 → 分段",
+          ">5 项 → 页签"
+        ]
+      }
+    },
+    {
+      "title": "滑块给选中定位",
+      "body": "选中项下的滑块高亮当前位置，切换时滑块平滑移动；没有滑块的纯文字高亮，位置感弱一截，用户要重新定位。",
+      "demo": {
+        "kind": "code",
+        "text": "滑块 translateX 平滑移动"
+      }
+    },
+    {
+      "title": "切换立即生效",
+      "body": "分段控件是即时切换，选中即更新内容；如果需要点确认才生效，那是表单字段不是分段控件，语义与交互都要分清。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "即时生效",
+            "width": "25%",
+            "value": "流畅"
+          },
+          {
+            "label": "需确认",
+            "width": "100%",
+            "value": "割裂"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "分段控件适合多少个选项？",
+    "options": [
+      "两到五个",
+      "十个以上",
+      "任意数量都行"
+    ],
+    "answer": 0,
+    "explain": "分段控件靠并排等宽展示，选项多了挤不下也读不动；两到五个是它的舒适区，再多换页签或下拉，滑块动画用 transform 最稳。"
+  },
+  "further": [
+    {
+      "label": "Ant Design · Segmented 组件",
+      "url": "https://ant.design/components/segmented-cn"
+    },
+    {
+      "label": "WAI-ARIA · radio group 模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "少选项用分段，滑块给选中定位，切换立即生效；并排等宽，一眼看全。，一眼看全。"
+}

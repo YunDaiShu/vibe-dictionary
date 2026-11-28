@@ -1,0 +1,172 @@
+{
+  "slug": "common-region",
+  "zh": "共同区域",
+  "en": "Common region",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "同域原则"
+  ],
+  "aliasNotes": {
+    "同域原则": "格式塔术语的另一种译法"
+  },
+  "canonical": "card",
+  "updated": "2026-11-28",
+  "question": "怎么让用户一眼看出这三条是一伙的，那两条是另一伙的？",
+  "definition": "共同区域是格式塔原则之一：被同一个边界包住的元素会被认为属于一组。",
+  "example": "账单页把本月的五条记录放进一张带浅底与圆角的卡片，下个月的三条放进另一张；两张卡片之间留 24 像素空隙，用户不需要读分隔标题就知道它们分属两个月。",
+  "prerequisites": [
+    "card",
+    "chunking"
+  ],
+  "prompts": {
+    "vague": "内容挨着放自然就成一组了吧，还用画框？",
+    "precise": "目标：用共同区域区分账单的月份分组。边界：只加容器与间距，不改数据与排序；一屏最多三组。验收：同组元素在同一容器内；组间距明显大于组内间距；容器不与页面主色冲突；组标题清晰可读。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "区域的四个做法",
+    "steps": [
+      {
+        "label": "画一个边界",
+        "caption": "底色、描边或留白",
+        "target": "边界",
+        "highlight": [
+          "boundary"
+        ]
+      },
+      {
+        "label": "组内靠近",
+        "caption": "组内间距小于组间",
+        "target": "亲近",
+        "highlight": [
+          "inner"
+        ]
+      },
+      {
+        "label": "组间拉开",
+        "caption": "24 像素以上",
+        "target": "分离",
+        "highlight": [
+          "outer"
+        ]
+      },
+      {
+        "label": "别套太多层",
+        "caption": "三层框就成迷宫",
+        "target": "克制",
+        "highlight": [
+          "nest"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "有无共同区域的分组",
+      "body": "box",
+      "columns": [
+        {
+          "label": "有容器与底色",
+          "style": {
+            "width": "92px",
+            "height": "58px",
+            "borderRadius": "12px",
+            "background": "#eef2f7",
+            "border": "1px solid #d7dfeb"
+          },
+          "note": "五条记录被一个边界包住"
+        },
+        {
+          "label": "只靠间距",
+          "style": {
+            "width": "92px",
+            "height": "58px",
+            "borderRadius": "0",
+            "background": "transparent",
+            "border": "0"
+          },
+          "note": "分组靠空隙，边距一乱就散"
+        },
+        {
+          "label": "层层嵌套卡片",
+          "style": {
+            "width": "92px",
+            "height": "58px",
+            "borderRadius": "12px",
+            "background": "#ffffff",
+            "border": "2px solid #d7dfeb"
+          },
+          "note": "三层框套一起，反而不清楚谁属于谁"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "边界比标题更省力",
+      "body": "一条分割线或一层浅底，用户立刻知道边界内属于同一组；写成「本月记录」的标题还要读一遍。边界与标题配合最好，但只能选一个时，边界的理解成本更低。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "浅底卡片",
+          "描边",
+          "留白边界"
+        ]
+      }
+    },
+    {
+      "title": "组内比组间更近",
+      "body": "共同区域成立的前提是两层间距不同：组内 8 像素、组间 24 像素。全部 16 像素时，容器与间距给出矛盾信号，用户会怀疑是不是画错了框。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "组间 24px",
+            "width": "100%",
+            "value": "分组清楚"
+          },
+          {
+            "label": "组内 8px",
+            "width": "33%",
+            "value": "同组"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别套超过两层",
+      "body": "卡片里套卡片再套分组框，边界一多，谁包含谁反倒说不清，视觉上还增加噪点。两层足够表达大部分层级，第三层信息该换成标题或留白。",
+      "demo": {
+        "kind": "code",
+        "text": "页面级留白 → 分组卡片 → 组内条目，到此为止"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "共同区域要成立，最关键的两个值是什么？",
+    "options": [
+      "组内间距远小于组间间距",
+      "容器的圆角与阴影",
+      "容器内文字的字号"
+    ],
+    "answer": 0,
+    "explain": "格式塔分组本质上是距离关系的判断，边界只是把这种关系画实。间距差不成立时，框再多也会让人怀疑归属；间距差成立时，即使没有框，分组也大致看得出来。"
+  },
+  "further": [
+    {
+      "label": "MDN · 盒模型与间距",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_box_model"
+    },
+    {
+      "label": "MDN · gap 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gap"
+    }
+  ],
+  "summary": "共同区域用一个边界把同组元素包住，组内间距远小于组间，嵌套不超过两层。"
+}

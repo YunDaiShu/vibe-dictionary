@@ -1,0 +1,151 @@
+{
+  "slug": "menu",
+  "zh": "菜单",
+  "en": "Menu",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "选项菜单",
+    "操作菜单"
+  ],
+  "aliasNotes": {
+    "操作菜单": "收纳一组动作的面板，与选择值的下拉框语义不同"
+  },
+  "canonical": "component",
+  "question": "一组操作按钮放不下，收进菜单之后，怎么让键盘用户也能完整使用？",
+  "definition": "菜单是收纳一组操作的下拉面板，触发后展开，选中或点击外部收起。",
+  "example": "表格行尾的「更多」菜单：复制、重命名、删除，删除与前面隔一条线并加警示色；方向键移动、回车选择、Esc 关闭并把焦点还给触发按钮。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个下拉菜单，放几个操作进去。",
+    "precise": "目标：实现一个行操作菜单。边界：只做三个选项；方向键可导航；点击外部关闭。验收：展开后焦点进菜单；上下键移动；回车执行；Esc 关闭并还焦；选中项有选中态。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次菜单交互",
+    "steps": [
+      {
+        "label": "打开",
+        "caption": "点击或回车展开面板",
+        "target": "打开",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "导航",
+        "caption": "方向键在选项间移动",
+        "target": "导航",
+        "highlight": [
+          "nav"
+        ]
+      },
+      {
+        "label": "选择",
+        "caption": "回车执行当前选项",
+        "target": "选择",
+        "highlight": [
+          "pick"
+        ]
+      },
+      {
+        "label": "关闭",
+        "caption": "Esc 或点击外部收起并还焦",
+        "target": "关闭",
+        "highlight": [
+          "close"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "更多操作",
+      "panes": [
+        {
+          "title": "复制",
+          "lines": [
+            "复制到剪贴板"
+          ]
+        },
+        {
+          "title": "重命名",
+          "lines": [
+            "修改文件名"
+          ]
+        },
+        {
+          "title": "删除",
+          "lines": [
+            "移到回收站，可恢复"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "方向键是标配",
+      "body": "菜单必须支持上下键移动、回车选择、Esc 关闭，鼠标不是唯一输入方式；键盘用户在菜单里迷路，就是实现没做全。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "↑↓ 移动",
+          "回车选择",
+          "Esc 关闭"
+        ]
+      }
+    },
+    {
+      "title": "危险项要分开",
+      "body": "删除这类不可逆操作与普通选项之间加分隔线，并给警示色，避免手滑；危险项与安全项挨着，误触率明显上升。",
+      "demo": {
+        "kind": "code",
+        "text": "复制 / 重命名 / ─── / 删除(红)"
+      }
+    },
+    {
+      "title": "打开时焦点要进去",
+      "body": "菜单展开后焦点落在第一项，关闭后还给触发按钮，键盘流才完整；焦点留在菜单外，方向键根本不起作用。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "焦点闭环",
+            "width": "20%",
+            "value": "流畅"
+          },
+          {
+            "label": "焦点丢失",
+            "width": "100%",
+            "value": "卡住"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "菜单键盘交互的必备按键是哪些？",
+    "options": [
+      "方向键、回车、Esc",
+      "只有 Tab 键",
+      "只有空格键"
+    ],
+    "answer": 0,
+    "explain": "方向键在选项之间移动，回车执行当前选项，Esc 关闭菜单并把焦点还给触发按钮，这是菜单模式规定的标准键盘交互，缺一个都会卡住键盘用户。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA menu role",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/menu_role"
+    },
+    {
+      "label": "WAI-ARIA · 菜单按钮模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "打开焦点进去，方向键走，回车选，Esc 走，焦点回来；危险项隔开加警示色，焦点闭环才完整。"
+}

@@ -1,0 +1,149 @@
+{
+  "slug": "cursor",
+  "zh": "光标样式",
+  "en": "Cursor",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "鼠标指针",
+    "指针样式"
+  ],
+  "aliasNotes": {
+    "鼠标指针": "鼠标悬停时显示的指针样式",
+    "指针样式": "鼠标在不同交互类型上显示的样式，是能力的暗示"
+  },
+  "canonical": "hover",
+  "question": "鼠标变成小手、变成文本光标，这些样式变化在暗示什么？",
+  "definition": "光标样式是鼠标悬停时指针的形状，暗示可交互类型。",
+  "example": "链接与按钮显示手型，输入框显示文本光标，可拖拽元素显示移动光标。 拖拽手柄显示 grab，拖拽中显示 grabbing，过程有反馈。 文本选中场景保持 text 光标，与编辑能力一致。",
+  "prerequisites": [
+    "hover"
+  ],
+  "prompts": {
+    "vague": "帮我调下鼠标样式。",
+    "precise": "目标：定义一套光标规范。边界：只做三类光标；不引入库。验收：可点击显示手型；文本区显示文本光标；禁用显示禁止光标；不自定义花哨光标；触屏不受影响。 实现时光标样式与禁用态同步，禁用时禁止光标。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次光标暗示",
+    "steps": [
+      {
+        "label": "悬停",
+        "caption": "鼠标移到元素上",
+        "target": "悬停",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "识别",
+        "caption": "判断交互类型",
+        "target": "识别",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "变指针",
+        "caption": "显示对应光标样式",
+        "target": "变指针",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "触屏",
+        "caption": "触屏无光标不受影响",
+        "target": "触屏",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "链接按钮",
+          "status": "pointer",
+          "lines": [
+            "手型可点击"
+          ]
+        },
+        {
+          "title": "输入框",
+          "status": "text",
+          "lines": [
+            "文本光标"
+          ]
+        },
+        {
+          "title": "禁用项",
+          "status": "not-allowed",
+          "lines": [
+            "禁止光标"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "光标是暗示",
+      "body": "手型告诉用户可点击、文本光标告诉可输入；光标与交互能力一致，不一致就是撒谎，禁用项必须换禁止光标。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "pointer 可点",
+          "text 可输入"
+        ]
+      }
+    },
+    {
+      "title": "禁用要禁止光标",
+      "body": "禁用按钮悬停显示 not-allowed，用户知道点了没用；手型加禁用视觉是矛盾信号，两种暗示打架用户就懵。",
+      "demo": {
+        "kind": "code",
+        "text": "cursor: not-allowed"
+      }
+    },
+    {
+      "title": "别自定义花哨",
+      "body": "自定义图片光标难以识别还影响性能；系统光标是通用语言，花哨光标是噪声，保持系统默认最稳。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "系统光标",
+            "width": "25%",
+            "value": "通用"
+          },
+          {
+            "label": "自定义花哨",
+            "width": "100%",
+            "value": "噪声"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "禁用按钮悬停时的光标最好显示为什么？",
+    "options": [
+      "not-allowed 禁止光标",
+      "pointer 手型光标",
+      "text 文本光标"
+    ],
+    "answer": 0,
+    "explain": "禁止光标与禁用视觉一致，用户一眼知道不可点；手型会误导点击，文本光标则完全错位。"
+  },
+  "further": [
+    {
+      "label": "MDN · cursor",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/cursor"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "光标是暗示，禁用要禁止光标，别自定义花哨；光标与能力一致，不撒谎。，不撒谎。 光标与能力一致是最低要求，不一致的暗示比没有更糟。"
+}

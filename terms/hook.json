@@ -1,0 +1,130 @@
+{
+  "slug": "hook",
+  "zh": "钩子",
+  "en": "Hook",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "Hooks",
+    "React Hook"
+  ],
+  "aliasNotes": {
+    "React Hook": "特指 React 那一套 use 开头的函数"
+  },
+  "canonical": null,
+  "question": "AI 说「这里加个 hook」，hook 到底是啥，为什么不能写在 if 里面？",
+  "definition": "钩子是让函数组件接入状态与生命周期的特殊函数，必须以 use 开头。",
+  "example": "useState 记住数据，useEffect 处理副作用。",
+  "prerequisites": [
+    "component",
+    "state"
+  ],
+  "prompts": {
+    "vague": "我把 useState 写在一个 if 分支里，页面有时候数据错乱，有时候直接报错说 hook 数量不对。这是什么原理，该怎么写？",
+    "precise": "目标：把条件分支里的 hook 提到组件顶层，用条件决定返回值而不是决定是否调用。边界：只调整调用位置，不改变业务逻辑；不要用 try/catch 包 hook。验收：组件在不同分支下渲染都不报 hook 顺序错误；用两种初始条件各测一次；告诉我 React 报的错有没有消失。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "为什么 hook 必须每次调用顺序一致",
+    "steps": [
+      {
+        "label": "首次渲染",
+        "caption": "按顺序记录 use1、use2、use3",
+        "target": "调用顺序",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "状态更新",
+        "caption": "按记录顺序把状态还回去",
+        "target": "顺序复用"
+      },
+      {
+        "label": "条件跳过",
+        "caption": "某次少调一个，后面的全部错位",
+        "target": "顺序被打断"
+      },
+      {
+        "label": "正确写法",
+        "caption": "永远在顶层调用，条件只影响内部逻辑",
+        "target": "修正"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "逻辑复用的两种方式",
+      "panes": [
+        {
+          "title": "复制粘贴",
+          "tone": "bad",
+          "lines": [
+            "两个组件各写一遍",
+            "订阅与清理重复",
+            "改一处漏一处"
+          ],
+          "note": ""
+        },
+        {
+          "title": "抽成 Hook",
+          "tone": "good",
+          "lines": [
+            "useSubscribe(topic)",
+            "内部负责订阅与清理",
+            "组件只调用"
+          ],
+          "note": "逻辑与渲染分离"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "靠顺序识别",
+      "body": "框架不靠名字认 hook，靠的是每次渲染的调用顺序。顺序一变，状态就还错人。",
+      "demo": {
+        "kind": "code",
+        "text": "useState → useEffect → useState   // 顺序固定"
+      }
+    },
+    {
+      "title": "只在顶层调",
+      "body": "if、循环、嵌套函数里都不能调用。需要条件时，把条件放进 hook 内部或返回值里。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "if 里不能调",
+          "循环里不能调",
+          "嵌套函数里不能调"
+        ]
+      }
+    },
+    {
+      "title": "自定义也是函数",
+      "body": "把一组 hook 包成 useXxx，是为了复用逻辑，不是魔法；它同样受顶层调用约束。",
+      "demo": {
+        "kind": "code",
+        "text": "function useCounter() { const [n, setN] = useState(0); return { n, inc: () => setN(n + 1) }; }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么不能在 if 里调用 useState？",
+    "options": [
+      "会破坏每次渲染的调用顺序，状态错位",
+      "会拖慢性能",
+      "语法不允许，浏览器直接报错"
+    ],
+    "answer": 0,
+    "explain": "hook 的状态按调用顺序存在链上。某次渲染少调一个，后面所有 hook 都会对错位置，于是数据错乱或直接报错。这是框架的识别机制决定的。"
+  },
+  "further": [
+    {
+      "label": "React 官方文档 · 内置 Hook 一览",
+      "url": "https://react.dev/reference/react"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "组件与状态",
+  "summary": "那种 use 开头的函数，让普通函数组件也能有状态和生命周期。"
+}

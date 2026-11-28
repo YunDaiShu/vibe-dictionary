@@ -1,0 +1,157 @@
+{
+  "slug": "forced-colors-mode",
+  "zh": "强制颜色模式",
+  "en": "Forced colors mode",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "高对比度模式"
+  ],
+  "aliasNotes": {
+    "高对比度模式": "Windows 里的旧叫法，现多称强制颜色"
+  },
+  "canonical": "contrast",
+  "updated": "2026-11-28",
+  "question": "系统开了高对比度之后，页面上那些好看的按钮怎么全变成方块了？",
+  "definition": "强制颜色模式让系统调色板接管页面颜色，以保证极端对比需求下的可读性。",
+  "example": "开启后背景被强制成黑色、文字成白色，用背景色区分的主次按钮变得一模一样；用边框与文字标注主次的版本仍然可读，图标因为内联 SVG 使用了文字色也照常显示。",
+  "prerequisites": [
+    "contrast",
+    "semantic-color"
+  ],
+  "prompts": {
+    "vague": "高对比度模式是系统的事，网页不用管吧？",
+    "precise": "目标：让主流程在强制颜色模式下可用。边界：只补边框与图标，不改亮色主题配色；不整体禁用强制颜色。验收：按钮边界靠边框而非底色可辨；图标不消失；焦点环可见；关键状态有文字说明。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "被接管的四类样式",
+    "steps": [
+      {
+        "label": "颜色被覆盖",
+        "caption": "背景与文字换成系统色",
+        "target": "颜色",
+        "highlight": [
+          "color"
+        ]
+      },
+      {
+        "label": "阴影看不见",
+        "caption": "层级改靠边框",
+        "target": "层级",
+        "highlight": [
+          "shadow"
+        ]
+      },
+      {
+        "label": "图标可能消失",
+        "caption": "背景图与滤镜首当其冲",
+        "target": "图标",
+        "highlight": [
+          "icon"
+        ]
+      },
+      {
+        "label": "焦点要更明显",
+        "caption": "系统色下的焦点环",
+        "target": "焦点",
+        "highlight": [
+          "focus"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "强制颜色模式下什么还在",
+      "rules": [
+        {
+          "selector": ".btn 底色区分主次",
+          "prop": "background",
+          "value": "被覆盖为系统色，主次不分",
+          "winner": false
+        },
+        {
+          "selector": ".btn 边框 + 文字标注",
+          "prop": "border / content",
+          "value": "保留，主次仍可辨",
+          "winner": true
+        },
+        {
+          "selector": "svg 内联图标",
+          "prop": "fill",
+          "value": "currentColor → 系统文字色",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "靠边框、文字与内联图标活下来"
+    }
+  },
+  "points": [
+    {
+      "title": "别用背景色承担全部语义",
+      "body": "系统接管颜色后，靠底色区分的主次按钮会变成同一块。给主按钮保留加粗边框或文字后缀，语义就有了第二条通路，在强制颜色模式下仍然成立。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "主按钮加粗边框",
+          "文字标注主次",
+          "不用纯底色区分"
+        ]
+      }
+    },
+    {
+      "title": "背景图片会消失",
+      "body": "用背景图做的图标、勾选标记与分隔线，在强制颜色模式下常常整体不见。把关键图形换成内联 SVG 或真实文字，浏览器替换颜色时它们仍会渲染。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "内联 SVG",
+            "width": "100%",
+            "value": "仍然可见"
+          },
+          {
+            "label": "背景图图标",
+            "width": "15%",
+            "value": "整体消失"
+          }
+        ]
+      }
+    },
+    {
+      "title": "焦点环自己画",
+      "body": "系统高对比度下，默认 outline 可能变细或与背景同色。用 outline 加 outline-offset 自己定义，并在强制颜色模式里保留 2 像素以上的实线，键盘用户才看得见自己在哪。",
+      "demo": {
+        "kind": "code",
+        "text": "outline: 2px solid currentColor; outline-offset: 2px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "强制颜色模式下，最可靠的区分主次按钮的方式是什么？",
+    "options": [
+      "边框样式与文字标注",
+      "背景色深浅",
+      "投影浓淡"
+    ],
+    "answer": 0,
+    "explain": "背景色与投影都会被系统调色板覆盖或抹掉，只有边框、文字与结构差异能留下来。把语义放进这几处，高对比度模式下界面依然可读可辨。"
+  },
+  "further": [
+    {
+      "label": "MDN · forced-colors",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors"
+    },
+    {
+      "label": "MDN · forced-color-adjust",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/forced-color-adjust"
+    }
+  ],
+  "summary": "强制颜色模式会接管颜色：语义放进边框与文字、关键图形用内联 SVG、焦点环自己定义。"
+}

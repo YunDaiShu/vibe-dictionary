@@ -1,0 +1,132 @@
+{
+  "slug": "tls-cert",
+  "zh": "证书与 HTTPS",
+  "en": "TLS Certificate",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "HTTPS",
+    "SSL 证书"
+  ],
+  "aliasNotes": {},
+  "canonical": "secret-rotation",
+  "updated": "2026-11-22",
+  "question": "浏览器提示「不安全」，加个 https 就够了吗？",
+  "definition": "HTTPS 用证书证明服务器身份并加密传输，配置错等于没有。",
+  "example": "证书过期、域名不匹配都会让浏览器报警。 实现「证书与 HTTPS」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "secret-rotation"
+  ],
+  "prompts": {
+    "vague": "我们配了 https，但用户还是看到警告。到底该检查什么？",
+    "precise": "目标：让证书链完整、域名匹配且不过期。边界：只处理本站证书；不改应用代码；要有到期提醒。验收：说明三类常见告警原因；给出检测方法；演示配置正确后不再告警。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三类常见告警从哪来",
+    "steps": [
+      {
+        "label": "身份与加密",
+        "caption": "证书证明你是谁，TLS 负责加密",
+        "target": "作用",
+        "highlight": [
+          "purpose"
+        ]
+      },
+      {
+        "label": "链要完整",
+        "caption": "中间证书缺失，部分设备就不信任",
+        "target": "证书链",
+        "highlight": [
+          "chain"
+        ]
+      },
+      {
+        "label": "域名要匹配",
+        "caption": "证书只覆盖写了的名字",
+        "target": "匹配",
+        "highlight": [
+          "match"
+        ]
+      },
+      {
+        "label": "到期要提醒",
+        "caption": "过期当天全站不可用",
+        "target": "续期",
+        "highlight": [
+          "expire"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "证书链不完整时的表现",
+      "method": "GET",
+      "path": "/",
+      "requestHeaders": [
+        "Accept: text/html"
+      ],
+      "status": "200 OK（部分客户端报错）",
+      "response": "证书链：只有站点证书，缺中间证书",
+      "note": "桌面浏览器可能自行补全，手机不会；补齐中间证书即可"
+    }
+  },
+  "points": [
+    {
+      "title": "过期是头号事故源",
+      "body": "证书到期会让整站无法访问，且常发生在假期。 这一条的验收标准：把「过期是头号事故源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "设置提醒",
+            "width": "20%",
+            "value": "可控"
+          },
+          {
+            "label": "忘记续期",
+            "width": "100%",
+            "value": "全站不可用"
+          }
+        ]
+      }
+    },
+    {
+      "title": "链完整才会被信任",
+      "body": "只装站点证书不装中间证书，部分客户端会拒绝。 这一条的验收标准：把「链完整才会被信任」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "站点证书",
+          "中间证书",
+          "根证书"
+        ]
+      }
+    },
+    {
+      "title": "混合内容也会告警",
+      "body": "HTTPS 页面里引了 http 资源，浏览器同样提示不安全。 这一条的验收标准：把「混合内容也会告警」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<script src=\"http://cdn/x.js\">  // 会被拦截"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "桌面浏览器正常、手机访问却提示证书错误，最可能是？",
+    "options": [
+      "证书链不完整，缺少中间证书",
+      "证书过期",
+      "服务器太慢"
+    ],
+    "answer": 0,
+    "explain": "部分客户端会自行补全缺失的中间证书，另一些不会，于是经常表现为「电脑正常、手机报错」。这类问题不要先怀疑证书过期，先检查服务器是否漏发了中间证书，补上即可。 回到「证书与 HTTPS」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTPS",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Security/Transport_Layer_Security"
+    }
+  ],
+  "summary": "配了 https 还报不安全，多半是证书过期或链不完整。 用「证书与 HTTPS」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

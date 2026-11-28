@@ -1,0 +1,153 @@
+{
+  "slug": "miniapp-pay",
+  "zh": "小程序支付",
+  "en": "Mini Program Payment",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "支付流程"
+  ],
+  "aliasNotes": {},
+  "canonical": "subscribe-message",
+  "updated": "2026-11-23",
+  "question": "点支付后提示「签名错误」，到底是前端还是后端的问题？",
+  "definition": "小程序支付由后端下单签名、前端唤起、平台回调确认三步组成。",
+  "example": "后端签名下单，前端调起收银台，回调里改订单状态。",
+  "prerequisites": [
+    "subscribe-message",
+    "webhook"
+  ],
+  "prompts": {
+    "vague": "我们接支付，老是报签名失败或订单不更新，不知道卡在哪一步。",
+    "precise": "目标：把支付拆成三步并说明每步的责任方。边界：只处理一个支付场景；不接入新的服务商；先跑通沙箱。验收：说明签名在哪一端生成；给出订单状态的更新时机；指出回调必须做哪两件事。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次支付的三步",
+    "steps": [
+      {
+        "label": "后端下单并签名",
+        "caption": "密钥只在服务端，前端拿不到",
+        "target": "下单",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "前端唤起收银台",
+        "caption": "用后端返回的参数调起支付",
+        "target": "唤起",
+        "highlight": [
+          "invoke"
+        ]
+      },
+      {
+        "label": "平台回调通知",
+        "caption": "以回调为准更新订单状态",
+        "target": "回调",
+        "highlight": [
+          "notify"
+        ]
+      },
+      {
+        "label": "前端只做展示",
+        "caption": "支付成功与否不以前端结果为准",
+        "target": "展示",
+        "highlight": [
+          "show"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三方在支付里的分工",
+      "panes": [
+        {
+          "title": "后端",
+          "status": "密钥持有者",
+          "lines": [
+            "下单拿预付单号",
+            "生成签名",
+            "处理回调"
+          ]
+        },
+        {
+          "title": "小程序",
+          "status": "只负责唤起",
+          "lines": [
+            "拿到参数",
+            "调起收银台",
+            "展示结果页"
+          ]
+        },
+        {
+          "title": "平台",
+          "status": "权威结果",
+          "lines": [
+            "扣款",
+            "回调通知",
+            "可查询对账"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "签名只能在服务端",
+      "body": "打包进小程序的密钥可以被打包工具直接提取出来，签名只能放在服务端做。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "密钥在后端",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "密钥在客户端",
+            "width": "100%",
+            "value": "必泄露"
+          }
+        ]
+      }
+    },
+    {
+      "title": "状态以回调为准",
+      "body": "前端回调成功也可能是伪造或中途失败。",
+      "demo": {
+        "kind": "code",
+        "text": "只认平台回调，且要验签"
+      }
+    },
+    {
+      "title": "回调要幂等",
+      "body": "支付回调可能重复推送，处理逻辑必须按订单号去重，重复通知直接返回成功。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按单号去重",
+          "重复直接返回成功",
+          "记录时间"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "支付结果应该以哪一方的通知为准？",
+    "options": [
+      "平台的服务端回调，且必须验签后再更新订单",
+      "前端支付成功的回调",
+      "用户口头确认"
+    ],
+    "answer": 0,
+    "explain": "前端回调在本地环境可被伪造，也无法覆盖网络中断的情况。只有平台服务端回调是权威结果，还需验签与幂等处理，避免重复改状态。"
+  },
+  "further": [
+    {
+      "label": "微信 · 小程序支付",
+      "url": "https://pay.weixin.qq.com/doc/v3/merchant/4012791856"
+    }
+  ],
+  "summary": "报「签名错误」，到底是前端还是后端的问题。"
+}

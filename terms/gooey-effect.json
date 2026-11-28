@@ -1,0 +1,172 @@
+{
+  "slug": "gooey-effect",
+  "zh": "融合粘性效果",
+  "en": "Gooey effect",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "粘性融合"
+  ],
+  "aliasNotes": {
+    "粘性融合": "描述视觉，常见实现是模糊加对比度"
+  },
+  "canonical": "compositing-layer",
+  "updated": "2026-11-28",
+  "question": "两团水珠靠近时会黏在一起，网页上这种效果是怎么做出来的？",
+  "definition": "融合粘性效果用模糊加高对比度让相邻图形在靠近时连成一片。",
+  "example": "进度条上的两个圆点用 8 像素模糊叠 12 倍对比度，间距小于 20 像素时中间拉出一道液桥，分开时又断开；容器加隔离属性避免滤镜溢出，动画只用 transform 保证 60 帧。",
+  "prerequisites": [
+    "compositing-layer",
+    "opacity"
+  ],
+  "prompts": {
+    "vague": "加个模糊就有那种黏黏的感觉了吧？",
+    "precise": "目标：为加载动画实现两点融合。边界：只做两个圆点，不做全页滤镜；单帧耗时低于 12 毫秒。验收：靠近时出现连续液桥、分开时断开；滤镜不影响周围文字；减少动效偏好下退化为静态圆点；暗色主题下边缘不出现亮环。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "融合的四层配方",
+    "steps": [
+      {
+        "label": "先模糊",
+        "caption": "让边缘互相咬住",
+        "target": "模糊",
+        "highlight": [
+          "blur"
+        ]
+      },
+      {
+        "label": "再拉对比",
+        "caption": "对比度把模糊压回硬边",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      },
+      {
+        "label": "隔离容器",
+        "caption": "别让滤镜吃到别处",
+        "target": "隔离",
+        "highlight": [
+          "isolate"
+        ]
+      },
+      {
+        "label": "让代价可控",
+        "caption": "小面积、少元素",
+        "target": "性能",
+        "highlight": [
+          "perf"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种间距下的融合",
+      "body": "box",
+      "columns": [
+        {
+          "label": "间距 8px",
+          "style": {
+            "width": "44px",
+            "height": "44px",
+            "borderRadius": "50%",
+            "background": "#2f6fed",
+            "filter": "blur(8px) contrast(12)"
+          },
+          "note": "中间拉出液桥，连成一片"
+        },
+        {
+          "label": "间距 24px",
+          "style": {
+            "width": "44px",
+            "height": "44px",
+            "borderRadius": "50%",
+            "background": "#2f6fed",
+            "filter": "blur(8px) contrast(12)",
+            "opacity": "0.85"
+          },
+          "note": "液桥断开，两点独立"
+        },
+        {
+          "label": "无滤镜",
+          "style": {
+            "width": "44px",
+            "height": "44px",
+            "borderRadius": "50%",
+            "background": "#2f6fed"
+          },
+          "note": "普通两圆，无融合感"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "模糊只是原料",
+      "body": "只加模糊得到的是毛边圆，真正让它融合的是高对比度：模糊让两个图形有了共同的灰度过渡区，对比度再把中间那片灰压成实心，液桥才出现。两个值要一起调。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "blur 8px",
+          "contrast 12",
+          "一起调"
+        ]
+      }
+    },
+    {
+      "title": "隔离容器防溢出",
+      "body": "滤镜会作用于容器内所有内容，字幕与图标也会被一起糊掉。给融合层单独建容器并加隔离，滤镜只吃圆点，同一页面上的文字保持清晰。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "单独容器 + isolation",
+            "width": "100%",
+            "value": "不影响文字"
+          },
+          {
+            "label": "整块加滤镜",
+            "width": "25%",
+            "value": "文字一起糊"
+          }
+        ]
+      }
+    },
+    {
+      "title": "效果要能降级",
+      "body": "减少动效偏好下，融合动画应该退成静态的两点或一条进度条，而不是继续抖动。滤镜对性能也有成本，小面积用是点缀，铺满屏就是灾难，深色主题下还要检查有没有亮边。",
+      "demo": {
+        "kind": "code",
+        "text": "reduce 时去掉滤镜与动画，保留静态指示"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "融合粘性效果里，让图形真正连起来的关键是什么？",
+    "options": [
+      "模糊之后的高对比度把灰度过渡压成实心",
+      "更大的模糊半径",
+      "更饱和的颜色"
+    ],
+    "answer": 0,
+    "explain": "模糊只是制造出共同的灰度过渡区，对比度才是把这些过渡压成实心、形成液桥的那一步。只加模糊得到毛边，只加对比度则什么都不会改变。"
+  },
+  "further": [
+    {
+      "label": "MDN · filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/filter"
+    },
+    {
+      "label": "MDN · isolation 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/isolation"
+    }
+  ],
+  "summary": "融合粘性靠模糊加高对比度，装在独立容器里隔离滤镜，并给减少动效与深色模式留降级。"
+}

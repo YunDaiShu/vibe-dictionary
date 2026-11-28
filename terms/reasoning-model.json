@@ -1,0 +1,144 @@
+{
+  "slug": "reasoning-model",
+  "zh": "推理模型",
+  "en": "Reasoning Model",
+  "tier": "a",
+  "category": "ai",
+  "aliases": [
+    "思考型模型"
+  ],
+  "aliasNotes": {},
+  "canonical": "ai-basics",
+  "question": "同一个问题，有的 AI 秒回，有的要想几十秒再答，想得久就一定对吗？",
+  "definition": "推理模型在回答前会先生成内部思考过程，再输出答案，适合需要多步推导的任务。",
+  "example": "解一道需要分类讨论的选择题：模型先列出所有可能情况，再逐个排除，最后给出结论与关键步骤。",
+  "prerequisites": [
+    "token-cost",
+    "prompt"
+  ],
+  "prompts": {
+    "vague": "为什么这个模型回答得特别慢，别的模型都秒回，是不是哪里配置错了？",
+    "precise": "目标：判断一个任务该不该用推理模型。边界：只做决策不做实现；对比普通模型在同一任务上的表现；结论带理由。验收：说明推理模型适合与不适合的场景；给出成本差异；演示一次两个模型的对比。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "想多久再开口",
+    "steps": [
+      {
+        "label": "读题",
+        "caption": "拆解问题里的条件",
+        "target": "读题",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "内部思考",
+        "caption": "生成不可见的推理链",
+        "target": "思考",
+        "highlight": [
+          "think"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "回看推理有没有漏洞",
+        "target": "检查",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "输出答案",
+        "caption": "只给结论与关键步骤",
+        "target": "输出",
+        "highlight": [
+          "out"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "秒回的模型",
+          "tone": "bad",
+          "lines": [
+            "简单任务也爱抢答",
+            "多步推理常断链"
+          ],
+          "note": ""
+        },
+        {
+          "title": "思考型模型",
+          "tone": "good",
+          "lines": [
+            "先列条件再推导",
+            "答前自查漏洞"
+          ],
+          "note": "慢有慢的道理，快有快的场景"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "想得久不保证对",
+      "body": "推理时长与正确率相关但不等价，想得久也可能是原地打转。看它给出的推理步骤是否真的环环相扣、有没有自相矛盾，而不是看字数多少。",
+      "demo": {
+        "kind": "code",
+        "text": "结论 + 关键推理步骤 + 自我检查"
+      }
+    },
+    {
+      "title": "成本按思考量算",
+      "body": "内部思考也消耗 Token，复杂问题上甚至比答案本身还多。简单任务用推理模型是花大价钱办小事，先问一句：这题真的需要多想吗？",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "普通模型",
+            "width": "20%",
+            "value": "便宜"
+          },
+          {
+            "label": "推理模型",
+            "width": "100%",
+            "value": "贵"
+          }
+        ]
+      }
+    },
+    {
+      "title": "选型看任务",
+      "body": "数学推导、逻辑排除、复杂决策用推理模型；改写润色、格式转换用普通模型就够，又快又便宜。按任务选，不按新鲜感选。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "推导",
+          "排除",
+          "决策"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "以下任务最适合用推理模型的是？",
+    "options": [
+      "多条件推导的选择题",
+      "一段文字的润色",
+      "JSON 格式转换"
+    ],
+    "answer": 0,
+    "explain": "润色与格式转换是单步直给任务，普通模型又快又便宜；多条件推导需要展开分情况讨论并逐一排除，正是推理模型擅长的场景，普通模型容易断链。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 扩展思考",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/extended-thinking"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "先想后答，推理链越长越要盯紧每一步有没有走错；简单活别请它，贵。"
+}

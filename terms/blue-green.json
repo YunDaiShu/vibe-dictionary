@@ -1,0 +1,156 @@
+{
+  "slug": "blue-green",
+  "zh": "蓝绿发布",
+  "en": "Blue-Green Deploy",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "蓝绿部署",
+    "Blue Green"
+  ],
+  "aliasNotes": {
+    "蓝绿部署": "同义，强调两套环境切换"
+  },
+  "canonical": "rollback",
+  "updated": "2026-11-22",
+  "question": "上线新版本时用户完全没感觉到中断，这是怎么做到的？",
+  "definition": "蓝绿发布同时保留两套环境，切换流量而不是原地替换。",
+  "example": "绿环境跑新版本，验证通过后把域名指过去，出问题立刻切回蓝。",
+  "prerequisites": [
+    "rollback",
+    "cdn"
+  ],
+  "prompts": {
+    "vague": "我们每次上线都要停几分钟，用户能看到 502。能不能做到零中断，出问题还能秒回滚？",
+    "precise": "目标：用两套环境 + 流量切换实现零中断发布。边界：不改业务代码；先只做一次演练；数据库变更要能向前兼容。验收：说明切换用域名还是负载均衡；给出验证与回滚的具体步骤；演练一次并记录切换耗时。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "流量怎么从蓝切到绿",
+    "steps": [
+      {
+        "label": "蓝环境在用",
+        "caption": "所有流量都打到旧版本",
+        "target": "线上现状",
+        "highlight": [
+          "blue"
+        ]
+      },
+      {
+        "label": "绿环境部署新版本",
+        "caption": "不接流量，先在内部验证",
+        "target": "新版本",
+        "highlight": [
+          "green"
+        ]
+      },
+      {
+        "label": "切换流量",
+        "caption": "把入口指向绿环境，蓝保持不动",
+        "target": "切换",
+        "highlight": [
+          "switch"
+        ]
+      },
+      {
+        "label": "出问题切回蓝",
+        "caption": "切换是秒级的，回滚不需要重新部署",
+        "target": "回滚",
+        "highlight": [
+          "back"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "蓝绿切换的四个动作",
+      "stages": [
+        {
+          "label": "蓝环境",
+          "detail": "承接全部流量"
+        },
+        {
+          "label": "绿环境部署",
+          "detail": "不接流量"
+        },
+        {
+          "label": "切流量",
+          "detail": "入口指过去"
+        },
+        {
+          "label": "出问题切回",
+          "detail": "秒级回滚"
+        }
+      ],
+      "log": [
+        "蓝：v1.3.0 承接 100% 流量",
+        "绿：v1.4.0 部署完成，健康检查通过",
+        "切换入口 → 绿环境承接 100%",
+        "指标异常 → 切回蓝环境（2s）"
+      ],
+      "result": "回滚是切流量，不是重新部署"
+    }
+  },
+  "points": [
+    {
+      "title": "回滚是切流量，不是重新部署",
+      "body": "旧环境还在运行，出问题只需把入口指回去，秒级恢复。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "切流量回滚",
+            "width": "4%",
+            "value": "秒级"
+          },
+          {
+            "label": "重新部署",
+            "width": "100%",
+            "value": "数分钟"
+          }
+        ]
+      }
+    },
+    {
+      "title": "数据库必须向前兼容",
+      "body": "两套环境可能同时读写同一份数据。删字段、改类型这类操作要拆成两步发布。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先加字段",
+          "双写",
+          "再删旧字段"
+        ]
+      }
+    },
+    {
+      "title": "成本是双份资源",
+      "body": "切换前后两套环境同时存在。小项目可以用同一套机器换端口，不必真买两份。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "切换期两套并存",
+          "小项目可换端口",
+          "不必买两份机器"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "蓝绿发布最容易被忽略的前提是？",
+    "options": [
+      "数据库变更要能前后兼容",
+      "服务器要同一型号",
+      "域名要备案"
+    ],
+    "answer": 0,
+    "explain": "两套代码可能同时存在于生产环境。如果新版本删了字段或改了类型，旧版本立刻会崩，回滚也就失去意义，因此变更必须保持双向兼容。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · BlueGreenDeployment",
+      "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html"
+    }
+  ],
+  "summary": "两套环境都跑着，切换靠改流量指向，出事切回来就行。"
+}

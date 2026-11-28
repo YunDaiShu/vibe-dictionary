@@ -1,0 +1,141 @@
+{
+  "tier": "b",
+  "aliases": [
+    "页面带参数"
+  ],
+  "aliasNotes": {},
+  "canonical": "page-lifecycle",
+  "updated": "2026-11-22",
+  "slug": "page-params",
+  "zh": "页面传参",
+  "en": "Page Params",
+  "category": "frontend",
+  "question": "从列表点进详情，详情页怎么知道该显示哪一条？",
+  "definition": "页面传参通过地址把参数交给目标页面，目标页在加载时读取。",
+  "example": "跳转时带上 id=7，详情页 onLoad 里取出来。 实现「页面传参」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "page-lifecycle"
+  ],
+  "prompts": {
+    "vague": "我做列表到详情，详情页拿不到数据，是不是要存到全局变量？",
+    "precise": "目标：用地址参数传 id 并在详情页读取，处理好刷新与分享。边界：只改这一条跳转；不引入全局状态；参数要能编码中文。验收：说明参数存在哪里、何时读取；给出编码与解码写法；演示直接刷新页面参数仍然可用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "参数从列表走到详情",
+    "steps": [
+      {
+        "label": "拼参数",
+        "caption": "跳转路径带上 id=7，中文要 encodeURIComponent",
+        "target": "拼接",
+        "highlight": [
+          "build"
+        ]
+      },
+      {
+        "label": "跳转",
+        "caption": "navigateTo 打开新页面",
+        "target": "跳转",
+        "highlight": [
+          "nav"
+        ]
+      },
+      {
+        "label": "onLoad 读取",
+        "caption": "只在加载时读一次，之后不再变",
+        "target": "读取",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "刷新仍可用",
+        "caption": "参数在地址上，刷新不丢",
+        "target": "持久",
+        "highlight": [
+          "persist"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一个页面两种取参",
+      "panes": [
+        {
+          "title": "只存内存",
+          "tone": "bad",
+          "lines": [
+            "上一页把 id 塞进全局变量",
+            "刷新后丢失",
+            "分享出去打不开"
+          ],
+          "note": ""
+        },
+        {
+          "title": "走查询参数",
+          "tone": "good",
+          "lines": [
+            "跳转带上 ?id=7",
+            "onLoad 里读取",
+            "刷新与分享都可用"
+          ],
+          "note": "参数要解码"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只在 onLoad 读一次",
+      "body": "参数在地址上，页面生命周期内不会变。放 onShow 反复读没意义。 这一条的验收标准：把「只在 onLoad 读一次」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "onLoad(options) { this.setData({ id: Number(options.id) }) }"
+      }
+    },
+    {
+      "title": "特殊字符要编码",
+      "body": "中文、斜杠、问号不编码会把参数切断。 这一条的验收标准：把「特殊字符要编码」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "encodeURIComponent(title)  →  decodeURIComponent(options.title)"
+      }
+    },
+    {
+      "title": "复杂数据别塞地址",
+      "body": "URL 长度有限，对象要传 id 让对方自己查。 这一条的验收标准：把「复杂数据别塞地址」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只传 id",
+            "width": "10%",
+            "value": "短且稳"
+          },
+          {
+            "label": "整个对象序列化",
+            "width": "100%",
+            "value": "易超长"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "详情页应该在哪读取地址参数？",
+    "options": [
+      "onLoad",
+      "onShow",
+      "onUnload"
+    ],
+    "answer": 0,
+    "explain": "参数属于页面实例创建时的上下文，onLoad 只执行一次且能拿到 options。onShow 每次返回都会触发，参数并不会变化。 回到「页面传参」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 页面路由",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/api/route/wx.navigateTo.html"
+    }
+  ],
+  "summary": "从列表点进详情，id 靠地址带过去，而不是塞全局变量。 用「页面传参」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

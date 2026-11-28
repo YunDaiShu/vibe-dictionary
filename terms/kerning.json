@@ -1,0 +1,166 @@
+{
+  "slug": "kerning",
+  "zh": "字偶间距",
+  "en": "Kerning",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "字对间距"
+  ],
+  "aliasNotes": {
+    "字对间距": "强调是成对字母之间的调整"
+  },
+  "canonical": "letter-spacing",
+  "updated": "2026-11-28",
+  "question": "大写字母 W 和 A 挨在一起，为什么看起来中间空了一大块？",
+  "definition": "字偶间距针对特定字符对微调间距，让词在视觉上更均匀。",
+  "example": "标题里 W 与 A、V 与 o、T 与 a 这几对默认间距偏大，用字偶间距各收紧一点，整行看起来就均匀了；小字号正文不需要逐对手调，字体本身的设计已经够用。",
+  "prerequisites": [
+    "letter-spacing",
+    "type-measure"
+  ],
+  "prompts": {
+    "vague": "字母之间空一点看着更松快，加点字距就行了吧？",
+    "precise": "目标：修正大标题里的字对间距。边界：只处理标题中的三四组字符对，不改正文字距；不整体缩小字距。验收：W 与 A、T 与 a 之间不再出现大洞；整行视觉密度均匀；小字号正文保持默认；不同浏览器下结果接近。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "字偶的四个注意",
+    "steps": [
+      {
+        "label": "先看默认",
+        "caption": "多数字体已经调过",
+        "target": "默认",
+        "highlight": [
+          "default"
+        ]
+      },
+      {
+        "label": "只修大标题",
+        "caption": "小字号看不出差别",
+        "target": "范围",
+        "highlight": [
+          "scope"
+        ]
+      },
+      {
+        "label": "按对微调",
+        "caption": "W/A、T/a 这几组",
+        "target": "字对",
+        "highlight": [
+          "pair"
+        ]
+      },
+      {
+        "label": "量整体密度",
+        "caption": "别越调越乱",
+        "target": "均匀",
+        "highlight": [
+          "even"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一标题的三种间距",
+      "body": "text",
+      "text": [
+        "WAIVE TITLE"
+      ],
+      "columns": [
+        {
+          "label": "默认",
+          "style": {
+            "fontSize": "16px",
+            "letterSpacing": "0"
+          },
+          "note": "W 与 A 之间明显偏空"
+        },
+        {
+          "label": "收紧特定字对",
+          "style": {
+            "fontSize": "16px",
+            "letterSpacing": "-0.06em"
+          },
+          "note": "W/A、T/I 收紧，整行更匀"
+        },
+        {
+          "label": "整体压 0.2em",
+          "style": {
+            "fontSize": "16px",
+            "letterSpacing": "-0.2em"
+          },
+          "note": "字母挤在一起，反而难读"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "字偶是成对的，字距是整体的",
+      "body": "字距调整作用于整段文字，字偶间距只针对特定组合。W 与 A 的空隙需要单独收紧，若用整体压字距来解决，其他本来就紧的字母对会被挤到一起。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "W/A 收紧",
+          "T/a 收紧",
+          "其余不动"
+        ]
+      }
+    },
+    {
+      "title": "字偶几乎只在大字上有意义",
+      "body": "14 像素的正文里，一对字母差 0.02em 根本看不见；40 像素的标题里，同样的差值一眼就能看出来。把调字偶的精力放在标题与按钮文字上，正文交给字体自身的设计。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "40px 标题",
+            "width": "100%",
+            "value": "看得出"
+          },
+          {
+            "label": "14px 正文",
+            "width": "22%",
+            "value": "看不出"
+          }
+        ]
+      }
+    },
+    {
+      "title": "中文排版不适用",
+      "body": "中文字符是等宽的方块，没有字偶问题；中西混排时的间距由空白与基线决定。给中文段落设置字偶间距没有效果，改成调整中西文之间的空隙与行高才有效。",
+      "demo": {
+        "kind": "code",
+        "text": "中文用 letter-spacing 微调，别指望字偶；西文标题可用 font-kerning"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "字偶间距调整最应该用在哪里？",
+    "options": [
+      "大号西文标题里的少数特定字母对",
+      "所有正文段落",
+      "中文字符之间"
+    ],
+    "answer": 0,
+    "explain": "字偶针对的是一对字符之间的视觉空隙，只有在字号足够大时才看得出来，所以放在标题上收益最高。正文与中文字符都没有这个问题，整体压字距反而会损伤可读性。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-kerning",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-kerning"
+    },
+    {
+      "label": "MDN · letter-spacing",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/letter-spacing"
+    }
+  ],
+  "summary": "字偶间距只针对特定字符对微调，几乎只在大号西文标题上有意义，中文段落并不适用。"
+}

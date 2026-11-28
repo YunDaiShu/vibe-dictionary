@@ -1,0 +1,145 @@
+{
+  "slug": "tree-shaking",
+  "zh": "tree-shaking",
+  "en": "Tree Shaking",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "摇树优化",
+    "无用代码消除"
+  ],
+  "aliasNotes": {},
+  "canonical": "bundle-size",
+  "updated": "2026-11-22",
+  "question": "我只用了一个函数，为什么整个库都被打进产物里了？",
+  "definition": "tree-shaking 在打包时移除未被引用的导出代码。",
+  "example": "只 import 一个函数，其余导出被摇掉。 实现「tree-shaking」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "bundle-size",
+    "bundler"
+  ],
+  "prompts": {
+    "vague": "我从一个大库只引了一个函数，产物却涨了 300KB。是不是没摇掉？",
+    "precise": "目标：让未被使用的导出真正被移除。边界：只改引入方式；不换库；不改构建配置之外的东西。验收：说明哪些写法会阻止摇树；给出可摇树的引入方式；贴出前后体积对比。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "什么写法会摇不掉",
+    "steps": [
+      {
+        "label": "具名引入",
+        "caption": "只取需要的导出，其余可被移除",
+        "target": "可摇",
+        "highlight": [
+          "named"
+        ]
+      },
+      {
+        "label": "整体引入",
+        "caption": "整个命名空间都算被用到",
+        "target": "摇不掉",
+        "highlight": [
+          "namespace"
+        ]
+      },
+      {
+        "label": "副作用标记",
+        "caption": "库若标了副作用，代码不能删",
+        "target": "sideEffects",
+        "highlight": [
+          "side"
+        ]
+      },
+      {
+        "label": "产物只留用到的",
+        "caption": "最终体积明显下降",
+        "target": "结果",
+        "highlight": [
+          "result"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一依赖两种引入",
+      "panes": [
+        {
+          "title": "整体引入",
+          "tone": "bad",
+          "lines": [
+            "import _ from 'lodash'",
+            "产物 +70KB"
+          ],
+          "note": ""
+        },
+        {
+          "title": "按名引入",
+          "tone": "good",
+          "lines": [
+            "import { debounce } from 'lodash'",
+            "产物 +2KB"
+          ],
+          "note": "需无副作用声明"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "具名引入才可摇",
+      "body": "整体引入把命名空间当对象用，打包器不敢删任何导出。 这一条的验收标准：把「具名引入才可摇」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "import { a } from 'lib'  ✓   import * as lib from 'lib'  ✗"
+      }
+    },
+    {
+      "title": "副作用会阻止删除",
+      "body": "库声明有副作用时，未被引用的代码也不能移除。 这一条的验收标准：把「副作用会阻止删除」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "sideEffects 字段",
+          "副作用阻止删除",
+          "需要库方配合"
+        ]
+      }
+    },
+    {
+      "title": "需要 ESM 产物",
+      "body": "CommonJS 无法静态分析，摇树基本不生效。 这一条的验收标准：把「需要 ESM 产物」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "ESM",
+            "width": "30%",
+            "value": "可摇"
+          },
+          {
+            "label": "CommonJS",
+            "width": "100%",
+            "value": "几乎不摇"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种写法会让 tree-shaking 失效？",
+    "options": [
+      "import * as lib from 'lib'",
+      "import { fn } from 'lib'",
+      "import 'lib/style.css'"
+    ],
+    "answer": 0,
+    "explain": "整体引入把整个命名空间当成一个对象使用，打包器无法静态判断哪些导出没被用到，只能全部保留。改成按名引入，未使用的部分才会被删掉。 回到「tree-shaking」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "webpack · Tree Shaking",
+      "url": "https://webpack.js.org/guides/tree-shaking/"
+    }
+  ],
+  "summary": "只用了一个函数，打包时把没用到的代码都删掉。 用「tree-shaking」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

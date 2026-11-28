@@ -1,0 +1,133 @@
+{
+  "slug": "error-code",
+  "zh": "错误码体系",
+  "en": "Error Code System",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "错误码"
+  ],
+  "aliasNotes": {},
+  "canonical": "http-status",
+  "updated": "2026-11-22",
+  "question": "前端只知道「请求失败」，怎么让它准确提示用户该做什么？",
+  "definition": "错误码体系用稳定编号表达失败原因，供客户端分支处理。",
+  "example": "ORDER_NOT_FOUND 与 ORDER_EXPIRED 分开编号。 实现「错误码体系」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "http-status",
+    "pagination-api"
+  ],
+  "prompts": {
+    "vague": "我们接口失败只返回「操作失败」，前端没法给出针对性提示。该怎么设计？",
+    "precise": "目标：设计一套稳定、可分层的错误码并给出客户端处理方式。边界：只覆盖订单相关接口；不改成功返回；保持向后兼容。验收：说明错误码与状态码的分工；给出码段划分；演示客户端按码给出不同提示。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "状态码与错误码各管什么",
+    "steps": [
+      {
+        "label": "状态码",
+        "caption": "机器与网关判断类别，4xx 还是 5xx",
+        "target": "类别",
+        "highlight": [
+          "status"
+        ]
+      },
+      {
+        "label": "错误码",
+        "caption": "具体原因，供客户端分支",
+        "target": "原因",
+        "highlight": [
+          "code"
+        ]
+      },
+      {
+        "label": "码段划分",
+        "caption": "按业务域分段，避免撞号",
+        "target": "分段",
+        "highlight": [
+          "range"
+        ]
+      },
+      {
+        "label": "文案由客户端决定",
+        "caption": "服务端给码，界面文案可有可无",
+        "target": "分工",
+        "highlight": [
+          "copy"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "业务错误码长什么样",
+      "method": "POST",
+      "path": "/api/orders",
+      "requestHeaders": [
+        "Content-Type: application/json",
+        "Authorization: Bearer eyJ…"
+      ],
+      "status": "400 Bad Request",
+      "response": "{ \"code\": \"ORDER_EXPIRED\", \"message\": \"订单已超时\" }",
+      "note": "状态码说类别，错误码说原因；客户端按 ORDER_EXPIRED 给出重试入口"
+    }
+  },
+  "points": [
+    {
+      "title": "状态码表达类别",
+      "body": "429、401、404 这些交给网关与缓存判断。 这一条的验收标准：把「状态码表达类别」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "4xx 调用方",
+          "5xx 服务方",
+          "错误码补细节"
+        ]
+      }
+    },
+    {
+      "title": "错误码要稳定",
+      "body": "客户端按错误码写分支，服务端一改名这些分支全部失效，只能增不能改。 这一条的验收标准：把「错误码要稳定」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只增不改",
+            "width": "20%",
+            "value": "兼容"
+          },
+          {
+            "label": "随意改名",
+            "width": "100%",
+            "value": "客户端崩"
+          }
+        ]
+      }
+    },
+    {
+      "title": "文案交给客户端",
+      "body": "服务端给码与兜底文案，界面可自行组织措辞。 这一条的验收标准：把「文案交给客户端」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "{ code: 'ORDER_EXPIRED', message: '订单已超时' }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "已有 HTTP 状态码，为什么还需要业务错误码？",
+    "options": [
+      "状态码只表达类别，错误码才能表达具体原因",
+      "状态码不够长",
+      "错误码更好看"
+    ],
+    "answer": 0,
+    "explain": "400 只说明请求有问题，无法区分是格式写错、订单已过期还是重复提交。错误码提供稳定的具体原因，客户端才能据此给出针对性提示；只靠状态码，前端只能弹一句「操作失败」。 回到「错误码体系」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Google API · 错误模型",
+      "url": "https://cloud.google.com/apis/design/errors"
+    }
+  ],
+  "summary": "前端要知道具体失败原因，就靠这个稳定编号而不是一句「操作失败」。 用「错误码体系」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

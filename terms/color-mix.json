@@ -1,0 +1,160 @@
+{
+  "slug": "color-mix",
+  "zh": "颜色混合函数",
+  "en": "color-mix()",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "混色函数"
+  ],
+  "aliasNotes": {
+    "混色函数": "口语说法，规范里写作 color-mix()"
+  },
+  "canonical": "design-token",
+  "updated": "2026-11-28",
+  "question": "想要品牌色再淡一点，为什么每次都要去取色器里重新挑一个？",
+  "definition": "颜色混合函数在样式里按比例混合两种颜色，实时算出中间色与淡色。",
+  "example": "按钮按下态用 color-mix 把主色与黑色按 88 比 12 混合，悬停态用主色与白色按 92 比 8；改品牌色时只需改一个变量，五种状态色自动跟着变，不用再存五个色值。",
+  "prerequisites": [
+    "design-token",
+    "oklch"
+  ],
+  "prompts": {
+    "vague": "淡一点就淡一点吧，取色器里挑个浅一点的颜色存下来不就完了？",
+    "precise": "目标：用混色函数派生按钮的四种状态色。边界：只改颜色派生，不改尺寸与文案；不新增硬编码色值。验收：改主色后状态色自动更新；混色比例在注释里写明；暗色主题下混合方向相应调整；不支持时回退到实色。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "混色的四个用法",
+    "steps": [
+      {
+        "label": "派生状态色",
+        "caption": "悬停更浅，按下更深",
+        "target": "派生",
+        "highlight": [
+          "state"
+        ]
+      },
+      {
+        "label": "与透明混合",
+        "caption": "顺便得到半透明叠色",
+        "target": "透明",
+        "highlight": [
+          "alpha"
+        ]
+      },
+      {
+        "label": "指定色空间",
+        "caption": "结果别偏灰",
+        "target": "空间",
+        "highlight": [
+          "space"
+        ]
+      },
+      {
+        "label": "兜底实色",
+        "caption": "老引擎给固定值",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "从主色派生四种状态",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "主色 100%",
+          "style": {
+            "background": "#2f6fed"
+          },
+          "note": "默认态"
+        },
+        {
+          "label": "+白 8%",
+          "style": {
+            "background": "color-mix(in oklab, #2f6fed 92%, #ffffff)"
+          },
+          "note": "悬停态，略浅"
+        },
+        {
+          "label": "+黑 12%",
+          "style": {
+            "background": "color-mix(in oklab, #2f6fed 88%, #000000)"
+          },
+          "note": "按下态，略深"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "派生比手挑更一致",
+      "body": "手挑五个状态色，深浅全靠眼估，换品牌时五处都要重挑。用混色派生，比例固定、方向明确，五个颜色永远保持同一关系，改主色那天只需要改一个变量。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "主色 + 白 8%",
+          "主色 + 黑 12%",
+          "比例写进注释"
+        ]
+      }
+    },
+    {
+      "title": "指定色彩空间",
+      "body": "默认的混合空间是 sRGB，混出来的中间色常常偏灰发闷。指定 oklab 或 oklch，混色更接近人眼预期，品牌蓝配白之后仍然是同一支蓝的浅版，而不是带灰的另一种颜色。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "in oklab",
+            "width": "100%",
+            "value": "颜色干净"
+          },
+          {
+            "label": "默认 sRGB",
+            "width": "55%",
+            "value": "偏灰"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别忘了兜底",
+      "body": "旧引擎不认这个函数，整条声明失效，背景可能变成透明。先用实色写一遍，再用特性查询覆盖成混色版本，颜色随主题流动，老浏览器也不至于裸奔。",
+      "demo": {
+        "kind": "code",
+        "text": "background: #2f6fed；@supports (color: color-mix(in oklab, red, blue)) 后覆盖"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "混色时为什么要指定 oklab 之类的色彩空间？",
+    "options": [
+      "避免混出的中间色偏灰发闷",
+      "让颜色数量变多",
+      "提高渲染性能"
+    ],
+    "answer": 0,
+    "explain": "默认混色在 sRGB 的数值空间里插值，与人眼感知不一致，混出来的中间色容易发灰。在感知均匀空间里混合，浅色与深色都保持原有色相的干净度。"
+  },
+  "further": [
+    {
+      "label": "MDN · color-mix()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix"
+    },
+    {
+      "label": "MDN · @supports",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@supports"
+    }
+  ],
+  "summary": "状态色用混色函数派生：比例固定、指定感知空间不偏灰、老引擎留一条实色兜底。"
+}

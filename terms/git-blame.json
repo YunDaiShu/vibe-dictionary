@@ -1,0 +1,145 @@
+{
+  "slug": "git-blame",
+  "zh": "追溯改动",
+  "en": "Git Blame",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "blame",
+    "谁改的"
+  ],
+  "aliasNotes": {},
+  "canonical": "commit-message",
+  "updated": "2026-11-22",
+  "question": "这行奇怪的代码是谁写的、为什么这么写，能查到吗？",
+  "definition": "追溯改动逐行显示最后一次修改它的提交与作者。",
+  "example": "git blame 看到这行来自三个月前的兼容修复。 实现「追溯改动」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "commit-message",
+    "git-branch"
+  ],
+  "prompts": {
+    "vague": "有段代码看着莫名其妙，我不敢删。怎么快速搞清它是为什么加的？",
+    "precise": "目标：用逐行追溯找到改动来源与其动机。边界：只查不改；不依赖记忆；结论要落到提交与 PR。验收：说明怎么定位到具体提交；给出查动机的两个入口；演示一次追溯得出结论。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从一行代码回溯到原因",
+    "steps": [
+      {
+        "label": "定位行",
+        "caption": "逐行追溯看到提交哈希与作者",
+        "target": "定位",
+        "highlight": [
+          "blame"
+        ]
+      },
+      {
+        "label": "看提交信息",
+        "caption": "为什么改，通常写在正文里",
+        "target": "动机",
+        "highlight": [
+          "why"
+        ]
+      },
+      {
+        "label": "看关联 PR",
+        "caption": "讨论与截图能补上背景",
+        "target": "背景",
+        "highlight": [
+          "pr"
+        ]
+      },
+      {
+        "label": "再决定动不动",
+        "caption": "搞清楚原因才好改或删",
+        "target": "决策",
+        "highlight": [
+          "decide"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种定位改动来源",
+      "panes": [
+        {
+          "title": "翻提交历史",
+          "tone": "bad",
+          "lines": [
+            "git log -p 逐条翻",
+            "两百条提交里找一行"
+          ],
+          "note": "耗时且易漏"
+        },
+        {
+          "title": "blame 直接看",
+          "tone": "good",
+          "lines": [
+            "git blame -L 40,50 file",
+            "每行标出提交与作者"
+          ],
+          "note": "再配合 show 看上下文"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "从信息看动机",
+      "body": "提交信息写原因的团队，追溯成本低一个数量级。 这一条的验收标准：把「从信息看动机」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "提交信息写原因",
+          "PR 里留讨论",
+          "追溯才有效"
+        ]
+      }
+    },
+    {
+      "title": "先查再动手",
+      "body": "看不出用途的代码往往有历史原因，删前先查。 这一条的验收标准：把「先查再动手」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先追溯",
+            "width": "20%",
+            "value": "几分钟"
+          },
+          {
+            "label": "直接删",
+            "width": "100%",
+            "value": "线上事故"
+          }
+        ]
+      }
+    },
+    {
+      "title": "它不评判对错",
+      "body": "追溯只说明「谁在何时改的」，不说明这样写是否正确。 这一条的验收标准：把「它不评判对错」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "git blame src/app.js -L 40,60"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "追溯改动最直接告诉你的是什么？",
+    "options": [
+      "这一行最后一次由哪次提交修改",
+      "这段代码是否正确",
+      "性能瓶颈在哪"
+    ],
+    "answer": 0,
+    "explain": "它只回答来源问题：哪次提交、谁、什么时候改的。改动是否正确、是否需要保留，要结合提交信息、PR 讨论与当前需求判断，blame 本身不提供任何是非结论。 回到「追溯改动」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Git · git blame",
+      "url": "https://git-scm.com/docs/git-blame"
+    }
+  ],
+  "summary": "每一行是谁、哪次提交改的，一眼看出来。 用「追溯改动」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

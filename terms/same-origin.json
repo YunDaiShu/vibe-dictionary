@@ -1,0 +1,148 @@
+{
+  "slug": "same-origin",
+  "zh": "同源策略",
+  "en": "Same-Origin Policy",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "同源",
+    "Origin Policy"
+  ],
+  "aliasNotes": {
+    "同源": "协议、域名、端口三者都相同"
+  },
+  "canonical": "cors",
+  "updated": "2026-11-22",
+  "question": "我在自己电脑上起的前端，为什么读不到本地接口的数据？",
+  "definition": "同源策略限制页面读取其他源的资源，三要素必须完全相同。",
+  "example": "localhost:3000 与 localhost:8080 端口不同，就算跨源。 实现「同源策略」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cors"
+  ],
+  "prompts": {
+    "vague": "我本地前端 3000 端口，接口 8080，浏览器一直报跨域。它们不都是 localhost 吗？",
+    "precise": "目标：说清同源三要素与解法顺序。边界：不改前端架构；先尝试服务端加头；不关闭浏览器安全策略。验收：给出三要素对照表说明为什么算跨源；列出三种解法并说明各自代价；演示加 CORS 头后请求成功。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "浏览器怎么判断同源",
+    "steps": [
+      {
+        "label": "比协议",
+        "caption": "http 与 https 不同源",
+        "target": "协议",
+        "highlight": [
+          "scheme"
+        ]
+      },
+      {
+        "label": "比域名",
+        "caption": "example.com 与 api.example.com 不同源",
+        "target": "域名",
+        "highlight": [
+          "host"
+        ]
+      },
+      {
+        "label": "比端口",
+        "caption": "3000 与 8080 不同源",
+        "target": "端口",
+        "highlight": [
+          "port"
+        ]
+      },
+      {
+        "label": "任一不同就拦截读取",
+        "caption": "请求能发出去，但响应不给页面读",
+        "target": "结果",
+        "highlight": [
+          "block"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三组地址判断是否同源",
+      "panes": [
+        {
+          "title": "同源",
+          "tone": "good",
+          "lines": [
+            "http://a.com:80",
+            "http://a.com:80",
+            "→ 同源 ✓"
+          ]
+        },
+        {
+          "title": "端口不同",
+          "tone": "bad",
+          "lines": [
+            "http://a.com:3000",
+            "http://a.com:8080",
+            "→ 跨源 ✗"
+          ]
+        },
+        {
+          "title": "域名不同",
+          "tone": "bad",
+          "lines": [
+            "http://a.com",
+            "http://api.a.com",
+            "→ 跨源 ✗"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "拦的是读取",
+      "body": "简单请求会真实到达服务器，浏览器只是不把响应交给页面。 这一条的验收标准：把「拦的是读取」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "请求能发出去",
+          "响应不给页面读"
+        ]
+      }
+    },
+    {
+      "title": "它是保护用户",
+      "body": "没有它，任何网站都能读取你其他站点里的数据。 这一条的验收标准：把「它是保护用户」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "协议",
+          "域名",
+          "端口",
+          "任一不同即跨源"
+        ]
+      }
+    },
+    {
+      "title": "解法优先服务端",
+      "body": "加 CORS 头最干净。代理与关闭安全策略只适合临时本地调试。 这一条的验收标准：把「解法优先服务端」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Access-Control-Allow-Origin: https://a.com"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "http://a.com:3000 与 http://a.com:8080 是否同源？",
+    "options": [
+      "不同源，端口不同",
+      "同源，域名相同",
+      "同源，协议相同"
+    ],
+    "answer": 0,
+    "explain": "同源要求协议、域名、端口三者全部相同。这两个地址域名与协议一致，但端口不同，因此被判定为跨源，响应不会被页面读取；端口在日常配置里最容易被忽略。 回到「同源策略」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 同源策略",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Security/Same-origin_policy"
+    }
+  ],
+  "summary": "只有协议、域名、端口全一样才算同源，差一个就跨源。 用「同源策略」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

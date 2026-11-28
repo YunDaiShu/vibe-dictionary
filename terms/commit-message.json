@@ -1,0 +1,147 @@
+{
+  "slug": "commit-message",
+  "zh": "提交信息",
+  "en": "Commit Message",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "提交说明",
+    "commit 信息"
+  ],
+  "aliasNotes": {
+    "commit": "指一次代码提交"
+  },
+  "canonical": "git-branch",
+  "updated": "2026-11-22",
+  "question": "版本历史里全是 update 和 fix，半年后完全看不出当时改了什么？",
+  "definition": "提交信息说明这次改动做了什么、为什么，供后来的人查。",
+  "example": "修复搜索无结果时的空白页，附问题与做法两行。",
+  "prerequisites": [
+    "git-branch"
+  ],
+  "prompts": {
+    "vague": "我们的提交记录全是「update」，出问题时想查是哪次改坏的，根本找不到。怎么规范？",
+    "precise": "目标：给出一个团队能坚持的提交信息格式。边界：只规范信息格式；不改分支流程；历史记录不重写。验收：给出格式模板与两个真实例子；说明为什么标题要短、正文写原因；能用它快速定位一次改动。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一条有用的提交信息包含什么",
+    "steps": [
+      {
+        "label": "标题说做了什么",
+        "caption": "一句话，不超过 50 字，动词开头",
+        "target": "标题",
+        "highlight": [
+          "title"
+        ]
+      },
+      {
+        "label": "正文说为什么",
+        "caption": "不写「改了什么」，代码已经说明了",
+        "target": "动机",
+        "highlight": [
+          "why"
+        ]
+      },
+      {
+        "label": "关联问题编号",
+        "caption": "方便回查背景与讨论",
+        "target": "关联",
+        "highlight": [
+          "ref"
+        ]
+      },
+      {
+        "label": "一次提交一件事",
+        "caption": "混在一起的提交无法单独回滚",
+        "target": "粒度",
+        "highlight": [
+          "scope"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种提交信息",
+      "panes": [
+        {
+          "title": "无效信息",
+          "tone": "bad",
+          "lines": [
+            "update",
+            "fix",
+            "改了一下"
+          ],
+          "note": "半年后完全看不出改了什么"
+        },
+        {
+          "title": "有效信息",
+          "tone": "good",
+          "lines": [
+            "fix(search): 无结果时显示空态",
+            "根因是结果为空未渲染",
+            "关联 #42"
+          ],
+          "note": "能定位、能回滚"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "写原因不写过程",
+      "body": "代码已经告诉你改了什么，信息该解释的是「为什么必须改」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "代码说改了什么",
+          "信息说为什么改"
+        ]
+      }
+    },
+    {
+      "title": "标题短，正文详",
+      "body": "历史列表只显示标题。标题超过一行就会被截断。",
+      "demo": {
+        "kind": "code",
+        "text": "fix(search): 无结果时显示空态提示"
+      }
+    },
+    {
+      "title": "粒度就是回滚能力",
+      "body": "一次提交混三个改动，出问题只能整块回退，连带丢掉好的部分。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次一件事",
+            "width": "20%",
+            "value": "可单独回滚"
+          },
+          {
+            "label": "混三个改动",
+            "width": "100%",
+            "value": "只能整块回退"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "提交信息里最该写、也最常被漏掉的是？",
+    "options": [
+      "为什么要做这个改动",
+      "改了哪几行代码",
+      "用了什么编辑器"
+    ],
+    "answer": 0,
+    "explain": "代码差异本身已经说明了改了什么，只有动机无法从代码里读出来：为什么要这样改、当时排除了哪些方案、留了哪些坑。而这些恰恰是半年后判断「这段能不能删」的唯一依据，缺了它只能靠猜。"
+  },
+  "further": [
+    {
+      "label": "Conventional Commits",
+      "url": "https://www.conventionalcommits.org/zh-hans/"
+    }
+  ],
+  "summary": "半年后回头看，这条提交到底改了什么叫什么。"
+}

@@ -1,0 +1,144 @@
+{
+  "slug": "repo-structure",
+  "zh": "仓库结构",
+  "en": "Repository Structure",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "目录组织"
+  ],
+  "aliasNotes": {},
+  "canonical": "monorepo",
+  "updated": "2026-11-22",
+  "question": "新人进仓库后不知道该看哪，目录该怎么组织才清楚？",
+  "definition": "仓库结构按职责分层组织目录，让人能靠路径猜出内容。",
+  "example": "按 src/assets/tools/docs 四层分开。 实现「仓库结构」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "monorepo",
+    "commit-granularity"
+  ],
+  "prompts": {
+    "vague": "我们仓库目录很乱，新人找不到入口。该按什么原则重排？",
+    "precise": "目标：给出一个能被新人猜到的目录结构。边界：只重排目录；不改构建产物路径；分两步迁移。验收：说明分层依据；给出新人「从入口到页面」的查找路径；指出哪几类文件不该混在一起。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "目录要能靠路径猜内容",
+    "steps": [
+      {
+        "label": "按职责分层",
+        "caption": "源码、资源、脚本、文档各自一栏",
+        "target": "分层",
+        "highlight": [
+          "layer"
+        ]
+      },
+      {
+        "label": "入口要显眼",
+        "caption": "根目录只放入口与说明",
+        "target": "入口",
+        "highlight": [
+          "entry"
+        ]
+      },
+      {
+        "label": "命名要一致",
+        "caption": "全小写加短横线，不用拼音",
+        "target": "命名",
+        "highlight": [
+          "naming"
+        ]
+      },
+      {
+        "label": "产物与源码分开",
+        "caption": "构建输出不混进源码目录",
+        "target": "分离",
+        "highlight": [
+          "separate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种目录组织",
+      "panes": [
+        {
+          "title": "全堆根目录",
+          "tone": "bad",
+          "lines": [
+            "三十个文件平铺",
+            "新人找不到入口"
+          ],
+          "note": ""
+        },
+        {
+          "title": "按职责分层",
+          "tone": "good",
+          "lines": [
+            "src / assets / tools / docs",
+            "路径即线索"
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "根目录只放入口",
+      "body": "根目录堆满临时文件，新人第一眼就迷失。 这一条的验收标准：把「根目录只放入口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "入口",
+          "README",
+          "配置"
+        ]
+      }
+    },
+    {
+      "title": "脚本单独一栏",
+      "body": "构建、检查、发布脚本集中放，便于发现与复用。 这一条的验收标准：把「脚本单独一栏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "tools/build.mjs  tools/check.mjs  tools/serve.mjs"
+      }
+    },
+    {
+      "title": "产物不要混进来",
+      "body": "构建输出与源码混在一起，很容易被误改或被提交。 这一条的验收标准：把「产物不要混进来」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "产物独立目录",
+            "width": "20%",
+            "value": "清晰"
+          },
+          {
+            "label": "产物混入源码",
+            "width": "100%",
+            "value": "易误改"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "仓库根目录最适合放什么？",
+    "options": [
+      "入口文件与说明，其余按职责分层",
+      "所有源码",
+      "构建产物"
+    ],
+    "answer": 0,
+    "explain": "根目录是新人第一眼看到的地方。只放入口与说明，其余按职责分层，才能让人顺着路径推断出内容位置：看到 tools 就知道是脚本，看到 assets 就知道是静态资源，不必先读文档。 回到「仓库结构」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "GitHub · 仓库最佳实践",
+      "url": "https://docs.github.com/zh/repositories/creating-and-managing-repositories/best-practices-for-repositories"
+    }
+  ],
+  "summary": "新人进仓库不知道该看哪，目录得能靠路径猜出来。 用「仓库结构」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

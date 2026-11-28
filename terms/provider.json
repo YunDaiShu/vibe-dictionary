@@ -1,0 +1,148 @@
+{
+  "slug": "provider",
+  "zh": "模型服务商",
+  "en": "Provider",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "服务商",
+    "模型供应商"
+  ],
+  "aliasNotes": {
+    "服务商": "提供大模型接口的公司或平台",
+    "模型供应商": "提供大模型托管与接口的公司，能力、价格与限额各有差异"
+  },
+  "canonical": "api-key",
+  "question": "同一个 AI 应用，为什么换个服务商接口就全要改一遍？",
+  "definition": "模型服务商是提供大模型接口的公司或平台。",
+  "example": "应用从 A 服务商切到 B 服务商：改 base-url、模型名与计费配置，其余代码不变。 计费与限额也随配置走，切服务商时一并核对，账单口径不同要提前确认。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我接个大模型接口，能聊天就行。",
+    "precise": "目标：设计一个可切换服务商的接入层。边界：只做单模型调用；不引入 SDK；兼容 OpenAI 协议。验收：换服务商只改三个配置项；错误信息可读；超时与重试齐全；密钥不落前端；成本可统计。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次服务商接入",
+    "steps": [
+      {
+        "label": "选商",
+        "caption": "按能力与价格选服务商",
+        "target": "选商",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "配置",
+        "caption": "填 base-url、模型、密钥",
+        "target": "配置",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "联调",
+        "caption": "跑通一次完整调用",
+        "target": "联调",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "验证",
+        "caption": "超时重试与成本验证",
+        "target": "验证",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "A 服务商",
+          "status": "主用",
+          "lines": [
+            "base-url A · 模型甲"
+          ]
+        },
+        {
+          "title": "B 服务商",
+          "status": "备用",
+          "lines": [
+            "base-url B · 模型乙"
+          ]
+        },
+        {
+          "title": "配置层",
+          "status": "一处切换",
+          "lines": [
+            "密钥不落前端"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "配置要可切换",
+      "body": "base-url、模型名、密钥三样收进配置，换服务商只改配置不动代码；写死在代码里每次换商都是一场手术，接入层是切换的开关。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "base-url",
+          "模型名",
+          "密钥"
+        ]
+      }
+    },
+    {
+      "title": "密钥不进前端",
+      "body": "密钥放服务端环境变量，前端只拿临时凭证；密钥进前端等于把账单钥匙发到用户浏览器里，轮换也只动服务端。",
+      "demo": {
+        "kind": "code",
+        "text": "环境变量存密钥"
+      }
+    },
+    {
+      "title": "错误要可读",
+      "body": "服务商返回的错误码翻译成可读信息：欠费、限流、超时各有说法，用户不用对着 401 猜，错误归一化在接入层做。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "错误可读",
+            "width": "25%",
+            "value": "可行动"
+          },
+          {
+            "label": "裸错误码",
+            "width": "100%",
+            "value": "靠猜"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "切换模型服务商时，最小改动应该是什么？",
+    "options": [
+      "只改 base-url、模型名与密钥配置",
+      "重写全部调用代码",
+      "换一套前端框架"
+    ],
+    "answer": 0,
+    "explain": "接入层把服务商差异收进配置，切换只动三样；重写代码说明接入层没做好，每换一次商都付一遍迁移成本。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · 兼容协议说明",
+      "url": "https://platform.openai.com/docs/api-reference"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "配置要可切换，密钥不进前端，错误要可读；服务商是配置不是代码，换商不改码。"
+}

@@ -1,0 +1,169 @@
+{
+  "slug": "service-worker",
+  "zh": "离线缓存",
+  "en": "Service Worker",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "SW",
+    "离线可用"
+  ],
+  "aliasNotes": {
+    "SW": "Service Worker 的缩写"
+  },
+  "canonical": "cache",
+  "updated": "2026-11-22",
+  "question": "断网了还能打开这个网站，这是浏览器把页面存下来了吗？",
+  "definition": "离线缓存由后台脚本拦截请求，从本地缓存返回页面与资源。",
+  "example": "断网后仍能打开已访问过的词条页。",
+  "prerequisites": [
+    "cache"
+  ],
+  "prompts": {
+    "vague": "我想让用户断网也能看词条，但不知道从哪下手，是不是加个 Service Worker 就行？",
+    "precise": "目标：让已访问页面在断网时可用，同时不把更新卡住。边界：只缓存页面与样式脚本；不缓存接口数据；版本更新要能生效。验收：说明缓存策略（预缓存与网络优先分别用在哪）；断网打开已访问页面成功；改版后能拿到新版本。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求先经过谁",
+    "steps": [
+      {
+        "label": "页面发起请求",
+        "caption": "请求先到 Service Worker，而不是直接上网",
+        "target": "拦截",
+        "highlight": [
+          "intercept"
+        ]
+      },
+      {
+        "label": "缓存里有就用",
+        "caption": "命中缓存立刻返回，断网也能开",
+        "target": "离线可用",
+        "highlight": [
+          "cache"
+        ]
+      },
+      {
+        "label": "没有就去网络",
+        "caption": "拿到后写回缓存供下次使用",
+        "target": "回源",
+        "highlight": [
+          "network"
+        ]
+      },
+      {
+        "label": "更新要能生效",
+        "caption": "HTML 走网络优先，避免永远看到旧页面",
+        "target": "更新策略",
+        "highlight": [
+          "update"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "拦截发生在页面与网络之间",
+      "panes": [
+        {
+          "title": "页面",
+          "status": "发请求",
+          "lines": [
+            "请求 index.html",
+            "拿到缓存副本"
+          ]
+        },
+        {
+          "title": "Service Worker",
+          "status": "中间人",
+          "lines": [
+            "读缓存",
+            "命中即返回",
+            "未命中走网络",
+            "写入缓存"
+          ]
+        },
+        {
+          "title": "网络",
+          "status": "真正来源",
+          "lines": [
+            "返回新文件",
+            "版本变化时更新缓存"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先设计更新策略",
+      "body": "只做缓存不设计更新，用户会长期看到旧页面，这是最常见的坑。",
+      "demo": {
+        "kind": "workspace",
+        "title": "拦截发生在页面与网络之间",
+        "panes": [
+          {
+            "title": "页面",
+            "status": "发请求",
+            "lines": [
+              "请求 index.html",
+              "拿到缓存副本"
+            ]
+          },
+          {
+            "title": "Service Worker",
+            "status": "中间人",
+            "lines": [
+              "读缓存",
+              "未命中走网络",
+              "写回缓存"
+            ]
+          },
+          {
+            "title": "网络",
+            "status": "真实来源",
+            "lines": [
+              "返回新文件"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "HTML 网络优先",
+      "body": "入口文件必须能更新，否则新版本永远发不出去。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "只缓存静态资源",
+          "接口不做强缓存",
+          "版本化缓存名"
+        ]
+      }
+    },
+    {
+      "title": "只在 HTTPS 下工作",
+      "body": "localhost 除外。本地调试没问题，线上必须走加密。",
+      "demo": {
+        "kind": "code",
+        "text": "caches.open('v3')  // 版本名变更即整体失效"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "上线新版后用户还看到旧页面，最可能的原因？",
+    "options": [
+      "HTML 也被缓存优先返回了",
+      "Service Worker 没注册",
+      "缓存容量不够"
+    ],
+    "answer": 0,
+    "explain": "入口 HTML 若走缓存优先，浏览器永远拿不到指向新资源的地址。让 HTML 网络优先，静态资源用文件名哈希长期缓存，才能既快又能更新。"
+  },
+  "further": [
+    {
+      "label": "MDN · Service Worker",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API"
+    }
+  ],
+  "summary": "后台跑一个脚本拦请求，断网也能从本地缓存把页面给你。"
+}

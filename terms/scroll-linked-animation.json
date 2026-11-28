@@ -1,0 +1,153 @@
+{
+  "slug": "scroll-linked-animation",
+  "zh": "滚动驱动动画",
+  "en": "Scroll-linked animation",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "滚动联动动画"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "滚动联动动画": "同义，指动画进度由滚动位置决定"
+  },
+  "canonical": "animation",
+  "updated": "2026-11-28",
+  "question": "读到某一段时元素刚好浮上来，这种动画是怎么跟滚动绑上的？",
+  "definition": "滚动驱动动画把动画进度绑定到滚动位置，滚动多少就走多少。",
+  "example": "词条卡片的入场动画绑定滚动进度：卡片顶部进入视口下沿时进度为 0，到达视口中部时进度为 1，滚回去动画也往回走，来回滚动始终跟手，没有「播过一次就不再播」的割裂。",
+  "prerequisites": [
+    "animation",
+    "prefers-reduced-motion"
+  ],
+  "prompts": {
+    "vague": "滚动到就播放一次入场动画，这样最省事吧？",
+    "precise": "目标：为词条列表做滚动驱动入场。边界：只做透明度与位移，不做缩放；绑定单个滚动容器。验收：滚动位置与动画进度一一对应；反向滚动动画也反向；减少动效偏好下直接显示终态；不触发额外布局计算。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "绑定的四个要点",
+    "steps": [
+      {
+        "label": "定范围",
+        "caption": "从进入视口到中部",
+        "target": "范围",
+        "highlight": [
+          "range"
+        ]
+      },
+      {
+        "label": "绑定进度",
+        "caption": "滚动多少走多少",
+        "target": "绑定",
+        "highlight": [
+          "bind"
+        ]
+      },
+      {
+        "label": "反向也成立",
+        "caption": "往回滚动画倒退",
+        "target": "可逆",
+        "highlight": [
+          "reverse"
+        ]
+      },
+      {
+        "label": "只动便宜属性",
+        "caption": "位移与透明度",
+        "target": "性能",
+        "highlight": [
+          "perf"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一段滚动对应一段动画",
+      "panelTitle": "滚动进度映射",
+      "stages": [
+        {
+          "label": "进入视口",
+          "detail": "进度 0"
+        },
+        {
+          "label": "视口中部",
+          "detail": "进度 1"
+        },
+        {
+          "label": "回滚",
+          "detail": "进度反向"
+        }
+      ],
+      "log": [
+        "卡片顶部到达视口下沿：进度 0，透明度 0",
+        "卡片到达视口中部：进度 1，透明度 1，位移 0",
+        "向上滚回：进度 0.4，透明度 0.4",
+        "减少动效偏好：直接呈现进度 1 的终态"
+      ],
+      "result": "动画进度与滚动位置一一对应，没有播一次就丢的状态"
+    }
+  },
+  "points": [
+    {
+      "title": "进度要可逆",
+      "body": "绑定滚动位置的动画，滚回去时要能倒退，这才像「跟着手走」。用一次性的进入动画，用户来回滚动只会看到第一次的效果，第二次就什么都不发生，逻辑上说不过去。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "进度 0 到 1",
+          "反向可退",
+          "与滚动一一对应"
+        ]
+      }
+    },
+    {
+      "title": "范围要选得准",
+      "body": "从刚露头就开始算，动画在屏幕边缘一闪而过；等到画面正中才开始，用户已经看完了。取进入视口下沿到视口中部这一段距离，动作落在注意力集中的时刻。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "下沿到中部",
+            "width": "60%",
+            "value": "看得见"
+          },
+          {
+            "label": "露出 5% 就算完",
+            "width": "15%",
+            "value": "一闪而过"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别在滚动里读布局",
+      "body": "在滚动回调里读元素位置再改样式，很容易触发强制同步布局。用滚动驱动动画的声明式写法或提前算好范围，滚动只更新一个进度值，帧预算才守得住。",
+      "demo": {
+        "kind": "code",
+        "text": "animation-timeline: view()；只动 transform 与 opacity"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "滚动驱动动画最核心的特征是什么？",
+    "options": [
+      "动画进度由滚动位置直接决定，可正可逆",
+      "进入视口时播放一次",
+      "用定时器模拟滚动"
+    ],
+    "answer": 0,
+    "explain": "进度与滚动位置一一对应，往回滚动画也往回走，这带来跟手的物理感。只播一次或定时器模拟都会与滚动脱钩，用户稍微回滚就会看到不一致。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS 滚动驱动动画",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll-driven_animations"
+    },
+    {
+      "label": "MDN · animation-timeline",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/animation-timeline"
+    }
+  ],
+  "summary": "滚动驱动动画把进度绑到滚动位置：范围选进入视口到中部、反向可退、只动廉价属性。"
+}

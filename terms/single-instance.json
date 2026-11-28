@@ -1,0 +1,149 @@
+{
+  "slug": "single-instance",
+  "zh": "单实例",
+  "en": "Single Instance",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "单机部署",
+    "单机"
+  ],
+  "aliasNotes": {
+    "单机部署": "整个服务只跑一个实例的部署形态",
+    "单机": "只跑一个实例的部署，简单但存在单点"
+  },
+  "canonical": "distributed-system",
+  "question": "服务只跑一个实例，是偷懒还是明智？",
+  "definition": "单实例是服务只跑一个实例的部署形态，简单但单点。",
+  "example": "内部定时任务单实例跑：无需协调锁，重启期间任务暂停，可接受停机就选它。 单实例也要做健康检查与自动重启，降低恢复时间。 停机窗口写进 SLA，用户预期与部署形态一致。 数据备份与恢复演练配齐，单点挂了要能快速重建。",
+  "prerequisites": [
+    "distributed-system"
+  ],
+  "prompts": {
+    "vague": "帮我看看这个服务能不能就单实例跑。",
+    "precise": "目标：评估单实例适用性。边界：只做评估；不引入环境。验收：单点风险明确；停机容忍度说明；数据一致性简化点；扩展路径预留；结论带理由。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次部署形态评估",
+    "steps": [
+      {
+        "label": "需求",
+        "caption": "列出可用性与容量需求",
+        "target": "需求",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "评估",
+        "caption": "停机与单点可接受吗",
+        "target": "评估",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "选型",
+        "caption": "单实例或多副本",
+        "target": "选型",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "预留",
+        "caption": "留扩展路径",
+        "target": "预留",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "单实例",
+          "status": "简单",
+          "lines": [
+            "无协调开销"
+          ]
+        },
+        {
+          "title": "单点",
+          "status": "风险",
+          "lines": [
+            "挂了全停"
+          ]
+        },
+        {
+          "title": "扩展",
+          "status": "预留",
+          "lines": [
+            "可加副本"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "简单是真实收益",
+      "body": "没有分布式协调、没有副本同步，代码与运维都简单；复杂度是为需求付的，不是白送。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "无协调",
+          "无同步"
+        ]
+      }
+    },
+    {
+      "title": "单点要敢认",
+      "body": "实例挂了服务全停，这个代价要明确接受；不敢认单点风险，就不要选单实例。",
+      "demo": {
+        "kind": "code",
+        "text": "明确接受停机"
+      }
+    },
+    {
+      "title": "留好扩展路径",
+      "body": "状态外置、无本地依赖，未来加副本不用重构；单实例不是永远，是当前选择。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "状态外置",
+            "width": "25%",
+            "value": "可扩展"
+          },
+          {
+            "label": "本地状态",
+            "width": "100%",
+            "value": "锁死"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "单实例部署最需要确认什么？",
+    "options": [
+      "停机与单点风险是否可接受",
+      "服务器的硬件配置",
+      "监控系统是否齐全"
+    ],
+    "answer": 0,
+    "explain": "单实例的核心代价就是单点，停机容忍度是选型的第一问题；配置与监控都是后话，敢认单点风险才配选单实例。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · 部署形态",
+      "url": "https://martinfowler.com/articles/microservices.html"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "简单是真实收益，单点要敢认，留好扩展路径；能接受停机，单实例就是好选择。，能接受停机，单实例就是好选择。，恢复演练配齐，单点也不慌。"
+}

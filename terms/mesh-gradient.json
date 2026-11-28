@@ -1,0 +1,160 @@
+{
+  "slug": "mesh-gradient",
+  "zh": "网格渐变",
+  "en": "Mesh gradient",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "弥散渐变"
+  ],
+  "aliasNotes": {
+    "弥散渐变": "描述观感，网格渐变指由多个色点插值形成的渐变"
+  },
+  "canonical": "gradient",
+  "updated": "2026-11-28",
+  "question": "那种几个颜色柔柔晕开的背景，为什么自己做出来总是一道道横条？",
+  "definition": "网格渐变由多个色点相互插值形成，色与色之间没有明确的方向线。",
+  "example": "首屏背景放三个径向渐变：左上偏蓝、右侧偏紫、底部偏青，各自带不同大小的扩散半径，叠起来像云雾；只用一条线性渐变，颜色永远沿一条直线过渡，边界一眼可见。",
+  "prerequisites": [
+    "gradient",
+    "opacity"
+  ],
+  "prompts": {
+    "vague": "背景用个渐变就行了吧，随便拉一条线？",
+    "precise": "目标：为首屏做三层网格渐变背景。边界：只做背景层，不叠图片；层次不超过三层。验收：色与色之间无明显直线边界；正文对比度不低于 4.5 比 1；暗色主题下重新配一组；减少动效时不做背景动画。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "网格渐变的四个要点",
+    "steps": [
+      {
+        "label": "多点布色",
+        "caption": "三个以上色点",
+        "target": "布点",
+        "highlight": [
+          "points"
+        ]
+      },
+      {
+        "label": "半径错开",
+        "caption": "大小不同才像云雾",
+        "target": "半径",
+        "highlight": [
+          "radius"
+        ]
+      },
+      {
+        "label": "叠加不冲突",
+        "caption": "层与层之间留透明度",
+        "target": "叠加",
+        "highlight": [
+          "layers"
+        ]
+      },
+      {
+        "label": "文字要读得出",
+        "caption": "背景花，文字要稳",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种背景的观感",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "三层网格渐变",
+          "style": {
+            "background": "radial-gradient(circle at 12% 18%, #7aa7ff 0 28%, transparent 60%), radial-gradient(circle at 88% 26%, #b58cff 0 24%, transparent 58%), radial-gradient(circle at 50% 96%, #6fe3d0 0 26%, transparent 62%), #0f172a"
+          },
+          "note": "色块互相渗透，像云雾"
+        },
+        {
+          "label": "单条线性渐变",
+          "style": {
+            "background": "linear-gradient(90deg, #7aa7ff, #b58cff)"
+          },
+          "note": "过渡沿一条线，边界明显"
+        },
+        {
+          "label": "纯色底",
+          "style": {
+            "background": "#0f172a"
+          },
+          "note": "干净但平淡"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "色点要错落",
+      "body": "所有色点中心对齐，插值结果会退化成一条带子；把中心分散到不同角落、半径错开，色与色之间才会互相渗透。三个点起步，五个点以上就开始难以控制。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "三个色点",
+          "半径错开",
+          "中心分散"
+        ]
+      }
+    },
+    {
+      "title": "层次靠透明度叠",
+      "body": "每一层径向渐变用透明到实色的过渡，叠在一起自然融合，不需要精确计算交汇点。给最上面一层加轻微透明，颜色过渡会更柔，也不会出现硬边。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "透明叠加",
+            "width": "100%",
+            "value": "柔"
+          },
+          {
+            "label": "多层实色",
+            "width": "40%",
+            "value": "硬边"
+          }
+        ]
+      }
+    },
+    {
+      "title": "背景花，文字要更稳",
+      "body": "渐变背景上放正文，局部颜色可能把对比度拉到 3 比 1 以下。给文字所在区域加一层半透明底或暗化遮罩，保证正文 4.5 比 1，视觉的花哨不能换来读不动。",
+      "demo": {
+        "kind": "code",
+        "text": "文字区加一层 rgba 暗化，正文对比度 ≥ 4.5 比 1"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "网格渐变与线性渐变最本质的区别是什么？",
+    "options": [
+      "颜色由多个色点互相插值，没有单一方向",
+      "颜色数量更多",
+      "必须用图片实现"
+    ],
+    "answer": 0,
+    "explain": "线性渐变的过渡路径是一条直线，边界一眼可见；网格渐变由多个色点同时影响每个像素，因此呈现弥散感。这与颜色数量无关，也完全可以用纯 CSS 实现。"
+  },
+  "further": [
+    {
+      "label": "MDN · radial-gradient()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/radial-gradient"
+    },
+    {
+      "label": "MDN · background-image 多层叠加",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/background-image"
+    }
+  ],
+  "summary": "网格渐变靠三个以上错落的色点互相插值，用透明层叠加出柔合，文字区必须单独保对比度。"
+}

@@ -1,0 +1,158 @@
+{
+  "slug": "honeypot-field",
+  "zh": "蜜罐字段",
+  "en": "Honeypot field",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "诱饵字段"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "诱饵字段": "同义，指用来钓机器人的隐藏字段"
+  },
+  "canonical": "rate-limit",
+  "updated": "2026-11-28",
+  "question": "注册表单里藏一个用户看不见的字段，凭什么就能挡住机器人？",
+  "definition": "蜜罐字段是视觉隐藏但机器人会填的输入项，填了即判定为自动化提交。",
+  "example": "注册表单里放一个屏幕外、对读屏隐藏、且标注「请留空」的字段，正常人永远不会填；脚本遍历所有 input 一律填值，于是被直接拒绝，用户连验证码都不用看。",
+  "prerequisites": [
+    "rate-limit",
+    "form-validation"
+  ],
+  "prompts": {
+    "vague": "防机器人就上验证码，别整那些花招了吧？",
+    "precise": "目标：用蜜罐字段替代部分验证码。边界：只加一个隐藏字段，不改表单其他校验；命中即拒绝并记录。验收：正常用户与读屏用户都不会看到该字段；机器人填值即被拒；命中记录含时间与来源；被拒时给出可申诉入口。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "蜜罐的四个条件",
+    "steps": [
+      {
+        "label": "藏得对",
+        "caption": "移出视口且对读屏隐藏",
+        "target": "隐藏",
+        "highlight": [
+          "hide"
+        ]
+      },
+      {
+        "label": "名字要像真的",
+        "caption": "别叫 honeypot",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "命中就拒绝",
+        "caption": "静默拒绝或明确提示",
+        "target": "处理",
+        "highlight": [
+          "reject"
+        ]
+      },
+      {
+        "label": "留申诉",
+        "caption": "自动填充误伤要能救",
+        "target": "兜底",
+        "highlight": [
+          "appeal"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "蜜罐字段的三条规则",
+      "rules": [
+        {
+          "selector": ".hp { position:absolute; left:-9999px; aria-hidden=\"true\" }",
+          "prop": "可见性",
+          "value": "正常用户看不到",
+          "winner": true
+        },
+        {
+          "selector": "name=\"website\"",
+          "prop": "字段命名",
+          "value": "像真实字段，脚本会填",
+          "winner": true
+        },
+        {
+          "selector": "name=\"honeypot\"",
+          "prop": "命名",
+          "value": "名字暴露自己，多数脚本跳过",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "看不见、像真的、填了即判机器人"
+    }
+  },
+  "points": [
+    {
+      "title": "藏要给读屏也藏住",
+      "body": "只把字段挪到屏幕外，读屏仍会念到并聚焦，键盘用户也会撞上。加上 aria-hidden 与 tabindex 为负，两种用户都不会遇到它，蜜罐才是隐形的。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "移出视口",
+          "aria-hidden",
+          "tabindex=-1"
+        ]
+      }
+    },
+    {
+      "title": "命名不要自曝身份",
+      "body": "字段名叫 honeypot 或 trap，稍微聪明的脚本会识别并跳过。取一个表单里常见的名字，比如网址或公司名称，机器人照填，用户从不碰，命中率反而更高。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "普通字段名",
+            "width": "100%",
+            "value": "命中率高"
+          },
+          {
+            "label": "叫 honeypot",
+            "width": "30%",
+            "value": "被绕过"
+          }
+        ]
+      }
+    },
+    {
+      "title": "误伤要有后路",
+      "body": "浏览器自动填充偶尔会填上隐藏字段，正常用户因此被拒。命中时先给一次明确提示与人工申诉入口，别直接封禁，否则偶发的误伤会变成投诉。",
+      "demo": {
+        "kind": "code",
+        "text": "命中：记录日志 + 提示可联系支持，不直接封号"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "蜜罐字段最需要注意的隐藏方式是什么？",
+    "options": [
+      "视觉隐藏的同时对读屏与键盘也隐藏",
+      "只把透明度设为 0",
+      "只放到页面底部"
+    ],
+    "answer": 0,
+    "explain": "透明度为零或位置靠下的元素仍然可被聚焦与朗读，键盘和读屏用户会撞上一个莫名其妙的必填项。移出视口并加 aria-hidden 与负 tabindex，才真正对所有人隐形。"
+  },
+  "further": [
+    {
+      "label": "MDN · 表单输入与隐藏字段",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input/hidden"
+    },
+    {
+      "label": "MDN · aria-hidden",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-hidden"
+    }
+  ],
+  "summary": "蜜罐字段要移出视口且对读屏隐藏、取普通字段名、命中后留申诉入口，避免误伤自动填充。"
+}

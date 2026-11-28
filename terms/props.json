@@ -1,0 +1,139 @@
+{
+  "slug": "props",
+  "zh": "属性",
+  "en": "Props",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "组件参数",
+    "Properties"
+  ],
+  "aliasNotes": {
+    "组件参数": "强调它是从外部传进来的输入"
+  },
+  "canonical": null,
+  "question": "组件里要用外面的数据，只能一层层往下传吗？这些传进去的东西叫什么？",
+  "definition": "属性是父级传给子组件的数据，子组件只读不改。",
+  "example": "商品卡收到的 title 与 price 就是属性。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "我把数据写成组件内部固定的了，现在同一个组件想显示不同商品就得复制一份。要怎么让它接收外部数据？",
+    "precise": "目标：让这个卡片通过属性接收 title、price、cover 三个字段。边界：不要引入任何状态管理；属性缺省时给安全默认值；组件内部不要修改传入的对象。验收：传入三组不同数据渲染出三张不同卡片；缺字段时不报错且显示占位；用两个调用点证明复用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "数据只往下走，子组件不回头改",
+    "steps": [
+      {
+        "label": "父级持有数据",
+        "caption": "页面组件里有 name、price",
+        "target": "父级作用域",
+        "highlight": [
+          "parent"
+        ]
+      },
+      {
+        "label": "通过属性传入",
+        "caption": "子组件只读接收，不复制一份",
+        "target": "只读入参",
+        "highlight": [
+          "readonly"
+        ]
+      },
+      {
+        "label": "子组件要改",
+        "caption": "只能通知父级，由父级改完再传下来",
+        "target": "向上通知",
+        "highlight": [
+          "emit"
+        ]
+      },
+      {
+        "label": "直接改会怎样",
+        "caption": "数据变了但界面不重画，最难查",
+        "target": "反面示范",
+        "highlight": [
+          "anti"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "父组件与子组件的作用域",
+      "leftLabel": "父组件（数据的拥有者）",
+      "rightLabel": "子组件（只读接收）",
+      "left": [
+        "name = \"蓝杯子\"",
+        "price = 59",
+        "setPrice(69) ← 唯一能改的地方"
+      ],
+      "right": [
+        "props.name（只读）",
+        "props.price（只读）",
+        "onChange(69) → 通知父级"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "notes": [
+        "数据住在父组件里，子组件只是渲染它",
+        "属性是只读引用，子组件拿到的不是副本",
+        "想改值只能发通知，父级改完后重新下发",
+        "直接改属性对象，父级感知不到，界面不会更新"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "单向流动",
+      "body": "数据从上往下走，子组件不回头改父级的数据。这条规则让问题永远只有一个方向可查。",
+      "demo": {
+        "kind": "code",
+        "text": "父组件 setPrice(69) → props.price = 69 → 子组件重画"
+      }
+    },
+    {
+      "title": "只读约束",
+      "body": "直接改传入的对象，父级不会知道，界面也不会更新。要改就让父级改，子组件只发信号。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "改 props 不触发更新",
+          "要改请发事件"
+        ]
+      }
+    },
+    {
+      "title": "给默认值",
+      "body": "属性可能缺失。写默认值不只是防崩，也是给调用方留文档：这个字段可以不传。",
+      "demo": {
+        "kind": "code",
+        "text": "function Card({ size = 'md' })  // 默认值即文档"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "子组件直接修改父级传进来的对象，会发生什么？",
+    "options": [
+      "数据变了但界面可能不更新，问题难排查",
+      "界面自动更新",
+      "浏览器报错并阻止"
+    ],
+    "answer": 0,
+    "explain": "属性是只读的引用，直接改对象内部属性常常能改成功，但框架感知不到引用变化，界面不会重画。于是数据与画面不一致，这是最难查的一类问题，因为代码看起来完全正常。"
+  },
+  "further": [
+    {
+      "label": "React 官方文档 · 向组件传递属性",
+      "url": "https://react.dev/learn/passing-props-to-a-component"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "组件与状态",
+  "summary": "父组件往下传的数据，子组件只能读，不能自己改。"
+}

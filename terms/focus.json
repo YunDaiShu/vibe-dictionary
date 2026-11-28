@@ -1,0 +1,144 @@
+{
+  "slug": "focus",
+  "zh": "焦点态",
+  "en": "Focus",
+  "tier": "a",
+  "category": "design",
+  "aliases": [
+    "键盘焦点",
+    "焦点环"
+  ],
+  "aliasNotes": {
+    "键盘焦点": "键盘导航时元素获得焦点的视觉状态",
+    "焦点环": "键盘焦点可见的轮廓样式，通常 2px 高对比描边"
+  },
+  "canonical": "button",
+  "question": "按 Tab 键在页面里走，为什么有的页面完全看不出走到哪了？",
+  "definition": "焦点态是键盘导航时元素获得焦点的视觉标识。",
+  "example": "Tab 到输入框显示 2px 橙色焦点环；Tab 到按钮同样有环，鼠标点击不显示环。 焦点环偏移 2px，与元素边界留出呼吸，不与边框重叠。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我加个焦点样式。",
+    "precise": "目标：实现一套键盘焦点态。边界：只做输入框与按钮；不引入库。验收：键盘 Tab 有可见焦点环；鼠标点击不显示；焦点环对比度达标；不被容器裁切；与悬停态区分。 实现时焦点样式全站统一一套，不做第二套。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次键盘导航",
+    "steps": [
+      {
+        "label": "Tab 进入",
+        "caption": "焦点落在第一个可交互元素",
+        "target": "进入",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "移动",
+        "caption": "Tab 在元素间移动",
+        "target": "移动",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "标识",
+        "caption": "焦点环清晰可见",
+        "target": "标识",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "激活",
+        "caption": "回车或空格触发",
+        "target": "激活",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "焦点被抹掉",
+          "tone": "bad",
+          "lines": [
+            "outline: none 不加替代",
+            "键盘用户彻底迷路"
+          ],
+          "note": ""
+        },
+        {
+          "title": "可见焦点环",
+          "tone": "good",
+          "lines": [
+            "2px 高对比焦点环",
+            "鼠标点击不显示"
+          ],
+          "note": "键盘用户靠焦点环认路"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "焦点环不能抹",
+      "body": "outline: none 必须有替代样式；焦点环是键盘用户的唯一路标，抹掉等于把他关在门外，全站一套焦点样式不许例外。",
+      "demo": {
+        "kind": "code",
+        "text": ":focus-visible 替代 outline"
+      }
+    },
+    {
+      "title": "鼠标与键盘区分",
+      "body": "键盘 Tab 显示焦点环，鼠标点击不显示；:focus-visible 自动区分两种输入，比 :focus 更贴心，移动端点击也不会出现环。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          ":focus-visible",
+          ":focus 兜底"
+        ]
+      }
+    },
+    {
+      "title": "焦点环要显眼",
+      "body": "2px 实线、与背景对比度不低于 3:1，别用 1px 浅灰糊弄；焦点环看不见等于没有，颜色用品牌色并验证暗色模式。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "高对比焦点环",
+            "width": "25%",
+            "value": "清楚"
+          },
+          {
+            "label": "浅灰细线",
+            "width": "100%",
+            "value": "看不见"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "键盘焦点态最不该做的一件事是什么？",
+    "options": [
+      "把 outline 抹掉且不给任何替代样式",
+      "把焦点环加粗到 4px",
+      "焦点环使用品牌橙色"
+    ],
+    "answer": 0,
+    "explain": "键盘用户完全依赖焦点环定位当前位置，抹掉焦点样式且不给替代，等于让键盘导航变成盲走。"
+  },
+  "further": [
+    {
+      "label": "MDN · :focus-visible",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/:focus-visible"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "焦点环不能抹，鼠标键盘区分，环要显眼；键盘用户靠焦点环认路，路标不能拆。，路标不能拆。"
+}

@@ -1,0 +1,153 @@
+{
+  "slug": "grid",
+  "zh": "网格布局",
+  "en": "Grid",
+  "tier": "a",
+  "category": "design",
+  "aliases": [
+    "CSS Grid",
+    "二维布局"
+  ],
+  "aliasNotes": {
+    "CSS Grid": "二维行列的布局模型",
+    "二维布局": "同时控制行与列的布局模型，适合卡片网格与页面骨架"
+  },
+  "canonical": "flexbox",
+  "question": "一排卡片每行四张，为什么换用网格布局之后对齐问题全都没了？",
+  "definition": "网格布局是二维行列模型，同时控制行与列。",
+  "example": "卡片列表用 grid 四列自适应，每张卡等高对齐，窄屏自动降为两列一列。 实现时网格与 flex 分工：二维用 grid，一维行内排列用 flex，不互相硬套。",
+  "prerequisites": [
+    "flexbox"
+  ],
+  "prompts": {
+    "vague": "帮我排个卡片列表，每行四个，窄屏少几列。",
+    "precise": "目标：实现一个自适应卡片网格。边界：只做网格布局；四列；不引入库。验收：列数随宽度递减；卡片等高；间距一致；窄屏单列；无横向溢出。 实现时行高交给内容，等高需求用 align-items 拉伸。实现时先用浏览器开发者工具看轨道，再调列宽。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次自适应网格的排布",
+    "steps": [
+      {
+        "label": "定列",
+        "caption": "定义列数与轨道宽度",
+        "target": "定列",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "排布",
+        "caption": "卡片按行列对齐排布",
+        "target": "排布",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "响应",
+        "caption": "列数随宽度递减",
+        "target": "响应",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "检查无溢出与错位",
+        "target": "检查",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "桌面",
+          "status": "4 列",
+          "lines": [
+            "1440 宽"
+          ]
+        },
+        {
+          "title": "平板",
+          "status": "2 列",
+          "lines": [
+            "768 宽"
+          ]
+        },
+        {
+          "title": "手机",
+          "status": "1 列",
+          "lines": [
+            "375 宽"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "轨道用 minmax",
+      "body": "列宽用 minmax 与 auto-fit 组合，卡片既有最小宽度又自动铺满；固定像素四列在窄屏必溢出，响应式第一步就错。",
+      "demo": {
+        "kind": "code",
+        "text": "repeat(auto-fit, minmax(280px, 1fr))"
+      }
+    },
+    {
+      "title": "行对齐是免费的",
+      "body": "同一行卡片自动等高，内容多少都不影响对齐；flex 或浮动要手动补高，网格天生齐，省一堆兼容代码。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "等高对齐",
+          "自动铺满"
+        ]
+      }
+    },
+    {
+      "title": "间距用 gap",
+      "body": "行列间距统一用 gap，与间距刻度一致；网格线的对齐交给引擎，别手动加边距，手动边距迟早错位。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "gap 统一",
+            "width": "25%",
+            "value": "整齐"
+          },
+          {
+            "label": "手动边距",
+            "width": "100%",
+            "value": "错位"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自适应卡片网格最稳的列定义是什么？",
+    "options": [
+      "auto-fit 加 minmax 最小宽度",
+      "固定四列像素写死",
+      "百分比加浮动拼凑"
+    ],
+    "answer": 0,
+    "explain": "minmax 给每列最小可用宽度，auto-fit 按容器宽度自动算列数；固定列与浮动在响应式下都要手动改，网格一步到位。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS Grid",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_grid_layout"
+    },
+    {
+      "label": "MDN · Grid 基础",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_grid_layout/Basic_concepts_of_grid_layout"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "轨道用 minmax，行对齐免费，间距用 gap；网格管二维，卡片列表从此不歪。网格把行与列同时管住，卡片墙、表单对齐、页面骨架都靠它，是二维的主力。"
+}

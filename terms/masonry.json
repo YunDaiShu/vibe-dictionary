@@ -1,0 +1,169 @@
+{
+  "slug": "masonry",
+  "zh": "瀑布流",
+  "en": "Masonry",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "砖墙布局"
+  ],
+  "aliasNotes": {
+    "砖墙布局": "直译，强调错落排列"
+  },
+  "canonical": "grid",
+  "updated": "2026-11-28",
+  "question": "图片高度参差不齐的列表，为什么排成瀑布流比排成一行行更舒服？",
+  "definition": "瀑布流按列堆叠、每列高度自适应，让不等高的卡片紧凑填满纵向空间。",
+  "example": "灵感墙里 4 列、列间距 16 像素，每张卡片宽 286 像素、高度随图片比例变化；相同卡片数量下瀑布流比等高网格少用 30% 的垂直空间，视觉上也不留大块空洞。",
+  "prerequisites": [
+    "grid",
+    "image-ratio"
+  ],
+  "prompts": {
+    "vague": "图片高矮不齐就排成瀑布流呗，看起来更时髦？",
+    "precise": "目标：为灵感墙实现四列瀑布流。边界：只做纵向布局与无限加载，不做拖拽排序；窄屏逐级减列。验收：卡片不打乱阅读顺序；每列高度差不超过一张卡；窄屏列数正确递减；滚动加载后不出现跳位。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "瀑布流的四个考虑",
+    "steps": [
+      {
+        "label": "按列堆叠",
+        "caption": "每列自己长，互不拉扯",
+        "target": "堆叠",
+        "highlight": [
+          "column"
+        ]
+      },
+      {
+        "label": "阅读顺序",
+        "caption": "视觉顺序与 DOM 顺序要对上",
+        "target": "顺序",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "列数与间距",
+        "caption": "窄屏减列，间距统一",
+        "target": "断点",
+        "highlight": [
+          "breakpoint"
+        ]
+      },
+      {
+        "label": "加载不跳位",
+        "caption": "新卡片接在列尾",
+        "target": "加载",
+        "highlight": [
+          "append"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "等高网格与瀑布流",
+      "body": "box",
+      "columns": [
+        {
+          "label": "第 1 列",
+          "style": {
+            "width": "56px",
+            "height": "96px",
+            "borderRadius": "8px",
+            "background": "#e2e8f0"
+          },
+          "note": "三张不等高卡片堆满"
+        },
+        {
+          "label": "第 2 列",
+          "style": {
+            "width": "56px",
+            "height": "72px",
+            "borderRadius": "8px",
+            "background": "#e2e8f0"
+          },
+          "note": "每列独立生长"
+        },
+        {
+          "label": "第 3 列",
+          "style": {
+            "width": "56px",
+            "height": "104px",
+            "borderRadius": "8px",
+            "background": "#e2e8f0"
+          },
+          "note": "空高差不超过一张卡"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "瀑布流不是随便排",
+      "body": "按高度往最短的列里塞，能得到最紧凑的结果，但视觉顺序会与 DOM 顺序错位：读屏按 DOM 念，眼睛按列读。至少保证同一批内容里，重要程度高的排在视觉靠前的位置，或者干脆按列分配。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按最短列塞",
+          "顺序要能对上",
+          "重要项靠前"
+        ]
+      }
+    },
+    {
+      "title": "列数要跟着宽度走",
+      "body": "四列在 1440 像素下很舒展，在 768 像素下每张只剩 170 像素，标题都被截成两行。按容器宽度逐级降到三列、两列，卡片保持最小可读宽度，瀑布流才不会在平板上变成一条条窄缝。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "1440：四列",
+            "width": "100%",
+            "value": "286px/张"
+          },
+          {
+            "label": "768：两列",
+            "width": "48%",
+            "value": "340px/张"
+          }
+        ]
+      }
+    },
+    {
+      "title": "加载要接在列尾",
+      "body": "新内容插到列表开头，用户正在看的位置会整体下移，滚动锚点一乱就得重新找。把新卡片追加到各列末尾，配合加载时的骨架占位，滚动位置保持不动。",
+      "demo": {
+        "kind": "code",
+        "text": "追加到列尾 + 骨架占位，避免内容跳位"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "瀑布流布局要额外注意的是什么？",
+    "options": [
+      "视觉阅读顺序与 DOM 顺序的一致性",
+      "卡片圆角是否统一",
+      "图片是否全部懒加载"
+    ],
+    "answer": 0,
+    "explain": "按列堆叠会让视觉顺序和文档顺序出现偏差，读屏与键盘用户按 DOM 走，看到的顺序和视觉不同。保证两者大致一致，瀑布流才不会以牺牲可访问性换来好看。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS 多列布局",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_multicol_layout"
+    },
+    {
+      "label": "MDN · aspect-ratio",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio"
+    }
+  ],
+  "summary": "瀑布流靠列堆叠填满纵向空间，但要守住阅读顺序、按宽度减列、新内容接在列尾。"
+}

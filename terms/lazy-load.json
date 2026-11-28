@@ -1,0 +1,159 @@
+{
+  "slug": "lazy-load",
+  "zh": "懒加载",
+  "en": "Lazy Load",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "按需加载",
+    "延迟加载"
+  ],
+  "aliasNotes": {
+    "按需加载": "强调用到时才加载"
+  },
+  "canonical": "bundle-size",
+  "updated": "2026-11-22",
+  "question": "一篇文章里二十张图，打开就全下载，手机流量一下就没了，能不能滚到哪才加载哪？",
+  "definition": "懒加载是资源进入视口或即将进入时才加载，减少首屏开销。",
+  "example": "图片加 loading=“lazy”，滚到附近才开始下载。",
+  "prerequisites": [
+    "bundle-size"
+  ],
+  "prompts": {
+    "vague": "我页面图片很多，一打开就全下完，很慢也很费流量。能不能滚到哪才加载哪？",
+    "precise": "目标：给长列表图片与次要模块加懒加载。边界：首屏第一张图不能懒加载；不加第三方库；保留占位尺寸避免跳动。验收：给出首屏请求数优化前后对比；滚动时后续图片按需加载；没有布局抖动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "首屏请求数",
+    "steps": [
+      {
+        "label": "全部立刻加载",
+        "caption": "二十张图同时下载，首屏被挤住",
+        "target": "20 个请求",
+        "highlight": [
+          "eager"
+        ]
+      },
+      {
+        "label": "首屏只留一张",
+        "caption": "其余加 loading=lazy",
+        "target": "3 个请求",
+        "highlight": [
+          "lazy"
+        ]
+      },
+      {
+        "label": "必须留占位",
+        "caption": "不给宽高会导致图片加载后页面跳动",
+        "target": "占位尺寸",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "模块也能懒",
+        "caption": "下面的图表、评论区可以等滚动再加载",
+        "target": "模块级懒加载",
+        "highlight": [
+          "module"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "图片列表",
+      "url": "example.com/gallery",
+      "title2": "图集（20 张）",
+      "head": [
+        "#",
+        "状态",
+        "说明"
+      ],
+      "rows": [
+        [
+          "1",
+          "已加载",
+          "首屏第一张，不懒加载"
+        ],
+        [
+          "2",
+          "懒加载",
+          "滚到附近才请求"
+        ],
+        [
+          "3",
+          "懒加载",
+          "预留在下方"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "actions": [
+        {
+          "label": "滚动试试",
+          "primary": true
+        }
+      ],
+      "hint": "首屏第一张是 LCP 元素，不能懒加载"
+    }
+  },
+  "points": [
+    {
+      "title": "首屏第一张别懒",
+      "body": "它很可能就是 LCP 元素。懒加载会推迟它，反而拖慢指标。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首屏第一张不懒",
+          "它就是 LCP"
+        ]
+      }
+    },
+    {
+      "title": "尺寸必须预留",
+      "body": "没有宽高的图片加载完会把内容往下推，这叫布局抖动，体验比慢更糟。",
+      "demo": {
+        "kind": "code",
+        "text": "<img width=\"640\" height=\"360\" loading=\"lazy\">  // 宽高必填"
+      }
+    },
+    {
+      "title": "能用原生的就别写 JS",
+      "body": "loading=“lazy” 由浏览器实现，比 IntersectionObserver 更省事也更稳。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "native loading=lazy",
+          "比 JS 观察器更省事"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "懒加载最容易引入的副作用是？",
+    "options": [
+      "未预留尺寸导致布局抖动",
+      "图片永远不加载",
+      "内存泄漏"
+    ],
+    "answer": 0,
+    "explain": "图片没有宽高占位时，加载完成会把下方内容整体推开，用户正在看的位置突然跳动，甚至点错按钮。给宽高或固定比例容器，空间提前占住，问题就不会出现。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 图片懒加载",
+      "url": "https://web.dev/articles/browser-level-image-lazy-loading"
+    }
+  ],
+  "subcategory": "加载与性能",
+  "summary": "滚动到附近才去下载，别一进页面就全拉下来。",
+  "motion": {
+    "id": "morph",
+    "label": "图标形变：一个元素完成状态切换，不新增图标"
+  }
+}

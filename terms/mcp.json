@@ -1,0 +1,149 @@
+{
+  "slug": "mcp",
+  "zh": "模型上下文协议",
+  "en": "MCP",
+  "tier": "a",
+  "category": "ai",
+  "aliases": [
+    "Model Context Protocol",
+    "工具协议"
+  ],
+  "aliasNotes": {
+    "Model Context Protocol": "连接模型与外部工具的开放协议",
+    "工具协议": "模型与外部工具之间的标准协议，统一发现与调用"
+  },
+  "canonical": "plugin",
+  "question": "让 AI 直接查你的数据库、读你的文件，中间那层协议在管什么？",
+  "definition": "模型上下文协议是连接模型与外部工具的标准协议，统一工具的发现与调用。",
+  "example": "MCP 服务暴露「查订单」工具，AI 通过协议发现工具、按描述调用、拿到结构化结果。 服务端工具列表按权限分组返回，AI 只能看到它被允许的工具。 工具权限与服务端鉴权绑定，每个请求都验证调用方。",
+  "prerequisites": [
+    "plugin"
+  ],
+  "prompts": {
+    "vague": "帮我接个 MCP，让 AI 能查数据。",
+    "precise": "目标：接入一个 MCP 服务。边界：只做单个工具；不引入库。验收：工具描述可读；参数校验在服务端；错误结构化返回；权限最小化；日志可审计；不暴露内部细节。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次工具调用",
+    "steps": [
+      {
+        "label": "发现",
+        "caption": "AI 列出可用工具",
+        "target": "发现",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "选择",
+        "caption": "按描述选工具",
+        "target": "选择",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "调用",
+        "caption": "带参数调用工具",
+        "target": "调用",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "回传",
+        "caption": "结构化结果回传",
+        "target": "回传",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "工具发现",
+          "status": "列出",
+          "lines": [
+            "查订单 · 改状态"
+          ]
+        },
+        {
+          "title": "调用",
+          "status": "带参数",
+          "lines": [
+            "order_id 校验"
+          ]
+        },
+        {
+          "title": "回传",
+          "status": "结构化",
+          "lines": [
+            "状态 + 金额"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "描述是工具的说明书",
+      "body": "AI 靠工具描述决定用不用、怎么用；描述写清输入输出与副作用，含糊描述等于没有工具，描述是唯一的说明书。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "输入输出",
+          "副作用"
+        ]
+      }
+    },
+    {
+      "title": "权限最小化",
+      "body": "每个工具只给最小权限：查订单不能改订单；AI 被诱导时，权限边界是最后防线，服务端校验参数与权限。",
+      "demo": {
+        "kind": "code",
+        "text": "只读工具不给写权限"
+      }
+    },
+    {
+      "title": "错误要结构化",
+      "body": "工具失败返回结构化错误而不是异常堆栈；AI 靠错误信息决定重试还是换路，堆栈直抛只会让它更懵。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "结构化错误",
+            "width": "25%",
+            "value": "可决策"
+          },
+          {
+            "label": "堆栈直抛",
+            "width": "100%",
+            "value": "AI 懵"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "MCP 工具描述最重要的内容是什么？",
+    "options": [
+      "输入输出与副作用",
+      "工具的实现语言",
+      "工具的作者信息"
+    ],
+    "answer": 0,
+    "explain": "AI 只能通过描述理解工具，输入输出与副作用决定它能否正确选型；实现语言与作者对调用决策无用。"
+  },
+  "further": [
+    {
+      "label": "Model Context Protocol · 官网",
+      "url": "https://modelcontextprotocol.io/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "描述是说明书，权限最小化，错误要结构化；MCP 是模型与工具之间的标准接口。，模型与工具之间的标准接口，权限服务端兜底。"
+}

@@ -1,0 +1,151 @@
+{
+  "slug": "color-vision-deficiency",
+  "zh": "色觉障碍",
+  "en": "Color vision deficiency",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "色盲色弱"
+  ],
+  "aliasNotes": {
+    "色盲色弱": "日常说法，实际上多数人是部分色觉异常而非全盲"
+  },
+  "canonical": "contrast",
+  "updated": "2026-11-28",
+  "question": "红绿两个状态点，有些人真的分不出来吗，那我们该怎么标？",
+  "definition": "色觉障碍是部分色觉通道较弱或缺失，导致某些色相对比难以分辨。",
+  "example": "表单里用红点表示错误、绿点表示成功，红绿色盲用户看到两个几乎一样的小灰点；改成红点配叉号、绿点配勾号，再加文字「未通过」「已通过」，颜色只做辅助。",
+  "prerequisites": [
+    "contrast",
+    "badge"
+  ],
+  "prompts": {
+    "vague": "红绿配一眼就能看懂，大家不都是这么标记的吗？",
+    "precise": "目标：让状态标记在色觉障碍下仍可区分。边界：只改标记形态，不换配色体系；保留原有色相。验收：每个状态至少有颜色之外的第二个信号；文字说明完整；灰度截图下能区分；对比度不低于 4.5 比 1。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "颜色之外的四条后路",
+    "steps": [
+      {
+        "label": "加形状",
+        "caption": "勾与叉，圆与方",
+        "target": "形状",
+        "highlight": [
+          "shape"
+        ]
+      },
+      {
+        "label": "加文字",
+        "caption": "「未通过」比红点清楚",
+        "target": "文字",
+        "highlight": [
+          "text"
+        ]
+      },
+      {
+        "label": "加位置",
+        "caption": "固定的排序也能区分",
+        "target": "位置",
+        "highlight": [
+          "position"
+        ]
+      },
+      {
+        "label": "灰度自检",
+        "caption": "去掉颜色还认得出吗",
+        "target": "自检",
+        "highlight": [
+          "gray"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "只靠颜色与三个信号",
+      "panes": [
+        {
+          "title": "只靠红绿两点",
+          "lines": [
+            "错误 ●",
+            "成功 ●",
+            "灰度下几乎相同"
+          ],
+          "note": "色觉障碍下不可分"
+        },
+        {
+          "title": "颜色 + 形状 + 文字",
+          "tone": "good",
+          "lines": [
+            "未通过 ✕",
+            "已通过 ✓",
+            "灰度下依然可分"
+          ],
+          "note": "三条通路同时给"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "红绿是最差的一对",
+      "body": "最常见的红绿色觉异常恰好落在这一对色相上，而它又是界面里最常用的搭配。换成蓝橙这一对，或保留红绿但一定补形状与文字，风险立刻小得多。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "红 + 叉",
+          "绿 + 勾",
+          "蓝橙替代"
+        ]
+      }
+    },
+    {
+      "title": "灰度截图自检",
+      "body": "把界面转成灰度看一眼，如果错误与成功变成两个一样的灰块，说明颜色承担了全部信息。这个自检不到一分钟，能抓出大部分只靠颜色传达的状态。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "灰度下仍可分",
+            "width": "100%",
+            "value": "达标"
+          },
+          {
+            "label": "灰度下全一样",
+            "width": "20%",
+            "value": "不可分"
+          }
+        ]
+      }
+    },
+    {
+      "title": "文字是最后的保险",
+      "body": "形状在极小尺寸下也会糊掉，文字「未通过」不会。状态徽标里带上这两个字，无论是在深色主题、打印稿还是被压缩的截图上，信息都还在。",
+      "demo": {
+        "kind": "code",
+        "text": "状态徽标：✕ 未通过 / ✓ 已通过，颜色只做辅助"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "用红绿区分错误与成功，最关键的补救是什么？",
+    "options": [
+      "补上形状与文字，让颜色只做辅助",
+      "把红色调得更红一点",
+      "把两个点放大"
+    ],
+    "answer": 0,
+    "explain": "红绿色觉障碍者的问题在于这一对色相本身难以分辨，加深或放大都改变不了本质。形状符号与文字是另一条通路，即使完全去色，信息依然完整。"
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · 不只是用颜色传达信息 1.4.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+    },
+    {
+      "label": "MDN · 色彩对比与可访问性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/Understanding_WCAG/Perceivable"
+    }
+  ],
+  "summary": "色觉障碍要求颜色之外至少给一个信号：形状、文字或位置，灰度截图是最好的自检。"
+}

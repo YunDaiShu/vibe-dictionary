@@ -1,0 +1,158 @@
+{
+  "slug": "easing",
+  "zh": "缓动曲线",
+  "en": "Easing",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "ease-out",
+    "cubic-bezier"
+  ],
+  "aliasNotes": {
+    "ease-out": "最常用的一种缓动，先快后慢"
+  },
+  "canonical": null,
+  "updated": "2026-11-22",
+  "question": "我的动画写的是 linear，怎么看着特别僵硬，像机器在动？",
+  "definition": "缓动曲线决定动画速度怎么变化，linear 匀速最不自然。",
+  "example": "弹层出现用 ease-out，先快后慢才有落定感。 实现「缓动曲线」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "whitespace"
+  ],
+  "prompts": {
+    "vague": "我加了过渡但感觉很生硬，同事说要用 ease-out，还有说弹簧的。这些到底怎么选？",
+    "precise": "目标：给三类交互各选一种缓动并说明理由。边界：不改布局与配色；时长控制在 120–240ms；尊重 prefers-reduced-motion。验收：给出元素出现、消失、位移各自用的曲线；说明为什么 linear 不适合界面；关掉动效后功能仍然完整。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一次出现，三种速度变化",
+    "steps": [
+      {
+        "label": "linear 匀速",
+        "caption": "开头没有加速，结尾急停，像机械臂",
+        "target": "匀速",
+        "highlight": [
+          "linear"
+        ]
+      },
+      {
+        "label": "ease-out",
+        "caption": "先快后慢，出现时最符合直觉",
+        "target": "出现",
+        "highlight": [
+          "out"
+        ]
+      },
+      {
+        "label": "ease-in",
+        "caption": "先慢后快，适合离场",
+        "target": "离场",
+        "highlight": [
+          "in"
+        ]
+      },
+      {
+        "label": "弹簧",
+        "caption": "带一点回弹，适合被用户直接操作的元素",
+        "target": "回弹",
+        "highlight": [
+          "spring"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一段 200ms 位移",
+      "panes": [
+        {
+          "title": "linear",
+          "tone": "bad",
+          "lines": [
+            "0ms 起点",
+            "100ms 中点",
+            "200ms 终点"
+          ],
+          "note": "匀速，像机器搬动"
+        },
+        {
+          "title": "ease-out",
+          "tone": "good",
+          "lines": [
+            "0ms 起点",
+            "60ms 已走七成",
+            "200ms 终点"
+          ],
+          "note": "先快后慢，收得干净"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "界面里几乎不用 linear",
+      "body": "真实物体启动与停下都有加减速。匀速只适合进度条与旋转加载。 这一条的验收标准：把「界面里几乎不用 linear」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "linear 只给进度条",
+          "界面用 out / in"
+        ]
+      }
+    },
+    {
+      "title": "出现用 out，消失用 in",
+      "body": "出现要让用户立刻看到变化，消失要让他知道东西正在离开。 这一条的验收标准：把「出现用 out，消失用 in」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "出现 → ease-out",
+          "消失 → ease-in"
+        ]
+      }
+    },
+    {
+      "title": "时长比曲线更影响观感",
+      "body": "超过 300ms 的界面过渡会显得拖沓，120–240ms 足够表达所有状态变化。 这一条的验收标准：把「时长比曲线更影响观感」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "120–240ms",
+            "width": "30%",
+            "value": "合适"
+          },
+          {
+            "label": "超过 300ms",
+            "width": "100%",
+            "value": "显拖沓"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个弹层从下方出现，最合适的缓动是？",
+    "options": [
+      "ease-out",
+      "linear",
+      "steps(4)"
+    ],
+    "answer": 0,
+    "explain": "出现类动作用 ease-out，先快后慢，元素迅速进入视野再缓慢落定。linear 会显得机械，steps 只适合逐帧或打字机效果。 回到「缓动曲线」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · easing-function",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/easing-function"
+    }
+  ],
+  "summary": "动起来的快慢节奏，先快后慢最自然，匀速最像机器。 用「缓动曲线」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "relatedStyles": [
+    "playful",
+    "apple-hig"
+  ],
+  "motion": {
+    "id": "layout",
+    "label": "布局过渡：同一批卡片在两种排布之间切换，位移由缓动曲线决定"
+  }
+}

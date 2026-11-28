@@ -1,0 +1,150 @@
+{
+  "slug": "image-crop",
+  "zh": "图片裁切",
+  "en": "Image Cropping",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "焦点裁切"
+  ],
+  "aliasNotes": {},
+  "canonical": "image-format",
+  "updated": "2026-11-24",
+  "question": "同一条内容在列表里是方图、详情是宽图，怎么裁才不切到人脸？",
+  "definition": "图片裁切按内容焦点选择构图与宽高比，而不是硬切成固定尺寸。",
+  "example": "人物图把主体放在三分线，避免居中切头。",
+  "prerequisites": [
+    "image-format",
+    "image-placeholder"
+  ],
+  "prompts": {
+    "vague": "我们的商品图在列表里被裁得只剩一半，详情页又变形了。",
+    "precise": "目标：为多尺寸输出建立裁切与焦点规则。边界：只处理一个组件；不改上传流程；保留原图。验收：说明宽高比与焦点的关系；给出列表与详情各自的处理；指出拉伸与裁切的差别。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张原图变成三种尺寸",
+    "steps": [
+      {
+        "label": "确定焦点",
+        "caption": "主体在哪，切的时候要留住",
+        "target": "焦点",
+        "highlight": [
+          "focus"
+        ]
+      },
+      {
+        "label": "固定宽高比",
+        "caption": "列表方形、详情宽幅",
+        "target": "比例",
+        "highlight": [
+          "ratio"
+        ]
+      },
+      {
+        "label": "按焦点裁",
+        "caption": "偏移裁切窗口，而不是居中",
+        "target": "裁切",
+        "highlight": [
+          "crop"
+        ]
+      },
+      {
+        "label": "不要拉伸",
+        "caption": "比例不符就裁或留白",
+        "target": "禁忌",
+        "highlight": [
+          "stretch"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种处理方式",
+      "panes": [
+        {
+          "title": "直接拉伸",
+          "tone": "bad",
+          "lines": [
+            "原图 4:3 塞进 1:1",
+            "人物变胖",
+            "文字变形"
+          ],
+          "note": "最省事也最难看"
+        },
+        {
+          "title": "按焦点裁切",
+          "tone": "good",
+          "lines": [
+            "保留人物主体",
+            "裁掉两侧空白",
+            "比例正确不变形"
+          ],
+          "note": "需要标注焦点"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "比例不符只能裁或留白",
+      "body": "拉伸会把圆形压成椭圆、把人脸拉长，比例不符时只能裁切或留白，不能直接缩放。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "裁切",
+          "留白",
+          "绝不拉伸"
+        ]
+      }
+    },
+    {
+      "title": "焦点要能被指定",
+      "body": "人物的脸很少正好在正中，不做焦点标注就只能靠居中切，一张好图常常被切掉一半。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有焦点",
+            "width": "25%",
+            "value": "主体完整"
+          },
+          {
+            "label": "居中裁",
+            "width": "100%",
+            "value": "常切歪"
+          }
+        ]
+      }
+    },
+    {
+      "title": "保留原图",
+      "body": "裁切规则会随设计调整，原图一旦覆盖掉，之后所有尺寸都补不回来。",
+      "demo": {
+        "kind": "code",
+        "text": "存原图 + 生成多尺寸派生图"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一张图要用于方形与宽幅两种位置，正确做法是？",
+    "options": [
+      "按焦点裁切出两种比例，绝不拉伸原图",
+      "拉伸到目标尺寸",
+      "只保留一种尺寸"
+    ],
+    "answer": 0,
+    "explain": "拉伸会破坏人物与文字的比例：脸变宽、字变胖，视觉上立刻失真，用户第一眼就能感觉到不对劲。按焦点裁切既能保住主体、又满足宽高比要求，前提是原图与焦点坐标都保留下来，之后可以重新出图。"
+  },
+  "further": [
+    {
+      "label": "MDN · object-fit",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/object-fit"
+    }
+  ],
+  "summary": "同一张图在方形和宽幅位置怎么裁，别硬拉伸。",
+  "relatedStyles": [
+    "dtc-commerce",
+    "editorial"
+  ]
+}

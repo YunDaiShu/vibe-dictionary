@@ -1,0 +1,132 @@
+{
+  "slug": "base-url",
+  "zh": "接口地址",
+  "en": "Base URL",
+  "tier": "c",
+  "category": "ai",
+  "aliases": [
+    "API 地址",
+    "根地址"
+  ],
+  "aliasNotes": {
+    "API 地址": "大模型接口的根地址",
+    "根地址": "接口请求的前缀地址，路径拼接都以它为基准"
+  },
+  "canonical": "provider",
+  "question": "填接口地址时，为什么少一个斜杠请求就全 404？",
+  "definition": "接口地址是大模型接口的根地址，所有请求以它为前缀。",
+  "example": "base-url 填 https://api.example.com/v1，补全接口自动拼 /chat/completions。 测试环境与生产环境地址分开配置，切换环境不手改代码。 地址写进统一配置中心，多环境共用一套拼接逻辑。 路径拼接函数写单元测试，斜杠组合全覆盖，地址问题一次根治。",
+  "prerequisites": [
+    "provider"
+  ],
+  "prompts": {
+    "vague": "帮我看看接口地址怎么填。",
+    "precise": "目标：规范接口地址配置。边界：只做单服务商；不引入库。验收：地址统一结尾斜杠处理；路径拼接正确；地址校验失败有提示；环境变量可覆盖；文档写清版本段。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次接口地址的拼接",
+    "steps": [
+      {
+        "label": "填址",
+        "caption": "填入根地址与版本段",
+        "target": "填址",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "拼接",
+        "caption": "接口路径接到根地址后",
+        "target": "拼接",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "请求",
+        "caption": "发出完整请求",
+        "target": "请求",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "校验",
+        "caption": "地址格式错误有提示",
+        "target": "校验",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一次调用",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK"
+    }
+  },
+  "points": [
+    {
+      "title": "版本段要写清",
+      "body": "版本段属于地址一部分，缺失或重复都会 404；地址与版本写进同一配置项，不分开乱拼，版本升级也要同步改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "根地址",
+          "版本段"
+        ]
+      }
+    },
+    {
+      "title": "斜杠统一处理",
+      "body": "根地址与路径之间的斜杠统一去重，配置写不写结尾斜杠都不出错；拼接处集中处理一次，别散在各调用点。",
+      "demo": {
+        "kind": "code",
+        "text": "join(斜杠) 去重"
+      }
+    },
+    {
+      "title": "地址要有校验",
+      "body": "配置加载时校验协议与格式，错了立刻报而不是发请求才 404；早失败省一轮排查，晚失败烧一次调试。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "加载即校验",
+            "width": "25%",
+            "value": "早失败"
+          },
+          {
+            "label": "请求才报",
+            "width": "100%",
+            "value": "晚排查"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "接口地址配置最容易出错的细节是什么？",
+    "options": [
+      "版本段与斜杠的拼接处理",
+      "域名注册的年限",
+      "协议选 http 还是 https"
+    ],
+    "answer": 0,
+    "explain": "版本段缺失或斜杠重复是 404 高发区，拼接逻辑集中处理并做校验，能省掉绝大多数地址事故。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · base_url 参数",
+      "url": "https://platform.openai.com/docs/api-reference/chat"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "版本段要写清，斜杠统一处理，地址要有校验；接口地址是拼接的艺术，早失败省排查。，早失败省排查，地址拼对请求才通。 地址拼错是最常见的 404 来源，拼接收敛到一处就是根治。"
+}

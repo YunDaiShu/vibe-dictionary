@@ -1,0 +1,179 @@
+{
+  "slug": "conversational-interface",
+  "zh": "对话式界面",
+  "en": "Conversational interface",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "聊天式界面"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "聊天式界面": "同义，指用对话承载功能"
+  },
+  "canonical": "conversation-history",
+  "updated": "2026-11-28",
+  "question": "把表单改成聊天，用户真的会觉得更简单吗？",
+  "definition": "对话式界面用一问一答承载任务，把结构化表单换成自然语言的来回。",
+  "example": "订票流程改成对话：先问目的地、再问日期，用户答「下周三去杭州」即可解析；中途可以改口「改成周四」，已确认的信息始终在侧栏保留，随时能改也能看到全貌。",
+  "prerequisites": [
+    "conversation-history",
+    "chat-bubble"
+  ],
+  "prompts": {
+    "vague": "现在都流行聊天，把表单改成对话框肯定更好用吧？",
+    "precise": "目标：把三段订票表单改成对话流程。边界：只做三个必填项，不做支付；已确认信息常驻侧栏。验收：每轮只问一个问题；用户可随时改口且已填项保留；关键信息在侧栏可见可编辑；全程有纯表单入口可切换。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "对话界面的四个约束",
+    "steps": [
+      {
+        "label": "一次只问一件事",
+        "caption": "连问三个问题就乱了",
+        "target": "节奏",
+        "highlight": [
+          "one"
+        ]
+      },
+      {
+        "label": "能改口",
+        "caption": "说「改成周四」要生效",
+        "target": "修正",
+        "highlight": [
+          "edit"
+        ]
+      },
+      {
+        "label": "状态常驻",
+        "caption": "已确认信息一直可见",
+        "target": "状态",
+        "highlight": [
+          "state"
+        ]
+      },
+      {
+        "label": "留表单入口",
+        "caption": "不想聊天的人也能填",
+        "target": "替代",
+        "highlight": [
+          "form"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一任务的三处分工",
+      "columns": [
+        {
+          "title": "对话区",
+          "note": "一次一问",
+          "items": [
+            {
+              "text": "去哪座城市？",
+              "step": 1
+            },
+            {
+              "text": "哪天出发？",
+              "step": 2
+            },
+            {
+              "text": "确认：杭州 · 周四",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "已确认信息",
+          "note": "常驻可改",
+          "items": [
+            {
+              "text": "目的地：杭州（可改）",
+              "step": 2
+            },
+            {
+              "text": "日期：12 月 3 日（可改）",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "纯表单入口",
+          "note": "随时可切",
+          "items": [
+            {
+              "text": "切换到表单填写",
+              "step": 1
+            },
+            {
+              "text": "两边数据互通",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一次只问一个问题",
+      "body": "一轮里塞三个问题，用户会漏答或答串。一句一问，配合可解析的自然语言，节奏才像对话而不是多选填空，出错也容易定位到具体哪一步。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一句一问",
+          "可解析自由回答",
+          "答错可重问"
+        ]
+      }
+    },
+    {
+      "title": "改口必须生效",
+      "body": "用户说「改成周四」，日期就得跟着变，而不是再问一遍。把对话解析成结构化状态，任何一句都能修改对应字段，这是对话式界面能替代表单的前提。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "改口即改状态",
+            "width": "100%",
+            "value": "像人对话"
+          },
+          {
+            "label": "只能从头再来",
+            "width": "30%",
+            "value": "挫败"
+          }
+        ]
+      }
+    },
+    {
+      "title": "状态要一直看得见",
+      "body": "对话流会把早先的信息滚出屏幕，用户记不住填了什么。侧栏常驻一张可编辑的摘要，任何时候都能核对与修改，比让用户往上翻聊天记录可靠得多。",
+      "demo": {
+        "kind": "code",
+        "text": "侧栏摘要随对话实时更新，字段均可就地编辑"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "对话式界面相比表单，最需要补上的是什么？",
+    "options": [
+      "一直可见、可修改的状态摘要",
+      "更多的动画",
+      "更长的引导语"
+    ],
+    "answer": 0,
+    "explain": "对话是线性滚动的，早先输入的内容会离开视野，用户无法核对。常驻的状态摘要让信息始终可见可改，对话式才真正能承担有多个字段的任务。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA APG · feed 模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/"
+    },
+    {
+      "label": "MDN · 表单元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form"
+    }
+  ],
+  "summary": "对话式界面一句一问、改口即改状态、把已确认信息常驻侧栏，并保留纯表单入口。"
+}

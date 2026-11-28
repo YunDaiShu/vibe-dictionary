@@ -1,0 +1,56 @@
+{
+  "slug": "api",
+  "question": "Two programs need to talk. What has to be agreed on before either one can be written?",
+  "definition": "An API is the agreed contract: what goes in, what comes back, and what a failure looks like.",
+  "example": "GET /v1/products?page=1 returns a list plus a cursor, or a 401 when the token is invalid.",
+  "summary": "Two programs shaking hands: what you send, what you get back, and how it tells you things went wrong.",
+  "prompts": {
+    "vague": "We want to add a product list to the app. How should the endpoint look?",
+    "precise": "Goal: one endpoint the app can call without guessing. Boundaries: read-only list; no writes; keep the response shape stable for old clients. Acceptance: define path, params, response fields and error codes; show a sample response; say what happens when the page is empty."
+  },
+  "points": [
+    {
+      "title": "A contract, not a call",
+      "body": "The API is what both sides agreed on before either was written. If it is only in someone's head, the first real consumer will discover the gaps."
+    },
+    {
+      "title": "Errors are part of the shape",
+      "body": "A response format without an error taxonomy forces every client to invent its own guessing rules."
+    },
+    {
+      "title": "Changing it breaks people you cannot see",
+      "body": "Once published, other code depends on the exact field names. Treat removal as a breaking change, not a cleanup."
+    }
+  ],
+  "flow": {
+    "title": "One call from client to data",
+    "steps": [
+      {
+        "label": "Client builds a request",
+        "caption": "Path, method, headers and body follow the agreed contract."
+      },
+      {
+        "label": "Server validates the shape",
+        "caption": "Bad input is rejected early with a code the client can branch on."
+      },
+      {
+        "label": "Data is read and shaped",
+        "caption": "The database shape rarely matches the response shape; the server maps it."
+      },
+      {
+        "label": "Client reads a stable result",
+        "caption": "Fields it depends on keep their names and meanings across releases."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which change is safe to ship without a new API version?",
+    "options": [
+      "Renaming a response field",
+      "Adding a new optional field",
+      "Changing a field from string to number"
+    ],
+    "answer": 1,
+    "explain": "Adding an optional field leaves every existing field untouched, so old clients keep working. Renaming or retyping breaks their parser, which only a versioned endpoint or a migration window can absorb."
+  }
+}

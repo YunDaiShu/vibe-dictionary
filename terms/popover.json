@@ -1,0 +1,150 @@
+{
+  "slug": "popover",
+  "zh": "气泡卡片",
+  "en": "Popover",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "浮层卡片",
+    "弹出卡片"
+  ],
+  "aliasNotes": {
+    "浮层卡片": "范围更宽，气泡卡片特指贴着触发元素的浮层"
+  },
+  "canonical": "tooltip",
+  "updated": "2026-11-28",
+  "question": "点一下弹出的小卡片和悬停出现的那条提示，到底该用哪个？",
+  "definition": "气泡卡片是点击触发的浮层，能放文字、按钮和表单，且可以交互。",
+  "example": "点开账号头像的气泡卡片里有昵称、切换账号和退出登录三个可点项，点外部或按 Esc 关闭并把焦点送回头像；而「复制成功」这种一句话提示走 tooltip，悬停即现，里面不放任何可点元素。",
+  "prerequisites": [
+    "tooltip",
+    "modal"
+  ],
+  "prompts": {
+    "vague": "弹个小气泡出来放几条说明，跟 tooltip 差不多吧？",
+    "precise": "目标：实现头像气泡卡片，内含可交互项。边界：只做一个浮层，不做嵌套浮层；不遮挡触发元素本身。验收：点击外部与 Esc 都能关闭；关闭后焦点回触发元素；浮层内 Tab 能走完全部项；宽度超过 320 像素自动换行。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "气泡卡片与气泡提示的分界",
+    "steps": [
+      {
+        "label": "点击还是悬停",
+        "caption": "可交互就必须点击触发",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "能放什么",
+        "caption": "按钮表单进卡片，不进气泡提示",
+        "target": "内容",
+        "highlight": [
+          "content"
+        ]
+      },
+      {
+        "label": "怎么关",
+        "caption": "外部点击与 Esc 都要管",
+        "target": "关闭",
+        "highlight": [
+          "close"
+        ]
+      },
+      {
+        "label": "焦点去哪",
+        "caption": "关掉回到触发元素",
+        "target": "焦点",
+        "highlight": [
+          "focus"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一屏里的两种浮层",
+      "panes": [
+        {
+          "title": "气泡卡片（点击触发）",
+          "tone": "good",
+          "lines": [
+            "昵称：林一",
+            "切换账号",
+            "退出登录"
+          ],
+          "note": "可点，Esc 可关"
+        },
+        {
+          "title": "气泡提示（悬停触发）",
+          "lines": [
+            "复制成功"
+          ],
+          "note": "一句话，不放按钮"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "可交互就必须点击触发",
+      "body": "悬停弹出的浮层里放按钮是个陷阱：指针一移过去浮层就消失，按钮永远点不到；触屏设备更是没有悬停。只要浮层里有可点的东西，就用点击打开、点击外部或 Esc 关闭。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "点击打开",
+          "Esc 关闭",
+          "点外部关闭"
+        ]
+      }
+    },
+    {
+      "title": "关掉要把焦点还回去",
+      "body": "Esc 关掉气泡卡片后，焦点如果掉回页面开头，键盘用户得重新 Tab 十几下才回到刚才的位置。记住触发元素，关闭时把焦点送回去，这个细节决定了浮层到底能不能用键盘。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "焦点回触发元素",
+            "width": "100%",
+            "value": "可继续"
+          },
+          {
+            "label": "焦点丢回页首",
+            "width": "30%",
+            "value": "重新找"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别遮住触发元素",
+      "body": "气泡从触发元素正上方压下来，用户看不到自己点了哪个按钮，会怀疑是不是点错了。留 8 像素间隙、贴着触发元素一侧展开，既表明来源，也让触发元素保持可见。",
+      "demo": {
+        "kind": "quote",
+        "text": "距触发元素 8 像素，箭头指向它"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "浮层里有可点击的按钮，浮层该怎么触发？",
+    "options": [
+      "点击触发，点击外部或 Esc 关闭",
+      "悬停触发，移开即消失",
+      "自动定时弹出"
+    ],
+    "answer": 0,
+    "explain": "悬停浮层在指针移向按钮的途中就会关闭，触屏上更没有悬停这回事。点击触发给了用户明确的开始与结束，配合 Esc 与外部点击关闭，键盘和触摸都能走完。"
+  },
+  "further": [
+    {
+      "label": "MDN · Popover API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Popover_API"
+    },
+    {
+      "label": "WAI-ARIA APG · 对话框模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    }
+  ],
+  "summary": "气泡卡片点击触发、能放按钮、Esc 与外部点击都能关，关掉把焦点还给触发元素。"
+}

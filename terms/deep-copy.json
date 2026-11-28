@@ -1,0 +1,146 @@
+{
+  "slug": "deep-copy",
+  "zh": "深浅拷贝",
+  "en": "Deep vs Shallow Copy",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "克隆对象"
+  ],
+  "aliasNotes": {},
+  "canonical": "immutable",
+  "updated": "2026-11-22",
+  "question": "我复制了一份对象改字段，原对象居然也变了，为什么？",
+  "definition": "浅拷贝只复制第一层，深层仍是共享引用；深拷贝递归复制全部。",
+  "example": "展开运算符是浅拷贝，嵌套对象仍共享。 实现「深浅拷贝」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "immutable",
+    "memory-leak"
+  ],
+  "prompts": {
+    "vague": "我改副本居然影响了原对象，明明已经复制了。这是拷贝方式的问题吗？",
+    "precise": "目标：分清浅拷贝与深拷贝的适用场景与代价。边界：只改这一处复制；不改数据结构；不引入库。验收：给出一个浅拷贝失效的例子；说明深拷贝的实现与代价；指出何时不需要深拷贝。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "共享发生在第几层",
+    "steps": [
+      {
+        "label": "浅拷贝",
+        "caption": "只复制第一层，嵌套仍是同一引用",
+        "target": "一层",
+        "highlight": [
+          "shallow"
+        ]
+      },
+      {
+        "label": "改嵌套字段",
+        "caption": "改的是共享的那个对象",
+        "target": "互相影响",
+        "highlight": [
+          "share"
+        ]
+      },
+      {
+        "label": "深拷贝",
+        "caption": "递归复制，代价随层级与体积增长",
+        "target": "独立",
+        "highlight": [
+          "deep"
+        ]
+      },
+      {
+        "label": "按需选择",
+        "caption": "只改第一层用浅拷贝就够",
+        "target": "取舍",
+        "highlight": [
+          "choose"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "复制后改嵌套字段",
+      "panes": [
+        {
+          "title": "浅拷贝",
+          "tone": "bad",
+          "lines": [
+            "const b = { ...a }",
+            "b.list.push(3)",
+            "a.list 也变了"
+          ],
+          "note": "嵌套仍是同一引用"
+        },
+        {
+          "title": "深拷贝",
+          "tone": "good",
+          "lines": [
+            "const b = structuredClone(a)",
+            "b.list.push(3)",
+            "a.list 不变"
+          ],
+          "note": "代价随体积增长"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "展开只是浅拷贝",
+      "body": "{...obj} 与 Object.assign 都只复制一层。 这一条的验收标准：把「展开只是浅拷贝」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "展开",
+          "Object.assign",
+          "都只一层"
+        ]
+      }
+    },
+    {
+      "title": "深拷贝有代价",
+      "body": "大对象深拷贝会明显变慢，还可能丢函数与原型。 这一条的验收标准：把「深拷贝有代价」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "小对象深拷贝",
+            "width": "15%",
+            "value": "无感"
+          },
+          {
+            "label": "大对象深拷贝",
+            "width": "100%",
+            "value": "明显卡顿"
+          }
+        ]
+      }
+    },
+    {
+      "title": "能用不可变更省事",
+      "body": "改的时候生成新对象，比纠结深浅拷贝更可靠。 这一条的验收标准：把「能用不可变更省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const next = { ...state, list: [...state.list, 3] }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "用展开运算符复制对象后，修改副本里的嵌套数组为什么会影响原对象？",
+    "options": [
+      "展开是浅拷贝，嵌套对象仍是同一引用",
+      "展开会删除原对象",
+      "数组不支持复制"
+    ],
+    "answer": 0,
+    "explain": "浅拷贝只复制第一层的属性值，嵌套对象与数组复制的是引用。也就是说副本和原对象指向同一块数据，改副本里的嵌套字段，原对象同样会变。深拷贝会递归复制到底层，代价是体积越大越慢，还可能丢失函数与原型。 回到「深浅拷贝」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · structuredClone",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Window/structuredClone"
+    }
+  ],
+  "summary": "复制一份对象改字段，原对象居然也跟着变了。 用「深浅拷贝」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

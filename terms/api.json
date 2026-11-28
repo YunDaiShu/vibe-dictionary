@@ -1,0 +1,127 @@
+{
+  "slug": "api",
+  "zh": "接口",
+  "en": "API",
+  "tier": "a",
+  "category": "backend",
+  "aliases": [
+    "应用程序接口",
+    "API 接口"
+  ],
+  "aliasNotes": {
+    "应用程序接口": "字面翻译，强调它是程序之间的约定"
+  },
+  "canonical": null,
+  "question": "前端要拿商品列表，后端说「调我的 API」，这个 API 具体指什么？",
+  "definition": "接口是程序之间约定好的调用方式，说明要什么、给什么、错了怎么办。",
+  "example": "GET /api/products 返回商品数组，这就是一个接口。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "我要在页面显示商品列表，后端说接口已经给了，但我不知道从哪开始。接口到底包含哪些信息？",
+    "precise": "目标：说清一个接口需要提供哪四样信息（地址、方法、参数、响应结构），并给出调用示例。边界：只用浏览器原生 fetch；不要引入请求库；错误处理要写。验收：给出可运行的十行示例；成功与 404 两种情况各跑一次；说明你从哪里看到响应结构。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一次接口调用的四步",
+    "steps": [
+      {
+        "label": "前端发请求",
+        "caption": "地址、方法、参数三样齐全，带上必要请求头",
+        "target": "请求本身",
+        "highlight": [
+          "request"
+        ]
+      },
+      {
+        "label": "网关与 API 约定",
+        "caption": "路由、鉴权、参数校验在这一层完成",
+        "target": "约定层",
+        "highlight": [
+          "api"
+        ]
+      },
+      {
+        "label": "后端处理",
+        "caption": "查缓存、查库、拼装结果",
+        "target": "业务逻辑",
+        "highlight": [
+          "backend"
+        ]
+      },
+      {
+        "label": "返回响应",
+        "caption": "状态码加数据体，前端据此渲染或报错",
+        "target": "响应结构",
+        "highlight": [
+          "response"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一次列表接口调用",
+      "method": "GET",
+      "path": "/api/products?page=1",
+      "requestHeaders": [
+        "Authorization: Bearer eyJ…",
+        "Accept: application/json"
+      ],
+      "status": "200 OK",
+      "response": "{ \"items\": [ …20 条… ], \"total\": 138 }",
+      "note": "地址、方法、参数、响应结构四样齐全，才算一个说清了的接口"
+    }
+  },
+  "points": [
+    {
+      "title": "接口是契约",
+      "body": "它规定字段名、类型、错误码。任何一方私自改字段，另一方就会坏。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "字段名",
+          "类型",
+          "错误码"
+        ]
+      }
+    },
+    {
+      "title": "四样信息缺一不可",
+      "body": "地址、方法、参数、响应结构。少一样，调用方就得靠猜。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "地址",
+          "方法",
+          "参数",
+          "响应结构"
+        ]
+      }
+    },
+    {
+      "title": "错误也是接口的一部分",
+      "body": "只写成功路径的接口文档等于没写。失败返回什么结构，必须提前约定。",
+      "demo": {
+        "kind": "code",
+        "text": "GET /api/order/7  →  404 { code: 'NOT_FOUND' }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "描述一个接口时，下面哪组信息是必须的？",
+    "options": [
+      "地址、方法、参数、响应结构",
+      "只写地址",
+      "地址加一张截图"
+    ],
+    "answer": 0,
+    "explain": "调用方需要知道四件事：往哪个地址发、用什么方法、带什么参数、会收到什么。缺任何一项，他就只能靠试错来对接，成本会全部转移到联调环节。把失败情形也写进契约，才算真正说清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · Web API 参考",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "两个程序之间的约定：要什么参数、返回什么、错了怎么告诉你。"
+}

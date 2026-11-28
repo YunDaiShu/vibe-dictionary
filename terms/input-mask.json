@@ -1,0 +1,157 @@
+{
+  "slug": "input-mask",
+  "zh": "输入掩码",
+  "en": "Input mask",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "格式掩码"
+  ],
+  "aliasNotes": {
+    "格式掩码": "强调格式，输入掩码还负责光标与删除"
+  },
+  "canonical": "input",
+  "updated": "2026-11-28",
+  "question": "手机号输入框自动加空格，到底是在帮忙还是在添乱？",
+  "definition": "输入掩码在输入过程中自动补分隔符，把长串数字分段显示便于核对。",
+  "example": "输入第 4 位后自动变成「138 0013」，第 8 位后成「138 0013 8000」；退格删掉分隔符时一次删一位数字而不是删空格，光标始终停在刚输入的那一位后面。",
+  "prerequisites": [
+    "input",
+    "form-validation"
+  ],
+  "prompts": {
+    "vague": "手机号自动加空格挺高级的，直接套个掩码库就完事？",
+    "precise": "目标：给手机号与银行卡号加输入掩码。边界：只做显示格式，不校验归属地；粘贴整段号码要能识别。验收：删除时按数字退位不卡在空格；光标不跳到末尾；粘贴带空格或短横线也能正确归一；输入过程不触发整页重排。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "掩码的四个坑",
+    "steps": [
+      {
+        "label": "补分隔符",
+        "caption": "138 0013 8000 分段",
+        "target": "补位",
+        "highlight": [
+          "fill"
+        ]
+      },
+      {
+        "label": "退格删数字",
+        "caption": "不是删掉那个空格",
+        "target": "删除",
+        "highlight": [
+          "back"
+        ]
+      },
+      {
+        "label": "粘贴要能归一",
+        "caption": "带横线也能认",
+        "target": "粘贴",
+        "highlight": [
+          "paste"
+        ]
+      },
+      {
+        "label": "光标不跳尾",
+        "caption": "中间插入也别乱跑",
+        "target": "光标",
+        "highlight": [
+          "caret"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "手机号输入",
+      "url": "signup.example.com",
+      "title2": "手机号",
+      "field": {
+        "label": "手机号",
+        "value": "138 0013 8000"
+      },
+      "actions": [
+        {
+          "label": "获取验证码",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "输入第 4 位自动出现空格"
+        },
+        {
+          "hint": "退格一次删一位数字"
+        },
+        {
+          "hint": "粘贴 138-0013-8000 也认"
+        },
+        {
+          "hint": "中间插入时光标留在原位"
+        }
+      ],
+      "hint": "试着删一位看看"
+    }
+  },
+  "points": [
+    {
+      "title": "掩码只管显示",
+      "body": "空格是为了好看与核对，提交时应去掉。把带空格的字符串直接送去校验，后端要么报格式错误，要么把它当另一个号码存下来。显示归显示，规范化归规范化，两步分开写。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "显示 138 0013 8000",
+          "提交 13800138000",
+          "归一在提交前"
+        ]
+      }
+    },
+    {
+      "title": "退格必须按数字走",
+      "body": "常见 bug：光标停在空格后面，按退格删掉的是空格，用户得连按两次才少一位数字。自己算好删除目标，把分隔符一并跨过，退格才符合手感。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "退格跨过空格",
+            "width": "100%",
+            "value": "一次一位"
+          },
+          {
+            "label": "删到空格就停",
+            "width": "40%",
+            "value": "按两次"
+          }
+        ]
+      }
+    },
+    {
+      "title": "光标不能跳到末尾",
+      "body": "每输入一位就把值重新赋一遍，光标会被顶到最后，用户在中间改一位数字时得重新定位。改造前先记录光标位置，改造后按差值还原，或只用支持占位的输入方式。",
+      "demo": {
+        "kind": "code",
+        "text": "重新赋值前记录 selectionStart，之后按位数差还原"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "输入掩码在用户按退格时最应该保证什么？",
+    "options": [
+      "连按空格一起跨过，实际少一位数字",
+      "停在空格前不动，让用户再按一次",
+      "清空整个输入框重新开始"
+    ],
+    "answer": 0,
+    "explain": "掩码加的分隔符是视觉装饰，退格删除的应该是用户真正输入的内容。停在空格上会让人误以为退格失灵，连按几次后突然少了两位，核对成本反而更高。"
+  },
+  "further": [
+    {
+      "label": "MDN · input 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/input"
+    },
+    {
+      "label": "MDN · 输入事件与组成事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event"
+    }
+  ],
+  "summary": "掩码只管显示不管存入，退格要跨过分隔符，粘贴要归一，光标不许乱跳末尾。"
+}

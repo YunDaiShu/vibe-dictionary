@@ -1,0 +1,153 @@
+{
+  "slug": "tabs",
+  "zh": "选项卡",
+  "en": "Tabs",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "标签页"
+  ],
+  "aliasNotes": {
+    "标签页": "并列内容的分组容器，与有顺序的步骤条不能混用"
+  },
+  "canonical": "component",
+  "question": "一段内容切成几个标签页，怎么让用户随时知道自己在哪一页、怎么切换？",
+  "definition": "选项卡把并列内容分组，一次显示一组，标签明确标识当前组。",
+  "example": "设置页分「基础」「通知」「安全」三个标签，当前标签带下划线与 aria-selected，左右方向键在标签间移动，Enter 激活当前标签。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "内容太多，帮我切几个页签，放不下就再想办法。",
+    "precise": "目标：实现一个三页选项卡。边界：只做三个面板；左右键切换；选中态可辨。验收：当前标签有选中态；方向键在标签间移动；对应面板正确显示；标签与面板语义关联；选中态不只靠颜色。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次切换",
+    "steps": [
+      {
+        "label": "识别标签",
+        "caption": "标签文字说清每组内容",
+        "target": "识别",
+        "highlight": [
+          "label"
+        ]
+      },
+      {
+        "label": "选中",
+        "caption": "点击或方向键选中",
+        "target": "选中",
+        "highlight": [
+          "select"
+        ]
+      },
+      {
+        "label": "面板切换",
+        "caption": "对应面板显示，其余隐藏",
+        "target": "面板",
+        "highlight": [
+          "panel"
+        ]
+      },
+      {
+        "label": "状态可辨",
+        "caption": "选中态可辨且可读",
+        "target": "状态",
+        "highlight": [
+          "state"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "设置页分组",
+      "panes": [
+        {
+          "title": "基础",
+          "status": "当前",
+          "lines": [
+            "头像与昵称设置"
+          ]
+        },
+        {
+          "title": "通知",
+          "status": "未读 3",
+          "lines": [
+            "邮件与推送开关"
+          ]
+        },
+        {
+          "title": "安全",
+          "status": "",
+          "lines": [
+            "两步验证设置"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "选中态不只靠颜色",
+      "body": "色弱用户分不清蓝灰。选中标签加下划线或描边，颜色只是辅助；读屏还要能报出「当前」两个字，选中信息走两条通道。",
+      "demo": {
+        "kind": "code",
+        "text": "选中：下划线 2px + aria-selected"
+      }
+    },
+    {
+      "title": "标签名字要互斥",
+      "body": "「基础」「通用」「常规」并列会让人困惑，不知道内容边界在哪。名字要一眼看出每组装的是什么，互不重叠，也不暗示顺序。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "基础",
+          "通知",
+          "安全"
+        ]
+      }
+    },
+    {
+      "title": "别把步骤当页签",
+      "body": "向导类内容有先后顺序，用步骤条；选项卡是并列关系，不该暗示顺序。把「第一步第二步」做成页签，用户会以为能随便乱跳。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "并列 → 页签",
+            "width": "30%",
+            "value": "对"
+          },
+          {
+            "label": "有序 → 步骤条",
+            "width": "100%",
+            "value": "对"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "选项卡的键盘切换键是什么？",
+    "options": [
+      "左右方向键",
+      "上下翻页键",
+      "Tab 键"
+    ],
+    "answer": 0,
+    "explain": "标签横向排列时用左右键在标签间移动，Tab 用于进入和离开整个标签组，这是 ARIA tabs 模式的规定，自动激活还是手动激活也要保持一致。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA tabs pattern",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/tab_role"
+    },
+    {
+      "label": "WAI-ARIA · 选项卡模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "并列内容才用页签，选中态看得见、按得着，左右键能走，标签名互斥不重叠，与步骤条分清。"
+}

@@ -1,0 +1,153 @@
+{
+  "slug": "async-job",
+  "zh": "异步任务",
+  "en": "Async Job",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "后台任务"
+  ],
+  "aliasNotes": {},
+  "canonical": "message-queue",
+  "updated": "2026-11-24",
+  "question": "导出要跑两分钟，接口一直转圈，能不能先返回受理？",
+  "definition": "异步任务把耗时操作交给后台执行，接口立刻返回任务标识。",
+  "example": "提交导出后返回任务号，前端轮询进度。",
+  "prerequisites": [
+    "message-queue",
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "我们导出接口经常超时，用户只能反复点，越点越慢。",
+    "precise": "目标：把长任务改成受理加查询两段式。边界：只改导出这一个功能；不改数据；任务状态要可查。验收：说明为什么不能同步等；给出三段接口的分工；指出任务失败后用户该看到什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从同步等待到受理加查询",
+    "steps": [
+      {
+        "label": "提交任务",
+        "caption": "立刻返回任务号，不等待结果",
+        "target": "受理",
+        "highlight": [
+          "accept"
+        ]
+      },
+      {
+        "label": "后台执行",
+        "caption": "由队列与工作进程处理",
+        "target": "执行",
+        "highlight": [
+          "work"
+        ]
+      },
+      {
+        "label": "查询状态",
+        "caption": "前端轮询或建立连接收通知",
+        "target": "查询",
+        "highlight": [
+          "poll"
+        ]
+      },
+      {
+        "label": "失败可重试",
+        "caption": "状态里明确失败原因",
+        "target": "重试",
+        "highlight": [
+          "retry"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三方在异步任务里的分工",
+      "panes": [
+        {
+          "title": "接口",
+          "status": "只受理",
+          "lines": [
+            "校验参数",
+            "写入任务表",
+            "立刻返回任务号"
+          ]
+        },
+        {
+          "title": "工作进程",
+          "status": "真正执行",
+          "lines": [
+            "从队列取任务",
+            "执行导出",
+            "更新状态"
+          ]
+        },
+        {
+          "title": "前端",
+          "status": "轮询",
+          "lines": [
+            "每 2 秒查状态",
+            "完成后给下载链接",
+            "失败显示原因"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同步等待撑不住",
+      "body": "同步等两分钟，网关先超时，客户端重试又发起一次，同一个任务被反复执行，越重试越堵。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "受理即返回",
+          "后台执行",
+          "状态可查"
+        ]
+      }
+    },
+    {
+      "title": "状态要能表达失败",
+      "body": "永远停在「处理中」，用户既不知道要不要等，也不知道该不该重试。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有失败原因",
+            "width": "25%",
+            "value": "可自助"
+          },
+          {
+            "label": "只有处理中",
+            "width": "100%",
+            "value": "只能问客服"
+          }
+        ]
+      }
+    },
+    {
+      "title": "轮询要退避",
+      "body": "固定每秒查一次，任务跑十分钟就打了一百多次无用请求，应按间隔递增。",
+      "demo": {
+        "kind": "code",
+        "text": "2s → 4s → 8s，最长 30s 一次"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "长耗时操作为什么不适合让接口同步等待？",
+    "options": [
+      "会触发超时与重复重试，反而加重系统负担",
+      "代码不好写",
+      "响应体太大"
+    ],
+    "answer": 0,
+    "explain": "同步等待期间连接一直被占用，超时后客户端与网关都会重试，同一个任务被反复执行，越重试越堵。改成受理加查询，接口快速返回，执行与等待彻底解耦。"
+  },
+  "further": [
+    {
+      "label": "AWS · 超时与重试",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+    }
+  ],
+  "summary": "导出要跑两分钟，先给你一个任务号，跑完了来查结果。"
+}

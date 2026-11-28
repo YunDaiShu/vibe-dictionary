@@ -1,0 +1,146 @@
+{
+  "slug": "log-aggregation",
+  "zh": "日志聚合",
+  "en": "Log Aggregation",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "集中日志"
+  ],
+  "aliasNotes": {},
+  "canonical": "log-level",
+  "updated": "2026-11-22",
+  "question": "十台机器的日志各在各家，出问题要一台台登录上去看吗？",
+  "definition": "日志聚合把多台机器的日志集中采集、存储与检索。",
+  "example": "所有实例的日志汇到一处，按请求 ID 一次搜全。 实现「日志聚合」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "log-level",
+    "observability"
+  ],
+  "prompts": {
+    "vague": "我们有十台机器，查问题要挨个 SSH 翻日志。怎么集中起来？",
+    "precise": "目标：把日志汇到一处并支持按请求 ID 检索。边界：只做采集与检索；不改业务日志格式；先接一个服务。验收：说明采集方式与字段要求；给出一次跨机器检索的过程；指出日志量该怎么控。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "日志从各台机器汇到一处",
+    "steps": [
+      {
+        "label": "各实例输出日志",
+        "caption": "统一成结构化格式，带请求 ID",
+        "target": "输出",
+        "highlight": [
+          "emit"
+        ]
+      },
+      {
+        "label": "采集与传输",
+        "caption": "边车或代理收集并转发",
+        "target": "采集",
+        "highlight": [
+          "collect"
+        ]
+      },
+      {
+        "label": "集中存储索引",
+        "caption": "按字段建索引，便于检索",
+        "target": "存储",
+        "highlight": [
+          "store"
+        ]
+      },
+      {
+        "label": "按条件检索",
+        "caption": "一次查全部机器",
+        "target": "检索",
+        "highlight": [
+          "query"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "日志从各台机器汇到一处",
+      "panes": [
+        {
+          "title": "应用实例",
+          "status": "10 台",
+          "lines": [
+            "输出结构化日志",
+            "带 traceId"
+          ]
+        },
+        {
+          "title": "采集代理",
+          "status": "每台一个",
+          "lines": [
+            "收集本地日志",
+            "批量转发"
+          ]
+        },
+        {
+          "title": "日志平台",
+          "status": "集中检索",
+          "lines": [
+            "入库并建索引",
+            "按 traceId 查全链路"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "没有请求 ID 就没法串",
+      "body": "跨机器时只能靠 ID 把一次请求的日志串起来。 这一条的验收标准：把「没有请求 ID 就没法串」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "traceId=7f2a9c  →  十台机器上同一条链路的日志"
+      }
+    },
+    {
+      "title": "日志要有结构",
+      "body": "纯文本难以按字段过滤，结构化后查得快得多。 这一条的验收标准：把「日志要有结构」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "{ level:'error', traceId:'7f2a9c', msg:'copy failed' }"
+      }
+    },
+    {
+      "title": "量要控住",
+      "body": "全量采集会迅速吃满存储与预算，按级别与采样收敛。 这一条的验收标准：把「量要控住」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只采 info 以上",
+            "width": "15%",
+            "value": "可控"
+          },
+          {
+            "label": "全量 debug",
+            "width": "100%",
+            "value": "成本爆炸"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "跨机器排查同一次请求，最关键的前提是什么？",
+    "options": [
+      "每条日志都带同一个请求 ID",
+      "日志文件按天切割",
+      "日志用颜色区分"
+    ],
+    "answer": 0,
+    "explain": "十台机器上的日志只有靠同一个请求 ID 才能串成一条链路。没有它，只能靠时间戳去猜相邻记录，定位一次问题要翻十几分钟，还经常猜错顺序。 回到「日志聚合」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "OpenTelemetry · 日志",
+      "url": "https://opentelemetry.io/docs/concepts/signals/logs/"
+    }
+  ],
+  "summary": "十台机器的日志汇到一个地方，按一个 ID 就能串起来查。 用「日志聚合」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

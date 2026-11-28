@@ -1,0 +1,141 @@
+{
+  "slug": "equality",
+  "zh": "相等判断",
+  "en": "Equality",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "== 与 ==="
+  ],
+  "aliasNotes": {},
+  "canonical": "hoisting",
+  "updated": "2026-11-22",
+  "question": "为什么 [] == false 是 true，这规则到底怎么算的？",
+  "definition": "宽松相等会先做类型转换再比较，严格相等要求类型与值都相同。",
+  "example": "0 == '' 为 true，0 === '' 为 false。 实现「相等判断」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "hoisting"
+  ],
+  "prompts": {
+    "vague": "我写 if (x == 0) 结果空字符串也进来了，这比较到底怎么算的？",
+    "precise": "目标：说清宽松与严格相等的差异并给出默认选择。边界：只讨论比较运算；不改业务判断；不列举全部转换表。验收：给出三个会踩坑的例子；说明默认该用哪个；指出唯一可能需要宽松相等的场景。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "宽松相等做了什么",
+    "steps": [
+      {
+        "label": "先看类型",
+        "caption": "类型不同就开始尝试转换",
+        "target": "转换",
+        "highlight": [
+          "convert"
+        ]
+      },
+      {
+        "label": "转成同一类型",
+        "caption": "字符串转数字、对象转原始值",
+        "target": "隐式",
+        "highlight": [
+          "implicit"
+        ]
+      },
+      {
+        "label": "再比较值",
+        "caption": "此时结果常常出乎意料",
+        "target": "比较",
+        "highlight": [
+          "compare"
+        ]
+      },
+      {
+        "label": "严格相等直接比",
+        "caption": "类型不同立刻为 false",
+        "target": "严格",
+        "highlight": [
+          "strict"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三种比较的结果",
+      "panes": [
+        {
+          "title": "==",
+          "tone": "bad",
+          "lines": [
+            "0 == '' // true",
+            "'1' == 1 // true"
+          ],
+          "note": "隐式转换不可预期"
+        },
+        {
+          "title": "===",
+          "tone": "good",
+          "lines": [
+            "0 === '' // false",
+            "'1' === 1 // false"
+          ],
+          "note": "类型不同即不等"
+        },
+        {
+          "title": "Object.is",
+          "tone": "good",
+          "lines": [
+            "NaN === NaN // false",
+            "Object.is(NaN, NaN) // true"
+          ],
+          "note": "只差 NaN 与正负零"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "默认用严格相等",
+      "body": "类型不同就是不同，不需要隐式转换带来的意外。 这一条的验收标准：把「默认用严格相等」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "默认 ===",
+          "类型先对齐",
+          "再比较值"
+        ]
+      }
+    },
+    {
+      "title": "唯一例外是判空",
+      "body": "x == null 同时覆盖 null 与 undefined，这个用法可以保留。 这一条的验收标准：把「唯一例外是判空」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "if (x == null) { /* 既匹配 null 也匹配 undefined */ }"
+      }
+    },
+    {
+      "title": "对象比较的是引用",
+      "body": "两个内容相同的对象也不相等，除非是同一个引用。 这一条的验收标准：把「对象比较的是引用」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "{} === {}   // false\nconst a = {}; a === a  // true"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么大多数场景建议用 === 而不是 ==？",
+    "options": [
+      "避免隐式类型转换带来的意外结果",
+      "性能一定更快",
+      "== 已经被废弃"
+    ],
+    "answer": 0,
+    "explain": "宽松相等会先做类型转换，于是空字符串、0、false 之间可以互相「相等」，结果取决于转换规则。严格相等不做任何转换，类型不同直接不等，行为可预测，出问题也更容易定位。 回到「相等判断」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 相等比较",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Strict_equality"
+    }
+  ],
+  "summary": "0 == '' 居然是 true，所以判断要优先用三个等号。 用「相等判断」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

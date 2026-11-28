@@ -1,0 +1,152 @@
+{
+  "slug": "permission-model",
+  "zh": "权限模型",
+  "en": "Permission Model",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "RBAC",
+    "访问控制"
+  ],
+  "aliasNotes": {},
+  "canonical": "csrf",
+  "updated": "2026-11-22",
+  "question": "为什么这个接口前端藏了按钮，别人直接用工具还是能调通？",
+  "definition": "权限模型在服务端判定谁能做什么，前端隐藏按钮只是体验。",
+  "example": "普通用户删文章的请求，服务端直接拒绝。",
+  "prerequisites": [
+    "csrf",
+    "token"
+  ],
+  "prompts": {
+    "vague": "我们前端把管理按钮藏起来了，但据说这样不安全？该怎么补？",
+    "precise": "目标：把权限判定放到服务端，并说清模型怎么组织。边界：只处理一类资源；不改前端结构；最小改动可上线。验收：说明为什么前端隐藏无效；给出角色与资源的判定关系；演示越权请求被拒绝。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "权限判定必须在服务端",
+    "steps": [
+      {
+        "label": "前端隐藏",
+        "caption": "只是不显示，接口仍然存在",
+        "target": "体验",
+        "highlight": [
+          "hide"
+        ]
+      },
+      {
+        "label": "服务端判定",
+        "caption": "每次请求都校验主体与资源关系",
+        "target": "拦截",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "角色与资源绑定",
+        "caption": "角色能做什么、能操作谁的资源",
+        "target": "模型",
+        "highlight": [
+          "model"
+        ]
+      },
+      {
+        "label": "越权要能发现",
+        "caption": "记录拒绝日志，便于发现探测",
+        "target": "审计",
+        "highlight": [
+          "audit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次越权请求会被谁挡住",
+      "panes": [
+        {
+          "title": "客户端",
+          "status": "不可信",
+          "lines": [
+            "按钮被隐藏",
+            "可手工构造请求"
+          ]
+        },
+        {
+          "title": "服务端",
+          "status": "唯一把关",
+          "lines": [
+            "校验令牌",
+            "校验角色",
+            "校验资源归属"
+          ]
+        },
+        {
+          "title": "审计",
+          "status": "留痕",
+          "lines": [
+            "记录被拒请求",
+            "识别批量探测"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "前端隐藏不算权限",
+      "body": "接口地址可以手工请求，隐藏只是减少误操作。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "前端隐藏",
+            "width": "5%",
+            "value": "0% 安全"
+          },
+          {
+            "label": "服务端校验",
+            "width": "100%",
+            "value": "真正拦截"
+          }
+        ]
+      }
+    },
+    {
+      "title": "要校验资源归属",
+      "body": "有「编辑」权限不等于能编辑别人的资源。",
+      "demo": {
+        "kind": "code",
+        "text": "if (doc.ownerId !== user.id) return 403"
+      }
+    },
+    {
+      "title": "最小权限原则",
+      "body": "默认不给权限，按业务需要逐项授予，并定期回收已经不再使用的权限。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "默认拒绝",
+          "按需授予",
+          "定期回收"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么前端隐藏按钮无法替代权限校验？",
+    "options": [
+      "接口仍可被手工调用，服务端不校验就等于没权限",
+      "隐藏按钮会让页面变慢",
+      "按钮样式可能失效"
+    ],
+    "answer": 0,
+    "explain": "前端代码与接口地址都是公开可分析的，任何人都能绕过页面直接构造请求。隐藏按钮只是减少误操作，不构成权限。只有在服务端判断「这个主体能不能操作这条资源」，权限才真实存在。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 访问控制",
+      "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    }
+  ],
+  "summary": "按钮藏起来了，但别人直接调接口还是能删数据。"
+}

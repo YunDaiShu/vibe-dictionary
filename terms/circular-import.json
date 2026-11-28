@@ -1,0 +1,146 @@
+{
+  "slug": "circular-import",
+  "zh": "循环依赖",
+  "en": "Circular Import",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "循环引用模块"
+  ],
+  "aliasNotes": {},
+  "canonical": "exception-boundary",
+  "updated": "2026-11-25",
+  "question": "两个模块互相 import，运行时有一个是 undefined，为什么？",
+  "definition": "循环依赖指模块相互引用，加载顺序决定谁能拿到已初始化的值。",
+  "example": "A 引用 B、B 又引用 A，B 拿到的是未完成的 A。 实现「循环依赖」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "exception-boundary",
+    "dev-server"
+  ],
+  "prompts": {
+    "vague": "我们两个文件互相引用，运行时报 undefined，看不出哪里错。",
+    "precise": "目标：确认是否存在循环依赖并给出两种拆法。边界：只改这对模块；不改公共接口；先跑一遍构建看警告。验收：说明为什么会出现 undefined；给出拆分方案；指出为什么重构优于延迟取值。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "循环依赖时的加载顺序",
+    "steps": [
+      {
+        "label": "入口加载 A",
+        "caption": "A 开始执行，遇到导入 B",
+        "target": "进入 A",
+        "highlight": [
+          "a"
+        ]
+      },
+      {
+        "label": "转去加载 B",
+        "caption": "B 需要 A 的值，但 A 还没执行完",
+        "target": "依赖",
+        "highlight": [
+          "b"
+        ]
+      },
+      {
+        "label": "拿到未完成对象",
+        "caption": "此时某些导出仍是空值",
+        "target": "未完成",
+        "highlight": [
+          "undef"
+        ]
+      },
+      {
+        "label": "拆分或延迟",
+        "caption": "抽公共模块，或在函数内取值",
+        "target": "解决",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种处理方式",
+      "panes": [
+        {
+          "title": "运行时取用",
+          "tone": "bad",
+          "lines": [
+            "导入 a 里的 x",
+            "立即使用 x",
+            "x 还是 undefined"
+          ],
+          "note": "取决于加载顺序"
+        },
+        {
+          "title": "拆出公共模块",
+          "tone": "good",
+          "lines": [
+            "common 存共享逻辑",
+            "a 与 b 都依赖 common",
+            "无循环"
+          ],
+          "note": "结构上解决"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "顺序决定结果",
+      "body": "谁先执行完，谁的导出才是可用的；另一个此时拿到的仍是未赋值的绑定。 这一条的验收标准：把「顺序决定结果」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "加载顺序",
+          "部分初始化",
+          "常见 undefined"
+        ]
+      }
+    },
+    {
+      "title": "延迟取值能绕过但不好",
+      "body": "在函数里再取值可以避开，但依赖关系仍然混乱。 这一条的验收标准：把「延迟取值能绕过但不好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "拆模块",
+            "width": "25%",
+            "value": "彻底"
+          },
+          {
+            "label": "延迟取值",
+            "width": "100%",
+            "value": "掩盖问题"
+          }
+        ]
+      }
+    },
+    {
+      "title": "构建工具会警告",
+      "body": "打包时的循环依赖提示往往被刷过去，它其实是这类 undefined 报错的直接线索。 这一条的验收标准：把「构建工具会警告」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "构建日志里搜 circular dependency"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "循环依赖导致 undefined 的根本原因是什么？",
+    "options": [
+      "模块尚未执行完，导出值还没被赋值，此时取值只能拿到 undefined",
+      "变量名写错",
+      "打包器有 bug"
+    ],
+    "answer": 0,
+    "explain": "ES 模块先建立引用再执行。当 A 在完成前就去加载 B，B 若立即读取 A 的导出，读到的是尚未赋值的绑定，于是得到 undefined。 回到「循环依赖」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Node.js · 模块",
+      "url": "https://nodejs.org/api/modules.html"
+    }
+  ],
+  "summary": "两个文件互相引用，运行时有一个是 undefined。 用「循环依赖」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

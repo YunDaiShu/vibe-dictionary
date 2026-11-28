@@ -1,0 +1,152 @@
+{
+  "slug": "margin",
+  "zh": "外边距",
+  "en": "Margin",
+  "tier": "a",
+  "category": "design",
+  "aliases": [
+    "间距",
+    "留白"
+  ],
+  "aliasNotes": {
+    "间距": "元素边界之外的留白",
+    "留白": "页面与元素之间的空白区域，含内外边距两种，共同决定密度"
+  },
+  "canonical": "design-token",
+  "question": "两个元素之间空多少，凭什么这个空 16、那个空 24？",
+  "definition": "外边距是元素边界之外的留白，控制元素间距离。",
+  "example": "卡片之间 16px、段落之间 24px、区块之间 48px，间距随层级递增，有固定刻度。 实现时把间距写进变量，改刻度一处生效；负外边距只在极少数对齐场景用，别当常规手段。",
+  "prerequisites": [
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "帮我调下间距，感觉有点挤。",
+    "precise": "目标：定义一套间距刻度。边界：只做外边距；四级刻度；不引入库。验收：刻度成比例递增；同级元素间距一致；窄屏缩小刻度；间距变量化可复用；视觉密度可读。 实现时同级元素间距必须同档，例外要写注释说明原因。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一套间距刻度的完整落地",
+    "steps": [
+      {
+        "label": "定义",
+        "caption": "定义四级间距刻度，从小到大排好",
+        "target": "定义",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "应用",
+        "caption": "同级元素用同一档间距",
+        "target": "应用",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "响应",
+        "caption": "窄屏间距缩一档",
+        "target": "响应",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "对比视觉密度是否可读",
+        "target": "检查",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "卡片间",
+          "status": "16px",
+          "lines": [
+            "同级元素"
+          ]
+        },
+        {
+          "title": "段落间",
+          "status": "24px",
+          "lines": [
+            "内容组内"
+          ]
+        },
+        {
+          "title": "区块间",
+          "status": "48px",
+          "lines": [
+            "大区块"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "间距要成刻度",
+      "body": "8 的倍数最常用：8、16、24、48 四级覆盖大多数场景；凭感觉随手写 13、17 会让页面永远对不齐，改起来也找不到规律。",
+      "demo": {
+        "kind": "code",
+        "text": "margin: var(--sp-2) 16px"
+      }
+    },
+    {
+      "title": "层级递增",
+      "body": "越大的分组间距越大：元素内小于组内，组内小于组间；间距递进让信息层级不需要画线也能看出来。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "16 → 24 → 48"
+        ]
+      }
+    },
+    {
+      "title": "窄屏要缩",
+      "body": "移动端空间小，同级间距缩一档；48 的区块距在手机上显得空旷，36 或 32 更紧凑，密度跟着屏走。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "窄屏缩一档",
+            "width": "30%",
+            "value": "紧凑"
+          },
+          {
+            "label": "照搬桌面",
+            "width": "100%",
+            "value": "空旷"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "外边距刻度的最佳实践是什么？",
+    "options": [
+      "按固定刻度递增取值，同级同档",
+      "每个地方凭感觉随手写",
+      "全部间距一样大"
+    ],
+    "answer": 0,
+    "explain": "固定刻度让全站间距成比例、可对齐；凭感觉写出来的间距彼此不相关，页面永远乱；全部一样大则失去层级表达。"
+  },
+  "further": [
+    {
+      "label": "MDN · margin",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/margin"
+    },
+    {
+      "label": "MDN · 间距与留白",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/margin"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "间距要成刻度，层级递增，窄屏缩一档；外边距是对齐的骨架，不是随手写的空。"
+}

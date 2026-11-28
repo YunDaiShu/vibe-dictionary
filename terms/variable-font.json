@@ -1,0 +1,158 @@
+{
+  "slug": "variable-font",
+  "zh": "可变字体",
+  "en": "Variable font",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "可变字重字体"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "可变字重字体": "只提到字重，可变字体还能调宽度与倾斜"
+  },
+  "canonical": "font-loading",
+  "updated": "2026-11-28",
+  "question": "字重从细到粗要下好几个文件，能不能只用一个文件搞定？",
+  "example": "标题用可变字体，一个 180 千字节的文件覆盖 300 到 800 全部字重，还能拖动调出 560 这种中间值做强调；换成传统方案，四档字重要下载四个文件，加起来超过 600 千字节。",
+  "definition": "可变字体在一个文件内提供连续的字重、宽度等轴，可精确取值。",
+  "prerequisites": [
+    "font-loading",
+    "font-pairing"
+  ],
+  "prompts": {
+    "vague": "字重不够就多下几个字体文件，反正缓存会处理吧？",
+    "precise": "目标：用可变字体替代四档静态字体。边界：只替换标题字体，保持正文系统字体；单文件不超过 200 千字节。验收：字重可在 300 到 800 连续取值；渲染结果与静态版本一致；不支持的环境回退到两档静态字体；首屏字体文件不超过一个。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "可变字体的四个轴",
+    "steps": [
+      {
+        "label": "字重轴",
+        "caption": "300 到 800 连续可调",
+        "target": "wght",
+        "highlight": [
+          "wght"
+        ]
+      },
+      {
+        "label": "宽度轴",
+        "caption": "紧凑与舒展之间",
+        "target": "wdth",
+        "highlight": [
+          "wdth"
+        ]
+      },
+      {
+        "label": "取值要克制",
+        "caption": "两三档就够用",
+        "target": "取值",
+        "highlight": [
+          "use"
+        ]
+      },
+      {
+        "label": "回退静态版",
+        "caption": "老引擎给两档",
+        "target": "回退",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "一个字重的一次取值",
+      "rules": [
+        {
+          "selector": "font-variation-settings: \"wght\" 560",
+          "prop": "标题强调",
+          "value": "介于常规与粗体之间",
+          "winner": true
+        },
+        {
+          "selector": "font-weight: 300 到 800",
+          "prop": "可连续取值的范围",
+          "value": "全部可用",
+          "winner": true
+        },
+        {
+          "selector": "加载四档静态字体",
+          "prop": "体积",
+          "value": "约 640KB",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "一个 180KB 的文件覆盖全部字重"
+    }
+  },
+  "points": [
+    {
+      "title": "一个文件覆盖整段刻度",
+      "body": "四档静态字重就是四个文件、四次请求；可变字体把整段刻度放进一个文件，用户切到任意字重都不用再下载。首屏只加载一次，剩下的都是本地计算。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "单文件",
+          "300 到 800",
+          "中间值也能取"
+        ]
+      }
+    },
+    {
+      "title": "中间值是设计手段",
+      "body": "560 这种介于常规与粗之间的字重，静态字体根本没有，需要单独设计并打包。可变字体可以顺手取到，用来做「轻微强调」比直接跳到 700 柔和得多。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "560 轻微强调",
+            "width": "55%",
+            "value": "柔和"
+          },
+          {
+            "label": "700 直接跳档",
+            "width": "92%",
+            "value": "过硬"
+          }
+        ]
+      }
+    },
+    {
+      "title": "老环境要回退",
+      "body": "部分环境不支持可变字体，或只能识别静态字重。声明两档静态字体作为回退，字重会跳档但内容不缺，排版也不会崩。",
+      "demo": {
+        "kind": "code",
+        "text": "@supports (font-variation-settings: normal) 后再启用可变字体"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "可变字体最直接的收益是什么？",
+    "options": [
+      "一个文件覆盖多个字重，减少请求与体积",
+      "让文字更清晰",
+      "自动生成中文字体"
+    ],
+    "answer": 0,
+    "explain": "把整段字重刻度收进一个文件，请求数与总下载量都下降，还能取到静态字体没有的中间值。清晰度与能否生成字体与可变特性无关。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-variation-settings",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-variation-settings"
+    },
+    {
+      "label": "MDN · @font-face 的 font-weight 范围",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-weight"
+    }
+  ],
+  "summary": "可变字体用一个文件覆盖整段字重刻度，中间值可作强调，不支持的环境回退两档静态字体。"
+}

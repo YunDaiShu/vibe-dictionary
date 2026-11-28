@@ -1,0 +1,152 @@
+{
+  "slug": "alt-text",
+  "zh": "替代文本",
+  "en": "Alt text",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "alt 文本",
+    "图像替代文本"
+  ],
+  "aliasNotes": {
+    "图像替代文本": "规范文档里的叫法，日常更常说 alt"
+  },
+  "canonical": "aria-label",
+  "updated": "2026-11-28",
+  "question": "图片下面那句说明，到底写给谁看的，能不能省掉？",
+  "definition": "替代文本是图片的文字替身，读屏与图片加载失败时都靠它。",
+  "example": "商品详情页主图写「米白色羊毛大衣正面，长度及膝，双排扣」，而不是「大衣图片1」；色卡旁的装饰性小三角则留空 alt，读屏直接跳过，不念出一串没有信息的标签。",
+  "prerequisites": [
+    "aria-label",
+    "image"
+  ],
+  "prompts": {
+    "vague": "图片加个 alt 就行了吧，随便写句「大衣图片」不就得了？",
+    "precise": "目标：为详情页 6 张图逐张写替代文本。边界：只改 alt 与装饰图的 role；不复述「图片」二字；装饰图标 alt 留空。验收：不看图也能听懂主体与状态；功能性图片说明点击后去向；装饰图 alt 为空且读屏会跳过。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张图的四道关",
+    "steps": [
+      {
+        "label": "写清主体",
+        "caption": "先说是什么、什么颜色、什么状态",
+        "target": "主体",
+        "highlight": [
+          "subject"
+        ]
+      },
+      {
+        "label": "装饰留空",
+        "caption": "纯装饰不占读屏时间",
+        "target": "空 alt",
+        "highlight": [
+          "empty"
+        ]
+      },
+      {
+        "label": "功能说去向",
+        "caption": "可点的图要说明点了去哪",
+        "target": "去向",
+        "highlight": [
+          "action"
+        ]
+      },
+      {
+        "label": "失败兜底",
+        "caption": "图挂了，alt 就是唯一的文字",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一张图两种 alt",
+      "panes": [
+        {
+          "title": "有替代文本",
+          "tone": "good",
+          "lines": [
+            "米白色羊毛大衣正面",
+            "长度及膝，双排扣",
+            "读屏 4 秒念完"
+          ],
+          "note": "不看图也能核对"
+        },
+        {
+          "title": "alt 写「图片1」",
+          "lines": [
+            "图片1",
+            "读屏念出无意义编号",
+            "用户直接跳过往后翻"
+          ],
+          "note": "等于没有替身"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "写主体与状态",
+      "body": "替代文本不是给图片起名字，而是把图要传达的事说出来：什么东西、什么颜色、什么动作。写「米白羊毛大衣正面、长度及膝」比只写「大衣」多出的每个字，都在替看不见的人省一次猜。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "米白羊毛大衣",
+          "长度及膝",
+          "双排扣"
+        ]
+      }
+    },
+    {
+      "title": "装饰图留空",
+      "body": "分隔线、背景纹理、纯装饰小图标不承载信息，alt 留空让读屏跳过。给它写「装饰性三角形」只是把噪声塞进别人的耳朵，一句有用的话被三段废话围住。",
+      "demo": {
+        "kind": "code",
+        "text": "alt=\"\" 装饰图；语义已由标题承担时不必再加 role"
+      }
+    },
+    {
+      "title": "别复述图片二字",
+      "body": "读屏会先播报「图片」，alt 再写「图片：大衣」就变成「图片，图片，大衣」。图被链接包住时，alt 还要说清点击后去哪儿，而不是描述像素排布。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "写主体信息",
+            "width": "100%",
+            "value": "可理解"
+          },
+          {
+            "label": "写「图片1」",
+            "width": "22%",
+            "value": "纯噪声"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "商品详情页主图的替代文本该写什么？",
+    "options": [
+      "米白色羊毛大衣正面，长度及膝",
+      "大衣图片1",
+      "img_main_01.jpg"
+    ],
+    "answer": 0,
+    "explain": "替代文本要传达图片承载的信息，主体、颜色、状态写清，看不见图也能判断商品长什么样。文件名与编号对读屏用户毫无意义，等于把这张图的信息整块丢掉。"
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · 非文本内容 1.1.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"
+    },
+    {
+      "label": "MDN · img 的 alt 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/img#alt"
+    }
+  ],
+  "summary": "替代文本是图片的替身：说清主体与状态，装饰图留空，功能图说清去向。"
+}

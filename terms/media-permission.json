@@ -1,0 +1,156 @@
+{
+  "slug": "media-permission",
+  "zh": "媒体权限",
+  "en": "Media Permission",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "录音权限"
+  ],
+  "aliasNotes": {},
+  "canonical": "map-component",
+  "updated": "2026-11-25",
+  "question": "用户第一次点录音就失败，是权限没申请对吗？",
+  "definition": "媒体权限需在用户操作中申请，拒绝后要给出可恢复的路径。",
+  "example": "点录音按钮时申请，被拒则提示去设置页开启。",
+  "prerequisites": [
+    "map-component",
+    "auth-login"
+  ],
+  "prompts": {
+    "vague": "录音功能有用户一直用不了，报错说没有权限。",
+    "precise": "目标：把权限申请放在正确时机并处理拒绝。边界：只改录音一个功能；不改登录；保留可恢复入口。验收：说明为什么不能启动时申请；给出被拒后的引导；指出权限状态该怎么判断。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从点击到开始录音",
+    "steps": [
+      {
+        "label": "点击录音",
+        "caption": "用户操作中才有资格申请",
+        "target": "触发",
+        "highlight": [
+          "tap"
+        ]
+      },
+      {
+        "label": "系统弹窗",
+        "caption": "允许或拒绝",
+        "target": "申请",
+        "highlight": [
+          "ask"
+        ]
+      },
+      {
+        "label": "拒绝则引导",
+        "caption": "告诉用户去设置页开启",
+        "target": "引导",
+        "highlight": [
+          "guide"
+        ]
+      },
+      {
+        "label": "授权后开始",
+        "caption": "再次点击即可录音",
+        "target": "录音",
+        "highlight": [
+          "record"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种申请时机",
+      "panes": [
+        {
+          "title": "启动时静默申请",
+          "tone": "bad",
+          "head": [
+            "结果",
+            "原因"
+          ],
+          "rows": [
+            [
+              "直接被拒",
+              "无用户操作"
+            ]
+          ],
+          "note": "之后再也不会弹"
+        },
+        {
+          "title": "点击时申请",
+          "tone": "good",
+          "head": [
+            "结果",
+            "原因"
+          ],
+          "rows": [
+            [
+              "正常弹窗",
+              "有用户手势"
+            ]
+          ],
+          "note": "拒绝后仍可引导"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "必须有用户手势",
+      "body": "启动时申请会被平台直接拒绝，而且之后不再弹窗，功能等于永久不可用。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "点击触发",
+          "一次询问",
+          "拒绝可引导"
+        ]
+      }
+    },
+    {
+      "title": "拒绝后要给出口",
+      "body": "只弹一句「没有权限」，用户既不知道去哪开也不知道还能不能继续用，必须给出设置入口或替代路径。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "引导去设置",
+            "width": "20%",
+            "value": "能恢复"
+          },
+          {
+            "label": "只报错",
+            "width": "100%",
+            "value": "功能永久不可用"
+          }
+        ]
+      }
+    },
+    {
+      "title": "录音结束要释放",
+      "body": "录音结束后不主动停止，麦克风会一直被占用，其他应用取不到设备，用户会以为手机坏了。",
+      "demo": {
+        "kind": "code",
+        "text": "录完立即停止，并处理中断回调"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么媒体权限不能在页面加载时直接申请？",
+    "options": [
+      "平台要求由用户操作触发，否则会被直接拒绝且不再询问",
+      "会拖慢启动",
+      "接口不支持"
+    ],
+    "answer": 0,
+    "explain": "权限弹窗必须绑定用户的手势。加载时申请会被系统判定为不合理请求并直接拒绝，而且该授权状态之后不会再弹出，功能等于永久不可用，用户还以为是你没做这个功能。"
+  },
+  "further": [
+    {
+      "label": "MDN · getUserMedia",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/MediaDevices/getUserMedia"
+    }
+  ],
+  "summary": "点录音就失败，多半是权限没在用户操作里申请。"
+}

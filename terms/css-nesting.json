@@ -1,0 +1,147 @@
+{
+  "slug": "css-nesting",
+  "zh": "CSS 嵌套",
+  "en": "CSS Nesting",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "嵌套规则"
+  ],
+  "aliasNotes": {},
+  "canonical": "style-isolation",
+  "updated": "2026-11-25",
+  "question": "写样式要重复一遍父选择器，能不能像预处理器那样嵌套？",
+  "definition": "CSS 嵌套让子规则写在父规则内部，浏览器原生支持，无需预处理器。",
+  "example": "在 .card 里直接写 & .title，编译后是 .card .title。 实现「CSS 嵌套」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "flexbox",
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "我们为了嵌套专门装了预处理器，现在还需要吗？",
+    "precise": "目标：判断原生嵌套能否替代预处理器并说明注意点。边界：只改一个组件；不改构建；保留原有类名。验收：给出嵌套写法；说明 & 的作用；指出嵌套过深带来的权重问题。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "嵌套写法如何展开",
+    "steps": [
+      {
+        "label": "写在父规则里",
+        "caption": "子规则放在大括号内部",
+        "target": "书写",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "& 指代父级",
+        "caption": "拼接伪类或修饰类时必用",
+        "target": "与号",
+        "highlight": [
+          "amp"
+        ]
+      },
+      {
+        "label": "浏览器展开",
+        "caption": "等价于后代选择器",
+        "target": "展开",
+        "highlight": [
+          "expand"
+        ]
+      },
+      {
+        "label": "控制深度",
+        "caption": "超过三层就开始难覆盖",
+        "target": "深度",
+        "highlight": [
+          "depth"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一条规则两种写法",
+      "panes": [
+        {
+          "title": "平铺",
+          "tone": "bad",
+          "lines": [
+            ".card { }",
+            ".card .title { }",
+            ".card:hover { }"
+          ],
+          "note": "父选择器重复三遍"
+        },
+        {
+          "title": "嵌套",
+          "tone": "good",
+          "lines": [
+            ".card {",
+            "  .title { }",
+            "  &:hover { }",
+            "}"
+          ],
+          "note": "结构即层级"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "& 不能省",
+      "body": "拼接伪类或修饰类时必须写 &，否则会被当后代。 这一条的验收标准：把「& 不能省」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": ".btn { &:hover { … } }"
+      }
+    },
+    {
+      "title": "嵌套会抬高权重",
+      "body": "每层都增加一个类，后期覆盖要写更长选择器。 这一条的验收标准：把「嵌套会抬高权重」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "两层嵌套",
+            "width": "25%",
+            "value": "可控"
+          },
+          {
+            "label": "五层嵌套",
+            "width": "100%",
+            "value": "难覆盖"
+          }
+        ]
+      }
+    },
+    {
+      "title": "不是必须预处理器了",
+      "body": "现代浏览器已支持，但变量与混入仍需工具。 这一条的验收标准：把「不是必须预处理器了」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "原生嵌套",
+          "变量",
+          "混入"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "原生 CSS 嵌套里，拼接伪类必须使用什么？",
+    "options": [
+      "与号 &，用来指代父选择器",
+      "冒号",
+      "大于号"
+    ],
+    "answer": 0,
+    "explain": "在嵌套里写 :hover 会被解析成后代选择器。要拼接成 .btn:hover 这种形式，必须显式写 & 指代父级，这是最常见的写错点。 回到「CSS 嵌套」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS Nesting",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_nesting"
+    }
+  ],
+  "summary": "把子样式写在父样式里面，像预处理器那样缩进着写，浏览器原生就支持。 用「CSS 嵌套」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

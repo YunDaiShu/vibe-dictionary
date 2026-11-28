@@ -1,0 +1,149 @@
+{
+  "slug": "table",
+  "zh": "表格",
+  "en": "Table",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "数据表",
+    "数据网格"
+  ],
+  "aliasNotes": {
+    "数据网格": "强调单元格编辑与筛选的表格形态，展示型表格不要做成网格"
+  },
+  "canonical": "component",
+  "question": "几十列数据堆在一个表格里，用户怎样才能快速找到想看的那一行？",
+  "definition": "表格用行列结构呈现可对比的数据，表头说明含义，行是独立记录。",
+  "example": "订单列表按状态列排序，金额右对齐，表头固定可滚动；窄屏时表格容器横向滚动，关键列固定在左侧，其余列滑动查看。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我画个表格，把数据放进去就行。",
+    "precise": "目标：实现一个订单列表表格。边界：只做展示与排序；不做编辑；移动端可横向滚动。验收：表头与数据语义关联；金额右对齐；排序状态可见；窄屏不破版；读屏可报行列坐标。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次看表的路径",
+    "steps": [
+      {
+        "label": "扫表头",
+        "caption": "先看列含义与排序入口",
+        "target": "表头",
+        "highlight": [
+          "head"
+        ]
+      },
+      {
+        "label": "扫行",
+        "caption": "按关键列定位目标行",
+        "target": "行",
+        "highlight": [
+          "row"
+        ]
+      },
+      {
+        "label": "排序过滤",
+        "caption": "排序与过滤缩小范围",
+        "target": "排序",
+        "highlight": [
+          "sort"
+        ]
+      },
+      {
+        "label": "看详情",
+        "caption": "点击行进入详情页",
+        "target": "详情",
+        "highlight": [
+          "detail"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "订单列表",
+      "panes": [
+        {
+          "title": "时间",
+          "lines": [
+            "昨天 16:12"
+          ]
+        },
+        {
+          "title": "商品",
+          "lines": [
+            "会员年卡"
+          ]
+        },
+        {
+          "title": "金额",
+          "lines": [
+            "¥188"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "数字右对齐",
+      "body": "金额、数量这类数值右对齐才能一眼比较大小，视线沿小数位垂直对齐；文本左对齐，表头与数据对齐方向一致，别让表头和数据错位。",
+      "demo": {
+        "kind": "code",
+        "text": "text-align: right 用于金额列"
+      }
+    },
+    {
+      "title": "表头用真表头",
+      "body": "用 th 并在表头标 scope，读屏器才能报出「金额，第 3 列」，否则就是一堆没有坐标的数字，视障用户完全没法理解表格结构。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "th + scope",
+          "caption 说明"
+        ]
+      }
+    },
+    {
+      "title": "窄屏横向滚",
+      "body": "移动端别硬挤列，字号压到 9px 谁也读不了。表格容器横向滚动，关键列可以固定，其余列滑动查看，结构完整优先。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "横向滚动",
+            "width": "30%",
+            "value": "保结构"
+          },
+          {
+            "label": "硬挤",
+            "width": "100%",
+            "value": "不可读"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "表格里数值列的正确对齐方式是什么？",
+    "options": [
+      "右对齐",
+      "居中对齐",
+      "左对齐"
+    ],
+    "answer": 0,
+    "explain": "右对齐让位数与大小直接可比，视线可以沿小数位垂直对齐；居中会打散数位，左对齐会让小数点错位，数据表格的通行做法就是数值右对齐。"
+  },
+  "further": [
+    {
+      "label": "MDN · table 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/table"
+    },
+    {
+      "label": "WAI · 数据表格无障碍",
+      "url": "https://www.w3.org/WAI/tutorials/tables/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "表头给含义，对齐给比较，滚动给窄屏；数字右对齐，th 带 scope，读屏报得出行列坐标，窄屏结构优先。"
+}

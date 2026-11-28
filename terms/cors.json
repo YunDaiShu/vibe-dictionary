@@ -1,0 +1,120 @@
+{
+  "slug": "cors",
+  "zh": "跨域",
+  "en": "CORS",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "跨源资源共享",
+    "跨域请求"
+  ],
+  "aliasNotes": {
+    "跨源资源共享": "CORS 的全称，强调它是共享机制"
+  },
+  "canonical": null,
+  "question": "我在本地调后端接口，浏览器报「被 CORS 拦截」，但用 Postman 就能通，为什么？",
+  "definition": "跨域是浏览器对跨源请求的限制，靠服务端返回的允许头来放行。",
+  "example": "页面在 localhost:3000 调 api.example.com 就属于跨源。",
+  "prerequisites": [
+    "http-status",
+    "cookie"
+  ],
+  "prompts": {
+    "vague": "本地开发调接口一直报跨域，Postman 又能通。是不是浏览器有 bug？到底要在哪改？",
+    "precise": "目标：说明跨域是浏览器的同源策略所致，放行必须由服务端返回响应头，并给出正确配置。边界：不要用关闭浏览器安全策略的方式解决；不要在前端加代理配置冒充后端修复；只改服务端的 CORS 头。验收：列出需要的三个响应头；预检请求返回 204；说明带上 Cookie 时为何不能用通配符。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "预检请求怎么走",
+    "steps": [
+      {
+        "label": "前端发跨源请求",
+        "caption": "浏览器先判断是否属于简单请求",
+        "target": "判断",
+        "highlight": [
+          "preflight"
+        ]
+      },
+      {
+        "label": "非简单请求先探路",
+        "caption": "OPTIONS 预检，问能不能发",
+        "target": "OPTIONS"
+      },
+      {
+        "label": "服务端回允许头",
+        "caption": "Access-Control-Allow-Origin 等",
+        "target": "允许头"
+      },
+      {
+        "label": "才真正发出请求",
+        "caption": "预检通过后才发正式请求",
+        "target": "正式请求"
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "跨域预检与正式请求",
+      "method": "OPTIONS",
+      "path": "/api/order",
+      "requestHeaders": [
+        "Origin: https://app.example.com",
+        "Access-Control-Request-Method: POST",
+        "Access-Control-Request-Headers: content-type"
+      ],
+      "status": "204 No Content",
+      "response": "Access-Control-Allow-Origin: https://app.example.com\nAccess-Control-Allow-Methods: POST\nAccess-Control-Allow-Headers: content-type\nAccess-Control-Max-Age: 600",
+      "note": "预检通过后浏览器才会发出真正的 POST；缺少任一允许头就会被拦下"
+    }
+  },
+  "points": [
+    {
+      "title": "限制在浏览器",
+      "body": "同源策略是浏览器实施的。命令行工具不受限，所以 Postman 能通不代表前端能通。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "浏览器受限",
+          "curl 不受限",
+          "Postman 能通≠前端能通"
+        ]
+      }
+    },
+    {
+      "title": "放行靠响应头",
+      "body": "关键是服务端在响应里写允许来源。前端改什么都绕不过去。",
+      "demo": {
+        "kind": "code",
+        "text": "Access-Control-Allow-Origin: https://a.com"
+      }
+    },
+    {
+      "title": "带凭证要写具体来源",
+      "body": "需要带 Cookie 时，允许来源不能写通配符，必须写明确的域名。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "带 Cookie 不能用 *",
+          "必须写具体域名"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "跨域请求被拦截，正确的解决方式是？",
+    "options": [
+      "服务端返回允许来源的响应头",
+      "前端加一行配置关掉同源策略",
+      "把请求改成图片加载"
+    ],
+    "answer": 0,
+    "explain": "同源策略由浏览器执行，只有服务端明确声明允许哪个来源，浏览器才会放行这次读取。前端无法自行解除，也无法通过换写法绕过，生产环境里更不可能关闭浏览器安全策略。"
+  },
+  "further": [
+    {
+      "label": "MDN · 跨源资源共享",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "前端报「被跨域拦截」，得让服务端明确说允许哪个来源。"
+}

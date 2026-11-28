@@ -1,0 +1,142 @@
+{
+  "slug": "image",
+  "zh": "图片",
+  "en": "Image",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "图片组件",
+    "大图预览"
+  ],
+  "aliasNotes": {
+    "图片组件": "展示与预览图片的组件",
+    "大图预览": "点击缩略图打开大图的预览层，支持键盘与遮罩关闭"
+  },
+  "canonical": "component",
+  "question": "一张产品图加载失败，页面该显示破图图标还是备选方案？",
+  "definition": "图片是展示视觉内容的元素，需要加载失败与预览方案。",
+  "example": "商品图加载失败显示占位图与「重新加载」；点击图片打开大图预览，Esc 或点遮罩关闭。预览大图支持方向键翻看相邻图片，多图场景不用反复开关预览。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我放几张图，点开能看大图，坏了要能重试。",
+    "precise": "目标：实现一个商品图组件。边界：只做单图展示与预览；失败有占位；不引入库。验收：图片有替代文字；加载失败显示占位与重试；点击可预览大图；预览可关闭；装饰图不抢焦点；懒加载可选。 实现时预览层用 dialog 语义，焦点圈在预览内，关闭后还给触发图片。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张图的加载周期",
+    "steps": [
+      {
+        "label": "请求",
+        "caption": "浏览器请求图片资源",
+        "target": "请求",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "加载",
+        "caption": "加载完成显示图片",
+        "target": "加载",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "失败",
+        "caption": "失败显示占位与重试",
+        "target": "失败",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "预览",
+        "caption": "点击打开大图",
+        "target": "预览",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "商品图",
+          "status": "加载中",
+          "lines": [
+            "封面占位"
+          ]
+        },
+        {
+          "title": "失败",
+          "status": "",
+          "lines": [
+            "占位图 + 重新加载"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "alt 文字是底线",
+      "body": "图片要有替代文字说明内容，加载失败时读屏播报 alt；装饰性图片用空 alt，别让读屏念一长串文件名。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "内容图有 alt",
+          "装饰图空 alt"
+        ]
+      }
+    },
+    {
+      "title": "失败要给占位",
+      "body": "破图图标对用户毫无意义；占位图加「重新加载」按钮，失败是可恢复的，不是死路。",
+      "demo": {
+        "kind": "code",
+        "text": "onerror → 占位 + 重试"
+      }
+    },
+    {
+      "title": "预览要能关",
+      "body": "点击看大图是刚需，预览要能 Esc 或点遮罩关闭，焦点管理同弹窗；只能开不能关的预览是陷阱。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可开可关",
+            "width": "25%",
+            "value": "完整"
+          },
+          {
+            "label": "只能开",
+            "width": "100%",
+            "value": "陷阱"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "图片加载失败时最好的兜底是什么？",
+    "options": [
+      "占位图加重新加载",
+      "显示破图图标",
+      "直接隐藏图片"
+    ],
+    "answer": 0,
+    "explain": "占位图告诉用户这里本该有图，重试给出恢复路径；破图图标不传达信息，隐藏则留下空洞，都不是好兜底。"
+  },
+  "further": [
+    {
+      "label": "MDN · img 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/img"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "alt 是底线，失败给占位与重试，预览要能关；图的兜底和加载同样重要。，兜底与加载同样重要。"
+}

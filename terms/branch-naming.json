@@ -1,0 +1,146 @@
+{
+  "slug": "branch-naming",
+  "zh": "分支命名",
+  "en": "Branch Naming",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "命名规范（分支）"
+  ],
+  "aliasNotes": {},
+  "canonical": "git-branch",
+  "updated": "2026-11-22",
+  "question": "仓库里几十个分支，光看名字完全不知道谁在做什么？",
+  "definition": "分支命名用固定前缀表达意图，让人不必打开代码就能判断。",
+  "example": "feat/search-input、fix/128-copy-empty。 实现「分支命名」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "git-branch",
+    "commit-message"
+  ],
+  "prompts": {
+    "vague": "分支越堆越多，名字都是 dev1、tmp、test，根本分不清哪个能删。怎么规范？",
+    "precise": "目标：定一套能表达意图且可清理的命名规则。边界：只规范新分支；不重命名历史；不加工具。验收：说明前缀与含义的对应关系；给出三条真实例子；指出哪些分支可以安全删除。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从名字就能看出意图",
+    "steps": [
+      {
+        "label": "前缀表类型",
+        "caption": "feat / fix / chore / docs",
+        "target": "类型",
+        "highlight": [
+          "type"
+        ]
+      },
+      {
+        "label": "短横线写内容",
+        "caption": "search-input 比 searchInput 更通用",
+        "target": "内容",
+        "highlight": [
+          "topic"
+        ]
+      },
+      {
+        "label": "带任务号",
+        "caption": "fix/128-copy-empty 方便回查",
+        "target": "编号",
+        "highlight": [
+          "id"
+        ]
+      },
+      {
+        "label": "合完就删",
+        "caption": "已合并分支留着只会干扰判断",
+        "target": "清理",
+        "highlight": [
+          "clean"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种分支名",
+      "panes": [
+        {
+          "title": "feature/new",
+          "tone": "bad",
+          "lines": [
+            "feature/new",
+            "test2",
+            "fix"
+          ],
+          "note": "看不出谁在做什么"
+        },
+        {
+          "title": "类型/描述",
+          "tone": "good",
+          "lines": [
+            "feat/search-empty-state",
+            "fix/token-refresh"
+          ],
+          "note": "与提交规范一致"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "前缀建立约定",
+      "body": "feat、fix、chore 三类覆盖大多数改动，够用又不繁琐。 这一条的验收标准：把「前缀建立约定」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "feat/",
+          "fix/",
+          "chore/",
+          "docs/"
+        ]
+      }
+    },
+    {
+      "title": "名字要能被搜索",
+      "body": "用短横线与任务号，别人一条命令就能列出同类分支。 这一条的验收标准：把「名字要能被搜索」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "git branch --list 'fix/*'"
+      }
+    },
+    {
+      "title": "合并即删除",
+      "body": "已合并的分支还留着，半年后没人敢判断哪个能删，远端会堆到几百条。 这一条的验收标准：把「合并即删除」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "合完就删",
+            "width": "20%",
+            "value": "清爽"
+          },
+          {
+            "label": "留着不管",
+            "width": "100%",
+            "value": "上百个分支"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "分支命名最该表达清楚的是什么？",
+    "options": [
+      "这次改动是修缺陷还是加功能",
+      "开发者的名字",
+      "创建时间"
+    ],
+    "answer": 0,
+    "explain": "分支名的作用是让人不打开代码就知道意图。类型前缀加简短内容，一眼能判断该找谁评审、能否直接合并或删除；用人名或日期命名，三个月后没人知道它对应哪件事。 回到「分支命名」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Conventional Commits",
+      "url": "https://www.conventionalcommits.org/zh-hans/"
+    }
+  ],
+  "summary": "分支名写清是修 bug 还是加功能，别人不用点开代码就知道。 用「分支命名」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

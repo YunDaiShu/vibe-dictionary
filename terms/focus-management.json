@@ -1,0 +1,130 @@
+{
+  "slug": "focus-management",
+  "zh": "焦点管理",
+  "en": "Focus Management",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "键盘焦点"
+  ],
+  "aliasNotes": {},
+  "canonical": "semantic-html",
+  "updated": "2026-11-22",
+  "question": "弹窗打开后，为什么按 Tab 还能跑到背后页面的按钮上？",
+  "definition": "焦点管理让键盘焦点始终留在当前可操作区域，并在关闭时归位。",
+  "example": "弹窗打开时聚焦第一个输入框，关闭后回到触发按钮。 实现「焦点管理」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "semantic-html",
+    "touch-target"
+  ],
+  "prompts": {
+    "vague": "我们的弹窗用键盘操作时，Tab 会跑到背景页上，读屏用户完全没法用。怎么修？",
+    "precise": "目标：让焦点在弹窗内循环并在关闭后归位。边界：只改这一个弹窗；不改视觉样式；保留鼠标操作。验收：说明打开时该聚焦哪个元素；给出关闭后归位的写法；演示 Tab 不会跑到背景。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "弹窗打开与关闭的焦点路径",
+    "steps": [
+      {
+        "label": "打开弹窗",
+        "caption": "焦点移到弹窗内第一个可操作项",
+        "target": "进入",
+        "highlight": [
+          "enter"
+        ]
+      },
+      {
+        "label": "Tab 循环",
+        "caption": "在当前层内循环，不出去",
+        "target": "循环",
+        "highlight": [
+          "trap"
+        ]
+      },
+      {
+        "label": "Esc 关闭",
+        "caption": "关闭后焦点回到触发按钮",
+        "target": "归位",
+        "highlight": [
+          "restore"
+        ]
+      },
+      {
+        "label": "背景不可达",
+        "caption": "用 aria-hidden 或 inert 挡住背景",
+        "target": "隔离",
+        "highlight": [
+          "inert"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "弹窗里的焦点",
+      "url": "app.example.com/orders",
+      "title2": "确认删除？",
+      "field": {
+        "label": "输入 DELETE 确认",
+        "value": ""
+      },
+      "actions": [
+        {
+          "label": "取消"
+        },
+        {
+          "label": "确认删除",
+          "primary": true
+        }
+      ],
+      "hint": "弹窗打开时焦点进入第一个可操作项；关闭后回到触发按钮"
+    }
+  },
+  "points": [
+    {
+      "title": "打开要主动聚焦",
+      "body": "不聚焦的话，键盘用户还在背景里打转。 这一条的验收标准：把「打开要主动聚焦」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "dialog.querySelector('input').focus()"
+      }
+    },
+    {
+      "title": "关闭要归位",
+      "body": "焦点丢到页面顶部，用户会失去当前位置。 这一条的验收标准：把「关闭要归位」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "triggerButton.focus()  // 关闭后归位"
+      }
+    },
+    {
+      "title": "背景要隔离",
+      "body": "inert 一行就能让背景不可聚焦，比手写循环可靠。 这一条的验收标准：把「背景要隔离」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "inert 属性",
+          "aria-hidden",
+          "键盘不可达"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "弹窗关闭后焦点应该回到哪里？",
+    "options": [
+      "打开它的那个触发元素",
+      "页面顶部",
+      "地址栏"
+    ],
+    "answer": 0,
+    "explain": "焦点归位是键盘与读屏用户保持位置感的关键。弹窗关闭后把焦点送回触发它的那个按钮，用户才能继续刚才的操作；丢到页面顶部，等于让他从头再找一遍。 回到「焦点管理」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · inert",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Global_attributes/inert"
+    }
+  ],
+  "subcategory": "表单与交互",
+  "summary": "弹窗打开时键盘焦点要进去，关掉要回到刚才那个按钮。 用「焦点管理」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

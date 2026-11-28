@@ -1,0 +1,170 @@
+{
+  "slug": "name-role-value",
+  "zh": "名称角色值",
+  "en": "Name, role, value",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "可访问三要素"
+  ],
+  "aliasNotes": {
+    "可访问三要素": "强调这三项凑齐控件才算可读"
+  },
+  "canonical": "aria-label",
+  "updated": "2026-11-28",
+  "question": "一个自制的开关，读屏用户到底听到了什么，凭什么知道它是开还是关？",
+  "definition": "名称角色值是控件可被辅助技术识别的三要素：叫什么、是什么、现在什么状态。",
+  "example": "自制的夜间模式开关用 div 加样式画成，读屏只念「分组」；加上 role 为 switch、aria-checked 与 aria-label「夜间模式」后，读屏念出「夜间模式，开关，已打开」，与原生控件一致。",
+  "prerequisites": [
+    "aria-label",
+    "semantic-html"
+  ],
+  "prompts": {
+    "vague": "样式画得像个开关就行了，读屏念什么有那么要紧吗？",
+    "precise": "目标：让三个自制控件具备完整三要素。边界：只补 role、名称与状态，不改外观；优先用原生元素。验收：每个控件都能念出名称、角色与当前值；状态变化即时反映在 aria 属性上；键盘可操作；关掉 CSS 后仍能操作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三要素缺一不可",
+    "steps": [
+      {
+        "label": "名称：叫什么",
+        "caption": "夜间模式，不是「按钮」",
+        "target": "名称",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "角色：是什么",
+        "caption": "switch、tab、对话框",
+        "target": "角色",
+        "highlight": [
+          "role"
+        ]
+      },
+      {
+        "label": "值：现在怎样",
+        "caption": "开、关、第 2 项",
+        "target": "状态",
+        "highlight": [
+          "state"
+        ]
+      },
+      {
+        "label": "优先用原生",
+        "caption": "能原生就别手搓",
+        "target": "原生",
+        "highlight": [
+          "native"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一个开关的三块信息",
+      "columns": [
+        {
+          "title": "名称",
+          "note": "aria-label",
+          "items": [
+            {
+              "text": "夜间模式",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "角色",
+          "note": "role 或原生元素",
+          "items": [
+            {
+              "text": "switch（不是 button）",
+              "step": 2
+            },
+            {
+              "text": "原生 input 自带角色",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "值",
+          "note": "aria-checked",
+          "items": [
+            {
+              "text": "已打开 / 已关闭",
+              "step": 3
+            },
+            {
+              "text": "切换后立即更新",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "名称要说对象",
+      "body": "「按钮」「分组」这类名称对读屏用户等于没有名字，页面上一堆无名控件只能靠位置猜。名称要带对象与动作：夜间模式、删除这条评论、展开筛选条件，念出来就知道在哪、按了会怎样。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "夜间模式",
+          "删除这条评论",
+          "展开筛选"
+        ]
+      }
+    },
+    {
+      "title": "角色不能说谎",
+      "body": "给 div 加 role 为 button 却不处理空格键，用户按空格没反应，会以为控件坏了。角色是一种承诺：说自己是开关，就得有 aria-checked 并随状态更新；说自己是链接，就得能被回车触发。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "角色与行为一致",
+            "width": "100%",
+            "value": "可信"
+          },
+          {
+            "label": "role 加错",
+            "width": "25%",
+            "value": "像坏了"
+          }
+        ]
+      }
+    },
+    {
+      "title": "状态要跟着变",
+      "body": "开关拨到右边，aria-checked 还停在 false，读屏会念出与视觉相反的结论。状态属性与视觉状态必须由同一个数据源驱动，切换函数里两处一起改，才不会出现界面说开、读屏说关的分裂。",
+      "demo": {
+        "kind": "code",
+        "text": "状态变化后立即同步 aria-checked 与视觉样式"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自制开关缺少 aria-checked 会造成什么后果？",
+    "options": [
+      "读屏念不出当前是开还是关",
+      "点击不会生效",
+      "样式会错乱"
+    ],
+    "answer": 0,
+    "explain": "视觉上的开关位置对读屏用户不可见，开关状态全靠 aria-checked 传达。缺了它，用户按下去只能听到「夜间模式，开关」，无法确认此刻是开还是关，也就无法可靠地操作。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA APG · 开关模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/switch/"
+    },
+    {
+      "label": "MDN · ARIA 属性一览",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes"
+    }
+  ],
+  "summary": "控件要能被念出名称、角色与当前值，角色不许说谎，状态变化要同步到 aria 属性。"
+}

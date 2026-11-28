@@ -1,0 +1,132 @@
+{
+  "slug": "openai-compatible-api",
+  "zh": "OpenAI 兼容接口",
+  "en": "OpenAI Compatible API",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "兼容协议",
+    "兼容协议接口"
+  ],
+  "aliasNotes": {
+    "兼容协议": "遵循 OpenAI 接口协议的第三方接口",
+    "兼容协议接口": "遵循 OpenAI 调用协议的接口，客户端改地址即可复用"
+  },
+  "canonical": "provider",
+  "question": "接了一个新模型，接口长得和 OpenAI 一样，这意味着什么？",
+  "definition": "遵循 OpenAI 接口协议的第三方接口，可复用现有客户端。",
+  "example": "第三方服务商兼容 /chat/completions，现有 OpenAI 客户端只改 base-url 就能用。 接入清单存档：兼容项、差异项、回退方式各一列，换商时直接复用。 差异清单随版本更新，服务商升级后重新核对一遍。 兼容层做适配器模式，差异集中一处，上层调用永远一致。",
+  "prerequisites": [
+    "provider"
+  ],
+  "prompts": {
+    "vague": "帮我接个模型，说是兼容 OpenAI 的。",
+    "precise": "目标：接入一个兼容接口。边界：只做对话接口；不引入库。验收：现有客户端只改地址；参数兼容性验证；不支持的参数有回退；错误格式兼容；流式兼容。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次兼容接入",
+    "steps": [
+      {
+        "label": "改址",
+        "caption": "只改 base-url",
+        "target": "改址",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "验证",
+        "caption": "跑通对话与流式",
+        "target": "验证",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "对比",
+        "caption": "差异参数回退",
+        "target": "对比",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "上线",
+        "caption": "错误处理兜底",
+        "target": "上线",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "兼容调用",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK"
+    }
+  },
+  "points": [
+    {
+      "title": "兼容不等于全同",
+      "body": "主路径兼容，边缘参数与错误格式常有差异；接入后把不支持的参数列清单，逐个回退，差异清单是接入交付物。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "主路径兼容",
+          "边缘有差"
+        ]
+      }
+    },
+    {
+      "title": "流式也要验",
+      "body": "对话通不代表流式通，SSE 格式各家有细微差别；流式单独验证，别上线才发现乱码，首字延迟也顺带测。",
+      "demo": {
+        "kind": "code",
+        "text": "stream: true 单独验证"
+      }
+    },
+    {
+      "title": "错误格式要兜底",
+      "body": "错误响应结构不一致时统一归一化，上层只认自己的错误格式；否则每个服务商一套处理，调用层越写越乱。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "错误归一化",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "各商一套",
+            "width": "100%",
+            "value": "乱"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "「OpenAI 兼容」最稳妥的理解是什么？",
+    "options": [
+      "主路径兼容、边缘细节可能有差异",
+      "所有行为与官方完全一致",
+      "只是营销上的说法"
+    ],
+    "answer": 0,
+    "explain": "兼容协议覆盖主调用路径，但参数、错误与流式细节常有差异；按差异清单验证与回退，是最稳的接入姿势。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · API 参考",
+      "url": "https://platform.openai.com/docs/api-reference/chat"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "兼容不等于全同，流式也要验，错误格式要兜底；兼容是起点，差异清单是保障。，兼容是起点，差异清单是保障，随版本更新。 兼容接口让迁移成本趋近于零，但验证清单一步都不能省。"
+}

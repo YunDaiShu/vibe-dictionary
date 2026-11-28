@@ -1,0 +1,151 @@
+{
+  "slug": "interruptible-animation",
+  "zh": "可中断动画",
+  "en": "Interruptible animation",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "可打断过渡"
+  ],
+  "aliasNotes": {
+    "可打断过渡": "更强调过渡本身，不含关键帧动画"
+  },
+  "canonical": "transition",
+  "updated": "2026-11-28",
+  "question": "动画播到一半又点了一次，界面为什么卡在中间不动了？",
+  "definition": "可中断动画允许新状态随时接管，从头到尾都能平滑过渡到最新目标。",
+  "example": "抽屉正在展开 240 毫秒里，用户又点了一次关闭，动画从当前 40% 的位置直接反向收起，时长按剩余距离缩短为 96 毫秒；用关键帧写死的版本则会先播完展开再播收起，白等 240 毫秒。",
+  "prerequisites": [
+    "transition",
+    "animation"
+  ],
+  "prompts": {
+    "vague": "动画时长固定就好，用户连点几次让它自己播完？",
+    "precise": "目标：让抽屉与弹窗的过渡可被随时打断。边界：只改这两个过渡，不改触发逻辑；时长上限 240 毫秒。验收：新状态在 16 毫秒内接管；反向过渡按剩余距离缩短时长；连点五次不出现中间态残留；减少动效偏好下直接切终态。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "可中断的四个条件",
+    "steps": [
+      {
+        "label": "用过渡不用关键帧",
+        "caption": "过渡天然可从中间接管",
+        "target": "形式",
+        "highlight": [
+          "transition"
+        ]
+      },
+      {
+        "label": "状态驱动",
+        "caption": "目标变了就重新算",
+        "target": "状态",
+        "highlight": [
+          "state"
+        ]
+      },
+      {
+        "label": "时长按剩余算",
+        "caption": "别每次都播满",
+        "target": "时长",
+        "highlight": [
+          "duration"
+        ]
+      },
+      {
+        "label": "终态一定可达",
+        "caption": "任何打断都要落到位",
+        "target": "终态",
+        "highlight": [
+          "settle"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种动画的打断表现",
+      "panes": [
+        {
+          "title": "关键帧写死",
+          "lines": [
+            "展开必须播完 240ms",
+            "再点关闭要排队",
+            "用户白等一次完整动画"
+          ],
+          "note": "看着像卡顿"
+        },
+        {
+          "title": "过渡可中断",
+          "tone": "good",
+          "lines": [
+            "展开到 40% 时反向",
+            "剩余距离 96ms 内收起",
+            "终态立即确定"
+          ],
+          "note": "跟手，无残留"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "过渡天生可中断",
+      "body": "CSS 过渡在属性值变化时从当前计算值继续走，新目标随时接管，几乎不用写脚本。关键帧动画默认从头播到尾，属性已被动画占用，新的状态要等它结束才生效，这就是卡在中间的来源。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "过渡跟最新值",
+          "关键帧排队",
+          "交互优先用过渡"
+        ]
+      }
+    },
+    {
+      "title": "时长按剩余距离算",
+      "body": "无论从哪儿开始都播满 240 毫秒，反向时会显得拖沓。按当前进度折算剩余时长，短距离用 90 毫秒左右，观感跟手，也不会因为时长缩短而显得突兀。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按剩余折算",
+            "width": "40%",
+            "value": "96ms"
+          },
+          {
+            "label": "固定播满",
+            "width": "100%",
+            "value": "240ms"
+          }
+        ]
+      }
+    },
+    {
+      "title": "终态必须可达",
+      "body": "连点五次，每次都要能落到最新的目标状态，不允许出现「停在半开」的抽屉。用单一状态变量驱动样式，样式只读这个变量，任何时刻界面与状态都一致。",
+      "demo": {
+        "kind": "code",
+        "text": "open 布尔值驱动 transform，过渡 240ms cubic-bezier"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "想让动画能被随时打断，优先用哪种实现？",
+    "options": [
+      "状态驱动的 CSS 过渡",
+      "从头播到尾的关键帧动画",
+      "固定时长的脚本定时器"
+    ],
+    "answer": 0,
+    "explain": "过渡会在值变化时从当前状态继续，新目标立刻接管，天然可中断。关键帧与定时器都以「播完一段」为单位，打断只能排队或强行停止，观感就是卡顿与错位。"
+  },
+  "further": [
+    {
+      "label": "MDN · transition",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/transition"
+    },
+    {
+      "label": "MDN · CSS 动画与过渡的区别",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations"
+    }
+  ],
+  "summary": "可中断动画用状态驱动的过渡实现，新目标立即接管、时长按剩余距离折算、终态永远可达。"
+}

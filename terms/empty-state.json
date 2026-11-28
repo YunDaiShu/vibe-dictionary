@@ -1,0 +1,157 @@
+{
+  "slug": "empty-state",
+  "zh": "空状态",
+  "en": "Empty State",
+  "tier": "c",
+  "category": "product",
+  "aliases": [
+    "无数据状态",
+    "Empty State"
+  ],
+  "aliasNotes": {
+    "无数据状态": "强调列表为空时的界面"
+  },
+  "canonical": "loading-state",
+  "question": "列表没有数据时页面一片空白，用户以为坏了，该怎么办？",
+  "definition": "空状态是数据为空时的界面，用来说明原因并给出下一步动作。",
+  "example": "搜索无结果时显示「没有匹配的词条，试试更短的关键词」。",
+  "prerequisites": [
+    "loading-state"
+  ],
+  "prompts": {
+    "vague": "新用户第一次进来什么都没有，页面全空，看着像加载失败。空状态一般怎么写才不显得敷衍？",
+    "precise": "目标：为列表补一个说明原因、给出动作的空状态。边界：只改空态，不动有数据时的布局；不放大插图；文案不超过两句。验收：区分「还没数据」与「筛选无结果」两种空态；各给一个下一步动作；截图对比空态与有数据态的高度差。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两种空态，两种说法",
+    "steps": [
+      {
+        "label": "还没有数据",
+        "caption": "第一次进来，要说清怎么开始",
+        "target": "首次空态",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "筛选无结果",
+        "caption": "说明是条件太窄，给出放宽办法",
+        "target": "筛选空态",
+        "highlight": [
+          "filter"
+        ]
+      },
+      {
+        "label": "加载失败",
+        "caption": "与空态区分开，要给重试",
+        "target": "失败态",
+        "highlight": [
+          "error"
+        ]
+      },
+      {
+        "label": "别只写「暂无数据」",
+        "caption": "那句话既没原因也没有下一步",
+        "target": "常见错误",
+        "highlight": [
+          "bad"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "还没有收藏",
+      "url": "app.example.com/favorites",
+      "title2": "我的收藏",
+      "rows": [
+        [
+          "（空）",
+          "还没有收藏任何词条",
+          "去词条页点「收藏」"
+        ]
+      ],
+      "head": [
+        "状态",
+        "说明",
+        "下一步"
+      ],
+      "actions": [
+        {
+          "label": "浏览全部词条",
+          "primary": true
+        }
+      ],
+      "hint": "空态要说明原因并给出一个动作，而不是只写「暂无数据」"
+    }
+  },
+  "points": [
+    {
+      "title": "三种空态要分开",
+      "body": "还没有数据、筛选无结果、加载失败。混成一句「暂无数据」，用户不知道该做什么。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "还没有数据",
+          "筛选无结果",
+          "加载失败"
+        ]
+      }
+    },
+    {
+      "title": "给一个动作",
+      "body": "空态最该回答的是「我现在能干什么」。没有动作的空态只是一块空白。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "空态：还没有收藏 → 去词条页点收藏"
+        ]
+      }
+    },
+    {
+      "title": "别用大插图撑场",
+      "body": "插图越大，动作越容易被忽略。文案加一个按钮通常更有效。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "大插图",
+            "width": "100%",
+            "value": "抢焦点"
+          },
+          {
+            "label": "文案 + 一个按钮",
+            "width": "30%",
+            "value": "有效"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "搜索没有结果时，空状态最该说明什么？",
+    "options": [
+      "是条件太窄，并给出放宽办法",
+      "服务器一切正常",
+      "请刷新页面"
+    ],
+    "answer": 0,
+    "explain": "筛选空态的成因是条件太窄，用户需要知道放宽哪个条件就能出结果，最好还能一键放宽。让他刷新或强调系统正常，都解决不了眼前的困境，他只会以为数据被删了。"
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman · 空状态设计",
+      "url": "https://www.nngroup.com/articles/empty-state-interface-design/"
+    }
+  ],
+  "updated": "2026-11-22",
+  "relatedStyles": [
+    "playful",
+    "notion-style"
+  ],
+  "summary": "还没有收藏的时候，别只写「暂无数据」，给个去处。",
+  "motion": {
+    "id": "reveal",
+    "label": "悬停显现：操作按钮平时隐藏，需要时才出现"
+  }
+}

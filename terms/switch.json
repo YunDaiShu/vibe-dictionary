@@ -1,0 +1,133 @@
+{
+  "slug": "switch",
+  "zh": "开关",
+  "en": "Switch",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "切换开关"
+  ],
+  "aliasNotes": {
+    "切换开关": "立即生效的二元状态控件"
+  },
+  "canonical": "form",
+  "question": "开关和复选框都是打勾，为什么有的地方用开关、有的地方用方框？",
+  "definition": "开关是立即生效的二元状态控件，表达开与关，操作后马上有结果。",
+  "example": "「暗色模式」开关，拨过去页面立即变暗；aria-checked 同步为 true，读屏播报「暗色模式，开」；点击标签文字也能切换。开关的滑块与轨道要有足够对比度，关闭态不能用灰色糊成一团；触控目标不小于四十四像素见方。",
+  "prerequisites": [
+    "form",
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我加个开关，和手机设置页里那种一样。",
+    "precise": "目标：实现一个暗色模式开关。边界：只做开关本身；状态即时生效；标签可点。验收：开关态与非开关态可辨；点击标签也可切换；状态可读；对比度达标。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次拨动",
+    "steps": [
+      {
+        "label": "识别",
+        "caption": "标签说明控制什么",
+        "target": "识别"
+      },
+      {
+        "label": "拨动",
+        "caption": "点击立即切换",
+        "target": "拨动"
+      },
+      {
+        "label": "生效",
+        "caption": "效果立刻可见",
+        "target": "生效"
+      },
+      {
+        "label": "回拨",
+        "caption": "再点回到原状态",
+        "target": "回拨"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "复选框的用法",
+          "tone": "bad",
+          "lines": [
+            "打勾还要再点保存",
+            "状态要提交才生效"
+          ],
+          "note": ""
+        },
+        {
+          "title": "开关的用法",
+          "tone": "good",
+          "lines": [
+            "拨过去立刻生效",
+            "再拨一下即可回退"
+          ],
+          "note": "即时生效的二元选择，用开关"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "开关要立即生效",
+      "body": "开关表达「现在就要变」。如果需要点保存才生效，那是复选框该干的活；开关拨完没反应，用户会以为它坏了，反复拨来拨去。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "即时 → 开关",
+          "提交后 → 复选框"
+        ]
+      }
+    },
+    {
+      "title": "状态要说得清",
+      "body": "aria-checked 要如实维护，读屏才能报「暗色模式，开」。视觉上的滑块位置不是状态的全部，颜色与位置都要有语义兜底。",
+      "demo": {
+        "kind": "code",
+        "text": "role=switch aria-checked=true"
+      }
+    },
+    {
+      "title": "标签整行可点",
+      "body": "点「暗色模式」四个字也该能切换，别只让那个小滑块可点；点击区域太小，移动端尤其难命中，用户会直接放弃这个功能。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "整行可点",
+            "width": "30%",
+            "value": "好点"
+          },
+          {
+            "label": "只点滑块",
+            "width": "100%",
+            "value": "难命中"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "开关与复选框的适用场景区别是什么？",
+    "options": [
+      "开关即时生效，复选框可等提交",
+      "开关只能管颜色模式",
+      "两者没有区别"
+    ],
+    "answer": 0,
+    "explain": "开关的语义是立即生效的切换；复选框属于表单状态，可以收集多个再统一提交，两者的交互预期完全不同，不能混用。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA switch role",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/switch_role"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "拨过去就变，再拨就回；开关管的是「现在」这个瞬间，标签整行可点，状态读得出。"
+}

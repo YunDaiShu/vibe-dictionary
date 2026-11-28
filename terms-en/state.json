@@ -1,0 +1,56 @@
+{
+  "slug": "state",
+  "question": "The save button said done, but the request failed. Why is that a state problem?",
+  "definition": "State is the information the interface must remember right now, and it changes as the user acts.",
+  "example": "A save button moves from idle to saving to saved or failed.",
+  "summary": "The thing the screen has to remember at this moment, like whether it is saved or still saving.",
+  "prompts": {
+    "vague": "After clicking save the button says saved, but nothing was stored. Where did I go wrong?",
+    "precise": "Goal: make every state visible and honest. Boundaries: one form; no backend changes; keep the current layout. Acceptance: list the four states; show which one is rendered on failure; explain why showing saved before confirmation is a lie."
+  },
+  "points": [
+    {
+      "title": "It has to be earned, not assumed",
+      "body": "Showing saved before the server confirmed is not optimism, it is a lie the user will discover on the next screen."
+    },
+    {
+      "title": "Fewer states is better",
+      "body": "Four states are manageable. Twelve usually means several of them are the same thing with different names."
+    },
+    {
+      "title": "Every state needs a way out",
+      "body": "If failure leaves the button disabled, the user is stuck with no path forward."
+    }
+  ],
+  "flow": {
+    "title": "One save, four states",
+    "steps": [
+      {
+        "label": "Idle",
+        "caption": "The button is available and nothing has been sent yet."
+      },
+      {
+        "label": "Saving",
+        "caption": "The request is in flight, so the button disables itself to prevent a second submit."
+      },
+      {
+        "label": "Saved",
+        "caption": "The server confirmed. This is the only point where claiming success is honest."
+      },
+      {
+        "label": "Failed",
+        "caption": "Something went wrong, so the button becomes retry and the message explains what to do."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is disabling the button during saving not enough on its own?",
+    "options": [
+      "Disabled buttons are invisible to screen readers",
+      "A user who reloads or opens a second tab can submit again",
+      "It slows the request down"
+    ],
+    "answer": 1,
+    "explain": "Client-side disabling only covers one tab of one session. Network retries, a second tab, or a direct request all bypass it, so the guarantee has to live in the server as well."
+  }
+}

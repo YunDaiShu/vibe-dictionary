@@ -1,0 +1,145 @@
+{
+  "slug": "modal",
+  "zh": "弹窗",
+  "en": "Modal",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "对话框"
+  ],
+  "aliasNotes": {
+    "对话框": "需要用户做出选择的弹窗，焦点管理是它与普通浮层的分界线"
+  },
+  "canonical": "component",
+  "question": "什么时候该用弹窗打断用户，什么时候该放行内，怎么判断？",
+  "definition": "弹窗是覆盖在主内容上的临时窗口，用于必须当场处理的高优先级任务。",
+  "example": "删除确认用弹窗：一句后果说明、一个默认聚焦的「取消」、一个警示色的「删除」；打开焦点进弹窗，关闭焦点回触发按钮，Esc 与遮罩点击都能关。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个弹窗，要好看一点，别的你定。",
+    "precise": "目标：实现一个删除确认弹窗。边界：只做确认场景；支持 Esc 关闭；焦点圈在弹窗内。验收：打开后焦点进入弹窗；关闭后焦点回到触发按钮；背景不可交互；Esc 与遮罩点击可关；默认焦点在安全按钮。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次弹窗的生命周期",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "用户点击了需要确认的高风险动作",
+        "target": "触发",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "呈现",
+        "caption": "背景压暗，焦点自动进入弹窗",
+        "target": "呈现",
+        "highlight": [
+          "show"
+        ]
+      },
+      {
+        "label": "决策",
+        "caption": "用户确认执行或取消",
+        "target": "决策",
+        "highlight": [
+          "decide"
+        ]
+      },
+      {
+        "label": "关闭",
+        "caption": "焦点还给触发按钮",
+        "target": "关闭",
+        "highlight": [
+          "close"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "什么都弹",
+          "tone": "bad",
+          "lines": [
+            "欢迎也弹、广告也弹",
+            "用户条件反射全关掉"
+          ],
+          "note": ""
+        },
+        {
+          "title": "只在关键处弹",
+          "tone": "good",
+          "lines": [
+            "删除确认、离开挽留",
+            "焦点闭环、Esc 可关"
+          ],
+          "note": "弹窗越少，越有人认真看"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "焦点必须圈住",
+      "body": "打开弹窗后焦点要进去，关闭后要回到触发按钮。键盘用户被困在弹窗外或弹窗里，都是事故；Tab 在弹窗内循环，Esc 关闭。",
+      "demo": {
+        "kind": "code",
+        "text": "开：focus 弹窗；关：focus 触发按钮"
+      }
+    },
+    {
+      "title": "背景不可交互",
+      "body": "遮罩层要挡住背景点击与滚动，但别把页面锁死——滚动条宽度变化该补偿就补偿，否则页面会突然跳一下。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "遮罩拦截",
+          "滚动锁定"
+        ]
+      }
+    },
+    {
+      "title": "默认按钮给安全项",
+      "body": "删除确认里，默认焦点应该落在「取消」而不是「删除」，防止回车误删。危险按钮用警示色，与安全按钮拉开距离。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "默认取消",
+            "width": "15%",
+            "value": "安全"
+          },
+          {
+            "label": "默认删除",
+            "width": "100%",
+            "value": "误删"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "弹窗关闭之后，键盘焦点应该去哪？",
+    "options": [
+      "回到触发它的按钮",
+      "留在弹窗原位置",
+      "跳到页面顶部"
+    ],
+    "answer": 0,
+    "explain": "焦点回到触发处，键盘用户的阅读与操作上下文都不断开；留在原地或跳回顶部都会让键盘流中断，这是弹窗无障碍的基本要求。"
+  },
+  "further": [
+    {
+      "label": "MDN · dialog 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/dialog"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "弹窗是打断，用得少才有效；焦点进去、焦点回来，默认落在安全项上，背景不可交互，一条都不能少。"
+}

@@ -1,0 +1,165 @@
+{
+  "slug": "health-check",
+  "zh": "健康检查",
+  "en": "Health Check",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "探针",
+    "liveness"
+  ],
+  "aliasNotes": {
+    "探针": "指平台定期询问服务是否活着"
+  },
+  "canonical": "blue-green",
+  "updated": "2026-11-22",
+  "question": "服务已经卡死了，负载均衡还以为它正常一直发请求过来，怎么让它知道？",
+  "definition": "健康检查由平台定期询问服务状态，决定是否继续给它流量。",
+  "example": "接口返回 200 才算健康，连续失败三次就摘掉。",
+  "prerequisites": [
+    "blue-green",
+    "ci-cd"
+  ],
+  "prompts": {
+    "vague": "有台机器进程还在但接口全超时，流量还一直打过去。怎么让平台知道它已经不行了？",
+    "precise": "目标：加一个能真实反映可用性的健康检查。边界：只改检查接口；不改业务逻辑；检查本身要足够快。验收：说明检查该验什么（依赖是否可用，而不只是进程存活）；给出失败阈值与恢复策略；演示进程假死时被自动摘掉。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从「进程活着」到「真的能用」",
+    "steps": [
+      {
+        "label": "只查进程",
+        "caption": "进程在就算健康，假死也发现不了",
+        "target": "太浅",
+        "highlight": [
+          "shallow"
+        ]
+      },
+      {
+        "label": "查关键依赖",
+        "caption": "数据库与缓存能连上才算健康",
+        "target": "有深度",
+        "highlight": [
+          "deep"
+        ]
+      },
+      {
+        "label": "连续失败才摘除",
+        "caption": "单次抖动不摘，避免误伤",
+        "target": "阈值",
+        "highlight": [
+          "threshold"
+        ]
+      },
+      {
+        "label": "恢复后逐步放量",
+        "caption": "立刻全量回切可能把刚恢复的服务再压垮",
+        "target": "恢复",
+        "highlight": [
+          "recover"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "健康检查涉及三方",
+      "panes": [
+        {
+          "title": "负载均衡",
+          "status": "决策者",
+          "lines": [
+            "每 5s 请求 /health",
+            "连续 3 次失败摘除",
+            "恢复后逐步放量"
+          ]
+        },
+        {
+          "title": "你的服务",
+          "status": "被检查",
+          "lines": [
+            "返回 200 + 依赖状态",
+            "依赖不可用返回 503"
+          ]
+        },
+        {
+          "title": "依赖",
+          "status": "数据库/缓存",
+          "lines": [
+            "连接可用",
+            "超时视为不健康"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "查依赖不只查进程",
+      "body": "进程活着但数据库连不上，接口一样全废。检查要覆盖关键依赖。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "进程存活",
+          "依赖可用",
+          "两者都要查"
+        ]
+      }
+    },
+    {
+      "title": "阈值防误伤",
+      "body": "一次超时就摘除会频繁抖动。连续三次失败再摘更稳。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "1 次失败就摘",
+            "width": "100%",
+            "value": "频繁抖动"
+          },
+          {
+            "label": "连续 3 次",
+            "width": "40%",
+            "value": "更稳"
+          }
+        ]
+      }
+    },
+    {
+      "title": "恢复要渐进",
+      "body": "刚恢复的服务承受不了全量流量，逐步放量才安全。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "立刻全量",
+            "width": "100%",
+            "value": "可能压垮"
+          },
+          {
+            "label": "逐步放量",
+            "width": "30%",
+            "value": "安全"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "健康检查只判断进程是否存在，最大的问题？",
+    "options": [
+      "假死或依赖不可用时仍被判为健康",
+      "检查太慢",
+      "占用端口"
+    ],
+    "answer": 0,
+    "explain": "进程存活与接口可用是两件事。数据库断连、线程池打满时进程仍然活着，端口也在监听，但每个请求都会失败，这种「假死」最需要被健康检查检出，否则流量会持续打进来。"
+  },
+  "further": [
+    {
+      "label": "Kubernetes · 探针",
+      "url": "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/"
+    }
+  ],
+  "summary": "平台每几秒问一句「还活着吗」，连着失败就把流量摘走。"
+}

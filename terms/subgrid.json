@@ -1,0 +1,186 @@
+{
+  "slug": "subgrid",
+  "zh": "子网格",
+  "en": "Subgrid",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "嵌套网格"
+  ],
+  "aliasNotes": {
+    "嵌套网格": "曾是唯一做法，子网格能让内外共用同一套轨道"
+  },
+  "canonical": "grid",
+  "updated": "2026-11-28",
+  "question": "卡片列表里每张卡的标题长短不一，怎么让所有标题都对齐在同一条线？",
+  "definition": "子网格让嵌套元素继承父网格的轨道，内外层共用同一套行列对齐。",
+  "example": "卡片网格三列，每张卡内部用子网格继承父级行轨道，卡片里的标题、图、说明分别对齐到同一行；换行内容多少都不影响对齐，不需要给标题设固定高度。",
+  "prerequisites": [
+    "grid",
+    "card"
+  ],
+  "prompts": {
+    "vague": "对齐不上就给标题设个固定高度，或者用等高卡片吧？",
+    "precise": "目标：让卡片内三个区块跨卡对齐。边界：只用网格与子网格，不给元素设固定高度；三列布局不变。验收：不同文字长度下标题基线对齐；图片区与说明区各自成行对齐；窄屏塌单列后仍对齐；不出现内容被裁切。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "子网格的四步",
+    "steps": [
+      {
+        "label": "父级定轨道",
+        "caption": "先有统一的网格行",
+        "target": "父级",
+        "highlight": [
+          "parent"
+        ]
+      },
+      {
+        "label": "子级继承",
+        "caption": "grid-template-rows: subgrid",
+        "target": "继承",
+        "highlight": [
+          "inherit"
+        ]
+      },
+      {
+        "label": "跨行对齐",
+        "caption": "各区各占一行",
+        "target": "对齐",
+        "highlight": [
+          "align"
+        ]
+      },
+      {
+        "label": "塌列后仍对",
+        "caption": "单列时保持结构",
+        "target": "响应",
+        "highlight": [
+          "mobile"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一行轨道上的三块内容",
+      "columns": [
+        {
+          "title": "卡片 A",
+          "note": "标题两行",
+          "items": [
+            {
+              "text": "标题：为什么需要子网格",
+              "step": 1
+            },
+            {
+              "text": "图：示意图",
+              "step": 2
+            },
+            {
+              "text": "说明：两行",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "卡片 B",
+          "note": "标题一行",
+          "items": [
+            {
+              "text": "标题：短",
+              "step": 1
+            },
+            {
+              "text": "图：示意图",
+              "step": 2
+            },
+            {
+              "text": "说明：一行",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "卡片 C",
+          "note": "标题三行",
+          "items": [
+            {
+              "text": "标题：一个特别长的标题需要三行才放得下",
+              "step": 1
+            },
+            {
+              "text": "图：示意图",
+              "step": 2
+            },
+            {
+              "text": "说明：三行",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "等靠的是轨道不是高度",
+      "body": "给标题设固定高度能让卡片看起来齐，但文字一多就被裁，或者行高被迫缩小。子网格让三张卡的标题共用同一条行轨道，内容自适应而边界仍然整齐。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "共用行轨道",
+          "内容自适应",
+          "不设固定高度"
+        ]
+      }
+    },
+    {
+      "title": "内外层用同一套定义",
+      "body": "子网格继承父级的行列尺寸与间距，改父级一处，内外同时生效。嵌套后各写一套 grid-template，改了外层忘改内层，错位会比不做还难看。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "继承同一套",
+            "width": "100%",
+            "value": "改一处全对"
+          },
+          {
+            "label": "内外各写一套",
+            "width": "35%",
+            "value": "必然错位"
+          }
+        ]
+      }
+    },
+    {
+      "title": "塌列时结构不塌",
+      "body": "单列时子网格仍按行轨道排布，标题、图、说明的顺序与间距保持一致，用户从三列切到一列不会觉得换了个页面。这种一致性来自同一套网格定义，而不是断点里重写一遍。",
+      "demo": {
+        "kind": "code",
+        "text": "grid-template-rows: subgrid；断点里只改列数"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "让卡片内文字长度不同也能对齐，最合适的做法是什么？",
+    "options": [
+      "用子网格继承父级的行轨道",
+      "给所有标题设固定高度",
+      "把所有标题截断成一行"
+    ],
+    "answer": 0,
+    "explain": "子网格让每张卡的标题共用同一行轨道，内容多少都能对齐且不被裁切。固定高度会裁掉长标题，统一截断则牺牲信息，两者都是用内容换整齐。"
+  },
+  "further": [
+    {
+      "label": "MDN · 子网格",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Subgrid"
+    },
+    {
+      "label": "MDN · grid-template-rows",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/grid-template-rows"
+    }
+  ],
+  "summary": "子网格让内外共用同一套轨道，文字长短不齐也能对齐，塌列时结构不跟着变。"
+}

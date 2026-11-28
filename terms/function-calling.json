@@ -1,0 +1,153 @@
+{
+  "slug": "function-calling",
+  "zh": "函数调用",
+  "en": "Function Calling",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "工具调用",
+    "Tool Use"
+  ],
+  "aliasNotes": {},
+  "canonical": "prompt",
+  "updated": "2026-11-22",
+  "question": "怎么让 AI 自己去查实时数据，而不是凭记忆瞎猜？",
+  "definition": "函数调用让模型输出结构化调用参数，由程序真正执行并回传结果。",
+  "example": "模型返回「查天气，城市北京」，程序调用接口后再总结。",
+  "prerequisites": [
+    "prompt",
+    "output-schema",
+    "api"
+  ],
+  "prompts": {
+    "vague": "我问它今天天气，它给了我一个编的温度。能不能让它真的去查？",
+    "precise": "目标：接一个工具让模型按需调用并把结果写回。边界：只接一个查询接口；不让模型直接执行任意代码；失败要有兜底话术。验收：说明工具描述怎么写；给出调用与回传的流程；演示模型在需要时才调用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次工具调用的往返",
+    "steps": [
+      {
+        "label": "声明可用工具",
+        "caption": "名称、参数、用途都要写清楚",
+        "target": "声明",
+        "highlight": [
+          "declare"
+        ]
+      },
+      {
+        "label": "模型决定调用",
+        "caption": "输出结构化参数而不是回答",
+        "target": "决定",
+        "highlight": [
+          "decide"
+        ]
+      },
+      {
+        "label": "程序真正执行",
+        "caption": "模型不执行代码，执行的是你的程序",
+        "target": "执行",
+        "highlight": [
+          "run"
+        ]
+      },
+      {
+        "label": "结果回传再总结",
+        "caption": "把原始结果交回模型组织语言",
+        "target": "回传",
+        "highlight": [
+          "return"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "工具调用的三方分工",
+      "panes": [
+        {
+          "title": "模型",
+          "status": "只出参数",
+          "lines": [
+            "判断需要调用",
+            "输出 {city:'北京'}",
+            "根据结果总结"
+          ]
+        },
+        {
+          "title": "你的程序",
+          "status": "真正执行",
+          "lines": [
+            "校验参数",
+            "调用天气接口",
+            "回传结果"
+          ]
+        },
+        {
+          "title": "外部接口",
+          "status": "真实数据",
+          "lines": [
+            "返回 18℃ 多云"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "模型不执行代码",
+      "body": "它只决定调用什么、传什么参数，执行永远在你的代码里。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "模型产出参数",
+          "程序负责执行",
+          "权限在你手里"
+        ]
+      }
+    },
+    {
+      "title": "描述决定用得准不准",
+      "body": "工具说明含糊，模型就会乱调或不调。写清何时该用。",
+      "demo": {
+        "kind": "code",
+        "text": "getWeather(city)：查询指定城市当前天气，仅当用户问实时天气时调用"
+      }
+    },
+    {
+      "title": "结果要校验",
+      "body": "外部接口也会返回空值或异常，回传前先判断。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "接口正常",
+            "width": "90%",
+            "value": "直接总结"
+          },
+          {
+            "label": "接口异常",
+            "width": "10%",
+            "value": "给兜底话术"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "函数调用中，谁真正执行了那个函数？",
+    "options": [
+      "你自己的程序",
+      "模型本身",
+      "模型供应商"
+    ],
+    "answer": 0,
+    "explain": "模型只输出结构化参数，函数的执行发生在你的代码里。正因如此，参数校验、权限判断与副作用控制都必须由你的程序把关，不能交给模型。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 工具调用",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
+    }
+  ],
+  "summary": "模型不直接干活，只输出「要调哪个工具、参数是什么」，真活由你的程序干。"
+}

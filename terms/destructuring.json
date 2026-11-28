@@ -1,0 +1,145 @@
+{
+  "slug": "destructuring",
+  "zh": "解构赋值",
+  "en": "Destructuring",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "解构"
+  ],
+  "aliasNotes": {},
+  "canonical": "optional-chaining",
+  "updated": "2026-11-23",
+  "question": "从对象里取五个字段要写五行，有没有更短的写法？",
+  "definition": "解构赋值按结构一次取出多个值，可设默认值并重命名。",
+  "example": "const { id, name = '匿名' } = user。 实现「解构赋值」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "optional-chaining",
+    "deep-copy"
+  ],
+  "prompts": {
+    "vague": "函数参数里我总要写 options.a、options.b，显得很啰嗦。",
+    "precise": "目标：用解构简化取值并说明容易出错的地方。边界：只改这一处取值；不改数据结构；不隐藏必要校验。验收：给出对象与数组两种解构写法；说明默认值何时生效；指出解构过深带来的问题。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次取值的三种写法",
+    "steps": [
+      {
+        "label": "逐行取值",
+        "caption": "每取一个字段写一行",
+        "target": "冗长",
+        "highlight": [
+          "long"
+        ]
+      },
+      {
+        "label": "解构取值",
+        "caption": "一行取出多个，还能重命名",
+        "target": "简洁",
+        "highlight": [
+          "short"
+        ]
+      },
+      {
+        "label": "设默认值",
+        "caption": "只在值为 undefined 时生效",
+        "target": "默认",
+        "highlight": [
+          "default"
+        ]
+      },
+      {
+        "label": "别解构太深",
+        "caption": "三层以上难读，还容易报错",
+        "target": "边界",
+        "highlight": [
+          "deep"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一段取值两种写法",
+      "panes": [
+        {
+          "title": "逐行取值",
+          "tone": "bad",
+          "lines": [
+            "const id = user.id",
+            "const name = user.name",
+            "const role = user.role"
+          ],
+          "note": "重复三次对象名"
+        },
+        {
+          "title": "解构",
+          "tone": "good",
+          "lines": [
+            "const { id, name, role } = user",
+            "const { name = '匿名' } = user"
+          ],
+          "note": "一眼看清取了什么"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "默认值只对 undefined 生效",
+      "body": "null 不会触发默认值，这是常见坑。 这一条的验收标准：把「默认值只对 undefined 生效」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const { a = 1 } = { a: null }  // a 仍是 null"
+      }
+    },
+    {
+      "title": "可以重命名",
+      "body": "字段名与本地变量撞车时，用冒号起个别名，比先解构再赋值清楚得多。 这一条的验收标准：把「可以重命名」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "{ id: userId }",
+          "数组按位置",
+          "可嵌套"
+        ]
+      }
+    },
+    {
+      "title": "解构过深会难读",
+      "body": "三层嵌套解构看起来很短，但报错信息只告诉你某一层是 undefined，定位要逐层打印。 这一条的验收标准：把「解构过深会难读」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "两层以内",
+            "width": "20%",
+            "value": "清晰"
+          },
+          {
+            "label": "四层嵌套",
+            "width": "100%",
+            "value": "难维护"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "解构默认值在什么情况下生效？",
+    "options": [
+      "对应字段的值严格等于 undefined 时",
+      "值为 null 或空字符串时",
+      "任何假值时"
+    ],
+    "answer": 0,
+    "explain": "解构默认值只在属性值为 undefined 时启用。null、0、空字符串都不会触发，这与逻辑或的默认值语义不同，是常见的误判来源。 回到「解构赋值」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 解构赋值",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Destructuring_assignment"
+    }
+  ],
+  "summary": "从对象里一次取出五个字段，还能顺便给默认值。 用「解构赋值」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

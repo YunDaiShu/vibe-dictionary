@@ -1,0 +1,163 @@
+{
+  "slug": "tap-delay",
+  "zh": "点击延迟",
+  "en": "Tap delay",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "300 毫秒延迟"
+  ],
+  "aliasNotes": {
+    "300 毫秒延迟": "那个年代的经典数字，现在多数场景已消失"
+  },
+  "canonical": "touch-target",
+  "updated": "2026-11-28",
+  "question": "手机上点了按钮要等一小下才有反应，这三百毫秒到底是谁加的？",
+  "definition": "点击延迟是移动浏览器为判断双击缩放而延后点击反馈的那段时间。",
+  "example": "老页面在手机上点链接要等约 300 毫秒才跳转，因为浏览器在等第二次点；给视口声明宽度并配 touch-action 后，延迟降到几乎为零，点击即时响应，按钮的按下态也不再慢半拍。",
+  "prerequisites": [
+    "touch-target",
+    "breakpoints"
+  ],
+  "prompts": {
+    "vague": "手机上按钮点了有点肉，可能是网慢吧？",
+    "precise": "目标：消除移动端点击的延迟感。边界：只处理点击响应，不改业务逻辑；保留双指缩放。验收：按下到视觉反馈不超过 100 毫秒；点击后 50 毫秒内开始跳转；不用 300 毫秒的触摸启动器；双击缩放仍然可用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "延迟从哪来、怎么消",
+    "steps": [
+      {
+        "label": "为何要等",
+        "caption": "浏览器在等第二次点击",
+        "target": "成因",
+        "highlight": [
+          "cause"
+        ]
+      },
+      {
+        "label": "声明视口",
+        "caption": "宽度告诉了就不用等",
+        "target": "视口",
+        "highlight": [
+          "viewport"
+        ]
+      },
+      {
+        "label": "touch-action",
+        "caption": "交给浏览器做滚动",
+        "target": "手势",
+        "highlight": [
+          "action"
+        ]
+      },
+      {
+        "label": "别加启动器",
+        "caption": "脚本补延迟更慢",
+        "target": "反例",
+        "highlight": [
+          "anti"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一次点击的三种响应",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "旧页面等双击",
+          "style": {
+            "width": "100%"
+          },
+          "value": "300ms",
+          "note": "点完肉眼可见的停顿"
+        },
+        {
+          "label": "声明视口后",
+          "style": {
+            "width": "6%"
+          },
+          "value": "约 10ms",
+          "note": "按下即反馈"
+        },
+        {
+          "label": "用脚本模拟",
+          "style": {
+            "width": "40%"
+          },
+          "value": "约 120ms",
+          "note": "补丁反而更慢"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "延迟来自等第二次点",
+      "body": "浏览器不知道你会不会双击缩放，只能等约 300 毫秒再决定这次点击算不算。声明了视口宽度以后，浏览器知道这是为手机设计的页面，不再需要等待，延迟自然消失。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "测双击缩放",
+          "300ms 等待",
+          "声明视口即免"
+        ]
+      }
+    },
+    {
+      "title": "按下态要在 100 毫秒内",
+      "body": "人感觉「卡」的阈值大约在 100 毫秒。哪怕最终跳转要 300 毫秒，只要按钮按下 50 毫秒内变深、出现涟漪，手指就会觉得立刻有回应，剩下的时间只是它在后台办事。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "50ms 内按下态",
+            "width": "15%",
+            "value": "跟手"
+          },
+          {
+            "label": "300ms 才变",
+            "width": "100%",
+            "value": "像卡住"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别用脚本补延迟",
+      "body": "为了防止双击缩放而自己加一个 300 毫秒定时器，等于把浏览器省下的时间又人工加回去。真正需要的是正确声明视口与 touch-action，让浏览器把点击与滚动的判定做对，而不是再加一层模拟。",
+      "demo": {
+        "kind": "code",
+        "text": "meta viewport + touch-action: manipulation"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "现代移动浏览器里，点击延迟主要因何消失？",
+    "options": [
+      "页面正确声明了视口宽度",
+      "屏幕刷新率提高了",
+      "用户习惯了等待"
+    ],
+    "answer": 0,
+    "explain": "声明视口宽度等于告诉浏览器这是移动优化页面，双指缩放仍可做，双击缩放的必要性下降，等待就不再需要。屏幕刷新率与延迟无关，后者是输入判定策略的问题。"
+  },
+  "further": [
+    {
+      "label": "MDN · touch-action",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/touch-action"
+    },
+    {
+      "label": "MDN · viewport meta",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag"
+    }
+  ],
+  "summary": "点击延迟来自等双击缩放，正确声明视口与 touch-action 即可免除，别再手工补定时器。"
+}

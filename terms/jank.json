@@ -1,0 +1,163 @@
+{
+  "slug": "jank",
+  "zh": "卡顿",
+  "en": "Jank",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "掉帧"
+  ],
+  "aliasNotes": {
+    "掉帧": "结果描述，卡顿包含主观感受"
+  },
+  "canonical": "reflow-repaint",
+  "updated": "2026-11-28",
+  "question": "滚动时一抖一抖的，到底是网络慢还是页面自己卡住了？",
+  "definition": "卡顿是帧预算被超支后画面不连贯的现象，多由布局重算与长任务引起。",
+  "example": "滚动到列表中部时，每张卡片都要读一次 offsetHeight 再改样式，触发布局抖动，每帧耗时 31 毫秒，肉眼可见地一顿一顿；把读取集中到前面、写入放到后面，滚动恢复平滑。",
+  "prerequisites": [
+    "reflow-repaint",
+    "frame-rate"
+  ],
+  "prompts": {
+    "vague": "滚动卡就减少点内容，或者让用户换台好点的设备？",
+    "precise": "目标：消除列表滚动的卡顿。边界：只改读写顺序与监听方式，不改列表结构与样式；不动数据量。验收：滚动时每帧低于 16 毫秒；布局次数明显下降；连续滚动两秒无掉帧；低端机上主观顺滑。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "卡顿的四个来源",
+    "steps": [
+      {
+        "label": "读写混排",
+        "caption": "读一次写一次，强制同步布局",
+        "target": "读写",
+        "highlight": [
+          "rw"
+        ]
+      },
+      {
+        "label": "长任务",
+        "caption": "一个脚本占住主线程",
+        "target": "长任务",
+        "highlight": [
+          "task"
+        ]
+      },
+      {
+        "label": "大面积重绘",
+        "caption": "阴影与滤镜铺满屏",
+        "target": "重绘",
+        "highlight": [
+          "paint"
+        ]
+      },
+      {
+        "label": "滚动监听",
+        "caption": "回调里做重活",
+        "target": "监听",
+        "highlight": [
+          "listen"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种写法的每帧耗时",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "读写混排（31ms）",
+          "style": {
+            "width": "100%"
+          },
+          "value": "掉到 32 帧",
+          "note": "每次都强制同步布局"
+        },
+        {
+          "label": "读写分离（9ms）",
+          "style": {
+            "width": "29%"
+          },
+          "value": "稳定 60 帧",
+          "note": "一次读、一次写"
+        },
+        {
+          "label": "加节流后（6ms）",
+          "style": {
+            "width": "19%"
+          },
+          "value": "更省，但延迟稍大",
+          "note": "100ms 节流"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "读写混排是最大元凶",
+      "body": "在循环里读布局属性又改样式，浏览器必须立刻完成一次布局才能给出准确数值，这叫强制同步布局。把读集中成一轮、写集中成一轮，同一段逻辑的耗时能降三分之二。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先读后写",
+          "批量改样式",
+          "避免 offsetHeight 循环"
+        ]
+      }
+    },
+    {
+      "title": "长任务切碎",
+      "body": "一次脚本跑 200 毫秒，用户在这段时间里连点击都没反应。把大循环切成小块，用 requestIdleCallback 或按帧分段处理，主线程始终有响应，卡顿就消失了。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "分段处理",
+            "width": "25%",
+            "value": "可响应"
+          },
+          {
+            "label": "一次跑完",
+            "width": "100%",
+            "value": "无响应"
+          }
+        ]
+      }
+    },
+    {
+      "title": "重绘面积越小越好",
+      "body": "动一个 width 会重排整块，动 box-shadow 会重绘一大片。限制动画只影响合成层，把大面积阴影换成小范围描边或色块变化，掉帧立刻减少。",
+      "demo": {
+        "kind": "code",
+        "text": "动画只碰 transform 与 opacity，别在滚动里改阴影"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "在循环里读 offsetHeight 之后立刻改样式，为什么会卡顿？",
+    "options": [
+      "浏览器被迫同步完成一次布局才能返回数值",
+      "读取属性本身有网络延迟",
+      "样式不能被循环修改"
+    ],
+    "answer": 0,
+    "explain": "读写交替会让每次读取都触发一次强制同步布局，布局次数随循环次数线性增长，帧预算瞬间超支。把读与写分成两轮，布局只算一次，耗时成倍下降。"
+  },
+  "further": [
+    {
+      "label": "MDN · 优化长任务",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/PerformanceLongTaskTiming"
+    },
+    {
+      "label": "web.dev · 渲染性能",
+      "url": "https://web.dev/articles/rendering-performance"
+    }
+  ],
+  "summary": "卡顿来自超支的帧预算：读写分离、切碎长任务、缩小重绘面积，滚动才顺。"
+}

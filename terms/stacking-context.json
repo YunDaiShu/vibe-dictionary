@@ -1,0 +1,152 @@
+{
+  "slug": "stacking-context",
+  "zh": "层叠上下文",
+  "en": "Stacking context",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "堆叠上下文"
+  ],
+  "aliasNotes": {
+    "堆叠上下文": "同义词，常与 z-index 一起被误解"
+  },
+  "canonical": "z-index",
+  "updated": "2026-11-28",
+  "question": "z-index 写成 9999 还是被盖住，到底是谁在压着它？",
+  "definition": "层叠上下文是一组独立比较层级的元素，内部的 z-index 只在组内生效。",
+  "example": "弹窗里按钮的 z-index 是 10，弹窗所在容器被 transform 建成了新层叠上下文，按钮永远压不过容器外那个 z-index 只有 1 的吸顶栏；把弹窗挪到 body 直属或给吸顶栏单独排层级，问题立刻消失。",
+  "prerequisites": [
+    "z-index",
+    "isolation-level"
+  ],
+  "prompts": {
+    "vague": "被盖住就加个更大的 z-index，9999 应该够用了吧？",
+    "precise": "目标：修掉弹窗被吸顶栏遮挡的问题。边界：只调整层级结构，不改视觉；z-index 不超过 5 档。验收：弹窗完整覆盖吸顶栏；不再出现 9999 这类魔法数字；拖入新的第三方组件后层级仍正确；弹窗关闭后页面层级恢复。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "谁在建立新上下文",
+    "steps": [
+      {
+        "label": "找创建者",
+        "caption": "transform、opacity、isolation",
+        "target": "成因",
+        "highlight": [
+          "creator"
+        ]
+      },
+      {
+        "label": "组内比较",
+        "caption": "z-index 只在组里算",
+        "target": "隔离",
+        "highlight": [
+          "scope"
+        ]
+      },
+      {
+        "label": "挪出去",
+        "caption": "弹窗挂到 body 直属",
+        "target": "结构",
+        "highlight": [
+          "portal"
+        ]
+      },
+      {
+        "label": "层级分档",
+        "caption": "五档之外不再加数",
+        "target": "分档",
+        "highlight": [
+          "scale"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "z-index 10 为什么输给 1",
+      "leftLabel": "卡片容器内（新建了上下文）",
+      "rightLabel": "页面根层（真正的比较在顶层）",
+      "left": [
+        "按钮 z-index: 10",
+        "弹窗 z-index: 10",
+        "组内比较，最高不过容器本身"
+      ],
+      "right": [
+        "吸顶栏 z-index: 1",
+        "根层比较，容器整体在它下面",
+        "弹窗挪到 body 后才参与这一层"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "notes": [
+        "transform 一加，容器就自成一层",
+        "组内 z-index 再大，也赢不过组外"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "z-index 只在同组里比",
+      "body": "层叠上下文像一个个抽屉，抽屉里的东西互相比较层级，但抽屉整体在父层里只有一个位置。组内写 9999 也压不过组外那个 1，这就是「数字越大越靠前」这条经验失效的地方。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "组内比较",
+          "抽屉整体排序",
+          "数字不跨组"
+        ]
+      }
+    },
+    {
+      "title": "这些属性会偷偷建上下文",
+      "body": "transform、filter、opacity 小于 1、isolation、will-change 都会创建层叠上下文，通常是为了动画顺手加的。加了之后内部的绝对定位元素层级突然变了，排查时要先看有没有这些属性。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先查 transform / opacity",
+            "width": "100%",
+            "value": "常见成因"
+          },
+          {
+            "label": "只调 z-index",
+            "width": "25%",
+            "value": "白调"
+          }
+        ]
+      }
+    },
+    {
+      "title": "层级只留五档",
+      "body": "底图、内容、浮层、弹窗、通知，五档足够覆盖绝大多数界面。每加一层就 +10，留出空隙方便插入；出现 9999 这种数字，说明层级规划已经失序，迟早再撞一次。",
+      "demo": {
+        "kind": "code",
+        "text": "--z-base:0；--z-pop:10；--z-modal:20；--z-toast:30"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "元素在新建的层叠上下文里，z-index 调多大才能压过外部的吸顶栏？",
+    "options": [
+      "无论多大都压不过，必须调整结构或外部层级",
+      "调到 9999 即可",
+      "调成负值反而能压过"
+    ],
+    "answer": 0,
+    "explain": "层叠上下文内部的一切作为整体参与父层比较，组内数值再大也不会突破组的外层位置。正确做法是把浮层挪到更高层级的容器，或重新安排外层的层级顺序。"
+  },
+  "further": [
+    {
+      "label": "MDN · 层叠上下文",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_positioned_layout/Understanding_z-index/Stacking_context"
+    },
+    {
+      "label": "MDN · isolation 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/isolation"
+    }
+  ],
+  "summary": "z-index 只在同一个层叠上下文里比较，transform 等属性会新建上下文，浮层要挪到更高层结构里。"
+}

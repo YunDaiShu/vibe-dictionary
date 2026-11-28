@@ -1,0 +1,149 @@
+{
+  "slug": "transaction",
+  "zh": "事务",
+  "en": "Transaction",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "数据库事务",
+    "事务回滚"
+  ],
+  "aliasNotes": {
+    "ACID": "事务的四个特性缩写"
+  },
+  "canonical": "index-db",
+  "updated": "2026-11-22",
+  "question": "转账时钱扣了但没到账，中间失败的钱去哪了？",
+  "definition": "事务让多条数据库操作要么全成功，要么全回滚。",
+  "example": "扣款与入账写在同一个事务里，中途失败两者都不生效。",
+  "prerequisites": [
+    "orm",
+    "index-db"
+  ],
+  "prompts": {
+    "vague": "我们的转账偶尔出现钱扣了对方没收到。是不是少用了事务？",
+    "precise": "目标：把两条必须同生共死的写操作放进一个事务。边界：只改这一处转账逻辑；不改表结构；失败要能回滚不留脏数据。验收：说明事务的起止位置；演示中途抛错后两边的数据都回到原状；给出隔离级别对并发的影响。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一个事务的四个时刻",
+    "steps": [
+      {
+        "label": "开始",
+        "caption": "开启事务，后续操作进入同一批次",
+        "target": "BEGIN",
+        "highlight": [
+          "begin"
+        ]
+      },
+      {
+        "label": "扣款",
+        "caption": "A 账户减 100，此时其他连接看不到",
+        "target": "未提交",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "出错",
+        "caption": "入账失败，整批回滚",
+        "target": "ROLLBACK",
+        "highlight": [
+          "rollback"
+        ]
+      },
+      {
+        "label": "提交",
+        "caption": "两步都成功才 COMMIT，数据对外可见",
+        "target": "COMMIT",
+        "highlight": [
+          "commit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "事务提交前对外不可见",
+      "panes": [
+        {
+          "title": "未提交",
+          "tone": "bad",
+          "lines": [
+            "BEGIN",
+            "A 减 100",
+            "此时其他连接看不到"
+          ],
+          "note": "数据还不可见"
+        },
+        {
+          "title": "已提交",
+          "tone": "good",
+          "lines": [
+            "B 加 100",
+            "COMMIT",
+            "两边同时生效"
+          ],
+          "note": "要么都成，要么都不成"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "成组才有效",
+      "body": "只有必须同生共死的操作才放进一个事务。放太多会拉长锁持有时间。",
+      "demo": {
+        "kind": "code",
+        "text": "BEGIN; UPDATE ...; UPDATE ...; COMMIT;"
+      }
+    },
+    {
+      "title": "回滚不是撤销外部动作",
+      "body": "发了邮件、调了第三方支付，数据库回滚无法撤回，这些要做补偿。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "邮件撤不回",
+          "第三方支付撤不回",
+          "要写补偿"
+        ]
+      }
+    },
+    {
+      "title": "隔离级别是取舍",
+      "body": "级别越高越安全也越慢。多数业务用读已提交就够，别盲目上串行化。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "读已提交",
+            "width": "40%",
+            "value": "多数业务够用"
+          },
+          {
+            "label": "串行化",
+            "width": "100%",
+            "value": "更慢"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "事务回滚能撤回下面哪一项？",
+    "options": [
+      "同一事务里已执行的 UPDATE",
+      "已经发出的邮件",
+      "已经调用的第三方支付接口"
+    ],
+    "answer": 0,
+    "explain": "事务只作用于数据库内部的操作。发邮件、调用第三方接口这类副作用已经离开数据库，回滚无法把它们撤回。所以这类动作要么放到事务提交之后执行，要么为它单独设计补偿逻辑，否则就会出现「数据回滚了但短信已经发出去」的错位。"
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · 事务",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+    }
+  ],
+  "summary": "一组数据库操作绑在一起，中间出错就全部撤回。"
+}

@@ -1,0 +1,126 @@
+{
+  "slug": "env-var",
+  "zh": "环境变量",
+  "en": "Environment Variable",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "环境配置",
+    "ENV"
+  ],
+  "aliasNotes": {
+    "环境配置": "更宽泛，含配置文件"
+  },
+  "canonical": null,
+  "question": "为什么密钥不能写进代码，非要放在环境变量里？",
+  "definition": "环境变量是运行时注入的配置，让同一份代码在不同环境连不同服务。",
+  "example": "本地连测试库，线上连生产库，代码完全相同。",
+  "prerequisites": [
+    "cdn"
+  ],
+  "prompts": {
+    "vague": "我把数据库密码写在代码里了，同事说这样很危险。改到环境变量要怎么改，改完怎么保证线上能读到？",
+    "precise": "目标：把硬编码的密钥改成运行时读取的环境变量。边界：不提交任何真实密钥；不改业务逻辑；本地与线上用同一套读取代码。验收：代码里搜不到密钥字面值；给出本地设置方法与线上配置位置；说明缺少变量时应启动失败而不是静默降级。"
+  },
+  "flow": {
+    "kind": "tree-diff",
+    "title": "密钥从代码里挪到运行环境",
+    "steps": [
+      {
+        "label": "发现明文密钥",
+        "caption": "config.js 里写着密码，且已进 git 历史",
+        "target": "明文密钥",
+        "highlight": [
+          "secret"
+        ]
+      },
+      {
+        "label": "改成读环境变量",
+        "caption": "process.env.DB_PASSWORD，代码里不再出现字面值",
+        "target": "运行时读取"
+      },
+      {
+        "label": "在部署平台配置",
+        "caption": "平台的环境变量面板注入真实值",
+        "target": "注入点"
+      },
+      {
+        "label": "缺失即启动失败",
+        "caption": "读不到就报错退出，不静默降级",
+        "target": "失败策略"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种配置来源",
+      "panes": [
+        {
+          "title": "写死在代码",
+          "tone": "bad",
+          "lines": [
+            "const API = 'http://test'",
+            "切环境要改代码重发"
+          ],
+          "note": ""
+        },
+        {
+          "title": "环境变量注入",
+          "tone": "good",
+          "lines": [
+            "const API = process.env.API",
+            "缺失即启动失败"
+          ],
+          "note": "密钥不进仓库"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "密钥不进仓库",
+      "body": "一旦提交，历史里永远留着。轮换密钥比隐藏历史容易得多，所以从第一天就别写进代码。",
+      "demo": {
+        "kind": "code",
+        "text": "process.env.DB_PASSWORD   // 代码里不出现字面值"
+      }
+    },
+    {
+      "title": "同一份代码多处部署",
+      "body": "环境变量让代码不必知道自己在哪跑，测试与生产可以完全一致。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "同一份代码",
+          "本地连测试库",
+          "线上连生产库"
+        ]
+      }
+    },
+    {
+      "title": "缺失就该启动失败",
+      "body": "读不到关键变量时直接报错退出，好过连上错误的库。静默降级最难排查。",
+      "demo": {
+        "kind": "code",
+        "text": "if (!process.env.DB_URL) throw new Error('缺少 DB_URL')"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "密钥不小心提交到仓库了，正确做法是？",
+    "options": [
+      "立刻作废并换新密钥",
+      "删掉那次提交就行",
+      "改成私有仓库"
+    ],
+    "answer": 0,
+    "explain": "历史可以被克隆、被 CI 缓存、被打进镜像，删掉某次提交并不能保证密钥消失。唯一可靠的处理顺序是：先吊销并重新签发，让旧密钥立刻失效，再去清理历史；顺序反了，清理期间泄露仍在继续。"
+  },
+  "further": [
+    {
+      "label": "The Twelve-Factor App · 配置",
+      "url": "https://12factor.net/zh_cn/config"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "同一份代码，测试环境连测试库，线上连线上库，靠这个切换。"
+}

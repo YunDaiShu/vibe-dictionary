@@ -1,0 +1,131 @@
+{
+  "slug": "date-picker",
+  "zh": "日期选择",
+  "en": "Date Picker",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "日期选择器",
+    "日历控件"
+  ],
+  "aliasNotes": {
+    "日期选择器": "选择日期的日历控件",
+    "日历控件": "以月视图选择日期的面板控件，支持切月与今日定位"
+  },
+  "canonical": "form",
+  "question": "选一个日期，日历面板怎么设计才不让用户算半天？",
+  "definition": "日期选择是弹出日历选择日期的表单控件。",
+  "example": "选出发日期：日历面板标出今天与已选日期，禁用过去日期，点确定回填，输入框也可直接手输合法日期。面板标题显示当前年月，左右箭头切月，跨年选择不用翻半天。",
+  "prerequisites": [
+    "form"
+  ],
+  "prompts": {
+    "vague": "帮我做个日期选择，选个出发日期，过去的不能选。",
+    "precise": "目标：实现一个出发日期选择器。边界：只做单日期；禁用过去日期；不引入库。验收：日历面板可键盘操作；今天与选中日期高亮；范围外日期禁用；回填格式可读；Esc 关闭；输入框可手输合法日期。 实现时面板用 grid 语义排列日期，读屏按「12 月 3 日 星期三」播报。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次日期选择",
+    "steps": [
+      {
+        "label": "打开",
+        "caption": "点击输入框弹出日历",
+        "target": "打开",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "浏览",
+        "caption": "方向键在日期间移动",
+        "target": "浏览",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "选中",
+        "caption": "回车选中目标日期",
+        "target": "选中",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "回填",
+        "caption": "面板关闭，值回填输入框",
+        "target": "回填",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "选择出发日期",
+      "url": "trip.example.com",
+      "field": {
+        "label": "确定",
+        "value": ""
+      }
+    }
+  },
+  "points": [
+    {
+      "title": "今天要一眼看到",
+      "body": "打开面板先标出今天，用户围绕今天推算日期；没有今天标记，用户要先算今天星期几再找目标日，多一道心算。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "今天标记",
+          "选中高亮"
+        ]
+      }
+    },
+    {
+      "title": "禁用范围要可见",
+      "body": "过去日期置灰且不可选，而不是点了才报错；可见的禁用比事后报错省一轮往返，也少一次挫败。",
+      "demo": {
+        "kind": "code",
+        "text": "过去日期 disabled"
+      }
+    },
+    {
+      "title": "键盘与手输都要有",
+      "body": "方向键在日期格间移动、回车选中；同时允许直接输入合法日期，两种输入方式并存，效率与可达都要。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "键盘+手输",
+            "width": "25%",
+            "value": "双通道"
+          },
+          {
+            "label": "只有鼠标",
+            "width": "100%",
+            "value": "单通道"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "日期面板打开后第一眼应该标出什么？",
+    "options": [
+      "今天，作为推算锚点",
+      "月初第一天",
+      "所有周末"
+    ],
+    "answer": 0,
+    "explain": "用户推算日期都以今天为锚点，标出今天能最快定位目标；月初与周末是次级信息，第一眼给今天。"
+  },
+  "further": [
+    {
+      "label": "MDN · input date",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/input/date"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "今天要一眼看到，禁用范围要可见，键盘与手输并存；日期选择围绕今天锚点，不靠心算。，不靠心算。"
+}

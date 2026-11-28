@@ -1,0 +1,156 @@
+{
+  "slug": "file-system",
+  "zh": "本地文件系统",
+  "en": "Local File System",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "文件存储"
+  ],
+  "aliasNotes": {},
+  "canonical": "local-storage",
+  "updated": "2026-11-25",
+  "question": "缓存的图片和录音存在哪，为什么第二次打开就找不到了？",
+  "definition": "本地文件系统把文件存进临时或用户目录，临时目录会被系统清理。",
+  "example": "录音写入用户目录，临时目录只放可再生成的缓存。",
+  "prerequisites": [
+    "local-storage",
+    "media-permission"
+  ],
+  "prompts": {
+    "vague": "我们下载的图片第二次打开就没了，用户以为功能坏了。",
+    "precise": "目标：分清临时目录与用户目录的用途。边界：只改文件存储位置；不改下载逻辑；要有清理策略。验收：说明两类目录的生命周期；给出写入路径的选择依据；指出占满空间时的表现。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "文件写到哪个目录",
+    "steps": [
+      {
+        "label": "选择目录",
+        "caption": "临时缓存还是用户文件",
+        "target": "目录",
+        "highlight": [
+          "dir"
+        ]
+      },
+      {
+        "label": "写入文件",
+        "caption": "按路径写，注意配额",
+        "target": "写入",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "读取校验",
+        "caption": "先判断存在再读",
+        "target": "读取",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "清理策略",
+        "caption": "缓存要有上限",
+        "target": "清理",
+        "highlight": [
+          "clean"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两类目录的差别",
+      "panes": [
+        {
+          "title": "临时目录",
+          "tone": "bad",
+          "head": [
+            "重启后",
+            "结果"
+          ],
+          "rows": [
+            [
+              "可能被清空",
+              "文件丢失"
+            ]
+          ],
+          "note": "系统可随时回收"
+        },
+        {
+          "title": "用户目录",
+          "tone": "good",
+          "head": [
+            "重启后",
+            "结果"
+          ],
+          "rows": [
+            [
+              "保留",
+              "仍可读取"
+            ]
+          ],
+          "note": "需自己管理容量"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "临时目录会被清理",
+      "body": "临时目录随时可能被系统清空，只能放能重新生成的缓存，正式文件必须写用户目录。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "临时放缓存",
+          "用户放正式文件",
+          "读取先判存在"
+        ]
+      }
+    },
+    {
+      "title": "空间有上限",
+      "body": "本地空间有上限，写满之后所有写入都会失败，必须给缓存设容量上限并定期清理。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "管理容量",
+            "width": "20%",
+            "value": "可控"
+          },
+          {
+            "label": "无限缓存",
+            "width": "100%",
+            "value": "写到失败"
+          }
+        ]
+      }
+    },
+    {
+      "title": "路径要持久化记录",
+      "body": "路径只存在内存里，重启后不知道文件在哪，只能当作没下载过重新拉。",
+      "demo": {
+        "kind": "code",
+        "text": "把文件路径存进本地存储，启动时校验"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "把用户需要长期保留的文件放临时目录会怎样？",
+    "options": [
+      "系统可能在清理时删除，用户下次打开就找不到文件",
+      "文件会变大",
+      "读取变慢"
+    ],
+    "answer": 0,
+    "explain": "临时目录由系统按需回收，什么时候清完全不受你控制。需要保留的文件必须写进用户目录，并自己管理容量上限与清理策略，否则用户会发现昨天存的录音今天不见了。"
+  },
+  "further": [
+    {
+      "label": "微信 · 文件系统",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/ability/file-system.html"
+    }
+  ],
+  "summary": "缓存的图片存哪了，为什么第二次打开就找不到了。"
+}

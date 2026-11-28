@@ -1,0 +1,173 @@
+{
+  "slug": "image-format",
+  "zh": "图片格式",
+  "en": "Image Format",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "WebP",
+    "AVIF"
+  ],
+  "aliasNotes": {
+    "WebP": "一种现代图片格式，体积比 JPEG 小"
+  },
+  "canonical": "bundle-size",
+  "updated": "2026-11-22",
+  "question": "同样一张图，我的页面比别人的大好几倍，是不是格式选错了？",
+  "definition": "图片格式决定压缩方式与体积，选错会让页面白白变重。",
+  "example": "同一张照片 JPEG 240KB，WebP 96KB，AVIF 54KB。 实现「图片格式」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "bundle-size"
+  ],
+  "prompts": {
+    "vague": "我页面上图片很大，加载慢。听说换格式能小一半，是真的吗？该换成什么？",
+    "precise": "目标：给页面图片选出体积最小的可用格式。边界：不改布局与尺寸；保留原图备份；旧浏览器要能回退。验收：给出三张图在 JPEG/WebP/AVIF 下的体积对比；说明用 picture 标签如何回退；加载前后首屏时间各是多少。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一张图的四种格式",
+    "steps": [
+      {
+        "label": "PNG 无损",
+        "caption": "截图与图标合适，照片会非常大",
+        "target": "PNG",
+        "highlight": [
+          "png"
+        ]
+      },
+      {
+        "label": "JPEG 有损",
+        "caption": "照片默认选择，但不支持透明",
+        "target": "JPEG",
+        "highlight": [
+          "jpeg"
+        ]
+      },
+      {
+        "label": "WebP",
+        "caption": "体积比 JPEG 小三四成，兼容性好",
+        "target": "WebP",
+        "highlight": [
+          "webp"
+        ]
+      },
+      {
+        "label": "AVIF",
+        "caption": "更小，但编码慢、老旧设备不支持",
+        "target": "AVIF",
+        "highlight": [
+          "avif"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一张图的体积",
+      "panes": [
+        {
+          "title": "PNG",
+          "tone": "bad",
+          "head": [
+            "体积",
+            "适用"
+          ],
+          "rows": [
+            [
+              "1.8MB",
+              "图标/截图"
+            ]
+          ],
+          "note": "照片用它最浪费"
+        },
+        {
+          "title": "JPEG",
+          "tone": "good",
+          "head": [
+            "体积",
+            "适用"
+          ],
+          "rows": [
+            [
+              "240KB",
+              "照片"
+            ]
+          ],
+          "note": "不支持透明"
+        },
+        {
+          "title": "WebP",
+          "tone": "good",
+          "head": [
+            "体积",
+            "适用"
+          ],
+          "rows": [
+            [
+              "96KB",
+              "通用"
+            ]
+          ],
+          "note": "同清晰度更小"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "照片与图形分开选",
+      "body": "照片用 JPEG 或 WebP，图标与截图用 PNG 或 SVG。用错格式体积会差十倍。 这一条的验收标准：把「照片与图形分开选」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "照片 → JPEG / WebP",
+          "图标截图 → PNG / SVG"
+        ]
+      }
+    },
+    {
+      "title": "先量再换",
+      "body": "同一张图导出三种格式，量完再决定。凭感觉换格式常常换来换去差别不大。 这一条的验收标准：把「先量再换」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "同一张图 PNG",
+            "width": "100%",
+            "value": "1.8MB"
+          },
+          {
+            "label": "WebP",
+            "width": "6%",
+            "value": "96KB"
+          }
+        ]
+      }
+    },
+    {
+      "title": "给旧设备留退路",
+      "body": "用 picture 提供 AVIF、WebP、JPEG 三份，浏览器自己挑第一个能用的。 这一条的验收标准：把「给旧设备留退路」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<picture><source type=\"image/avif\"><source type=\"image/webp\"><img src=\"a.jpg\"></picture>"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一张商品照片最不该用哪种格式？",
+    "options": [
+      "PNG",
+      "WebP",
+      "JPEG"
+    ],
+    "answer": 0,
+    "explain": "PNG 是无损格式，为截图、图标、需要透明通道的素材设计。用它存照片，体积会膨胀好几倍，而画质提升肉眼几乎看不出；反过来，把图标存成 JPEG，边缘会出现明显噪点。 回到「图片格式」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 图片格式选择",
+      "url": "https://web.dev/articles/choose-the-right-image-format"
+    }
+  ],
+  "subcategory": "加载与性能",
+  "summary": "同一张图存成 PNG 还是 WebP，体积能差十倍。 用「图片格式」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

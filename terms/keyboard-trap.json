@@ -1,0 +1,152 @@
+{
+  "slug": "keyboard-trap",
+  "zh": "键盘陷阱",
+  "en": "Keyboard trap",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "焦点牢笼"
+  ],
+  "aliasNotes": {
+    "焦点牢笼": "口语说法，强调出去不"
+  },
+  "canonical": "focus-management",
+  "updated": "2026-11-28",
+  "question": "用键盘 Tab 进一个区域后怎么都出不来，这算谁的错？",
+  "definition": "键盘陷阱是焦点进入某区域后无法离开的缺陷，键盘用户会彻底卡住。",
+  "example": "某个富文本编辑器把 Tab 全部用来插缩进，用户按 Tab 只会在编辑器里加空格，永远回不到「保存」按钮；修法是接一个快捷键逃逸，并在编辑器上方写明「按 Esc 再按 Tab 可离开」。",
+  "prerequisites": [
+    "focus-management",
+    "code-editor"
+  ],
+  "prompts": {
+    "vague": "编辑器里 Tab 就是缩进，出不去的话刷新页面不就好了？",
+    "precise": "目标：排查并修掉站内所有键盘陷阱。边界：只修焦点逃逸，不改编辑器的缩进行为；保留 Tab 缩进。验收：任何区域都有不依赖鼠标的离开方式；逃逸方法写在可见说明里；修完后能用键盘走完全站主流程；不留循环跳回自身的元素。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "陷阱的四种来历",
+    "steps": [
+      {
+        "label": "截走 Tab",
+        "caption": "编辑器用它插缩进",
+        "target": "截键",
+        "highlight": [
+          "steal"
+        ]
+      },
+      {
+        "label": "隐藏元素可聚焦",
+        "caption": "看不见却能被 Tab 到",
+        "target": "隐藏",
+        "highlight": [
+          "hidden"
+        ]
+      },
+      {
+        "label": "没有逃逸口",
+        "caption": "必须留一条出去的路",
+        "target": "逃逸",
+        "highlight": [
+          "escape"
+        ]
+      },
+      {
+        "label": "循环跳回自身",
+        "caption": "焦点在两项间打转",
+        "target": "循环",
+        "highlight": [
+          "loop"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "焦点卡在编辑器里",
+      "leftLabel": "编辑器内（Tab 被截走）",
+      "rightLabel": "页面其余部分（走不到）",
+      "left": [
+        "代码区域",
+        "Tab 插入两个空格",
+        "Esc 后 Tab 可离开"
+      ],
+      "right": [
+        "保存按钮",
+        "取消按钮",
+        "侧栏导航"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "notes": [
+        "Tab 只加缩进，焦点永远留在编辑区",
+        "加一条 Esc 逃逸路径并在界面上写明"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "任何区域都要有出口",
+      "body": "无障碍规范里对键盘陷阱有一条硬要求：如果某个组件必须截住 Tab 键，就得同时提供一条不依赖鼠标的离开方式。Esc 加 Tab、或 Ctrl 加 M 这类组合都行，关键是写出来让人知道。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Esc 后 Tab",
+          "Ctrl M 逃逸",
+          "界面写明"
+        ]
+      }
+    },
+    {
+      "title": "看不见的元素别留焦点",
+      "body": "抽屉收起、浮层关闭后如果只是 opacity 变 0，元素仍然可聚焦，Tab 会在看不见的地方游走，用户以为键盘坏了。用 display none、inert 或 hidden 彻底移出焦点顺序。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "display none / inert",
+            "width": "100%",
+            "value": "跳过"
+          },
+          {
+            "label": "只改透明度",
+            "width": "30%",
+            "value": "踩陷阱"
+          }
+        ]
+      }
+    },
+    {
+      "title": "自检要用键盘走一遍",
+      "body": "只用鼠标点一遍永远发现不了陷阱。拔掉鼠标，Tab 从页首走到页尾，看焦点是否在每一步都可见、是否在某个区域出不来，这一趟十分钟，能捞出一半的焦点类缺陷。",
+      "demo": {
+        "kind": "quote",
+        "text": "拔掉鼠标，Tab 走一遍全站主流程"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "编辑器必须用 Tab 做缩进时，正确的做法是什么？",
+    "options": [
+      "同时提供一条不依赖鼠标的离开方式",
+      "什么都不做，用户可以用鼠标点别处",
+      "把 Tab 改成插入四个空格"
+    ],
+    "answer": 0,
+    "explain": "Tab 缩进是编辑器合理的行为，但键盘用户不能因此被困住。规范要求提供逃逸路径，比如 Esc 加 Tab，并把方法写在界面上；指望用户去摸鼠标，对纯键盘用户等于死路。"
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · 键盘 2.1.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+    },
+    {
+      "label": "WCAG 2.2 · 无键盘陷阱 2.1.2",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/no-keyboard-trap.html"
+    }
+  ],
+  "summary": "Tab 可以被组件截走，但必须留一条不靠鼠标的出口，并把出口写在界面上。"
+}

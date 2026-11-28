@@ -1,0 +1,152 @@
+{
+  "slug": "focus-trap",
+  "zh": "焦点陷阱",
+  "en": "Focus trap",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "焦点圈定"
+  ],
+  "aliasNotes": {
+    "焦点圈定": "描述效果，规范说法是焦点陷阱"
+  },
+  "canonical": "focus-management",
+  "updated": "2026-11-28",
+  "question": "弹窗打开以后，怎么才能让 Tab 键别跑到背后的页面上去？",
+  "definition": "焦点陷阱把键盘焦点限制在一个容器内循环，关闭后交还给触发元素。",
+  "example": "打开确认删除的弹窗后按 Tab，焦点只在「取消」和「确认删除」之间循环，绝不会跳到背后的列表；按 Esc 关闭，焦点回到原来那个删除按钮，再按 Tab 也接着往下走。",
+  "prerequisites": [
+    "focus-management",
+    "modal"
+  ],
+  "prompts": {
+    "vague": "弹窗一开，用户自己会用鼠标点吧，管 Tab 干什么？",
+    "precise": "目标：给确认删除弹窗加焦点陷阱。边界：只处理这个弹窗，不接管全站 Tab 顺序；关闭后焦点回触发按钮。验收：Tab 与 Shift Tab 在弹窗内循环；背后内容不可聚焦也不可读；Esc 关闭后焦点回原位；弹窗内首个可聚焦元素自动获得焦点。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "焦点在弹窗里的四条规矩",
+    "steps": [
+      {
+        "label": "打开即入内",
+        "caption": "首个按钮直接拿到焦点",
+        "target": "进入",
+        "highlight": [
+          "enter"
+        ]
+      },
+      {
+        "label": "循环不越界",
+        "caption": "末项 Tab 回首项",
+        "target": "循环",
+        "highlight": [
+          "cycle"
+        ]
+      },
+      {
+        "label": "背后要哑掉",
+        "caption": "内容和焦点都关掉",
+        "target": "隔离",
+        "highlight": [
+          "inert"
+        ]
+      },
+      {
+        "label": "关闭还回去",
+        "caption": "焦点回触发元素",
+        "target": "归还",
+        "highlight": [
+          "restore"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "焦点在两个世界之间",
+      "leftLabel": "弹窗内：可聚焦",
+      "rightLabel": "弹窗外：已 inert",
+      "left": [
+        "取消按钮",
+        "确认删除",
+        "（循环回到取消）"
+      ],
+      "right": [
+        "列表项 12 个（不可聚焦）",
+        "搜索框（不可聚焦）",
+        "分页按钮（不可聚焦）"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "notes": [
+        "打开后焦点落在取消按钮，避免误按确认",
+        "背景加 inert 与 aria-hidden，焦点自然进不去"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "循环而不是越界",
+      "body": "只在打开时把焦点移进去是不够的，用户接着按 Tab 十几次，焦点总会绕到地址栏再掉回背后的页面。监听 Tab，在最后一个可聚焦元素上把焦点送回第一个，这才叫陷阱。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首个元素获焦",
+          "Tab 到尾回首",
+          "Shift Tab 反向"
+        ]
+      }
+    },
+    {
+      "title": "背后要真的哑",
+      "body": "视觉上盖住了，读屏仍然能把背后的列表念一遍，键盘也仍然能 Tab 过去。给背景容器加 inert 或 aria-hidden，让它在辅助技术里彻底消失，焦点陷阱才有地基。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "背景 inert",
+            "width": "100%",
+            "value": "彻底隔离"
+          },
+          {
+            "label": "只加遮罩层",
+            "width": "30%",
+            "value": "仍可 Tab"
+          }
+        ]
+      }
+    },
+    {
+      "title": "关闭必须还焦点",
+      "body": "弹窗一关焦点掉回页面开头，键盘用户要从头 Tab 十几下找回刚才那一条。记住触发元素，关闭时 focus 回去，这个动作只有一行代码，却是弹窗能不能用键盘的关键。",
+      "demo": {
+        "kind": "code",
+        "text": "关闭时：trigger.focus()；删除成功则聚焦下一行"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "焦点陷阱在弹窗关闭时最重要的一件事是什么？",
+    "options": [
+      "把焦点还给打开它的那个元素",
+      "把焦点移到页面顶部标题",
+      "让焦点停在弹窗原来的位置"
+    ],
+    "answer": 0,
+    "explain": "键盘用户是在某个位置打开弹窗的，关掉后必须能接着那个位置继续。移到页首等于重置了阅读进度；停在已移除的弹窗里，焦点会掉回文档开头，效果一样糟。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA APG · 对话框模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    },
+    {
+      "label": "MDN · inert 全局属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/inert"
+    }
+  ],
+  "summary": "焦点陷阱三件事：打开入内、Tab 循环不越界、背后 inert，关闭把焦点还给触发元素。"
+}

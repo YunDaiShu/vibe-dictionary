@@ -1,0 +1,151 @@
+{
+  "slug": "loading-state",
+  "zh": "加载状态",
+  "en": "Loading State",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "加载中",
+    "Loading"
+  ],
+  "aliasNotes": {
+    "加载中": "口语，指请求未返回的那段时间"
+  },
+  "canonical": "state",
+  "question": "点了按钮之后页面没反应，用户就一直点，怎么处理这一段空窗？",
+  "definition": "加载状态是请求进行中的界面反馈，用来告诉用户系统在工作。",
+  "example": "提交后按钮变灰并显示「保存中…」，防止重复提交。",
+  "prerequisites": [
+    "state"
+  ],
+  "prompts": {
+    "vague": "用户说点了保存没动静，就多点了几次，结果重复提交了。这个体验问题怎么改？",
+    "precise": "目标：给异步操作补上加载状态与防重复提交。边界：只改这一个交互；不引入动画库；失败时必须有提示。验收：点击后立即进入等待态并禁用按钮；请求结束恢复；连续点击只产生一次请求；失败时显示错误与重试。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "点击之后的三秒",
+    "steps": [
+      {
+        "label": "点击瞬间",
+        "caption": "立刻进入等待态，不要等请求回来才变",
+        "target": "立即反馈",
+        "highlight": [
+          "instant"
+        ]
+      },
+      {
+        "label": "禁用重复点击",
+        "caption": "按钮禁用，避免重复提交",
+        "target": "禁用态",
+        "highlight": [
+          "disable"
+        ]
+      },
+      {
+        "label": "等待可预期",
+        "caption": "超过一秒再显示进度，避免闪烁",
+        "target": "延迟显示",
+        "highlight": [
+          "delay"
+        ]
+      },
+      {
+        "label": "结束必有结果",
+        "caption": "成功或失败都要给明确结论",
+        "target": "终态",
+        "highlight": [
+          "end"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "保存中的按钮",
+      "url": "app.example.com/profile",
+      "title2": "个人资料",
+      "field": {
+        "label": "昵称",
+        "value": "小林"
+      },
+      "actions": [
+        {
+          "label": "保存",
+          "primary": true
+        }
+      ],
+      "hint": "点保存：按钮立刻禁用并显示保存中，避免重复提交"
+    }
+  },
+  "points": [
+    {
+      "title": "先给反馈再等结果",
+      "body": "等待态与请求同时开始，不要等毫秒级延迟后再显示，否则连点就会重复提交。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "保存",
+          "保存中…（禁用）",
+          "已保存"
+        ]
+      }
+    },
+    {
+      "title": "延迟显示进度",
+      "body": "几十毫秒就返回的请求不必显示转圈，闪一下反而让人以为出错。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "50ms 返回",
+            "width": "10%",
+            "value": "别闪"
+          },
+          {
+            "label": "1s 以上",
+            "width": "100%",
+            "value": "要显示进度"
+          }
+        ]
+      }
+    },
+    {
+      "title": "终态必须明确",
+      "body": "成功给确认，失败给原因与重试入口。停在等待态等于把用户困住。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "成功给确认",
+          "失败给原因",
+          "给重试入口"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "点击保存后应该什么时候进入等待态？",
+    "options": [
+      "点击瞬间立刻进入",
+      "请求返回后进入",
+      "超过五秒才进入"
+    ],
+    "answer": 0,
+    "explain": "等待态的作用是阻止重复操作并告知系统在工作。如果等到请求返回才变化，用户在这段空白里早已点了三四次，重复提交就发生在这里，而且他还以为第一次没点上。"
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman · 响应时间限制",
+      "url": "https://www.nngroup.com/articles/response-times-3-important-limits/"
+    }
+  ],
+  "updated": "2026-11-22",
+  "relatedStyles": [
+    "material",
+    "minimalism"
+  ],
+  "summary": "点了按钮要立刻有反应，让人知道系统在做事。",
+  "motion": {
+    "id": "skeleton-screen",
+    "label": "骨架屏：先占位再替换，等待期间不空白"
+  }
+}

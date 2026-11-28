@@ -1,0 +1,149 @@
+{
+  "slug": "workspace",
+  "zh": "工作区",
+  "en": "Workspace",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "多包工作区",
+    "多包仓库"
+  ],
+  "aliasNotes": {
+    "多包工作区": "管理多个包的统一工作区",
+    "多包仓库": "一个仓库管理多个包，共享依赖与脚本"
+  },
+  "canonical": "dependency-graph",
+  "question": "一个仓库里放了好几个包，怎么管理才不互相打架？",
+  "definition": "工作区是管理多个包的统一空间，共享依赖与配置。",
+  "example": "monorepo 用 workspace 管理四个包：统一依赖版本、统一脚本、跨包引用本地链接。 公共脚本放根目录统一调用，各包不重复造轮子。 包数量超过十个就考虑分组目录，平铺太长难导航。 脚本与文档放根目录统一入口，新人一天上手。 包超过十个就分组目录，平铺太长难导航。",
+  "prerequisites": [
+    "dependency-graph"
+  ],
+  "prompts": {
+    "vague": "帮我看看这个仓库的多包怎么管。",
+    "precise": "目标：设计工作区结构。边界：只做多包管理；不引入框架。验收：包间引用本地化；依赖版本统一；脚本统一入口；包边界清晰；构建顺序正确；发布独立。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次跨包协作",
+    "steps": [
+      {
+        "label": "布局",
+        "caption": "按边界划分包",
+        "target": "布局",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "引用",
+        "caption": "跨包本地引用",
+        "target": "引用",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "构建",
+        "caption": "按依赖顺序构建",
+        "target": "构建",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "发布",
+        "caption": "各包独立发布",
+        "target": "发布",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "包 A",
+          "status": "工具库",
+          "lines": [
+            "被 B C 引用"
+          ]
+        },
+        {
+          "title": "包 B",
+          "status": "服务",
+          "lines": [
+            "依赖 A"
+          ]
+        },
+        {
+          "title": "包 C",
+          "status": "界面",
+          "lines": [
+            "依赖 A"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "包边界要清",
+      "body": "每个包职责单一、边界清晰；边界模糊的 workspace 只是把混乱集中到了一个仓库。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "职责单一",
+          "边界清晰"
+        ]
+      }
+    },
+    {
+      "title": "依赖版本统一",
+      "body": "公共依赖版本统一管理，升级一处全仓生效；各包各锁版本，冲突排查到崩溃。",
+      "demo": {
+        "kind": "code",
+        "text": "统一版本声明"
+      }
+    },
+    {
+      "title": "发布要独立",
+      "body": "每个包独立版本号独立发布，改一个包不强制全量发版；全量发版让升级变成赌博。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "独立发版",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "全量发版",
+            "width": "100%",
+            "value": "赌博"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "工作区最大的收益是什么？",
+    "options": [
+      "跨包本地引用与统一依赖版本",
+      "仓库变得更大",
+      "文件数量更多"
+    ],
+    "answer": 0,
+    "explain": "本地引用让跨包改动即时可见，统一版本消除冲突；仓库大小与文件数是成本，不是收益。"
+  },
+  "further": [
+    {
+      "label": "pnpm · workspace 文档",
+      "url": "https://pnpm.io/workspaces"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "包边界要清，依赖版本统一，发布要独立；工作区是协作结构，不是仓库收纳箱。，工作区是协作结构，不是仓库收纳箱。，统一入口，新人一天上手。 公共脚本统一入口，包间协作不迷路。"
+}

@@ -1,0 +1,152 @@
+{
+  "slug": "shared-axis",
+  "zh": "共享轴转场",
+  "en": "Shared axis",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "同轴过渡"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "同轴过渡": "同义，指元素沿同一轴进出"
+  },
+  "canonical": "transition",
+  "updated": "2026-11-28",
+  "question": "两个页面切换时，动画怎么动才不会让人分不清方向？",
+  "definition": "共享轴转场让前后两屏沿同一方向进出，用运动方向表达层级的前进与后退。",
+  "example": "从列表进入详情时，列表整体左移淡出、详情从右侧滑入；返回时方向完全相反。两屏共用一条水平轴，用户不用看导航也知道自己是进还是退。",
+  "prerequisites": [
+    "transition",
+    "view-transition"
+  ],
+  "prompts": {
+    "vague": "页面切换随便淡入淡出一下就行了吧？",
+    "precise": "目标：为列表与详情做共享轴转场。边界：只做水平轴，不改页面结构；时长 260 毫秒。验收：前进与后退方向相反；两屏不重叠错乱；系统返回手势触发同一套转场；减少动效偏好下改为直接切换。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一轴上的两种方向",
+    "steps": [
+      {
+        "label": "定轴",
+        "caption": "水平表示前进后退",
+        "target": "轴向",
+        "highlight": [
+          "axis"
+        ]
+      },
+      {
+        "label": "进出方向",
+        "caption": "前进从右入，后退从右出",
+        "target": "方向",
+        "highlight": [
+          "direction"
+        ]
+      },
+      {
+        "label": "时长一致",
+        "caption": "进出同一节奏",
+        "target": "节奏",
+        "highlight": [
+          "duration"
+        ]
+      },
+      {
+        "label": "手势复用",
+        "caption": "返回手势同一套",
+        "target": "一致",
+        "highlight": [
+          "gesture"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "前进与后退的两种方向",
+      "panes": [
+        {
+          "title": "前进：列表 → 详情",
+          "lines": [
+            "列表左移 24px 淡出",
+            "详情从右侧滑入",
+            "时长 260ms，方向一致"
+          ],
+          "note": "往里走"
+        },
+        {
+          "title": "后退：详情 → 列表",
+          "tone": "good",
+          "lines": [
+            "详情向右滑出",
+            "列表从左侧滑回",
+            "时长同样 260ms"
+          ],
+          "note": "往外退"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "方向即层级",
+      "body": "水平方向在多数系统里表示同级之间的前进后退，垂直方向表示展开与收起。把进入详情做成向上滑，会和「抽屉展开」的语义混在一起，用户的空间模型就乱了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "水平：前进后退",
+          "垂直：展开收起",
+          "别混用"
+        ]
+      }
+    },
+    {
+      "title": "进入与退出必须对称",
+      "body": "前进从右进，后退就从右出，同一元素沿着来路返回。方向不对称时，用户会觉得回到了别的地方，哪怕内容完全正确。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "方向对称",
+            "width": "100%",
+            "value": "空间感清楚"
+          },
+          {
+            "label": "进出都用左滑",
+            "width": "40%",
+            "value": "分不清进出"
+          }
+        ]
+      }
+    },
+    {
+      "title": "手势与按钮共用一套",
+      "body": "系统返回手势、页面返回按钮、键盘 Esc 应当触发同一个转场。三条入口三套动画，用户会看到同一个动作三种反馈，再好的一致性也没了。",
+      "demo": {
+        "kind": "code",
+        "text": "返回手势与按钮共用同一个 navigateBack 流程"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "共享轴转场里，方向最重要的作用是什么？",
+    "options": [
+      "表达层级的前进与后退",
+      "让动画更好看",
+      "减少渲染成本"
+    ],
+    "answer": 0,
+    "explain": "方向承载空间语义，前进与后退用相反的走向，用户不看导航也能知道自己在哪一层。它与美观和性能无关，混淆方向会直接破坏用户的空间模型。"
+  },
+  "further": [
+    {
+      "label": "MDN · View Transition API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API"
+    },
+    {
+      "label": "MDN · transition",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/transition"
+    }
+  ],
+  "summary": "共享轴转场用同一方向的进出来表达层级，前进后退方向相反，三条返回入口共用一套。"
+}

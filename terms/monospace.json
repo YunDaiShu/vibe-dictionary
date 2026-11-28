@@ -1,0 +1,168 @@
+{
+  "slug": "monospace",
+  "zh": "等宽字体",
+  "en": "Monospace",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "等宽字"
+  ],
+  "aliasNotes": {
+    "等宽字": "口语说法，等宽字体指每个字符占同样宽度"
+  },
+  "canonical": "font-stack",
+  "updated": "2026-11-28",
+  "question": "代码块为什么一定要用等宽字体，用好看的衬线体不行吗？",
+  "definition": "等宽字体让每个字符占同样宽度，便于纵向对齐与逐个辨认字符。",
+  "example": "代码块里 `i` 与 `m` 占同样宽度，缩进与列对齐才能成立；密钥、验证码这类需要逐字符核对的文本也用它，0 与 O、1 与 l 靠字形的斜杠与开口区分开。",
+  "prerequisites": [
+    "font-stack",
+    "code-editor"
+  ],
+  "prompts": {
+    "vague": "代码用普通字体看着更统一，何必单独换一种？",
+    "precise": "目标：为代码块与密钥文本指定等宽字体栈。边界：只改这两处的字体，不改正文字体；不加载第三方字库。验收：代码纵向对齐；0 与 O、1 与 l 可区分；中英文混排时中文不挤压；复制粘贴后缩进不变。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "等宽字体的四个用处",
+    "steps": [
+      {
+        "label": "纵向对齐",
+        "caption": "缩进与列靠它成立",
+        "target": "对齐",
+        "highlight": [
+          "align"
+        ]
+      },
+      {
+        "label": "易混字符",
+        "caption": "0 与 O 要能分开",
+        "target": "辨识",
+        "highlight": [
+          "glyph"
+        ]
+      },
+      {
+        "label": "数字对齐",
+        "caption": "表格里的金额要成列",
+        "target": "数字",
+        "highlight": [
+          "numeric"
+        ]
+      },
+      {
+        "label": "中西混排",
+        "caption": "中文宽度是两格",
+        "target": "混排",
+        "highlight": [
+          "cjk"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一段代码的三种字体",
+      "body": "text",
+      "text": [
+        "const a = 1;",
+        "const b = 20;",
+        "return a + b;"
+      ],
+      "columns": [
+        {
+          "label": "等宽字体",
+          "style": {
+            "fontFamily": "ui-monospace,monospace",
+            "fontSize": "13px"
+          },
+          "note": "等号与分号成一条竖线"
+        },
+        {
+          "label": "比例字体",
+          "style": {
+            "fontFamily": "system-ui",
+            "fontSize": "13px"
+          },
+          "note": "字符宽度不一，对齐散掉"
+        },
+        {
+          "label": "等宽 + 过小字号",
+          "style": {
+            "fontFamily": "ui-monospace,monospace",
+            "fontSize": "11px"
+          },
+          "note": "对齐对了，但读起来费劲"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "对齐只能靠等宽",
+      "body": "缩进是为了让人看清层级，比例字体下每一行缩进的视觉宽度都不一样，层级反而更乱。代码、配置、表格数字都依赖等宽，这不是风格偏好而是功能需求。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "缩进对齐",
+          "列对齐",
+          "数字成列"
+        ]
+      }
+    },
+    {
+      "title": "易混字符要能分辨",
+      "body": "密钥和验证码里 0 与 O、1 与 l 是最常见的抄错来源。挑一支带斜杠零或开口一字的等宽字体，或者至少在展示密钥时避免使用易混字符，能少一半核对成本。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "带斜杠零的等宽",
+            "width": "100%",
+            "value": "可分辨"
+          },
+          {
+            "label": "普通字体",
+            "width": "30%",
+            "value": "常抄错"
+          }
+        ]
+      }
+    },
+    {
+      "title": "中文会占两格",
+      "body": "等宽字体里的中文通常按两倍宽度算，中西混排时行宽会跳。代码注释里写中文时，给中文字体单独指定或控制注释长度，代码块的右边缘才不会参差不齐。",
+      "demo": {
+        "kind": "code",
+        "text": "font-family: ui-monospace, \"Sarasa Mono SC\", monospace"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "代码块必须用等宽字体的根本原因是什么？",
+    "options": [
+      "每个字符宽度相同，才能纵向对齐",
+      "等宽字体更好看",
+      "等宽字体加载更快"
+    ],
+    "answer": 0,
+    "explain": "代码的层级与列对齐依赖字符宽度一致，比例字体下缩进宽度随内容变化，对齐关系立刻失效。这是功能性需求，与美观和加载速度无关。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-variant-numeric",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-numeric"
+    },
+    {
+      "label": "MDN · font-family",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-family"
+    }
+  ],
+  "summary": "等宽字体为对齐而生：代码、密钥、表格数字都用它，注意易混字符与中文双格宽度。"
+}

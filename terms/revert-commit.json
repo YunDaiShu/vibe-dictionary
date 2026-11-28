@@ -1,0 +1,144 @@
+{
+  "slug": "revert-commit",
+  "zh": "撤回提交",
+  "en": "Revert Commit",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "revert"
+  ],
+  "aliasNotes": {},
+  "canonical": "merge-conflict",
+  "updated": "2026-11-22",
+  "question": "有次提交上线后出了问题，怎么撤掉它而不影响后面的提交？",
+  "definition": "撤回提交生成一次反向提交，抵消原改动而保留历史。",
+  "example": "revert 那次改动，历史里多一条抵消提交。 实现「撤回提交」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "merge-conflict",
+    "release-record"
+  ],
+  "prompts": {
+    "vague": "上周那次改动引发了问题，但后面还有五次提交，不能整体回退。怎么办？",
+    "precise": "目标：只撤掉指定提交且不动后面的历史。边界：只撤一次提交；不改分支结构；撤完要跑检查。验收：说明 revert 与 reset 的区别；给出撤回命令与冲突处理；演示其余提交仍然保留。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "撤回与重置的差别",
+    "steps": [
+      {
+        "label": "找到那次提交",
+        "caption": "按哈希或 PR 号定位",
+        "target": "定位",
+        "highlight": [
+          "find"
+        ]
+      },
+      {
+        "label": "生成反向提交",
+        "caption": "内容被抵消，历史继续向前",
+        "target": "反向",
+        "highlight": [
+          "reverse"
+        ]
+      },
+      {
+        "label": "可能冲突",
+        "caption": "后续提交改过同一处就会冲突",
+        "target": "冲突",
+        "highlight": [
+          "conflict"
+        ]
+      },
+      {
+        "label": "跑检查再发",
+        "caption": "撤回本身也要验证",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种撤销方式",
+      "panes": [
+        {
+          "title": "reset 改写历史",
+          "tone": "bad",
+          "lines": [
+            "已推送分支被重写",
+            "同事本地全部脱节"
+          ],
+          "note": ""
+        },
+        {
+          "title": "revert 反向提交",
+          "tone": "good",
+          "lines": [
+            "历史保留",
+            "新增一条抵消提交"
+          ],
+          "note": "公共分支唯一安全做法"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它不改历史",
+      "body": "已有提交都在，只是多了一条抵消记录，适合已推送的分支。 这一条的验收标准：把「它不改历史」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "历史保留",
+          "多一条提交",
+          "适合公共分支"
+        ]
+      }
+    },
+    {
+      "title": "reset 会改写历史",
+      "body": "在公共分支上 reset 会让别人被迫手工修复。 这一条的验收标准：把「reset 会改写历史」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "revert",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "reset 已推送分支",
+            "width": "100%",
+            "value": "破坏他人"
+          }
+        ]
+      }
+    },
+    {
+      "title": "撤回也要验证",
+      "body": "撤掉 A 之后，依赖 A 的代码可能报错。 这一条的验收标准：把「撤回也要验证」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "git revert a1b2c3  →  npm run check"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "已经推送到公共分支的提交，应该用哪种方式撤销？",
+    "options": [
+      "revert 生成反向提交",
+      "reset 改写历史",
+      "删除分支重建"
+    ],
+    "answer": 0,
+    "explain": "公共分支的历史已被他人拉取。revert 追加一条抵消提交，其他人无需处理；reset 会重写历史，导致所有人本地分支脱节。 回到「撤回提交」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Git · revert",
+      "url": "https://git-scm.com/docs/git-revert"
+    }
+  ],
+  "summary": "某个提交出问题了，抵消它，但别动后面的历史。 用「撤回提交」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

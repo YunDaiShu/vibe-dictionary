@@ -1,0 +1,173 @@
+{
+  "slug": "liquid-glass",
+  "zh": "液态玻璃",
+  "en": "Liquid Glass",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "流体玻璃"
+  ],
+  "aliasNotes": {
+    "流体玻璃": "同义，强调玻璃会随内容流动变形"
+  },
+  "canonical": "glassmorphism",
+  "updated": "2026-11-28",
+  "question": "同样是磨砂玻璃，为什么有的像贴在屏幕上的塑料片，有的像真的有厚度？",
+  "definition": "液态玻璃在玻璃拟态上加了边缘折射与高光，让面板看起来有厚度与流动性。",
+  "example": "悬浮控制条用 16 像素模糊、内描边带一道 1 像素高光、边缘再加一层轻微色散，滚动时底部的内容在玻璃里被压缩变形；与平涂的半透明底相比，它更像一块真的玻璃而不是一层色块。",
+  "prerequisites": [
+    "glassmorphism",
+    "opacity"
+  ],
+  "prompts": {
+    "vague": "毛玻璃再加点高光就更高级了吧？",
+    "precise": "目标：为悬浮控制条实现液态玻璃质感。边界：只做一处控制条，不做全站铺开；模糊不超过 20 像素。验收：边缘有可见高光但不过曝；文字对比度不低于 4.5 比 1；滚动时变形不引起掉帧；减少透明度偏好下有实色兜底。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "液态玻璃的四层",
+    "steps": [
+      {
+        "label": "模糊与底色",
+        "caption": "先有玻璃的基本体",
+        "target": "基底",
+        "highlight": [
+          "base"
+        ]
+      },
+      {
+        "label": "边缘高光",
+        "caption": "一道内描边制造厚度",
+        "target": "高光",
+        "highlight": [
+          "highlight"
+        ]
+      },
+      {
+        "label": "轻微折射",
+        "caption": "内容在边缘被压缩",
+        "target": "折射",
+        "highlight": [
+          "refract"
+        ]
+      },
+      {
+        "label": "性能与兜底",
+        "caption": "小面积用，降级给实色",
+        "target": "成本",
+        "highlight": [
+          "cost"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种玻璃质感",
+      "body": "text",
+      "text": [
+        "悬浮控制条：播放 · 字幕 · 倍速"
+      ],
+      "columns": [
+        {
+          "label": "液态玻璃",
+          "style": {
+            "background": "rgba(255,255,255,0.5)",
+            "backdropFilter": "blur(16px) saturate(140%)",
+            "border": "1px solid rgba(255,255,255,0.85)",
+            "boxShadow": "inset 0 1px 0 rgba(255,255,255,0.9)",
+            "borderRadius": "18px",
+            "padding": "10px"
+          },
+          "note": "边缘有高光，像有厚度"
+        },
+        {
+          "label": "平涂半透明",
+          "style": {
+            "background": "rgba(255,255,255,0.5)",
+            "borderRadius": "18px",
+            "padding": "10px"
+          },
+          "note": "一层色块，没有厚度感"
+        },
+        {
+          "label": "高光过曝",
+          "style": {
+            "background": "rgba(255,255,255,0.85)",
+            "border": "2px solid #ffffff",
+            "borderRadius": "18px",
+            "padding": "10px"
+          },
+          "note": "边缘刺眼，正文对比度下降"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "厚度来自边缘",
+      "body": "玻璃的厚度感几乎全靠边缘：一道 1 像素的内高光、外面一圈极淡的暗边，就能让面板从色块变成实体。没有这圈边缘，模糊再重也只是糊了一层。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "内高光 1px",
+          "淡色暗边",
+          "圆角统一"
+        ]
+      }
+    },
+    {
+      "title": "折射要克制",
+      "body": "真玻璃会折射背景，网页上只能用背景模糊加轻微缩放近似。折射越强，文字越难读，性能也越吃紧，控制在边缘一小圈就够，别让整块面板都在扭曲。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "边缘轻微折射",
+            "width": "30%",
+            "value": "有质感"
+          },
+          {
+            "label": "整块强折射",
+            "width": "100%",
+            "value": "读不清"
+          }
+        ]
+      }
+    },
+    {
+      "title": "小面积才用得起",
+      "body": "每块玻璃都要读一遍背后的像素做模糊，全屏铺开时中端机直接掉到 30 帧。把它留给控制条、浮层这类小面积元素，正文区域用实色底，质感与流畅度才都保得住。",
+      "demo": {
+        "kind": "code",
+        "text": "玻璃只用于控制条与浮层；正文用实色底"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "液态玻璃与普通半透明色块最关键的区别是什么？",
+    "options": [
+      "边缘的高光与轻微折射带来厚度感",
+      "颜色更透明",
+      "圆角更大"
+    ],
+    "answer": 0,
+    "explain": "厚度感来自边缘的光影与折射细节，那圈内高光与暗边让面板看起来是实体。透明度与圆角只影响形状观感，无法制造出材质本身的重量。"
+  },
+  "further": [
+    {
+      "label": "MDN · backdrop-filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+    },
+    {
+      "label": "MDN · box-shadow",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow"
+    }
+  ],
+  "summary": "液态玻璃靠边缘高光与轻微折射做出厚度，克制使用、小面积铺、并给实色兜底。"
+}

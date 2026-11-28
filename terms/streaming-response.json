@@ -1,0 +1,131 @@
+{
+  "slug": "streaming-response",
+  "zh": "流式响应",
+  "en": "Streaming Response",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "流式输出"
+  ],
+  "aliasNotes": {
+    "流式输出": "边生成边返回，前端收到一段就显示一段，不等完整结果"
+  },
+  "canonical": "event-loop",
+  "question": "为什么 AI 回答是一个字一个字蹦出来的，而不是等半天一次全给？",
+  "definition": "流式响应指模型边生成边返回，前端收到一段就渲染一段，不等完整结果。",
+  "example": "打字机效果就是流式：模型每生成一个片段就推到页面，用户立刻看到字在长出来。",
+  "prerequisites": [
+    "http-status"
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个回答分几次到",
+    "steps": [
+      {
+        "label": "发起请求",
+        "caption": "告诉模型要流式返回",
+        "target": "请求",
+        "highlight": [
+          "req"
+        ]
+      },
+      {
+        "label": "逐段生成",
+        "caption": "模型每生成一段就推出一段",
+        "target": "生成",
+        "highlight": [
+          "chunk"
+        ]
+      },
+      {
+        "label": "前端逐段渲染",
+        "caption": "收到就显示，不清空旧内容",
+        "target": "渲染",
+        "highlight": [
+          "render"
+        ]
+      },
+      {
+        "label": "结束或中断",
+        "caption": "完成标记收尾，用户可随时停",
+        "target": "结束",
+        "highlight": [
+          "end"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "流式请求",
+      "method": "POST",
+      "path": "/api/chat?stream=true",
+      "requestHeaders": [
+        "Accept: text/event-stream",
+        "Authorization: Bearer ***"
+      ],
+      "status": "200 (event-stream)"
+    }
+  },
+  "points": [
+    {
+      "title": "首字延迟决定体验",
+      "body": "用户最在意第一个字多久出现。流式把等待拆成小段，几百毫秒内就有反馈，比整段返回感觉快得多；首字越早，用户越愿意等剩下的。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "流式首字",
+            "width": "15%",
+            "value": "快"
+          },
+          {
+            "label": "整段返回",
+            "width": "100%",
+            "value": "等全文"
+          }
+        ]
+      }
+    },
+    {
+      "title": "要支持中断",
+      "body": "用户不想听了得能停，生成了半天的内容说不要就不要。前端中断请求，后端停止生成，双方都省 Token，这也是长回答场景的基本礼貌。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "前端 abort",
+          "后端停止生成"
+        ]
+      }
+    },
+    {
+      "title": "逐段追加别整体替换",
+      "body": "每次新片段用追加而不是重新渲染整段，避免页面闪烁和性能浪费；滚动位置也要稳住，别让内容把用户视线顶走。",
+      "demo": {
+        "kind": "code",
+        "text": "el.textContent += chunk"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "流式响应的主要收益是什么？",
+    "options": [
+      "降低感知等待时间",
+      "提高模型准确率",
+      "减少网络请求次数"
+    ],
+    "answer": 0,
+    "explain": "总耗时没有变短，但第一个字出现得更早，用户能立刻知道请求在工作；准确率与请求次数和是否流式无关，收益只在感知层面。"
+  },
+  "further": [
+    {
+      "label": "MDN · Server-Sent Events",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Server-sent_events"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "别让用户盯着一片空白，先生成先显示，等全文不如先见首字；想停就停，逐段追加不重绘。",
+  "prompts": {
+    "vague": "接的 AI 接口回复特别慢，页面一直转圈，有没有办法让用户早点看到内容？",
+    "precise": "目标：把一次普通调用改成流式输出，前端边收边显示。边界：只改这一处调用；保留中断逻辑；不做打字机音效。验收：说明流式与一次性返回的区别；给出前端逐段渲染的做法；演示用户中途停止请求。"
+  }
+}

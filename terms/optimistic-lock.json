@@ -1,0 +1,147 @@
+{
+  "tier": "b",
+  "aliases": [
+    "版本号锁"
+  ],
+  "aliasNotes": {
+    "版本号锁": "用版本号检测冲突"
+  },
+  "canonical": "transaction",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "靠影响行数判断",
+      "body": "更新返回 0 行就说明版本对不上，不需要额外查询。 这一条的验收标准：把「靠影响行数判断」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const rows = await update(sql); if (rows === 0) throw new ConflictError();"
+      }
+    },
+    {
+      "title": "适合冲突少的场景",
+      "body": "读多写少时几乎不冲突，比加锁便宜得多。 这一条的验收标准：把「适合冲突少的场景」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "读写比 20:1",
+            "width": "20%",
+            "value": "几乎不冲突"
+          },
+          {
+            "label": "高频同key写",
+            "width": "100%",
+            "value": "冲突频繁"
+          }
+        ]
+      }
+    },
+    {
+      "title": "冲突要给用户出路",
+      "body": "只报「保存失败」等于把矛盾丢给用户，应展示差异或允许重载。 这一条的验收标准：把「冲突要给用户出路」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "重新加载最新版本",
+          "对比我的改动",
+          "强制覆盖"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "乐观锁靠什么判断冲突？",
+    "options": [
+      "更新语句影响的行数为 0",
+      "读取时的耗时",
+      "数据库报错"
+    ],
+    "answer": 0,
+    "explain": "带版本号的条件更新，若版本已被别人改过，条件不成立，影响行数为 0。用影响行数判断即可，不必再查一次，也不会误覆盖别人的修改。 回到「乐观锁」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MySQL · 事务隔离",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html"
+    }
+  ],
+  "slug": "optimistic-lock",
+  "zh": "乐观锁",
+  "en": "Optimistic Lock",
+  "category": "backend",
+  "question": "两个人同时改同一份资料，后保存的把那人的改动覆盖掉了，怎么防？",
+  "definition": "乐观锁在更新时校验版本号，版本对不上就拒绝写入。",
+  "example": "UPDATE ... WHERE id = 7 AND version = 3。 实现「乐观锁」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "transaction"
+  ],
+  "prompts": {
+    "vague": "两个人同时编辑同一篇稿子，谁后点保存谁生效，前面那人的改动就没了。这个怎么处理？",
+    "precise": "目标：用版本号检测并发冲突并提示用户。边界：只改这一处保存逻辑；不改表结构；冲突要给出可操作提示。验收：说明版本号字段加在哪；给出冲突时的返回与前端提示；演示两人同时保存时后者收到冲突。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两人同时保存会发生什么",
+    "steps": [
+      {
+        "label": "两人都读到版本 3",
+        "caption": "各自编辑，互不知情",
+        "target": "同一版本",
+        "highlight": [
+          "same"
+        ]
+      },
+      {
+        "label": "甲先保存",
+        "caption": "版本从 3 变 4，写入成功",
+        "target": "成功",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "乙后保存",
+        "caption": "带着 version=3 更新，影响 0 行",
+        "target": "冲突",
+        "highlight": [
+          "conflict"
+        ]
+      },
+      {
+        "label": "提示重新加载",
+        "caption": "让乙看到甲的改动再决定",
+        "target": "处理",
+        "highlight": [
+          "reload"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两人同时保存",
+      "panes": [
+        {
+          "title": "甲（版本 3）",
+          "tone": "good",
+          "lines": [
+            "UPDATE ... WHERE version = 3",
+            "影响 1 行 → 成功",
+            "版本变 4"
+          ],
+          "note": "先到的人成功"
+        },
+        {
+          "title": "乙（版本 3，已过期）",
+          "tone": "bad",
+          "lines": [
+            "UPDATE ... WHERE version = 3",
+            "影响 0 行 → 冲突",
+            "提示重新加载"
+          ],
+          "note": "后到的人被拦下"
+        }
+      ]
+    }
+  },
+  "summary": "更新时带上版本号，版本不对就说明有人先改过，拒绝写入。 用「乐观锁」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

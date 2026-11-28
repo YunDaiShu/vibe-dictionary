@@ -1,0 +1,166 @@
+{
+  "slug": "model-selector",
+  "zh": "模型选择器",
+  "en": "Model selector",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "模型切换器"
+  ],
+  "aliasNotes": {
+    "模型切换器": "强调切换动作，选择器还包含说明与代价"
+  },
+  "canonical": "model-routing",
+  "updated": "2026-11-28",
+  "question": "选模型那个下拉框，光列几个名字够不够，用户凭什么选得对？",
+  "definition": "模型选择器让用户挑用哪个模型，并把速度、价格与擅长方向一并摊开。",
+  "example": "输入框上方的小下拉列出「deepseek-chat · 快 · 约 1 分/千字」与「deepseek-reasoner · 慢 · 约 4 分/千字」，选中后输入框旁出现当前模型标签，预估费用文案同时从 1 分改成 4 分，用户知道这不只是换个名字。",
+  "prerequisites": [
+    "model-routing",
+    "dropdown"
+  ],
+  "prompts": {
+    "vague": "加个模型下拉，能切换就行了吧，名字写得清楚不就够了？",
+    "precise": "目标：实现模型选择器，展示速度、价格与擅长方向。边界：只做切换与展示，不做自动路由；选择在同一次会话内保留。验收：每项至少两个差异维度；切换后输入框旁显示当前模型；价格文案随模型变化；键盘可选且读屏播报名称与代价。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次切模型的四条信息",
+    "steps": [
+      {
+        "label": "列出差异维度",
+        "caption": "速度、价格、擅长方向",
+        "target": "维度",
+        "highlight": [
+          "dims"
+        ]
+      },
+      {
+        "label": "记住本次选择",
+        "caption": "同会话内不再反复问",
+        "target": "记忆",
+        "highlight": [
+          "remember"
+        ]
+      },
+      {
+        "label": "显示当前模型",
+        "caption": "输入框旁常驻标签",
+        "target": "当前",
+        "highlight": [
+          "current"
+        ]
+      },
+      {
+        "label": "代价随之变化",
+        "caption": "价格与耗时同步换掉",
+        "target": "代价",
+        "highlight": [
+          "cost"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "模型选择器",
+      "url": "app.example.com/chat",
+      "title2": "选择模型",
+      "field": {
+        "label": "当前模型",
+        "value": "deepseek-chat"
+      },
+      "head": [
+        "模型",
+        "速度",
+        "价格"
+      ],
+      "rows": [
+        [
+          "deepseek-chat",
+          "快",
+          "约 1 分/千字"
+        ],
+        [
+          "deepseek-reasoner",
+          "慢",
+          "约 4 分/千字"
+        ],
+        [
+          "本地 7B",
+          "中",
+          "免费但吃显存"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "使用所选",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "名字之外要给代价",
+      "body": "「chat」与「reasoner」这类命名对新手没有信息量，用户只能靠试。把速度、单价、擅长方向写成一行，选择就从猜变成比，用户不会再拿一个贵四倍的模型去改写错别字。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "快",
+          "约 1 分/千字",
+          "擅长改写"
+        ]
+      }
+    },
+    {
+      "title": "选完要一直可见",
+      "body": "模型藏在下拉里，用户写半天才发现一直用的是推理模型，费用翻了几倍。输入框旁常驻一个小标签显示当前模型，一眼能看见，也就随时能发现选错了。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "输入框旁常驻标签",
+            "width": "100%",
+            "value": "随时可见"
+          },
+          {
+            "label": "只在设置页显示",
+            "width": "25%",
+            "value": "容易忘"
+          }
+        ]
+      }
+    },
+    {
+      "title": "默认值要说明白",
+      "body": "默认选中便宜的快模型是对的，但要在说明里写一句「默认用快模型，需要推导时手动切换」。用户知道默认逻辑，才敢在关键时刻换，而不是一直用默认然后抱怨结果太浅。",
+      "demo": {
+        "kind": "quote",
+        "text": "默认快模型，推导类问题手动切推理模型"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "模型下拉里每项最重要应该带什么？",
+    "options": [
+      "速度与价格的差异",
+      "一个更长的模型介绍",
+      "模型的参数量级"
+    ],
+    "answer": 0,
+    "explain": "用户选模型的真实纠结是快不快、贵不贵、值不值，速度与单价直接对应这三个判断。参数量与长介绍看着专业，却没法换算成用户此刻要不要花这笔钱。"
+  },
+  "further": [
+    {
+      "label": "MDN · select 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/select"
+    }
+  ],
+  "summary": "模型选择器要把速度、单价、擅长方向写在选项里，选完在输入框旁一直显示当前模型。"
+}

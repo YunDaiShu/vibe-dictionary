@@ -1,0 +1,170 @@
+{
+  "slug": "index-db",
+  "zh": "索引",
+  "en": "Index",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "数据库索引",
+    "DB Index"
+  ],
+  "aliasNotes": {
+    "数据库索引": "强调它在数据库里，不是数组下标"
+  },
+  "canonical": null,
+  "question": "同事说这条查询慢是因为没建索引，索引到底让什么变快了？",
+  "definition": "索引是额外维护的排序结构，让数据库不用扫全表就能定位数据。",
+  "example": "给用户表的 email 建唯一索引，登录查询从全表扫描变成直接定位。",
+  "prerequisites": [
+    "orm"
+  ],
+  "prompts": {
+    "vague": "订单列表翻到后面几页特别慢，同事说要加索引。加索引就能解决吗？会不会有副作用？",
+    "precise": "目标：定位这条慢查询缺哪个索引，并说明加索引的代价。边界：只加一个索引；不改查询逻辑；先在测试库验证。验收：给出加索引前后的执行计划对比；说明为什么这个字段适合做索引；列出写操作会变慢多少。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一句查询，扫全表 vs 走索引",
+    "steps": [
+      {
+        "label": "没索引",
+        "caption": "从第一行扫到最后一行，行数越多越慢",
+        "target": "全表扫描",
+        "highlight": [
+          "scan"
+        ]
+      },
+      {
+        "label": "建了索引",
+        "caption": "先定位再取数，实际只碰一行",
+        "target": "只扫一行",
+        "highlight": [
+          "index"
+        ]
+      },
+      {
+        "label": "写入要维护",
+        "caption": "每次插入更新都要同步索引，写变慢",
+        "target": "写入代价",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "结论",
+        "caption": "读多写少的表值得建，写多读少要克制",
+        "target": "取舍",
+        "highlight": [
+          "tradeoff"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "订单查询界面",
+      "url": "admin.example.com/orders",
+      "title2": "订单列表（按用户查）",
+      "head": [
+        "订单号",
+        "用户",
+        "状态"
+      ],
+      "rows": [
+        [
+          "#1007",
+          "小林",
+          "已支付"
+        ],
+        [
+          "#1008",
+          "小林",
+          "待发货"
+        ],
+        [
+          "#1009",
+          "阿海",
+          "已取消"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        1,
+        2
+      ],
+      "actions": [
+        {
+          "label": "刷新",
+          "primary": true
+        }
+      ],
+      "hint": "有索引时只扫这一行；没有索引时整张表都要读一遍"
+    }
+  },
+  "points": [
+    {
+      "title": "用空间换时间",
+      "body": "索引本身占存储，也占内存。不是越多越好，是越准越好。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "无索引",
+            "width": "100%",
+            "value": "12 万行"
+          },
+          {
+            "label": "有索引",
+            "width": "2%",
+            "value": "1 行"
+          }
+        ]
+      }
+    },
+    {
+      "title": "顺序决定效果",
+      "body": "复合索引的字段顺序影响命中。查询条件与索引前缀不匹配就用不上。",
+      "demo": {
+        "kind": "code",
+        "text": "INDEX (user_id, created_at)  // 顺序反了就用不上"
+      }
+    },
+    {
+      "title": "写入会变慢",
+      "body": "每次插入更新都要维护索引。写多读少的表要克制加索引。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "读多写少",
+            "width": "20%",
+            "value": "值得建"
+          },
+          {
+            "label": "写多读少",
+            "width": "100%",
+            "value": "要克制"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给频繁写入的表加很多索引，最可能的后果是？",
+    "options": [
+      "写入变慢且占用更多存储",
+      "写入变快",
+      "查询与写入都变快"
+    ],
+    "answer": 0,
+    "explain": "索引需要随每次写操作同步维护，写越多代价越大，同时占用额外存储。它是为读优化的结构，加不加要按实际的读写比例权衡，读多写少的表收益明显，写多读少的表反而拖慢。"
+  },
+  "further": [
+    {
+      "label": "MDN · 索引与查询",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Learn_web_development/Extensions/Server-side"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "给某一列建个排序结构，查的时候不用把整张表翻一遍。"
+}

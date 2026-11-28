@@ -1,0 +1,169 @@
+{
+  "slug": "qr-code",
+  "zh": "二维码",
+  "en": "QR code",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "扫码方块"
+  ],
+  "aliasNotes": {
+    "扫码方块": "口语说法，标准叫法是二维码"
+  },
+  "canonical": "share-card",
+  "updated": "2026-11-28",
+  "question": "分享页上那个要扫的方块，怎么有时候怎么扫都扫不出来？",
+  "definition": "二维码把文本或链接编成可扫描的黑白矩阵，尺寸与纠错级别决定可扫性。",
+  "example": "分享卡片上的二维码用 256 像素见方、纠错级别 M，四周留 4 个模块的空白区，深色用近黑而非纯彩，浅色底保持高对比；投屏时缩到 120 像素仍能扫出，手机电量低屏幕压暗时也不至于失败。",
+  "prerequisites": [
+    "share-card",
+    "image"
+  ],
+  "prompts": {
+    "vague": "生成个二维码图片放到页面上就行了，反正能扫吧？",
+    "precise": "目标：为分享页加一张可扫二维码。边界：只做展示与下载，不做扫码统计；尺寸不小于 160 像素。验收：四周留足空白区不被裁掉；深底浅码不用；暗色模式下自动加白底；点击可放大并给出下载按钮。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "二维码的四个参数",
+    "steps": [
+      {
+        "label": "尺寸与设备",
+        "caption": "屏幕上至少 160 像素",
+        "target": "尺寸",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "纠错级别",
+        "caption": "M 够用，遮盖多就上 H",
+        "target": "纠错",
+        "highlight": [
+          "ecc"
+        ]
+      },
+      {
+        "label": "留白与对比",
+        "caption": "空白区不能被裁",
+        "target": "留白",
+        "highlight": [
+          "quiet"
+        ]
+      },
+      {
+        "label": "暗色模式加底",
+        "caption": "深底反色常常扫不出",
+        "target": "反色",
+        "highlight": [
+          "dark"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种二维码铺法",
+      "body": "box",
+      "columns": [
+        {
+          "label": "256px + 4 模块留白",
+          "style": {
+            "width": "72px",
+            "height": "72px",
+            "borderRadius": "4px",
+            "background": "#111827"
+          },
+          "note": "角落留白完整，扫得快"
+        },
+        {
+          "label": "120px 且贴边裁掉留白",
+          "style": {
+            "width": "34px",
+            "height": "34px",
+            "borderRadius": "2px",
+            "background": "#111827"
+          },
+          "note": "留白没了，识别率骤降"
+        },
+        {
+          "label": "暗色模式深底浅码",
+          "style": {
+            "width": "72px",
+            "height": "72px",
+            "borderRadius": "4px",
+            "background": "#1f2937"
+          },
+          "note": "反色码多数镜头读不出"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "留白区是码的一部分",
+      "body": "二维码四周那圈空白不是装饰，是识别算法用来定位边界的地带。放进圆角卡片贴边裁掉，码就废了一半；至少留四个模块宽，用白色内边距撑住。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "留 4 个模块",
+          "用内边距撑",
+          "不要描边裁切"
+        ]
+      }
+    },
+    {
+      "title": "暗色模式自带白底",
+      "body": "深色主题下整页变黑，二维码如果跟着反色成浅码深底，很多手机镜头直接读不出。给码加一块圆角白底，永远保持深码浅底，主题切换也不受影响。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "深码浅底",
+            "width": "100%",
+            "value": "可扫"
+          },
+          {
+            "label": "浅码深底",
+            "width": "35%",
+            "value": "常失败"
+          }
+        ]
+      }
+    },
+    {
+      "title": "留一条文字后路",
+      "body": "扫码失败时用户没有任何办法，所以旁边要给出可复制的短链或「复制链接」按钮。二维码是给另一台设备用的，正在看屏幕的人往往更需要那条能直接点的链接。",
+      "demo": {
+        "kind": "code",
+        "text": "二维码旁配一行短链与「复制链接」按钮"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "暗色模式下展示二维码，最稳的做法是什么？",
+    "options": [
+      "始终深码浅底，给码加一块白底",
+      "跟随主题反色成浅码深底",
+      "加一层半透明遮罩降低亮度"
+    ],
+    "answer": 0,
+    "explain": "多数扫码库与镜头对反色码支持很差，深底浅码经常读不出来。二维码区块固定保持深码浅底，是唯一在两种主题下都稳定的方案，视觉上也只是多了一块圆角白底。"
+  },
+  "further": [
+    {
+      "label": "MDN · canvas 绘制基础",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial"
+    },
+    {
+      "label": "W3C · 二维码规范索引",
+      "url": "https://www.w3.org/TR/qr-code/"
+    }
+  ],
+  "summary": "二维码要够大、留足四个模块空白、永远深码浅底，旁边再留一条可复制的文字链接。"
+}

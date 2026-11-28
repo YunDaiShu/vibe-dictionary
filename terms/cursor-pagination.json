@@ -1,0 +1,141 @@
+{
+  "slug": "cursor-pagination",
+  "zh": "游标分页",
+  "en": "Cursor pagination",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "键集分页"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "键集分页": "同一做法的另一种叫法",
+    "与分页接口的分工": "分页接口（pagination-api）是本词条的下游契约层：这里定位置锚点怎么取，接口定怎么返回"
+  },
+  "canonical": "pagination-api",
+  "updated": "2026-11-28",
+  "question": "翻到第二页突然重复了一条，页码分页到底哪里靠不住？",
+  "definition": "游标分页用上一页最后一条的位置标记下一页起点，避免数据变动引起错位。",
+  "example": "请求带上游标 created_before=2026-11-27T09%3A14%3A02Z，服务端按时间倒序取 20 条并返回下一页游标；新内容不断写入也不会造成重复，因为起点是那条记录的位置而不是第 21 条这个序号。",
+  "prerequisites": [
+    "pagination-api",
+    "index-only-scan"
+  ],
+  "prompts": {
+    "vague": "翻页用页码最直观，每页二十条不就行了？",
+    "precise": "目标：把记录列表改成游标分页。边界：只改接口分页方式，不改排序字段；每页 20 条。验收：翻页不出现重复或漏项；返回下一页游标；首尾页有明确标记；游标非法时给出 400 而不是空列表。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "游标的四个要点",
+    "steps": [
+      {
+        "label": "起点是记录",
+        "caption": "不是第几条这个序号",
+        "target": "起点",
+        "highlight": [
+          "anchor"
+        ]
+      },
+      {
+        "label": "返回下一页游标",
+        "caption": "客户端原样带回",
+        "target": "返回值",
+        "highlight": [
+          "next"
+        ]
+      },
+      {
+        "label": "排序字段要有索引",
+        "caption": "否则每次全表扫",
+        "target": "索引",
+        "highlight": [
+          "index"
+        ]
+      },
+      {
+        "label": "首尾要标记",
+        "caption": "别让客户端猜",
+        "target": "边界",
+        "highlight": [
+          "edge"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "游标分页请求",
+      "method": "GET",
+      "path": "/api/records?limit=20&cursor=eyJ0IjoiMjAyNi0xMS0yN1QwOToxNDowMloifQ",
+      "requestHeaders": [
+        "Authorization: Bearer …",
+        "Accept: application/json"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"items\": [ …20 条… ],\n  \"nextCursor\": \"eyJ0IjoiMjAyNi0xMS0yNlQxODo0MDoxMVoifQ\",\n  \"hasMore\": true\n}",
+      "note": "游标指向最后一条的位置，新数据写入不会造成重复"
+    }
+  },
+  "points": [
+    {
+      "title": "位置而不是序号",
+      "body": "页码分页按偏移量取第 21 到 40 条，中间有人插入新记录，上一页的最后一条就被挤到下一页，于是重复。游标记住的是那条记录的位置，后面的内容怎么变都不会错位。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "位置作起点",
+          "新写入不重复",
+          "不依赖偏移量"
+        ]
+      }
+    },
+    {
+      "title": "游标要能校验",
+      "body": "客户端可能传来乱码或被篡改的游标。服务端解析失败就返回 400 并提示重新从头请求，而不是静默返回空列表，让客户端以为数据到底了。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "非法游标 400",
+            "width": "100%",
+            "value": "可排查"
+          },
+          {
+            "label": "非法返回空",
+            "width": "30%",
+            "value": "以为没数据"
+          }
+        ]
+      }
+    },
+    {
+      "title": "排序字段必须有索引",
+      "body": "游标查询本质是按排序字段的范围查询，没索引就退化成全表扫描，条数一多接口直接超时。sort 字段建索引，并用复合索引覆盖过滤条件，分页才稳。",
+      "demo": {
+        "kind": "code",
+        "text": "WHERE created_at < :cursor ORDER BY created_at DESC LIMIT 20"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "游标分页相比页码分页，主要解决了什么问题？",
+    "options": [
+      "数据在翻页过程中变动导致的重复与漏项",
+      "每页条数不能改的问题",
+      "接口返回体积过大的问题"
+    ],
+    "answer": 0,
+    "explain": "页码靠偏移量定位，插入或删除一条就会让后续页整体错位；游标以具体记录的位置为锚点，前后的变动不影响下一页的起点，因此不会重复也不会漏。"
+  },
+  "further": [
+    {
+      "label": "MDN · Fetch 与查询参数",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+    },
+    {
+      "label": "MDN · URLSearchParams",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams"
+    }
+  ],
+  "summary": "游标分页用最后一条记录的位置作起点，新数据写入不产生重复，游标要校验、排序字段要索引。"
+}

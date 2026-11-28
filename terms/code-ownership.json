@@ -1,0 +1,150 @@
+{
+  "slug": "code-ownership",
+  "zh": "代码归属",
+  "en": "Code Ownership",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "Owner 机制"
+  ],
+  "aliasNotes": {},
+  "canonical": "code-review",
+  "updated": "2026-11-22",
+  "question": "这块代码没人敢动，也不知道该找谁确认，怎么办？",
+  "definition": "代码归属标明每个目录由谁负责，让评审与求助有明确对象。",
+  "example": "在仓库里用 OWNERS 文件标明支付模块的负责人。 实现「代码归属」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "code-review",
+    "protected-branch"
+  ],
+  "prompts": {
+    "vague": "改支付相关代码时不知道该找谁评审，随便拉个人也看不懂。怎么建立归属？",
+    "precise": "目标：给关键目录指定负责人并接入评审流程。边界：只覆盖三个关键目录；不改团队结构；责任而非特权。验收：说明归属文件怎么组织；给出评审时的自动指派方式；指出归属过细会带来什么问题。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "归属文件怎么写、怎么用",
+    "steps": [
+      {
+        "label": "划分目录",
+        "caption": "按业务边界而不是按人划",
+        "target": "划分",
+        "highlight": [
+          "split"
+        ]
+      },
+      {
+        "label": "指定负责人",
+        "caption": "主备各一人，避免单点",
+        "target": "指定",
+        "highlight": [
+          "assign"
+        ]
+      },
+      {
+        "label": "接入评审",
+        "caption": "改动自动请对应负责人看过",
+        "target": "评审",
+        "highlight": [
+          "review"
+        ]
+      },
+      {
+        "label": "定期更新",
+        "caption": "人走了归属要跟着改",
+        "target": "维护",
+        "highlight": [
+          "update"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次带归属的评审",
+      "panes": [
+        {
+          "title": "提交者",
+          "status": "改代码",
+          "lines": [
+            "改动支付目录",
+            "发起 PR"
+          ]
+        },
+        {
+          "title": "归属文件",
+          "status": "谁能批",
+          "lines": [
+            "payments/: 小王（备：小李）",
+            "core/: 老张"
+          ]
+        },
+        {
+          "title": "评审",
+          "status": "自动指派",
+          "lines": [
+            "系统请小王评审",
+            "主备至少一人通过"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "归属是责任不是特权",
+      "body": "负责人要保证这块代码可维护，而不是独占修改权。 这一条的验收标准：把「归属是责任不是特权」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "负责维护",
+          "负责评审",
+          "不独占修改"
+        ]
+      }
+    },
+    {
+      "title": "主备两人",
+      "body": "只有一个人时，他休假整块代码就没人能批。 这一条的验收标准：把「主备两人」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "主备各一",
+            "width": "20%",
+            "value": "不阻塞"
+          },
+          {
+            "label": "仅一人",
+            "width": "100%",
+            "value": "请假即堵"
+          }
+        ]
+      }
+    },
+    {
+      "title": "划太细会失效",
+      "body": "每个文件都指定一个负责人，等于没有任何人真正对整体负责。 这一条的验收标准：把「划太细会失效」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "按业务目录划分，三到八个目录为宜"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "代码归属机制里，为什么通常需要主备两位负责人？",
+    "options": [
+      "避免负责人休假时评审被完全阻塞",
+      "提高代码覆盖率",
+      "减少提交次数"
+    ],
+    "answer": 0,
+    "explain": "单人归属在请假、离职时会直接卡住合并，关键目录可能几天没人能批。主备机制保证始终有人可评审，责任也不至于全压在一个人身上，他离职时也不至于无人接手。 回到「代码归属」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "GitHub · CODEOWNERS",
+      "url": "https://docs.github.com/zh/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"
+    }
+  ],
+  "summary": "这块代码没人敢动，也不知道该找谁确认。 用「代码归属」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

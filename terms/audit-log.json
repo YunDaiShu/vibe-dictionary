@@ -1,0 +1,153 @@
+{
+  "slug": "audit-log",
+  "zh": "审计日志",
+  "en": "Audit Log",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "操作日志"
+  ],
+  "aliasNotes": {},
+  "canonical": "log-level",
+  "updated": "2026-11-22",
+  "question": "数据被人删了，但查不出是谁删的，怎么办？",
+  "definition": "审计日志记录谁在何时对什么做了什么，不可篡改且可追溯。",
+  "example": "记录操作人、资源、动作、结果与时间。",
+  "prerequisites": [
+    "log-level",
+    "permission-model"
+  ],
+  "prompts": {
+    "vague": "有次数据被误删，我们翻遍日志找不到是谁操作的。审计日志该怎么记？",
+    "precise": "目标：让敏感操作可追溯到具体主体与时间。边界：只覆盖增删改；不记录业务明文；保留期要明确。验收：列出必记的五个字段；说明与普通日志的区别；演示一次删除操作被完整记录。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次敏感操作该留下什么",
+    "steps": [
+      {
+        "label": "谁",
+        "caption": "操作主体，不能只留用户名",
+        "target": "主体",
+        "highlight": [
+          "who"
+        ]
+      },
+      {
+        "label": "做了什么",
+        "caption": "动作与目标资源标识",
+        "target": "动作",
+        "highlight": [
+          "what"
+        ]
+      },
+      {
+        "label": "结果如何",
+        "caption": "成功或失败，失败原因",
+        "target": "结果",
+        "highlight": [
+          "result"
+        ]
+      },
+      {
+        "label": "不可篡改",
+        "caption": "只追加，不允许业务方修改",
+        "target": "完整",
+        "highlight": [
+          "append"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "审计日志与业务日志的分工",
+      "panes": [
+        {
+          "title": "业务日志",
+          "status": "排障",
+          "lines": [
+            "请求耗时与堆栈",
+            "按天清理"
+          ]
+        },
+        {
+          "title": "审计日志",
+          "status": "追责",
+          "lines": [
+            "主体 + 动作 + 资源",
+            "只追加不可改",
+            "保留期更长"
+          ]
+        },
+        {
+          "title": "使用者",
+          "status": "安全合规",
+          "lines": [
+            "查谁删了数据",
+            "识别异常批量操作"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "要留主体标识而非昵称",
+      "body": "昵称随时能改，追责时只有用户 ID 能稳定对应到具体的人。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "用户 ID",
+          "操作时间",
+          "资源 ID",
+          "动作类型",
+          "结果"
+        ]
+      }
+    },
+    {
+      "title": "只追加不改写",
+      "body": "能被业务代码修改的日志，在追责时没有证明力。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只追加",
+            "width": "20%",
+            "value": "可作证据"
+          },
+          {
+            "label": "可修改",
+            "width": "100%",
+            "value": "无证明力"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别记敏感明文",
+      "body": "审计日志常被导出查看，不能直接落手机号与密码。",
+      "demo": {
+        "kind": "code",
+        "text": "记录 userId，不记录完整身份证号"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "审计日志与普通业务日志最关键的区别是？",
+    "options": [
+      "审计日志只追加、不可被业务修改，用于追溯",
+      "审计日志写得更多",
+      "审计日志存在内存里"
+    ],
+    "answer": 0,
+    "explain": "追责场景要求证据完整且可信，而能被业务代码改写或删除的日志，在追责时没有任何证明力。写得再详细也没用，因为无法证明它没被动过。所以审计日志必须只追加、单独存储、独立权限，并保留比业务日志更长的周期。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 日志与监控",
+      "url": "https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures/"
+    }
+  ],
+  "summary": "数据被人删了，得能查出是谁、什么时候删的，而且改不掉。"
+}

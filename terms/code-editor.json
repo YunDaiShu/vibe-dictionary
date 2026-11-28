@@ -1,0 +1,160 @@
+{
+  "slug": "code-editor",
+  "zh": "代码编辑器",
+  "en": "Code editor",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "代码输入框"
+  ],
+  "aliasNotes": {
+    "代码输入框": "强调它首先是个输入框，其次才是编辑器"
+  },
+  "canonical": "input",
+  "updated": "2026-11-28",
+  "question": "写代码的那个框，跟普通文本框到底差在哪，非单独做一个不可？",
+  "definition": "代码编辑器是带语法着色、自动缩进与括号配对的多行代码输入区。",
+  "example": "配置面板里贴进一段 JSON，编辑器自动按两空格重排缩进、对齐冒号、给字符串上色；按 Tab 插入缩进而不是跳出输入框，输入左花括号自动补右括号并撤销整对，行号随滚动同步。",
+  "prerequisites": [
+    "input",
+    "lint"
+  ],
+  "prompts": {
+    "vague": "给我个能写代码的框，字能变颜色就行了吧？",
+    "precise": "目标：做一个支持 JSON 与 YAML 的代码编辑区。边界：只做编辑与着色，不执行代码；Tab 插入缩进不跳焦点。验收：括号自动闭合且成对撤销；行号与实际行数一致；粘贴内容自动格式化且横向不撑破容器。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "代码框和普通框的四处差别",
+    "steps": [
+      {
+        "label": "语法着色",
+        "caption": "字符串、数字、键名一眼分开",
+        "target": "着色",
+        "highlight": [
+          "token"
+        ]
+      },
+      {
+        "label": "Tab 与自动闭合",
+        "caption": "Tab 缩进，括号成对补",
+        "target": "缩进",
+        "highlight": [
+          "indent"
+        ]
+      },
+      {
+        "label": "行号与折叠",
+        "caption": "报错行号要能对上",
+        "target": "行号",
+        "highlight": [
+          "line"
+        ]
+      },
+      {
+        "label": "粘贴即格式化",
+        "caption": "贴进来的脏缩进顺手理顺",
+        "target": "格式化",
+        "highlight": [
+          "format"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "代码编辑器",
+      "url": "app.example.com/playground",
+      "title2": "请求体",
+      "field": {
+        "label": "请求体",
+        "value": "{ \"model\": \"deepseek-chat\", \"temperature\": 0.3, \"stream\": true }"
+      },
+      "actions": [
+        {
+          "label": "格式化",
+          "primary": true
+        },
+        {
+          "label": "复制"
+        }
+      ],
+      "states": [
+        {
+          "hint": "Tab 插入两个空格，不跳焦点"
+        },
+        {
+          "hint": "输入 { 自动补 }，可成对撤销"
+        },
+        {
+          "hint": "第 1 行到第 1 行，行号连续"
+        },
+        {
+          "hint": "粘贴后自动按两空格重排"
+        }
+      ],
+      "hint": "贴一段 JSON 试试"
+    }
+  },
+  "points": [
+    {
+      "title": "缩进用手，不靠眼睛",
+      "body": "两个空格或一个制表符，重点是全站统一并且 Tab 真的插入缩进。按 Tab 跳到下一个输入框的编辑器，会让写代码的人手指下意识地慢下来，每一行都要重学一次肌肉记忆。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Tab 缩进",
+          "自动闭合",
+          "成对撤销"
+        ]
+      }
+    },
+    {
+      "title": "行号必须对得上",
+      "body": "报错说第 17 行，编辑器真把第 17 行标出来，这条信任关系一断，用户就开始自己数行。折叠代码块后行号也要继续按原文件编号，不能从 1 重新数。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "行号与报错一致",
+            "width": "100%",
+            "value": "可信"
+          },
+          {
+            "label": "行号随折叠重排",
+            "width": "30%",
+            "value": "数错行"
+          }
+        ]
+      }
+    },
+    {
+      "title": "着色要克制",
+      "body": "五种以上颜色同时出现就没人看得懂重点了，键名一色、字符串一色、数字一色、注释一色足够。强调过度会让人以为变量名也有语法含义，读代码反而更慢。",
+      "demo": {
+        "kind": "quote",
+        "text": "四色够用：键、串、数、注释"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "在代码编辑器里按 Tab，最合适的行为是什么？",
+    "options": [
+      "插入缩进，保持焦点在编辑区",
+      "把焦点移到下一个输入框",
+      "插入一个制表符并弹提示"
+    ],
+    "answer": 0,
+    "explain": "写代码时 Tab 是缩进工具，不是焦点导航工具。焦点被跳走会打断每一行的书写节奏；只用制表符还会与文件里已有的空格缩进混排，导致缩进错乱。"
+  },
+  "further": [
+    {
+      "label": "MDN · textarea 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/textarea"
+    },
+    {
+      "label": "CodeMirror 6 文档",
+      "url": "https://codemirror.net/docs/"
+    }
+  ],
+  "summary": "代码框的价值在缩进、成对括号、真实行号与粘贴格式化，着色只是最表面的一层。"
+}

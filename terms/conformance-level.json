@@ -1,0 +1,161 @@
+{
+  "slug": "conformance-level",
+  "zh": "合规等级",
+  "en": "Conformance level",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "无障碍等级"
+  ],
+  "aliasNotes": {
+    "无障碍等级": "限定在无障碍语境，规范写法是 A、AA、AAA 三级"
+  },
+  "canonical": "contrast",
+  "updated": "2026-11-28",
+  "question": "无障碍说做到 AA 就行，这 A、AA、AAA 到底差在哪儿？",
+  "definition": "合规等级是 WCAG 的三级门槛，A 是底线，AA 是通行，AAA 是增强。",
+  "example": "正文对比度 AA 要求 4.5 比 1，18 点以上大字可放宽到 3 比 1，AAA 则要 7 比 1；多数团队把 AA 定为上线门槛，只对登录、支付等关键页面单独追 AAA，而不是让全站都去背 7 比 1 的配色限制。",
+  "prerequisites": [
+    "contrast",
+    "focus-ring"
+  ],
+  "prompts": {
+    "vague": "我们做了无障碍，应该算达标了吧，AA 到底要求哪些？",
+    "precise": "目标：确定本站的无障碍合规目标。边界：只定门槛与验收方式，不改视觉体系；单页可按等级放宽。验收：明确 A、AA、AAA 各自的判定项；给出正文与大字的对比度数值；说明为何不全站追 AAA；关键页给出更高一级的清单。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三级门槛怎么用",
+    "steps": [
+      {
+        "label": "A 是底线",
+        "caption": "缺了它直接不可用",
+        "target": "A",
+        "highlight": [
+          "a"
+        ]
+      },
+      {
+        "label": "AA 是通行门槛",
+        "caption": "多数法规与验收按这一级",
+        "target": "AA",
+        "highlight": [
+          "aa"
+        ]
+      },
+      {
+        "label": "AAA 是增强",
+        "caption": "局部追，不全站背",
+        "target": "AAA",
+        "highlight": [
+          "aaa"
+        ]
+      },
+      {
+        "label": "写进验收清单",
+        "caption": "门槛要能被检查",
+        "target": "落地",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一条页面的三级打分",
+      "panelTitle": "判定项",
+      "stages": [
+        {
+          "label": "A 底线",
+          "detail": "键盘可达、有替代文本"
+        },
+        {
+          "label": "AA 通行",
+          "detail": "对比度 4.5 比 1"
+        },
+        {
+          "label": "AAA 增强",
+          "detail": "对比度 7 比 1"
+        },
+        {
+          "label": "关键页专项",
+          "detail": "登录与支付追 AAA"
+        }
+      ],
+      "log": [
+        "检查 1：所有交互元素键盘可达 —— 通过",
+        "检查 2：正文对比度 5.1 比 1 —— 达 AA",
+        "检查 3：大字对比度 4.2 比 1 —— 未达 AAA，记录为已知差距",
+        "检查 4：图片替代文本 6 张中 1 张缺失 —— 补齐"
+      ],
+      "result": "结论：本站按 AA 验收，登录页单列 AAA 待办"
+    }
+  },
+  "points": [
+    {
+      "title": "三级是门槛不是评分",
+      "body": "A、AA、AAA 不是打分的档次，是包含关系：过了 AA 就意味着 A 也过了。有人以为 AAA 是「质量更好」的可选项，其实它包含了一些几乎做不到严格达标的条款，比如手语视频，所以整站追 AAA 常常不现实。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "A 包含于 AA",
+          "AA 包含于 AAA",
+          "是门槛非评分"
+        ]
+      }
+    },
+    {
+      "title": "AA 是最常见的验收线",
+      "body": "正文 4.5 比 1、大字 3 比 1、键盘可达、有替代文本，这一组构成了实际项目里的验收基线。把它写成清单逐条过，比争论要不要追 AAA 有用得多，也更接近监管与采购的实际要求。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "正文 4.5 比 1",
+            "width": "65%",
+            "value": "AA"
+          },
+          {
+            "label": "大字 3 比 1",
+            "width": "43%",
+            "value": "AA"
+          },
+          {
+            "label": "正文 7 比 1",
+            "width": "100%",
+            "value": "AAA"
+          }
+        ]
+      }
+    },
+    {
+      "title": "差距要写下来",
+      "body": "没做到 AAA 不是问题，没记录才是问题。把「大字对比度 4.2 比 1，未达 AAA，已知差距，计划在对比度改版中处理」写进发布记录，验收时有据可查，也不会每次评审都被重新问一遍。",
+      "demo": {
+        "kind": "code",
+        "text": "记录格式：条款编号 · 实测值 · 门槛 · 已知差距 · 处理计划"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "正文文字的对比度达到 AA 需要多少？",
+    "options": [
+      "至少 4.5 比 1",
+      "至少 3 比 1",
+      "至少 7 比 1"
+    ],
+    "answer": 0,
+    "explain": "AA 对正文的要求是 4.5 比 1，18 点以上或加粗大字可放宽到 3 比 1，7 比 1 属于 AAA。把三档数字记混，往往会把普通正文做成 AAA 那么黑，或者把大字按正文标准放过。"
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · 对比度最小值 1.4.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    },
+    {
+      "label": "W3C WAI · WCAG 概览",
+      "url": "https://www.w3.org/WAI/standards-guidelines/wcag/"
+    }
+  ],
+  "summary": "A 是底线、AA 是通行门槛、AAA 是增强；正文 4.5 比 1 是 AA 的硬数字，没做到的写成已知差距。"
+}

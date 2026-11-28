@@ -1,0 +1,146 @@
+{
+  "slug": "type-narrowing",
+  "zh": "类型收窄",
+  "en": "Type Narrowing",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "narrowing"
+  ],
+  "aliasNotes": {},
+  "canonical": "type-assertion",
+  "updated": "2026-11-23",
+  "question": "明明判断了 null，编译器还是说可能为空，为什么？",
+  "definition": "类型收窄靠运行时判断把宽类型缩小，让后续访问合法。",
+  "example": "if (user) 之后，user 在分支内不再包含 null。 实现「类型收窄」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "type-assertion",
+    "optional-chaining"
+  ],
+  "prompts": {
+    "vague": "我加了 if 判断，编译器还是提示可能为空，只能到处加感叹号。",
+    "precise": "目标：用收窄替代类型断言并说明它何时失效。边界：只改这一处判断；不改数据结构；不加忽略注释。验收：说明收窄依赖哪些写法；给出一个会失效的例子；指出断言与收窄的差别。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次判断如何缩小类型",
+    "steps": [
+      {
+        "label": "宽类型",
+        "caption": "可能是对象，也可能是空",
+        "target": "起点",
+        "highlight": [
+          "wide"
+        ]
+      },
+      {
+        "label": "运行判断",
+        "caption": "if 检查、类型守卫或判空",
+        "target": "判断",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "分支内收窄",
+        "caption": "这一支里类型已经确定",
+        "target": "收窄",
+        "highlight": [
+          "narrow"
+        ]
+      },
+      {
+        "label": "断言会绕过检查",
+        "caption": "强行断言等于放弃保护",
+        "target": "风险",
+        "highlight": [
+          "assert"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种处理空值的方式",
+      "panes": [
+        {
+          "title": "断言为非空",
+          "tone": "bad",
+          "lines": [
+            "user!.name",
+            "运行时真的空就崩",
+            "编译器放行"
+          ],
+          "note": "把检查关掉了"
+        },
+        {
+          "title": "判断后收窄",
+          "tone": "good",
+          "lines": [
+            "if (!user) return",
+            "user.name 合法",
+            "编译器与运行时一致"
+          ],
+          "note": "分支内类型确定"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "收窄依赖可分析的写法",
+      "body": "把判断抽进函数，编译器可能看不出来。 这一条的验收标准：把「收窄依赖可分析的写法」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "直接判断",
+          "类型守卫",
+          "判别联合"
+        ]
+      }
+    },
+    {
+      "title": "断言不是修复",
+      "body": "它只是让编译器闭嘴，运行时风险仍在。 这一条的验收标准：把「断言不是修复」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "收窄",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "到处断言",
+            "width": "100%",
+            "value": "埋雷"
+          }
+        ]
+      }
+    },
+    {
+      "title": "异步之后会重置",
+      "body": "await 之后再访问，之前收窄可能失效。 这一条的验收标准：把「异步之后会重置」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "await 之后重新判断一次"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "类型断言与类型收窄最关键的区别是？",
+    "options": [
+      "收窄有运行时判断支撑，断言只是让编译器相信你",
+      "收窄写起来更短",
+      "断言更安全"
+    ],
+    "answer": 0,
+    "explain": "收窄建立在真实的条件判断之上：判定过不为空之后，编译器与运行时看到的是同一件事。断言则是人为声明，编译器从此不再检查，一旦你的假设错了，就是在运行时崩溃，而且崩溃点离断言很远。 回到「类型收窄」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "TypeScript · 收窄",
+      "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
+    }
+  ],
+  "summary": "判定过不为空之后，编译器就知道这后面可以放心用了。 用「类型收窄」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

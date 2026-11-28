@@ -1,0 +1,153 @@
+{
+  "slug": "reflow-repaint",
+  "zh": "重排与重绘",
+  "en": "Reflow & Repaint",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "回流"
+  ],
+  "aliasNotes": {},
+  "canonical": "dom",
+  "updated": "2026-11-22",
+  "question": "改个颜色和改个宽度，为什么性能差好几倍？",
+  "definition": "重排重新计算布局，重绘只重新画像素，前者代价明显更高。",
+  "example": "改 width 触发布局；改 color 只重绘。 实现「重排与重绘」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "dom",
+    "render-blocking"
+  ],
+  "prompts": {
+    "vague": "我改个样式页面就卡，同事说要看是重排还是重绘。这两个差在哪？",
+    "precise": "目标：分清哪些属性触发重排、哪些只触发重绘，并减少重排。边界：只改这一处样式；不改结构；量化前后帧率。验收：给出三类属性（布局/绘制/合成）各一个例子；说明读写交替为什么更慢；演示改动后帧率提升。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次样式改动会触发什么",
+    "steps": [
+      {
+        "label": "改布局属性",
+        "caption": "宽高、位置、字体大小都会重排",
+        "target": "重排",
+        "highlight": [
+          "layout"
+        ]
+      },
+      {
+        "label": "重排后整块重画",
+        "caption": "布局变了，像素当然要重画",
+        "target": "重绘",
+        "highlight": [
+          "paint"
+        ]
+      },
+      {
+        "label": "只改颜色",
+        "caption": "布局没变，只重绘",
+        "target": "只重绘",
+        "highlight": [
+          "paintonly"
+        ]
+      },
+      {
+        "label": "合成层内改动",
+        "caption": "transform 与 opacity 可只合成",
+        "target": "合成",
+        "highlight": [
+          "composite"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三种改动的代价",
+      "panes": [
+        {
+          "title": "改 width",
+          "tone": "bad",
+          "lines": [
+            "触发重排 + 重绘",
+            "整棵树可能受影响"
+          ],
+          "note": "最贵"
+        },
+        {
+          "title": "改 color",
+          "tone": "good",
+          "lines": [
+            "只重绘",
+            "布局不变"
+          ],
+          "note": ""
+        },
+        {
+          "title": "改 transform",
+          "tone": "good",
+          "lines": [
+            "只合成",
+            "前提是独立成层"
+          ],
+          "note": "最便宜"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "读写交替最伤性能",
+      "body": "先读 offsetWidth 再改样式，会强制同步计算布局。 这一条的验收标准：把「读写交替最伤性能」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "el.style.width = '300px'\nconst w = el.offsetWidth  // 强制同步重排"
+      }
+    },
+    {
+      "title": "动画用 transform",
+      "body": "transform 与 opacity 通常走合成，不掉帧。 这一条的验收标准：把「动画用 transform」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "改 left",
+            "width": "100%",
+            "value": "每帧重排"
+          },
+          {
+            "label": "改 transform",
+            "width": "15%",
+            "value": "只合成"
+          }
+        ]
+      }
+    },
+    {
+      "title": "批量改动减少次数",
+      "body": "多次改样式应合并到一次，或先在离屏元素上改。 这一条的验收标准：把「批量改动减少次数」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "合并样式改动",
+          "先改再挂载",
+          "用 requestAnimationFrame"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "做动画时，为什么优先使用 transform 而不是改 left？",
+    "options": [
+      "transform 通常不走布局，只做合成",
+      "transform 语法更短",
+      "left 已经被废弃"
+    ],
+    "answer": 0,
+    "explain": "改 left 会触发布局计算与重绘，逐帧执行代价很高。transform 在不改变布局的情况下移动元素，多数场景只走合成。 回到「重排与重绘」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 渲染性能",
+      "url": "https://web.dev/articles/rendering-performance"
+    }
+  ],
+  "summary": "改宽高要重新算布局，改颜色只重新画一遍，前者贵得多。 用「重排与重绘」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

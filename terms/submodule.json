@@ -1,0 +1,150 @@
+{
+  "slug": "submodule",
+  "zh": "子模块",
+  "en": "Git Submodule",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "submodule"
+  ],
+  "aliasNotes": {},
+  "canonical": "git-branch",
+  "updated": "2026-11-22",
+  "question": "为什么我拉下来以后，那个目录是空的？",
+  "definition": "子模块在一个仓库里引用另一个仓库的特定提交，需单独初始化。",
+  "example": "克隆后要 git submodule update --init 才会有内容。 实现「子模块」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "git-branch",
+    "npm"
+  ],
+  "prompts": {
+    "vague": "同事拉了我的仓库，说某个目录是空的，本地却正常。这是怎么回事？",
+    "precise": "目标：说清子模块为什么是空的以及如何初始化。边界：只讨论子模块；不改目录结构；不改成复制粘贴。验收：说明子模块指向的是什么；给出克隆后的初始化命令；演示初始化前后目录内容变化。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "克隆后为什么是空的",
+    "steps": [
+      {
+        "label": "父仓库只存指针",
+        "caption": "记录的是子仓库某个提交的引用",
+        "target": "指针",
+        "highlight": [
+          "pointer"
+        ]
+      },
+      {
+        "label": "克隆不自动拉",
+        "caption": "默认只拉父仓库，子目录为空",
+        "target": "空目录",
+        "highlight": [
+          "empty"
+        ]
+      },
+      {
+        "label": "手动初始化",
+        "caption": "update --init 才会拉取内容",
+        "target": "初始化",
+        "highlight": [
+          "init"
+        ]
+      },
+      {
+        "label": "更新要显式",
+        "caption": "子模块不会自动跟到最新",
+        "target": "更新",
+        "highlight": [
+          "update"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三方在子模块里的关系",
+      "panes": [
+        {
+          "title": "父仓库",
+          "status": "只存指针",
+          "lines": [
+            ".gitmodules 记地址",
+            "记录子仓库某提交"
+          ]
+        },
+        {
+          "title": "子目录",
+          "status": "克隆后为空",
+          "lines": [
+            "未初始化：空",
+            "初始化后有内容"
+          ]
+        },
+        {
+          "title": "子仓库",
+          "status": "独立演进",
+          "lines": [
+            "有自己的提交历史",
+            "不自动跟随最新"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它存的是指针",
+      "body": "父仓库记的是子仓库的某个提交，不是文件内容。 这一条的验收标准：把「它存的是指针」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "git submodule update --init --recursive"
+      }
+    },
+    {
+      "title": "更新要显式执行",
+      "body": "子模块不会自动跟随最新，需要手动 update。 这一条的验收标准：把「更新要显式执行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不自动更新",
+          "显式 update",
+          "记录提交号"
+        ]
+      }
+    },
+    {
+      "title": "它常常不是最优解",
+      "body": "团队常常误用它管理共享代码，包管理或单仓往往更省事。 这一条的验收标准：把「它常常不是最优解」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "包管理器",
+            "width": "25%",
+            "value": "简单"
+          },
+          {
+            "label": "子模块",
+            "width": "100%",
+            "value": "容易踩坑"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "克隆含子模块的仓库后，子目录为空是因为？",
+    "options": [
+      "子模块需要单独初始化拉取",
+      "文件被删除",
+      "权限不足"
+    ],
+    "answer": 0,
+    "explain": "父仓库只保存一个指向子仓库某次提交的指针，克隆不会自动拉取子仓库内容，所以目录看起来是空的。执行 update --init 才会把文件取下来，这是新人最常踩的坑。 回到「子模块」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Git · 子模块",
+      "url": "https://git-scm.com/book/zh/v2/Git-%E5%B7%A5%E5%85%B7-%E5%AD%90%E6%A8%A1%E5%9D%97"
+    }
+  ],
+  "summary": "在一个仓库里引用另一个仓库的某个提交，得单独初始化。 用「子模块」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

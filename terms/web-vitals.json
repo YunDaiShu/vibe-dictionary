@@ -1,0 +1,183 @@
+{
+  "slug": "web-vitals",
+  "zh": "性能指标",
+  "en": "Web Vitals",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "Core Web Vitals",
+    "LCP"
+  ],
+  "aliasNotes": {
+    "LCP": "最大内容绘制，衡量首屏何时出现主要内容"
+  },
+  "canonical": "render-blocking",
+  "updated": "2026-11-22",
+  "question": "后台说我们页面「体验分不及格」，可我打开看着挺快的，这分数怎么来的？",
+  "definition": "性能指标用可测量的数字描述加载与交互体验，而非主观感觉。",
+  "example": "LCP 2.1s、CLS 0.04、INP 120ms，三项都在良好区间。 实现「性能指标」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "render-blocking",
+    "lazy-load"
+  ],
+  "prompts": {
+    "vague": "我们页面自己看着不慢，但评分很低。到底该看哪几个数字，又该怎么改善？",
+    "precise": "目标：定位三项核心指标里最差的一项并说明改法。边界：只优化这一项；不改业务逻辑；改动要能测出前后差异。验收：给出三项指标当前值与目标值；指出哪一项拉低了评分；说明改动后如何复测。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三个数字各管一段体验",
+    "steps": [
+      {
+        "label": "LCP",
+        "caption": "首屏主要内容什么时候出现",
+        "target": "加载",
+        "highlight": [
+          "lcp"
+        ]
+      },
+      {
+        "label": "CLS",
+        "caption": "加载过程中页面有没有跳动",
+        "target": "稳定",
+        "highlight": [
+          "cls"
+        ]
+      },
+      {
+        "label": "INP",
+        "caption": "点击后多久给出响应",
+        "target": "交互",
+        "highlight": [
+          "inp"
+        ]
+      },
+      {
+        "label": "分开优化",
+        "caption": "三项的病因完全不同，别一起改",
+        "target": "分别处理",
+        "highlight": [
+          "split"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三项指标：现状与目标",
+      "panes": [
+        {
+          "title": "LCP 4.2s",
+          "tone": "bad",
+          "head": [
+            "评级",
+            "目标"
+          ],
+          "rows": [
+            [
+              "差",
+              "≤2.0s"
+            ]
+          ],
+          "note": "先查首屏大图与阻塞资源"
+        },
+        {
+          "title": "CLS 0.04",
+          "tone": "good",
+          "head": [
+            "评级",
+            "目标"
+          ],
+          "rows": [
+            [
+              "良好",
+              "≤0.1"
+            ]
+          ],
+          "note": "布局稳定"
+        },
+        {
+          "title": "INP 120ms",
+          "tone": "good",
+          "head": [
+            "评级",
+            "目标"
+          ],
+          "rows": [
+            [
+              "良好",
+              "≤200ms"
+            ]
+          ],
+          "note": ""
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "看数字别看感觉",
+      "body": "本机快，用户在中端手机与弱网下可能是三倍时间。指标测的是真实分布。 这一条的验收标准：把「看数字别看感觉」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "LCP",
+            "width": "48%",
+            "value": "2.0s"
+          },
+          {
+            "label": "CLS",
+            "width": "6%",
+            "value": "0.04"
+          },
+          {
+            "label": "INP",
+            "width": "30%",
+            "value": "120ms"
+          }
+        ]
+      }
+    },
+    {
+      "title": "先修最差那项",
+      "body": "三项互相独立。同时改三处，改完不知道是谁起的作用。 这一条的验收标准：把「先修最差那项」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首屏大图",
+          "阻塞渲染的 CSS",
+          "同步脚本"
+        ]
+      }
+    },
+    {
+      "title": "用真实设备复测",
+      "body": "开发者工具默认不降速。开 4G 与 4 倍 CPU 降速，才接近真实用户。 这一条的验收标准：把「用真实设备复测」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "4G 网络",
+          "4× CPU 降速",
+          "真实设备复测"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "LCP 很差、CLS 很好，最该先查什么？",
+    "options": [
+      "首屏大图与阻塞渲染的资源",
+      "点击事件监听器",
+      "字体子集"
+    ],
+    "answer": 0,
+    "explain": "LCP 衡量主要内容出现时间，最常见原因是首屏大图未优化与 CSS/JS 阻塞渲染。事件响应影响的是 INP，字体子集影响体积但不主要决定 LCP。 回到「性能指标」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · Core Web Vitals",
+      "url": "https://web.dev/articles/vitals"
+    }
+  ],
+  "summary": "用三个数字描述打开快不快、跳不跳、点得动点不动。 用「性能指标」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

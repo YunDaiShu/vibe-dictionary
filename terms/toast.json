@@ -1,0 +1,132 @@
+{
+  "slug": "toast",
+  "zh": "轻提示",
+  "en": "Toast",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "消息提示",
+    "消息条"
+  ],
+  "aliasNotes": {
+    "消息条": "页面顶部常驻的消息横幅，与角落自动消失的轻提示不同"
+  },
+  "canonical": "component",
+  "question": "操作成功或失败，怎么提示用户才不打扰他手头的事？",
+  "definition": "轻提示是短暂出现的非阻断反馈，播报操作结果后自动消失。",
+  "example": "「草稿已保存」出现在页面右下角，三秒后自动淡出；期间用户继续打字，焦点纹丝不动，读屏器同步播报这条消息，连续操作只显示最新一条。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个提示，操作完告诉用户一声就行。",
+    "precise": "目标：实现一条保存成功提示。边界：只做成功与失败两种；时长 3 秒；可手动关闭。验收：不打断当前操作；文案说明结果；读屏器能播报；连续操作只显示最新一条；焦点不动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条提示的一生",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "操作完成，产生明确的结果",
+        "target": "触发",
+        "highlight": [
+          "fire"
+        ]
+      },
+      {
+        "label": "出现",
+        "caption": "角落淡入，不抢键盘焦点",
+        "target": "出现",
+        "highlight": [
+          "in"
+        ]
+      },
+      {
+        "label": "停留",
+        "caption": "停留三秒给足阅读时间",
+        "target": "停留",
+        "highlight": [
+          "stay"
+        ]
+      },
+      {
+        "label": "消失",
+        "caption": "自动淡出，不残留不打扰",
+        "target": "消失",
+        "highlight": [
+          "out"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "保存请求",
+      "method": "POST",
+      "path": "/api/draft",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK → 草稿已保存"
+    }
+  },
+  "points": [
+    {
+      "title": "不抢焦点",
+      "body": "轻提示不该让键盘焦点跳走。用户正在输入，焦点一动输入就断，比没有提示更糟；焦点保持原处，提示在视觉与读屏两条通道播报。",
+      "demo": {
+        "kind": "code",
+        "text": "toast 出现，焦点保持原处"
+      }
+    },
+    {
+      "title": "结果要说得清",
+      "body": "「操作成功」不如「草稿已保存」；失败提示要带下一步：重试还是查看详情，让用户知道现在能做什么。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "草稿已保存",
+          "发送失败，点此重试"
+        ]
+      }
+    },
+    {
+      "title": "读屏也要听到",
+      "body": "视觉淡入对读屏器不可见。用 aria-live 区域播报提示文字，别只做动画；连续操作时只播最新一条，避免读屏器念个不停。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria-live 播报",
+            "width": "20%",
+            "value": "可达"
+          },
+          {
+            "label": "纯视觉",
+            "width": "100%",
+            "value": "读屏无感"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "轻提示最不该做的一件事是什么？",
+    "options": [
+      "抢走键盘焦点",
+      "自动消失",
+      "显示在角落"
+    ],
+    "answer": 0,
+    "explain": "自动消失与角落显示本来就是轻提示的设计，不打扰才是目的；抢焦点会打断正在输入的用户，也会打断读屏器的播报顺序，属于明确的反模式。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA live regions",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/ARIA_Live_Regions"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "结果说清楚、焦点不打扰、几秒自己走、读屏听得见；连续操作只播最新一条，这就是轻提示的全部。"
+}

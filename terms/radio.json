@@ -1,0 +1,149 @@
+{
+  "slug": "radio",
+  "zh": "单选按钮",
+  "en": "Radio",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "单选框",
+    "单选"
+  ],
+  "aliasNotes": {
+    "单选框": "圆形互斥控件，一组同时只有一个选中，方向键组内移动",
+    "单选": "表单语境下的简称，指一组只能选一个的选项"
+  },
+  "canonical": "form",
+  "question": "一组选项只能选一个，为什么用户还是能选中两个？",
+  "definition": "单选按钮是圆形互斥控件，一组中同时只有一个选中。",
+  "example": "支付方式选「微信」后，「支付宝」自动取消选中；默认预选微信，用户可以直接提交，也可以按方向键换到银行卡。",
+  "prerequisites": [
+    "form"
+  ],
+  "prompts": {
+    "vague": "帮我做几个选项，只能选一个的那种，选一个其他的自动取消。",
+    "precise": "目标：实现一组支付方式单选。边界：只做三个选项；互斥；不引入库。验收：同组互斥；默认选中一项；方向键在组内移动；标签整行可点；选中状态读屏可读；对比度达标。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次单选",
+    "steps": [
+      {
+        "label": "识别",
+        "caption": "圆形按钮表示互斥选项",
+        "target": "识别",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "选中",
+        "caption": "点击选中其中一项",
+        "target": "选中",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "互斥",
+        "caption": "同组其余选项自动取消",
+        "target": "互斥",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "提交",
+        "caption": "表单携带所选值提交",
+        "target": "提交",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "微信支付",
+          "status": "已选中",
+          "lines": [
+            "默认方式"
+          ]
+        },
+        {
+          "title": "支付宝",
+          "status": "未选中",
+          "lines": [
+            "可选"
+          ]
+        },
+        {
+          "title": "银行卡",
+          "status": "未选中",
+          "lines": [
+            "可选"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同组必须互斥",
+      "body": "一组单选共享同一个 name，选中一个其余自动取消；互斥没做对，用户选完发现两个都在，信任就没了，表单结果也错了。",
+      "demo": {
+        "kind": "code",
+        "text": "同一 name 保证互斥"
+      }
+    },
+    {
+      "title": "方向键组内移动",
+      "body": "Tab 进入选项组，方向键在选项间移动并选中，这是单选组的键盘约定；Tab 逐个跳会让键盘用户选三次按三下。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Tab 进组",
+          "方向键移动"
+        ]
+      }
+    },
+    {
+      "title": "给个默认值",
+      "body": "有合理默认就预先选中，用户少做一次决定；没有默认则全部留空，别假装选了用户没选的项，假默认比没有默认更糟。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "合理默认",
+            "width": "30%",
+            "value": "省一步"
+          },
+          {
+            "label": "假默认",
+            "width": "100%",
+            "value": "误导"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "单选按钮组的键盘交互是什么？",
+    "options": [
+      "方向键在组内移动并选中",
+      "Tab 逐个跳选项",
+      "空格键切换"
+    ],
+    "answer": 0,
+    "explain": "单选组是一个整体，Tab 进入组内后用方向键移动选择，符合系统控件惯例；逐个 Tab 与空格切换都割裂了组的语义。"
+  },
+  "further": [
+    {
+      "label": "MDN · input radio",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/input/radio"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "圆形互斥、同组同名、方向键组内移动；有合理默认就预选，假默认比没有默认更糟。"
+}

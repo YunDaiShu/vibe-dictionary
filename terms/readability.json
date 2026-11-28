@@ -1,0 +1,170 @@
+{
+  "slug": "readability",
+  "zh": "可读性",
+  "en": "Readability",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "易读性"
+  ],
+  "aliasNotes": {
+    "易读性": "更强调读得快，可读性还包括理解成本"
+  },
+  "canonical": "line-height",
+  "updated": "2026-11-28",
+  "question": "同样的文字，为什么有的页面读三行就累，有的能一路读下去？",
+  "definition": "可读性是文字被顺畅辨认与理解的容易程度，由字号、行高、行宽与对比度决定。",
+  "example": "正文 17 像素、行高 1.7、每行约 34 个汉字、对比度 9 比 1，一段八百字的文章读起来不费劲；把行宽拉到满屏 120 字、行高压到 1.4，同样的文字读十分钟就眼睛发酸。",
+  "prerequisites": [
+    "line-height",
+    "max-width"
+  ],
+  "prompts": {
+    "vague": "字大一点就好读了吧，其他随便调调应该没问题？",
+    "precise": "目标：把长文页的可读性调到舒适区。边界：只调字号、行高、行宽与对比度，不改文案；正文不小于 16 像素。验收：每行 30 到 40 个汉字；行高 1.6 到 1.8；正文对比度不低于 4.5 比 1；缩放 200% 后不出现横向滚动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "可读性的四个旋钮",
+    "steps": [
+      {
+        "label": "字号够不够",
+        "caption": "正文 16 像素起步",
+        "target": "字号",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "行高留白",
+        "caption": "1.6 到 1.8 之间",
+        "target": "行高",
+        "highlight": [
+          "leading"
+        ]
+      },
+      {
+        "label": "行宽别铺满",
+        "caption": "每行 30 到 40 字",
+        "target": "行宽",
+        "highlight": [
+          "measure"
+        ]
+      },
+      {
+        "label": "对比度底线",
+        "caption": "4.5 比 1 不能破",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一段字的三种排版",
+      "body": "text",
+      "text": [
+        "口令与密钥都要定期更换，换完记得同步给团队里要用的人，别让它停在只有你知道的地方。"
+      ],
+      "columns": [
+        {
+          "label": "17px / 1.7 / 34 字",
+          "style": {
+            "fontSize": "14px",
+            "lineHeight": "1.7",
+            "maxWidth": "250px"
+          },
+          "note": "舒适区，一眼一行"
+        },
+        {
+          "label": "15px / 1.4 / 120 字",
+          "style": {
+            "fontSize": "12px",
+            "lineHeight": "1.4",
+            "maxWidth": "100%"
+          },
+          "note": "行太长，回头找行首"
+        },
+        {
+          "label": "17px / 1.7 / 浅灰字",
+          "style": {
+            "fontSize": "14px",
+            "lineHeight": "1.7",
+            "maxWidth": "250px",
+            "color": "#9aa3af"
+          },
+          "note": "对比度不足，看着发虚"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "行宽比字号更容易被忽略",
+      "body": "屏幕宽 1440 像素时正文常被拉到 120 字一行，读到行尾再回找行首，眼睛要横向扫两次。限制在 34 字上下，配合段间距，长文的阅读节奏一下就稳了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "每行 34 字",
+          "最大宽度 68 字符",
+          "段间距大于行距"
+        ]
+      }
+    },
+    {
+      "title": "行高决定呼吸感",
+      "body": "中文行高在 1.6 到 1.8 之间最舒服，低于 1.5 字与字挤在一起，高于 2.0 段落又散成一条条。中文没有拉丁字母的上下突出部，行高需求比英文略高，别直接照搬英文模板的 1.5。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "行高 1.7",
+            "width": "100%",
+            "value": "舒适"
+          },
+          {
+            "label": "行高 1.35",
+            "width": "40%",
+            "value": "拥挤"
+          }
+        ]
+      }
+    },
+    {
+      "title": "对比度是底线不是风格",
+      "body": "正文用 4.5 比 1 以上的对比度，浅灰字配白底看着高级，实际在户外或低亮度屏幕上几乎读不出。把正文与次要文字分成两档，次要文字也不低于 4.5 比 1，可读性才不是运气。",
+      "demo": {
+        "kind": "code",
+        "text": "正文 #1f2937 于 #ffffff：对比度约 9.5 比 1"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "中文长文正文的行高舒适区间大致是多少？",
+    "options": [
+      "1.6 到 1.8",
+      "1.1 到 1.2",
+      "2.4 以上"
+    ],
+    "answer": 0,
+    "explain": "中文没有大量上下突出部，行高过小会挤成一团，过大又让段落散开，1.6 到 1.8 是实际排版里反复验证的区间。照搬英文模板的 1.5 会略紧，长时间阅读容易疲劳。"
+  },
+  "further": [
+    {
+      "label": "MDN · line-height",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/line-height"
+    },
+    {
+      "label": "WCAG 2.2 · 对比度最小值 1.4.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    }
+  ],
+  "summary": "可读性四个旋钮：字号 16 像素起、行高 1.7 左右、每行 34 字、对比度守住 4.5 比 1。"
+}

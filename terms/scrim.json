@@ -1,0 +1,173 @@
+{
+  "slug": "scrim",
+  "zh": "遮罩层",
+  "en": "Scrim",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "背景遮罩"
+  ],
+  "aliasNotes": {
+    "背景遮罩": "同义，指压暗背景的那层半透明色"
+  },
+  "canonical": "opacity",
+  "updated": "2026-11-28",
+  "question": "弹窗背后那层变暗的灰，浓一点还是淡一点，有讲究吗？",
+  "definition": "遮罩层是浮层背后的一层半透明色，用于压暗背景并把注意力交给浮层。",
+  "example": "图片灯箱用 0.72 不透明度的深色遮罩，背后图片仍能看出轮廓；轻量气泡卡片只用 0.32 的浅遮罩，甚至不加，避免整页忽然变暗像是换了页面。",
+  "prerequisites": [
+    "opacity",
+    "modal"
+  ],
+  "prompts": {
+    "vague": "弹窗背后随便压一层黑就行了吧，反正都要变暗？",
+    "precise": "目标：统一浮层的遮罩浓度。边界：只调遮罩浓度与颜色，不改浮层本身；不超过两档。验收：灯箱用深遮罩、气泡卡片用浅或不加；遮罩本身可点击关闭；遮罩层级低于浮层；暗色主题下遮罩不显得突兀。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "遮罩的四条分工",
+    "steps": [
+      {
+        "label": "按浮层轻重分档",
+        "caption": "灯箱深，气泡浅",
+        "target": "分档",
+        "highlight": [
+          "tiers"
+        ]
+      },
+      {
+        "label": "保证浮层对比",
+        "caption": "浮层要跳出来",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      },
+      {
+        "label": "可点击关闭",
+        "caption": "遮罩也是关闭入口",
+        "target": "点击",
+        "highlight": [
+          "click"
+        ]
+      },
+      {
+        "label": "暗色主题重调",
+        "caption": "深底上深遮罩没效果",
+        "target": "主题",
+        "highlight": [
+          "theme"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种遮罩浓度",
+      "body": "text",
+      "text": [
+        "图片灯箱预览区"
+      ],
+      "columns": [
+        {
+          "label": "0.72 深遮罩",
+          "style": {
+            "background": "#0b1220",
+            "color": "#f8fafc",
+            "opacity": "0.99",
+            "borderRadius": "10px",
+            "padding": "10px"
+          },
+          "note": "背景退后，浮层突出"
+        },
+        {
+          "label": "0.32 浅遮罩",
+          "style": {
+            "background": "#64748b",
+            "color": "#ffffff",
+            "borderRadius": "10px",
+            "padding": "10px"
+          },
+          "note": "轻量，适合气泡卡片"
+        },
+        {
+          "label": "0.95 近黑",
+          "style": {
+            "background": "#000000",
+            "color": "#f8fafc",
+            "borderRadius": "10px",
+            "padding": "10px"
+          },
+          "note": "过重，像换了页面"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "遮罩浓度跟着浮层重量走",
+      "body": "灯箱接管整个视野，背景可以压到很深；气泡卡片只是补充信息，压太深会让人以为页面切换了。两档就够：0.7 左右给全屏浮层，0.3 左右给轻量浮层。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "灯箱 0.72",
+          "气泡 0.32",
+          "全屏抽屉 0.6"
+        ]
+      }
+    },
+    {
+      "title": "浮层必须跳出来",
+      "body": "遮罩的作用是制造对比，浮层得明显比背景亮或明显不同色。深遮罩配深色浮层、浅遮罩配浅色浮层，都会糊成一片，浮层看着像背景的一部分。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "深遮罩 + 亮浮层",
+            "width": "100%",
+            "value": "层次清楚"
+          },
+          {
+            "label": "深遮罩 + 深浮层",
+            "width": "30%",
+            "value": "糊成一片"
+          }
+        ]
+      }
+    },
+    {
+      "title": "遮罩本身就是关闭入口",
+      "body": "用户点遮罩空白处期待关闭，这是通行预期。让遮罩响应点击并关闭浮层，同时把焦点送回触发元素，比只留一个小叉更符合手速。",
+      "demo": {
+        "kind": "code",
+        "text": "遮罩点击关闭；Esc 同样关闭；焦点回触发元素"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "遮罩层浓度的选择依据是什么？",
+    "options": [
+      "浮层接管视野的程度",
+      "页面主色调",
+      "屏幕亮度"
+    ],
+    "answer": 0,
+    "explain": "遮罩是为了把注意力交给浮层，全屏灯箱需要背景退得更远，轻量气泡只需略微压暗。按浮层的重量分两档，既不会忽明忽暗，也保证浮层始终跳出来。"
+  },
+  "further": [
+    {
+      "label": "MDN · opacity",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/opacity"
+    },
+    {
+      "label": "WAI-ARIA APG · 对话框模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    }
+  ],
+  "summary": "遮罩分两档：全屏浮层用深遮罩、轻量浮层用浅遮罩，遮罩本身要能点击关闭。"
+}

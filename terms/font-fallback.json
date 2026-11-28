@@ -1,0 +1,156 @@
+{
+  "slug": "font-fallback",
+  "zh": "字体回退",
+  "en": "Font Fallback",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "字体栈"
+  ],
+  "aliasNotes": {},
+  "canonical": "font-loading",
+  "updated": "2026-11-25",
+  "question": "中文字体还没下载完，页面先显示了一排方框，怎么避免？",
+  "definition": "字体回退定义加载失败或未完成时用哪套字体兜底，保证文字可读。",
+  "example": "思源宋体后面接系统宋体与通用衬线。 实现「字体回退」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "font-loading",
+    "line-height"
+  ],
+  "prompts": {
+    "vague": "字体加载期间文字先闪一下，有时直接显示成方框。",
+    "precise": "目标：让字体加载前后的排版尽量稳定。边界：只处理一个字体；不改字号体系；要先量替换时的位移。验收：说明 font-display 三个取值的差别；给出完整字体栈；指出字重缺失时的表现。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "字体到达前后的两段显示",
+    "steps": [
+      {
+        "label": "先用回退字体",
+        "caption": "文字立刻可见，但字形不同",
+        "target": "回退",
+        "highlight": [
+          "fallback"
+        ]
+      },
+      {
+        "label": "自定义字体下载",
+        "caption": "体积决定这段等多久",
+        "target": "下载",
+        "highlight": [
+          "load"
+        ]
+      },
+      {
+        "label": "切换字体",
+        "caption": "度量不同就会跳一下",
+        "target": "替换",
+        "highlight": [
+          "swap"
+        ]
+      },
+      {
+        "label": "减少跳动",
+        "caption": "用 size-adjust 对齐度量",
+        "target": "稳定",
+        "highlight": [
+          "stable"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种加载策略",
+      "panes": [
+        {
+          "title": "阻塞式",
+          "tone": "bad",
+          "head": [
+            "首屏文字",
+            "结果"
+          ],
+          "rows": [
+            [
+              "等 1.2s 才出现",
+              "白屏"
+            ]
+          ],
+          "note": "宁可空白也不显示回退"
+        },
+        {
+          "title": "swap 加回退栈",
+          "tone": "good",
+          "head": [
+            "首屏文字",
+            "结果"
+          ],
+          "rows": [
+            [
+              "立刻可见",
+              "稍后换字形"
+            ]
+          ],
+          "note": "可能有一次跳动"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "font-display 决定策略",
+      "body": "swap 先显示回退，block 会短暂隐藏文字。 这一条的验收标准：把「font-display 决定策略」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "swap",
+          "optional",
+          "block 慎用"
+        ]
+      }
+    },
+    {
+      "title": "字体栈要写全",
+      "body": "只写一个自定义字体，加载失败就没有兜底。 这一条的验收标准：把「字体栈要写全」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "font-family: \"Noto Serif SC\", \"Songti SC\", serif"
+      }
+    },
+    {
+      "title": "字重缺失会合成加粗",
+      "body": "只提供 400 时，600 由浏览器描边模拟，很难看。 这一条的验收标准：把「字重缺失会合成加粗」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "提供 400 与 600",
+            "width": "20%",
+            "value": "正常"
+          },
+          {
+            "label": "只提供 400",
+            "width": "100%",
+            "value": "合成加粗"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "font-display: swap 的作用是什么？",
+    "options": [
+      "先用回退字体把文字显示出来，等自定义字体到达后再替换",
+      "阻止字体加载",
+      "禁用回退字体"
+    ],
+    "answer": 0,
+    "explain": "swap 让文字立刻可见，避免长时间空白，代价是字体到达时有一次字形切换。若两套字体的字宽与行高差异大，切换瞬间还会整段重排，那一下比闪烁更难受，最好用度量接近的回退字体。 回到「字体回退」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-display",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/@font-face/font-display"
+    }
+  ],
+  "summary": "中文字体还没下完，先用系统字体顶着，别显示成一排方框。 用「字体回退」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

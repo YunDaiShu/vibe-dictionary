@@ -1,0 +1,175 @@
+{
+  "slug": "progressive-disclosure",
+  "zh": "渐进披露",
+  "en": "Progressive disclosure",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "逐步展开"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "逐步展开": "同义，指先给必要信息再按需展开"
+  },
+  "canonical": "cognitive-load",
+  "updated": "2026-11-28",
+  "question": "设置项一屏六十个，是不是该先藏一部分，用的时候再露出来？",
+  "definition": "渐进披露先呈现必要信息，把次要选项收起，按需展开以减少一次决策量。",
+  "example": "导出面板默认只显示格式与范围两项，点「更多选项」才展开编码、压缩与元数据；一旦展开过，下次打开记住这个状态，常用高级选项的人不用每次多点一下。",
+  "prerequisites": [
+    "cognitive-load",
+    "form-usability"
+  ],
+  "prompts": {
+    "vague": "选项太多就折叠起来，用户需要时自己去找吧？",
+    "precise": "目标：精简导出面板的可见选项。边界：只做收起与展开，不删任何选项；默认展开不超过四项。验收：默认可见项覆盖八成场景；展开状态被记住；收起内容能被搜到；展开动画不阻塞操作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "披露的四个层次",
+    "steps": [
+      {
+        "label": "常用先露",
+        "caption": "覆盖八成场景的两三项",
+        "target": "默认",
+        "highlight": [
+          "default"
+        ]
+      },
+      {
+        "label": "次要收起",
+        "caption": "其余进「更多」",
+        "target": "收起",
+        "highlight": [
+          "collapse"
+        ]
+      },
+      {
+        "label": "记住状态",
+        "caption": "展开过就别再收起",
+        "target": "记忆",
+        "highlight": [
+          "remember"
+        ]
+      },
+      {
+        "label": "仍可被找到",
+        "caption": "搜索或帮助里能定位",
+        "target": "可达",
+        "highlight": [
+          "find"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一个导出面板的三种深度",
+      "columns": [
+        {
+          "title": "默认可见",
+          "note": "两项",
+          "items": [
+            {
+              "text": "格式：Markdown",
+              "step": 1
+            },
+            {
+              "text": "范围：当前词条",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "更多选项",
+          "note": "展开后",
+          "items": [
+            {
+              "text": "编码与压缩",
+              "step": 3
+            },
+            {
+              "text": "是否包含元数据",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "记忆状态",
+          "note": "下次进入",
+          "items": [
+            {
+              "text": "保持上次的展开状态",
+              "step": 4
+            },
+            {
+              "text": "收起项仍可搜索到",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先露八成场景",
+      "body": "默认可见的选项要覆盖大多数人的多数任务，其余收进「更多」。八成的判断标准来自真实使用数据，而不是谁嗓门大，否则默认项会越加越多，披露也就失效了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "格式",
+          "范围",
+          "更多选项"
+        ]
+      }
+    },
+    {
+      "title": "收起不等于藏起来",
+      "body": "被收起的选项必须能被搜到或从帮助里定位，否则用户根本不知道它存在。披露的目的是减少一次决策量，不是把功能变成隐藏关卡。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可搜索定位",
+            "width": "100%",
+            "value": "能找到"
+          },
+          {
+            "label": "深埋无入口",
+            "width": "20%",
+            "value": "等于没有"
+          }
+        ]
+      }
+    },
+    {
+      "title": "记住展开状态",
+      "body": "每次都回到收起状态的用户，如果每次都要点一次「更多」，这一下会变成纯粹的摩擦。记住用户的选择，让熟练者直达，新手仍从简洁界面开始。",
+      "demo": {
+        "kind": "code",
+        "text": "展开状态写入本地，下次进入沿用"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "渐进披露要成立，被收起的选项必须保证什么？",
+    "options": [
+      "仍然可被找到，比如可搜索或有明确入口",
+      "永远不可见",
+      "只能在帮助文档里查"
+    ],
+    "answer": 0,
+    "explain": "披露是降低首屏决策量，不是删功能。收起项若无法被找到，用户会认为功能不存在，产品能力等于被削减，这已经超出设计的范畴。"
+  },
+  "further": [
+    {
+      "label": "MDN · details 与 summary 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/details"
+    },
+    {
+      "label": "WCAG 2.2 · 理解文档总览",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/"
+    }
+  ],
+  "summary": "渐进披露默认露出八成场景的少数选项，其余收起但可搜索，并记住用户的展开状态。"
+}

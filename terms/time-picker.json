@@ -1,0 +1,146 @@
+{
+  "slug": "time-picker",
+  "zh": "时间选择",
+  "en": "Time Picker",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "时间选择器",
+    "时段选择"
+  ],
+  "aliasNotes": {
+    "时间选择器": "选择时分的控件",
+    "时段选择": "在固定档位中选时间的控件，常用于预约与排班场景"
+  },
+  "canonical": "form",
+  "question": "选一个会议时间，为什么上下滚动的小滚轮总让人选错？",
+  "definition": "时间选择是选择时分的表单控件，常用滚轮或面板。",
+  "example": "选会议时间：面板列出 09:00 到 18:00 的半小时档位，点选 14:30 回填，手输「14:30」同样有效；上午下午分区，已过档位置灰。",
+  "prerequisites": [
+    "form"
+  ],
+  "prompts": {
+    "vague": "帮我做个时间选择，选会议时间，半小时一档。",
+    "precise": "目标：实现一个会议时间选择器。边界：只做半小时档位；范围 9 点到 18 点；不引入库。验收：档位列表可键盘操作；当前时间高亮；选中回填可读；无效档位置灰；Esc 关闭；手输合法时间可用。 实现时档位用按钮列表渲染，选中档位读屏播报「14 点 30 分，已选中」。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次会议时间的选择",
+    "steps": [
+      {
+        "label": "打开",
+        "caption": "点击弹出时间面板",
+        "target": "打开",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "浏览",
+        "caption": "方向键在档位间移动",
+        "target": "浏览",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "选中",
+        "caption": "回车选中目标档位",
+        "target": "选中",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "回填",
+        "caption": "面板关闭回填输入框",
+        "target": "回填",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "上午",
+          "status": "",
+          "lines": [
+            "09:00 到 11:30"
+          ]
+        },
+        {
+          "title": "下午",
+          "status": "已选",
+          "lines": [
+            "14:30（已选）"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "档位代替滚轮",
+      "body": "滚轮在小屏上又小又滑，半小时档位列表点一下即中；移动端档位列表同样好点，触控友好，误选率明显下降。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "档位列表",
+          "点选即中"
+        ]
+      }
+    },
+    {
+      "title": "范围要约束",
+      "body": "只提供 9 点到 18 点的可选档位，范围外置灰；让用户选不存在的会议时间再报错，是浪费一轮往返。",
+      "demo": {
+        "kind": "code",
+        "text": "9:00-18:00 每半小时一档"
+      }
+    },
+    {
+      "title": "手输作为补充",
+      "body": "面板点选为主，输入框手输「14:30」也要能解析；两种方式结果一致，偏好由用户选，读屏播报选中档位。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "点选+手输",
+            "width": "25%",
+            "value": "双通道"
+          },
+          {
+            "label": "只有点选",
+            "width": "100%",
+            "value": "受限"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "时间选择用档位列表替代滚轮的主要好处是什么？",
+    "options": [
+      "点选准确、移动端好操作",
+      "看起来更高级",
+      "加载动画更快"
+    ],
+    "answer": 0,
+    "explain": "滚轮在小屏幕上又小又滑，容易选错；档位列表点选即中，准确性与移动端操作性都更好，已过档位置灰还能防止选到过去的时间。"
+  },
+  "further": [
+    {
+      "label": "MDN · input time",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/input/time"
+    },
+    {
+      "label": "WAI-ARIA · listbox 模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "档位代替滚轮，范围要约束，手输作为补充；时间选择点一下即中，不滚半天。，不滚半天。"
+}

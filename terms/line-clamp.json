@@ -1,0 +1,173 @@
+{
+  "slug": "line-clamp",
+  "zh": "行数截断",
+  "en": "Line clamp",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "多行省略"
+  ],
+  "aliasNotes": {
+    "多行省略": "描述结果，行数截断强调按行数截"
+  },
+  "canonical": "readability",
+  "updated": "2026-11-28",
+  "question": "列表里的简介都想统一三行，超出部分怎么截才不显得突兀？",
+  "definition": "行数截断把文本限制在固定行数内，超出部分以省略号收尾。",
+  "example": "词条卡片的定义限制三行，超出显示省略号，并在卡片右上角保留一个「展开」按钮；三种宽度下都稳定三行，不会因为一个英文单词过长而把第三行撑成半个词。",
+  "prerequisites": [
+    "readability",
+    "card"
+  ],
+  "prompts": {
+    "vague": "文字多了就截掉，加个省略号看着差不多就行了吧？",
+    "precise": "目标：为词条卡片做三行截断。边界：只做截断与展开，不改卡片结构；保留完整文本可选。验收：任何宽度下都不超过三行；截断处有省略号；展开后显示全文且不跳版；读屏能拿到完整文本。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "截断的四个细节",
+    "steps": [
+      {
+        "label": "固定行数",
+        "caption": "三行就是三行",
+        "target": "行数",
+        "highlight": [
+          "lines"
+        ]
+      },
+      {
+        "label": "省略号收尾",
+        "caption": "让读者知道还有",
+        "target": "省略",
+        "highlight": [
+          "ellipsis"
+        ]
+      },
+      {
+        "label": "展开可读全文",
+        "caption": "截断不能变成丢失",
+        "target": "展开",
+        "highlight": [
+          "expand"
+        ]
+      },
+      {
+        "label": "读屏拿全文",
+        "caption": "视觉截断，语义完整",
+        "target": "语义",
+        "highlight": [
+          "a11y"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一段文字的三种处理",
+      "body": "text",
+      "text": [
+        "把术语讲清楚，比把它说漂亮更要紧。定义要短，例子要具体，能对上真实场景才算讲明白。"
+      ],
+      "columns": [
+        {
+          "label": "三行截断",
+          "style": {
+            "display": "-webkit-box",
+            "webkitLineClamp": "3",
+            "webkitBoxOrient": "vertical",
+            "overflow": "hidden",
+            "fontSize": "13px",
+            "lineHeight": "1.6"
+          },
+          "note": "整齐，末尾带省略号"
+        },
+        {
+          "label": "不截断",
+          "style": {
+            "fontSize": "13px",
+            "lineHeight": "1.6"
+          },
+          "note": "卡片高度参差，列表难扫"
+        },
+        {
+          "label": "只截一行",
+          "style": {
+            "fontSize": "13px",
+            "lineHeight": "1.6",
+            "whiteSpace": "nowrap",
+            "overflow": "hidden",
+            "textOverflow": "ellipsis"
+          },
+          "note": "信息量太少"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "截断不等于丢内容",
+      "body": "视觉上只显示三行，完整文本必须还能拿到：展开按钮、详情页、或者至少可被读屏读出。截断的目的只是让列表整齐，不是把信息删掉，这条区分决定了它是设计还是缺陷。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "三行截断",
+          "展开看全文",
+          "读屏拿原文"
+        ]
+      }
+    },
+    {
+      "title": "行高要写死",
+      "body": "截断按行数计算，行高浮动时第三行可能露出半截字。给容器显式行高与固定字号，再配溢出隐藏，任何宽度下都是整三行，不会被半个字破坏观感。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "行高固定",
+            "width": "100%",
+            "value": "整三行"
+          },
+          {
+            "label": "行高浮动",
+            "width": "45%",
+            "value": "露半截字"
+          }
+        ]
+      }
+    },
+    {
+      "title": "长单词要能断",
+      "body": "英文长词或连续符号会撑破容器，截断失效。给容器加断词规则，让长字符串也在行内断开，列表在任何内容下都保持三行高度。",
+      "demo": {
+        "kind": "code",
+        "text": "overflow-wrap: anywhere；行数用 -webkit-line-clamp 控"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "做三行截断时，最容易被忽略但必须保证的是什么？",
+    "options": [
+      "完整文本仍可通过展开或读屏获得",
+      "省略号的颜色",
+      "截断后的行距"
+    ],
+    "answer": 0,
+    "explain": "截断只是视觉取舍，信息不能真的消失。保留展开入口并让读屏读到完整文本，截断才是设计手段；否则用户与辅助技术都拿不到被截掉的那部分内容。"
+  },
+  "further": [
+    {
+      "label": "MDN · line-clamp",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/line-clamp"
+    },
+    {
+      "label": "MDN · text-overflow",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/text-overflow"
+    }
+  ],
+  "summary": "行数截断按固定行高截到三行并带省略号，完整文本必须能展开或被读屏拿到。"
+}

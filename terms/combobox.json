@@ -1,0 +1,169 @@
+{
+  "slug": "combobox",
+  "zh": "组合框",
+  "en": "Combobox",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "可搜索下拉框"
+  ],
+  "aliasNotes": {
+    "可搜索下拉框": "口语说法，规范叫法是组合框"
+  },
+  "canonical": "select",
+  "updated": "2026-11-28",
+  "question": "那种能打字又能选的下拉框，键盘到底该怎么用才对？",
+  "definition": "组合框把输入框与候选列表合成一个控件，可打字筛也可方向键选。",
+  "example": "城市框输入「杭」，候选实时筛出「杭州」并高亮首项；按向下键移动高亮、回车选中、Esc 关列表但保留已输入的字；焦点离开时输入有字却没选中任何项，就在框下提示「请从列表中选择」。",
+  "prerequisites": [
+    "select",
+    "dropdown"
+  ],
+  "prompts": {
+    "vague": "做个能搜的下拉框，能弹出列表就行了吧？",
+    "precise": "目标：实现城市组合框，支持输入筛选与键盘选择。边界：只做单选，不支持新建选项；候选超过 60 条只渲染前 20 条。验收：输入后 300 毫秒内出候选；方向键移动高亮且不带着页面滚动；Esc 关闭不丢输入；未选中离焦时给出提示。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "组合框的四个动作",
+    "steps": [
+      {
+        "label": "打字即筛",
+        "caption": "输入一个字就缩到几条",
+        "target": "筛选",
+        "highlight": [
+          "filter"
+        ]
+      },
+      {
+        "label": "方向键移动",
+        "caption": "高亮跟着走，页面别跟着滚",
+        "target": "高亮",
+        "highlight": [
+          "move"
+        ]
+      },
+      {
+        "label": "Esc 与离焦",
+        "caption": "关列表但不丢已输入的字",
+        "target": "关闭",
+        "highlight": [
+          "esc"
+        ]
+      },
+      {
+        "label": "播报候选条数",
+        "caption": "读屏要知道筛出了多少",
+        "target": "播报",
+        "highlight": [
+          "announce"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "城市组合框",
+      "url": "checkout.example.com",
+      "title2": "收货城市",
+      "field": {
+        "label": "城市",
+        "value": "杭"
+      },
+      "head": [
+        "候选",
+        "说明"
+      ],
+      "rows": [
+        [
+          "杭州",
+          "浙江省会"
+        ],
+        [
+          "杭州湾新区",
+          "宁波下辖"
+        ],
+        [
+          "上城区",
+          "杭州城区"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "使用所选",
+          "primary": true
+        },
+        {
+          "label": "清除"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "输入不丢，选择才替换",
+      "body": "用户打了「杭」再按 Esc 关掉列表，输入框里还该是「杭」，而不是被清空回占位符。丢字是最容易被骂的一类小毛病，因为用户会以为自己在打字时误触了什么，重来一遍还怕再丢。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Esc 保留输入",
+          "清除按钮才有清空",
+          "选中才替换"
+        ]
+      }
+    },
+    {
+      "title": "高亮移动不许滚页面",
+      "body": "方向键在候选里走，只有列表内部滚动，整页要钉在原地。列表跟随滚动时用户常常高亮到一半发现正文被带走了，得先把页面拉回去才敢继续选。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只有列表内滚动",
+            "width": "100%",
+            "value": "稳定"
+          },
+          {
+            "label": "整页跟着滚",
+            "width": "45%",
+            "value": "视野漂移"
+          }
+        ]
+      }
+    },
+    {
+      "title": "没选中要说话",
+      "body": "输入了「杭洲」这种打错的字又没从列表里选，提交时值为空，用户只会看到「请填写城市」。离焦时当场说「请从列表中选择一个城市」，把错误挪到离犯错最近的地方。",
+      "demo": {
+        "kind": "code",
+        "text": "离焦校验：input.value 有值 + 无选中项 → 提示请从列表选择"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "组合框里按 Esc 应该发生什么？",
+    "options": [
+      "关掉候选列表，保留已输入的文字",
+      "清空输入框回到占位符",
+      "提交当前高亮的候选"
+    ],
+    "answer": 0,
+    "explain": "Esc 的语义是取消当前这个浮层，不是取消用户的输入。清空已打的字会让人白打一遍；提交是回车的活儿，两者混用会让用户不敢按 Esc。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA · 组合框模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "label": "MDN · ARIA combobox 角色",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/combobox_role"
+    }
+  ],
+  "summary": "组合框的关键三件事：打字即时筛、方向键只滚列表、没选中要当场说清。"
+}

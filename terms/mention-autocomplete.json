@@ -1,0 +1,171 @@
+{
+  "slug": "mention-autocomplete",
+  "zh": "提及补全",
+  "en": "Mention autocomplete",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "@ 补全"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "@ 补全": "口语说法，指键入 @ 后的候选列表"
+  },
+  "canonical": "auto-complete",
+  "updated": "2026-11-28",
+  "question": "打一个 @ 就列出人来，列表里同名同姓的怎么分？",
+  "definition": "提及补全在键入 @ 后给出候选对象列表，选中后以标签形式插入。",
+  "example": "输入 @ 后列出三个「张伟」，每条带头像、部门与最近活跃时间；方向键移动、回车选中，插入后是一个整体标签，退格一次整个删掉，不会剩半个名字。",
+  "prerequisites": [
+    "auto-complete",
+    "conversation-history"
+  ],
+  "prompts": {
+    "vague": "打 @ 弹个名单出来就行了吧，大家自己认名字？",
+    "precise": "目标：为评论框实现提及补全。边界：只做人员选择，不做群组；最多显示 8 条候选。验收：键入 @ 200 毫秒内出候选；同名者靠头像与部门区分；选中插入为整体标签；退格一次删除整个提及。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "提及补全的四个细节",
+    "steps": [
+      {
+        "label": "键入即筛",
+        "caption": "@ 后继续打字过滤",
+        "target": "筛选",
+        "highlight": [
+          "filter"
+        ]
+      },
+      {
+        "label": "同名要区分",
+        "caption": "头像、部门、最近活跃",
+        "target": "区分",
+        "highlight": [
+          "distinguish"
+        ]
+      },
+      {
+        "label": "插入成整体",
+        "caption": "退格一次删完",
+        "target": "标签",
+        "highlight": [
+          "chip"
+        ]
+      },
+      {
+        "label": "失效要提示",
+        "caption": "人不在时别装作发了",
+        "target": "失效",
+        "highlight": [
+          "invalid"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "提及补全",
+      "url": "app.example.com/comment",
+      "title2": "评论",
+      "field": {
+        "label": "内容",
+        "value": "@张"
+      },
+      "head": [
+        "姓名",
+        "部门",
+        "最近活跃"
+      ],
+      "rows": [
+        [
+          "张伟",
+          "产品 · 消费线",
+          "今天 09:12"
+        ],
+        [
+          "张伟",
+          "研发 · 平台",
+          "昨天 18:40"
+        ],
+        [
+          "张薇",
+          "设计 · 品牌",
+          "3 天前"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "发送",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同名靠上下文区分",
+      "body": "团队里三个张伟很常见，只列名字等于让用户猜。附上头像、部门与最近活跃时间，两秒就能认对人，也顺手避免把消息提醒发给另一个部门的同名人。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "头像",
+          "部门",
+          "最近活跃"
+        ]
+      }
+    },
+    {
+      "title": "插入要成整体",
+      "body": "提及插入后是一个不可分割的标签，退格一次删掉整个名字。逐字符插入会导致删到一半变成「@张」这样的无效提及，用户还得手动清干净。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "整体标签",
+            "width": "100%",
+            "value": "一次删完"
+          },
+          {
+            "label": "纯文字插入",
+            "width": "35%",
+            "value": "留残片"
+          }
+        ]
+      }
+    },
+    {
+      "title": "账号失效要说",
+      "body": "被提及的人已离职或没有权限时，消息发出去也没人收到。发送前校验提及对象是否有效，无效的就地标红并说明，比事后追查强得多。",
+      "demo": {
+        "kind": "code",
+        "text": "发送前校验提及 id，无效者标红并阻止发送"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "团队里有三个同名张伟，提及列表最该补充什么信息？",
+    "options": [
+      "部门与最近活跃时间等区分线索",
+      "更大的头像",
+      "按姓名长度排序"
+    ],
+    "answer": 0,
+    "explain": "区分同名者靠的是能指向身份的具体线索，部门、活跃时间、头像都能帮上忙。字号与排序都改变不了「哪个张伟」这个问题，误选依然会发生。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA APG · 组合框",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    },
+    {
+      "label": "MDN · input 与输入事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event"
+    }
+  ],
+  "summary": "提及补全要即时筛选、用部门与活跃时间区分同名者、插入成整体标签，失效账号发送前就提示。"
+}

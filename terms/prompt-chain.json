@@ -1,0 +1,153 @@
+{
+  "slug": "prompt-chain",
+  "zh": "提示链",
+  "en": "Prompt Chaining",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "多步提示"
+  ],
+  "aliasNotes": {},
+  "canonical": "few-shot",
+  "updated": "2026-11-23",
+  "question": "一个提示词又想它先分析再写代码，结果两边都做不好，怎么办？",
+  "definition": "提示链把复杂任务拆成多步，上一步的输出作为下一步的输入。",
+  "example": "先让它列步骤，再按步骤写实现。",
+  "prerequisites": [
+    "few-shot",
+    "context-window"
+  ],
+  "prompts": {
+    "vague": "我让模型一次做完分析和实现，结果分析糊、代码也错。该怎么拆？",
+    "precise": "目标：把一次大任务拆成三步可检查的链路。边界：只拆这一条流程；不加外部服务；每步输出要能人工核对。验收：说明拆分的判断依据；给出三步各自的输入输出；指出链路变长带来的新成本。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条三步提示链",
+    "steps": [
+      {
+        "label": "先列要点",
+        "caption": "只让它分析，不给代码任务",
+        "target": "分析",
+        "highlight": [
+          "anal"
+        ]
+      },
+      {
+        "label": "人工看一眼",
+        "caption": "不对就重来，别把错的分析喂给下一步",
+        "target": "检查",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "按要点实现",
+        "caption": "输入是上一步的结论，不是原始问题",
+        "target": "实现",
+        "highlight": [
+          "impl"
+        ]
+      },
+      {
+        "label": "对照检查",
+        "caption": "用同一份要点验证输出",
+        "target": "验收",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三步各管一件事",
+      "panes": [
+        {
+          "title": "第一步 分析",
+          "status": "只读",
+          "lines": [
+            "输入：需求原文",
+            "输出：3–5 条要点",
+            "不许写代码"
+          ]
+        },
+        {
+          "title": "第二步 人工核对",
+          "status": "关键",
+          "lines": [
+            "要点对不对",
+            "漏了边界就补",
+            "错的分析会污染后面"
+          ]
+        },
+        {
+          "title": "第三步 实现",
+          "status": "只写",
+          "lines": [
+            "输入：已确认的要点",
+            "输出：代码",
+            "不做新分析"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一步只做一件事",
+      "body": "模型同时推理与生成时，两边质量都会掉。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "分析一步",
+          "实现一步",
+          "验收一步"
+        ]
+      }
+    },
+    {
+      "title": "中间要能查",
+      "body": "链条的价值在于每一步都能停下来看一眼。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有中间检查",
+            "width": "20%",
+            "value": "错了能拦"
+          },
+          {
+            "label": "全自动串联",
+            "width": "100%",
+            "value": "一错到底"
+          }
+        ]
+      }
+    },
+    {
+      "title": "链路越长越贵",
+      "body": "每一步都带上下文，token 成本按步数累加。",
+      "demo": {
+        "kind": "code",
+        "text": "3 步 × 2k token ≈ 6k，比一次 2k 贵三倍"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "把一个复杂任务拆成提示链，最直接的收益是什么？",
+    "options": [
+      "每一步的输出都能单独检查，错误不会直接传到结果",
+      "总 token 更少",
+      "模型跑得更快"
+    ],
+    "answer": 0,
+    "explain": "单次请求里推理与生成混在一起，一旦结果错，你不知道是分析错了还是表达错了。拆成链路后每一步的输出都能停下来核对，代价是调用次数变多、总 token 增加，需要权衡。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 提示链",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/chain-prompts"
+    }
+  ],
+  "summary": "一件复杂的事拆成三步，每步的输出喂给下一步，中间还能人工看一眼。"
+}

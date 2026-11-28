@@ -1,0 +1,149 @@
+{
+  "slug": "harness-engineering",
+  "zh": "编排工程",
+  "en": "Harness Engineering",
+  "tier": "a",
+  "category": "ai",
+  "aliases": [
+    "应用编排"
+  ],
+  "aliasNotes": {},
+  "canonical": "ai-agent",
+  "question": "模型本身没变，为什么别人家 AI 应用就那么聪明？",
+  "definition": "编排工程指在模型之外搭建的流程、工具与规则，把模型能力组装成可用产品。",
+  "example": "同样的模型，套上检索、工具调用与失败重试，就能稳定完成客服问答；裸调模型三天两头翻车。",
+  "prerequisites": [
+    "ai-agent",
+    "prompt"
+  ],
+  "prompts": {
+    "vague": "模型效果一般，怎么才能把它用出花来，让别人家的 AI 应用那么聪明？",
+    "precise": "目标：设计一个模型外编排层。边界：模型与提示词不变；只加流程与工具；每条规则有触发条件。验收：画出请求流经的环节；说明哪些地方用规则不用模型；演示一次失败重试。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求经过的编排层",
+    "steps": [
+      {
+        "label": "入口校验",
+        "caption": "规则先拦明显不合规输入",
+        "target": "校验",
+        "highlight": [
+          "guard"
+        ]
+      },
+      {
+        "label": "检索增强",
+        "caption": "按需挂上资料与工具",
+        "target": "增强",
+        "highlight": [
+          "aug"
+        ]
+      },
+      {
+        "label": "调用模型",
+        "caption": "组装好的上下文交给模型",
+        "target": "调用",
+        "highlight": [
+          "call"
+        ]
+      },
+      {
+        "label": "结果后处理",
+        "caption": "校验格式、失败重试",
+        "target": "后处理",
+        "highlight": [
+          "post"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "规则",
+          "status": "确定性",
+          "lines": [
+            "长度校验",
+            "敏感词拦截"
+          ]
+        },
+        {
+          "title": "工具",
+          "status": "按需挂",
+          "lines": [
+            "检索、计算、外呼"
+          ]
+        },
+        {
+          "title": "模型",
+          "status": "只做推理",
+          "lines": [
+            "组装好的输入",
+            "输出结构化结果"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "能用规则就别用模型",
+      "body": "格式、长度、黑白名单这类确定性问题，写规则又快又稳，还不用花钱。模型只处理真正需要理解的部分，规则守住边界。",
+      "demo": {
+        "kind": "code",
+        "text": "if (len < 10) return 拒绝"
+      }
+    },
+    {
+      "title": "失败要能重试",
+      "body": "模型偶发输出坏格式，这是已知概率问题。后处理校验失败时自动重试一次，比让用户重问体验好得多；重试也失败再交给兜底话术。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "校验",
+          "重试",
+          "兜底"
+        ]
+      }
+    },
+    {
+      "title": "编排决定产品上限",
+      "body": "模型能力是地板，编排是天花板。检索、工具、规则、缓存，哪一项做到位都会拉开差距；同样的模型，编排不同，产品差一个档次。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "裸模型",
+            "width": "40%",
+            "value": "地板"
+          },
+          {
+            "label": "编排后",
+            "width": "100%",
+            "value": "上限"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "编排工程的核心思路是？",
+    "options": [
+      "确定性部分用规则与工具，模型只做推理",
+      "把所有逻辑写进提示词",
+      "多换更强的模型"
+    ],
+    "answer": 0,
+    "explain": "提示词装不下全部逻辑，换模型解决不了流程问题；把确定性工作外包给规则与工具，模型专注推理，整体才稳定可控。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 构建智能体",
+      "url": "https://www.anthropic.com/research/building-effective-agents"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "模型是地板，编排是天花板；确定性的活交给规则，模型只做它该做的推理，失败会重试。"
+}

@@ -1,0 +1,174 @@
+{
+  "slug": "mobile-first",
+  "zh": "移动优先",
+  "en": "Mobile first",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "小屏优先"
+  ],
+  "aliasNotes": {
+    "小屏优先": "同义，强调先做最小屏再增强"
+  },
+  "canonical": "responsive-web-design",
+  "updated": "2026-11-28",
+  "question": "先做桌面版再压到手机，为什么最后总是一团糟？",
+  "definition": "移动优先先为最小屏设计内容与交互，再向上逐级增强而不是向下裁剪。",
+  "example": "词条页先只做单栏：标题、定义、例子、要点顺序排下，导航收成一行按钮；到 768 像素加侧栏目录，到 1200 像素再上三栏。每一步都是加法，没有一处需要「删掉点什么才能塞进手机」。",
+  "prerequisites": [
+    "responsive-web-design",
+    "breakpoints"
+  ],
+  "prompts": {
+    "vague": "先在宽屏做好，手机上让它自动缩一缩就行了吧？",
+    "precise": "目标：按移动优先重做词条页。边界：只调整布局与断点写法；不删减内容。验收：基础样式面向 375 像素；媒体查询只做向上增强；375 像素下无横向滚动、触控目标不小于 44 像素；宽屏不出现空荡的留白。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从小到大加三样",
+    "steps": [
+      {
+        "label": "先定内容顺序",
+        "caption": "小屏上什么最重要",
+        "target": "取舍",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "基础样式给小屏",
+        "caption": "媒体查询只加不减",
+        "target": "基础",
+        "highlight": [
+          "base"
+        ]
+      },
+      {
+        "label": "向上加侧栏",
+        "caption": "768 像素起有目录",
+        "target": "增强",
+        "highlight": [
+          "add"
+        ]
+      },
+      {
+        "label": "再放大到三栏",
+        "caption": "1200 像素起分三栏",
+        "target": "扩展",
+        "highlight": [
+          "grow"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "三个断点上的加法",
+      "columns": [
+        {
+          "title": "375 像素",
+          "note": "基础样式",
+          "items": [
+            {
+              "text": "单栏：标题到要点",
+              "step": 1
+            },
+            {
+              "text": "导航收成一行按钮",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "768 像素",
+          "note": "第一次增强",
+          "items": [
+            {
+              "text": "加右侧目录",
+              "step": 3
+            },
+            {
+              "text": "正文行宽限制在 34 字",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "1200 像素",
+          "note": "第二次增强",
+          "items": [
+            {
+              "text": "三栏：目录 + 正文 + 相关",
+              "step": 4
+            },
+            {
+              "text": "内容仍是最小屏那几块",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "从最小屏开始做取舍",
+      "body": "375 像素的屏幕逼着你回答「什么必须留下」。先把标题、定义、例子按优先级排好，宽屏时再把侧栏与相关内容加回来；反过来做，总是删到最后一无所有。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先定优先级",
+          "再逐级加",
+          "不删内容"
+        ]
+      }
+    },
+    {
+      "title": "媒体查询只做加法",
+      "body": "移动优先的媒体查询写 min-width，只负责在更大的屏幕上增强。写 max-width 往下删，会出现「宽屏好看、窄屏到处是补丁」的样式堆，后期维护成本成倍增长。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "min-width 增强",
+            "width": "100%",
+            "value": "层层叠加"
+          },
+          {
+            "label": "max-width 裁剪",
+            "width": "45%",
+            "value": "补丁越打越多"
+          }
+        ]
+      }
+    },
+    {
+      "title": "触控尺寸在基础上定",
+      "body": "基础样式里就把按钮定到 44 像素高、间距 8 像素，向上只放大不缩小。若宽屏先做 32 像素按钮再加上去，窄屏得用一堆覆盖规则给它撑回来，极易漏掉。",
+      "demo": {
+        "kind": "code",
+        "text": "基础：按钮 44px 高；768px 起才是 40px 视觉高度 + 更大内边距"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "移动优先的媒体查询应该怎么写？",
+    "options": [
+      "用 min-width，基础样式面向小屏并逐级增强",
+      "用 max-width，从宽屏逐级删减",
+      "同时用 min-width 与 max-width 互相覆盖"
+    ],
+    "answer": 0,
+    "explain": "基础样式服务最小屏，min-width 只在大屏上做加法，规则层层叠加、互不冲突。用 max-width 往下删则容易积累覆盖规则，最终没人说得清某个宽度下有哪几条样式生效。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 响应式设计基础",
+      "url": "https://web.dev/articles/responsive-web-design-basics"
+    },
+    {
+      "label": "MDN · 媒体查询用法",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Using_media_queries"
+    }
+  ],
+  "summary": "移动优先先把最小屏的内容顺序定下来，媒体查询只用 min-width 做加法，触控尺寸在基础样式里定死。"
+}

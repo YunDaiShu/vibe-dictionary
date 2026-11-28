@@ -1,0 +1,156 @@
+{
+  "slug": "fetch-priority",
+  "zh": "请求优先级",
+  "en": "Fetch Priority",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "priority hints"
+  ],
+  "aliasNotes": {},
+  "canonical": "preconnect",
+  "updated": "2026-11-25",
+  "question": "首屏大图和无关脚本同时抢带宽，谁该先下载？",
+  "definition": "请求优先级告诉浏览器哪些资源更关键，让它先下载。",
+  "example": "给首屏大图设 high，给埋点脚本设 low。 实现「请求优先级」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "preconnect",
+    "image-placeholder"
+  ],
+  "prompts": {
+    "vague": "首屏图总是最后才出来，因为脚本先占满了带宽。",
+    "precise": "目标：用优先级让关键资源先下载并验证效果。边界：只调一个页面的资源；不改服务端；要量前后指标。验收：说明浏览器默认如何排序；给出两种标注方式；指出滥用 high 的后果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "浏览器如何决定下载顺序",
+    "steps": [
+      {
+        "label": "默认按类型排",
+        "caption": "CSS 与字体往往优先",
+        "target": "默认",
+        "highlight": [
+          "default"
+        ]
+      },
+      {
+        "label": "标注高优先级",
+        "caption": "首屏主图告诉浏览器先下",
+        "target": "提升",
+        "highlight": [
+          "high"
+        ]
+      },
+      {
+        "label": "标注低优先级",
+        "caption": "埋点与预取放后面",
+        "target": "降低",
+        "highlight": [
+          "low"
+        ]
+      },
+      {
+        "label": "验证真实改善",
+        "caption": "量 LCP 与带宽占用",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一页面的下载顺序",
+      "panes": [
+        {
+          "title": "不标注",
+          "tone": "bad",
+          "head": [
+            "首屏图",
+            "结果"
+          ],
+          "rows": [
+            [
+              "排在脚本后",
+              "LCP 3.4s"
+            ]
+          ],
+          "note": "带宽被次要资源占用"
+        },
+        {
+          "title": "标注优先级",
+          "tone": "good",
+          "head": [
+            "首屏图",
+            "结果"
+          ],
+          "rows": [
+            [
+              "先下载",
+              "LCP 1.6s"
+            ]
+          ],
+          "note": "只改了一个属性"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "所有资源都设 high 等于没设",
+      "body": "优先级是相对关系，全部提到最高就退回默认顺序，等于没标。 这一条的验收标准：把「所有资源都设 high 等于没设」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只标主图",
+            "width": "20%",
+            "value": "有效"
+          },
+          {
+            "label": "全部 high",
+            "width": "100%",
+            "value": "互相抵消"
+          }
+        ]
+      }
+    },
+    {
+      "title": "图片与脚本各有一套",
+      "body": "图片用 fetchpriority，脚本用 async/defer 配合。 这一条的验收标准：把「图片与脚本各有一套」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<img fetchpriority=\"high\">"
+      }
+    },
+    {
+      "title": "改完必须量 LCP",
+      "body": "标对了会让 LCP 下降，标错了反而更慢。 这一条的验收标准：把「改完必须量 LCP」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "改一处",
+          "量 LCP",
+          "对比前后"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给页面所有资源都设置高优先级会发生什么？",
+    "options": [
+      "优先级是相对关系，全部提升等于没有提升",
+      "页面更快",
+      "浏览器会报错"
+    ],
+    "answer": 0,
+    "explain": "浏览器按相对优先级排队。如果所有资源都是最高，排队顺序回到默认，标注完全无效。只有把少数关键资源提升、次要资源压低才有意义。 回到「请求优先级」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · fetchpriority",
+      "url": "https://web.dev/articles/fetch-priority"
+    }
+  ],
+  "summary": "首屏大图和埋点脚本一起抢带宽，得告诉浏览器谁先来。 用「请求优先级」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

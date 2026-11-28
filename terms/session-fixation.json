@@ -1,0 +1,156 @@
+{
+  "slug": "session-fixation",
+  "zh": "会话固定",
+  "en": "Session Fixation",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "会话劫持"
+  ],
+  "aliasNotes": {},
+  "canonical": "secret-scanning",
+  "updated": "2026-11-23",
+  "question": "用户登录前后，会话标识是不是应该换一个？",
+  "definition": "会话固定指攻击者预先设定会话标识，等受害者登录后复用同一标识。",
+  "example": "登录成功后重新签发会话 ID，旧值立即失效。 实现「会话固定」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "secret-scanning",
+    "csrf"
+  ],
+  "prompts": {
+    "vague": "安全扫描提示会话固定风险，这个漏洞具体是怎么被利用的？",
+    "precise": "目标：说清利用路径与修复点。边界：只处理登录环节；不改会话存储；先复现再修。验收：说明攻击者如何预先植入标识；给出登录后重签的做法；指出只改前端无效的原因。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "攻击者如何复用同一个会话",
+    "steps": [
+      {
+        "label": "植入标识",
+        "caption": "诱导受害者带着指定会话访问",
+        "target": "植入",
+        "highlight": [
+          "plant"
+        ]
+      },
+      {
+        "label": "受害者登录",
+        "caption": "服务端没有更换标识",
+        "target": "登录",
+        "highlight": [
+          "login"
+        ]
+      },
+      {
+        "label": "标识仍有效",
+        "caption": "攻击者用同一个标识进入",
+        "target": "复用",
+        "highlight": [
+          "reuse"
+        ]
+      },
+      {
+        "label": "登录后重签",
+        "caption": "旧标识立即失效，攻击落空",
+        "target": "修复",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "登录前后会话 ID 变化",
+      "panes": [
+        {
+          "title": "不重签",
+          "tone": "bad",
+          "head": [
+            "登录前",
+            "登录后"
+          ],
+          "rows": [
+            [
+              "sid=A",
+              "sid=A"
+            ]
+          ],
+          "note": "攻击者手上的 A 依然有效"
+        },
+        {
+          "title": "登录后重签",
+          "tone": "good",
+          "head": [
+            "登录前",
+            "登录后"
+          ],
+          "rows": [
+            [
+              "sid=A",
+              "sid=B，A 失效"
+            ]
+          ],
+          "note": "旧标识作废"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "关键是登录那一刻",
+      "body": "权限从无到有的瞬间必须换新标识，否则攻击者手里的旧值在登录后依然有效。 这一条的验收标准：把「关键是登录那一刻」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "登录",
+          "提权",
+          "改密"
+        ]
+      }
+    },
+    {
+      "title": "旧标识要显式作废",
+      "body": "只发新 ID 不删旧的，等于两个都有效。 这一条的验收标准：把「旧标识要显式作废」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "新发 + 旧作废",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "只发新的",
+            "width": "100%",
+            "value": "旧值仍可用"
+          }
+        ]
+      }
+    },
+    {
+      "title": "前端改不了这件事",
+      "body": "标识由服务端签发，修复只能在服务端。 这一条的验收标准：把「前端改不了这件事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "登录成功后 regenerate session id"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "会话固定的修复关键点在哪一步？",
+    "options": [
+      "权限提升时（如登录成功）重新签发并作废旧会话标识",
+      "登录页加验证码",
+      "前端清 cookie"
+    ],
+    "answer": 0,
+    "explain": "攻击者预先持有一个标识，等受害者登录之后继续复用它。只要在登录成功那一刻更换并作废旧标识，攻击者手里的值就立刻失去意义，这件事与前端操作完全无关。 回到「会话固定」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 会话管理",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+    }
+  ],
+  "summary": "登录前后会话标识必须换一个，否则别人手里的旧值还能用。 用「会话固定」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

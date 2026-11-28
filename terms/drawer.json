@@ -1,0 +1,140 @@
+{
+  "slug": "drawer",
+  "zh": "抽屉",
+  "en": "Drawer",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "侧滑面板"
+  ],
+  "aliasNotes": {
+    "侧滑面板": "从屏幕边缘滑出的面板，适合较长的附属内容，焦点管理与弹窗同级"
+  },
+  "canonical": "component",
+  "question": "一个从右边滑出来的面板，什么时候用它比弹窗更合适？",
+  "definition": "抽屉是从屏幕边缘滑出的面板，适合承载较长的附属内容。",
+  "example": "点击购物车图标，右侧滑出商品清单面板，遮罩点按或 Esc 关闭；关闭后焦点回到购物车图标。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我做个侧边面板，点按钮从右边滑出来，再点外面关掉。",
+    "precise": "目标：实现一个右侧购物车抽屉。边界：只做单层；支持 Esc 关闭；不引入库。验收：打开后焦点进入抽屉；Esc 与遮罩点击关闭；关闭后焦点回到触发按钮；背景不可交互；抽屉内可滚动；开关前后滚动位置保持。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次抽屉的开合",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "点击购物车图标触发",
+        "target": "触发",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "滑入",
+        "caption": "面板从右侧滑入，背景压暗",
+        "target": "滑入",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "浏览",
+        "caption": "焦点进入抽屉，内容可滚动",
+        "target": "浏览",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "关闭",
+        "caption": "Esc 或遮罩关闭，焦点还给图标",
+        "target": "关闭",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "购物车",
+          "status": "2 件",
+          "lines": [
+            "缓存教程 ¥39"
+          ]
+        },
+        {
+          "title": "合计",
+          "status": "¥39",
+          "lines": [
+            "去结算按钮"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "长内容用抽屉",
+      "body": "表单较长、内容较多时抽屉比弹窗舒展，侧边空间能放下一整列；一个确认一句话的事用弹窗就够，别为了样式统一硬上抽屉。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "长内容 → 抽屉",
+          "短确认 → 弹窗"
+        ]
+      }
+    },
+    {
+      "title": "焦点要闭环",
+      "body": "打开焦点进抽屉，关闭焦点还触发按钮，Esc 可关；焦点留在背景，键盘用户就被锁在抽屉外，方向键全打在背景上。",
+      "demo": {
+        "kind": "code",
+        "text": "开：focus 抽屉；关：focus 触发按钮"
+      }
+    },
+    {
+      "title": "背景锁滚动",
+      "body": "抽屉打开时背景内容不滚动，抽屉内部独立滚动；关闭后恢复页面原滚动位置，打开前在哪，关完还在哪。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "背景锁定",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "背景乱滚",
+            "width": "100%",
+            "value": "晕"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "抽屉与弹窗选型的主要依据是什么？",
+    "options": [
+      "内容长度与操作复杂度",
+      "动画滑入的方向",
+      "品牌主色调"
+    ],
+    "answer": 0,
+    "explain": "抽屉适合长表单与清单类内容，弹窗适合短确认；选型看内容与操作量，动画方向只是实现细节，别让形式决定控件。"
+  },
+  "further": [
+    {
+      "label": "Ant Design · Drawer 组件",
+      "url": "https://ant.design/components/drawer-cn"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "长内容进抽屉，短确认用弹窗；焦点闭环、背景锁滚、Esc 能关，开关前后位置都还在。"
+}

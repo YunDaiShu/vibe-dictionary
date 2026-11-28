@@ -1,0 +1,132 @@
+{
+  "slug": "security-headers",
+  "zh": "安全响应头",
+  "en": "Security Headers",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "响应头加固"
+  ],
+  "aliasNotes": {},
+  "canonical": "csp",
+  "updated": "2026-11-22",
+  "question": "安全扫描老是报缺响应头，这些头到底防什么？",
+  "definition": "安全响应头让浏览器启用额外防护，成本极低但常被漏掉。",
+  "example": "禁止 MIME 嗅探、禁止被嵌入、强制 HTTPS。 实现「安全响应头」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "csp",
+    "clickjacking"
+  ],
+  "prompts": {
+    "vague": "扫描报了一堆缺响应头，逐个加会不会打挂页面？",
+    "precise": "目标：按风险排序补上三类响应头并验证不影响页面。边界：只改响应头；不改页面代码；先在预发验证。验收：说明每个头防什么攻击；给出配置写法；演示加上后页面功能全部正常。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "几个高频响应头各防什么",
+    "steps": [
+      {
+        "label": "禁止嗅探",
+        "caption": "浏览器不要猜内容类型",
+        "target": "MIME",
+        "highlight": [
+          "mime"
+        ]
+      },
+      {
+        "label": "禁止被嵌入",
+        "caption": "防止点击劫持",
+        "target": "框架",
+        "highlight": [
+          "frame"
+        ]
+      },
+      {
+        "label": "强制 HTTPS",
+        "caption": "后续请求一律走加密",
+        "target": "HSTS",
+        "highlight": [
+          "hsts"
+        ]
+      },
+      {
+        "label": "开启防护后验证",
+        "caption": "预发跑一遍全部功能",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "响应头里加了什么",
+      "method": "GET",
+      "path": "/",
+      "requestHeaders": [
+        "Accept: text/html"
+      ],
+      "status": "200 OK",
+      "response": "X-Content-Type-Options: nosniff\nX-Frame-Options: DENY\nStrict-Transport-Security: max-age=600\nContent-Security-Policy: default-src 'self'",
+      "note": "四个头一次配好，长期生效，不改任何业务代码"
+    }
+  },
+  "points": [
+    {
+      "title": "成本极低收益明确",
+      "body": "三个响应头一次配置，长期生效，不改任何业务代码。 这一条的验收标准：把「成本极低收益明确」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一次配置",
+          "不改代码",
+          "长期生效"
+        ]
+      }
+    },
+    {
+      "title": "HSTS 要谨慎",
+      "body": "强制 HTTPS 后，证书出问题会导致网站完全打不开。 这一条的验收标准：把「HSTS 要谨慎」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先短时间",
+            "width": "20%",
+            "value": "可回退"
+          },
+          {
+            "label": "一年强推",
+            "width": "100%",
+            "value": "难回退"
+          }
+        ]
+      }
+    },
+    {
+      "title": "加完必须回归",
+      "body": "被嵌入的分享页、混合内容都可能因新头失效。 这一条的验收标准：把「加完必须回归」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "预发：跑一遍嵌入、上传、支付三类功能"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "Strict-Transport-Security 配置过长有什么风险？",
+    "options": [
+      "证书出问题时网站会长时间完全打不开",
+      "会让页面变慢",
+      "会阻止搜索引擎收录"
+    ],
+    "answer": 0,
+    "explain": "HSTS 会让浏览器在有效期内强制使用 HTTPS。若证书异常，用户无法「继续访问」，站点在有效期内直接不可用，因此应先短后长。 回到「安全响应头」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "OWASP · 安全响应头",
+      "url": "https://owasp.org/www-project-secure-headers/"
+    }
+  ],
+  "summary": "几个响应头就能挡掉一类攻击，成本几乎为零。 用「安全响应头」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

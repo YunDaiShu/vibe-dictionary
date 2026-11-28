@@ -1,0 +1,137 @@
+{
+  "slug": "input",
+  "zh": "输入框",
+  "en": "Input",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "文本框",
+    "单行文本"
+  ],
+  "aliasNotes": {
+    "单行文本": "适合短输入：姓名、手机号、链接；长内容用多行文本域"
+  },
+  "canonical": "component",
+  "question": "为什么用户填完表单老是提示格式不对，却不知道错在哪？",
+  "definition": "输入框是接收单行文本的控件，用标签说明要填什么，用校验信息说明哪里不对。",
+  "example": "手机号输入框带独立标签「手机号」与帮助文字「11 位数字」；用户填了 9 位失焦后，错误提示写「当前 9 位，还差 2 位」，并自动聚焦回输入框。",
+  "prerequisites": [
+    "component",
+    "form-validation"
+  ],
+  "prompts": {
+    "vague": "帮我做个输入框，能打字就行，别的不用管。",
+    "precise": "目标：实现一个手机号输入框。边界：只做这一个字段；校验规则 11 位数字；错误信息具体到怎么改。验收：标签与输入框程序关联；占位与提示分工清楚；错误态有可读文案；键盘 Tab 可达且顺序正确。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次输入的校验链",
+    "steps": [
+      {
+        "label": "聚焦",
+        "caption": "点击或 Tab 进入，标签与边框提示当前字段",
+        "target": "聚焦",
+        "highlight": [
+          "focus"
+        ]
+      },
+      {
+        "label": "输入",
+        "caption": "边输入边给出轻量提示，不打断",
+        "target": "输入",
+        "highlight": [
+          "type"
+        ]
+      },
+      {
+        "label": "失焦校验",
+        "caption": "离开输入框时校验格式是否合规",
+        "target": "校验",
+        "highlight": [
+          "blur"
+        ]
+      },
+      {
+        "label": "错误修正",
+        "caption": "指出错处并自动聚焦回该字段",
+        "target": "修正",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "注册表单",
+      "url": "signup.example.com",
+      "field": {
+        "label": "手机号",
+        "value": "138 0013"
+      },
+      "actions": [
+        {
+          "label": "下一步",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "标签永远在场",
+      "body": "占位文字不是标签，输入后它就消失，用户忘了这格是干嘛的。标签要独立显示，且与输入框程序关联，点击标签也能聚焦。",
+      "demo": {
+        "kind": "code",
+        "text": "<label for=\"phone\">手机号</label>"
+      }
+    },
+    {
+      "title": "错误说怎么改",
+      "body": "「格式错误」没用，「请输入 11 位数字，当前 9 位」才是能行动的提示。错误信息三要素：错在哪、当前是什么、改成什么。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "错在哪",
+          "怎么改"
+        ]
+      }
+    },
+    {
+      "title": "能提前说就提前说",
+      "body": "格式要求写在帮助文字里，别等用户填完才报错。帮助文字管预防，错误信息管纠正，两者分工不同，都要有。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "提前说明",
+            "width": "25%",
+            "value": "少出错"
+          },
+          {
+            "label": "事后报错",
+            "width": "100%",
+            "value": "返工多"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "输入框的错误提示信息最重要的是什么？",
+    "options": [
+      "告诉用户差在哪、怎么改",
+      "用红色标出错误",
+      "弹窗提醒用户"
+    ],
+    "answer": 0,
+    "explain": "标红与弹窗只是形式，用户需要的是具体修正路径：差在哪、改成什么格式，才能一步改对，而不是对着红色干瞪眼。"
+  },
+  "further": [
+    {
+      "label": "MDN · input 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/input"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "标签说明填什么，校验说明错在哪、怎么改；帮助文字管预防，错误信息管纠正，缺一样用户就卡住。"
+}

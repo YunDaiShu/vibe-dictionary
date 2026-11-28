@@ -1,0 +1,165 @@
+{
+  "slug": "helper-text",
+  "zh": "辅助说明文字",
+  "en": "Helper text",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "提示文字",
+    "字段说明"
+  ],
+  "aliasNotes": {
+    "字段说明": "更强调说明作用，辅助文字还包括错误态替换"
+  },
+  "canonical": "form-validation",
+  "updated": "2026-11-28",
+  "question": "输入框下面那行小字，到底该写提示还是写错误信息？",
+  "definition": "辅助说明文字常驻在输入框下方，说明格式要求与填写后果。",
+  "example": "手机号框下方常驻「用于接收验证码，不会对外展示」；输错时同一位置换成红色「手机号应为 11 位数字」，并在 300 毫秒内把边框也变红，一句话加一个边框，两个信号凑在一个位置。",
+  "prerequisites": [
+    "form-validation",
+    "error-placement"
+  ],
+  "prompts": {
+    "vague": "输入框下面随便写句提示就好，反正用户也不会看？",
+    "precise": "目标：为注册表单的五个字段补说明文字。边界：只写说明与错误，不做实时打分；每个字段最多一行。验收：说明常驻、错误就地替换而非新增一行；错误文案给出具体规则；文字与边框同步变化；读屏通过 describedby 关联。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一行字的四种写法",
+    "steps": [
+      {
+        "label": "常驻说明",
+        "caption": "格式与后果写在平时",
+        "target": "常驻",
+        "highlight": [
+          "idle"
+        ]
+      },
+      {
+        "label": "错误就地替换",
+        "caption": "同一位置换文案，不新增行",
+        "target": "替换",
+        "highlight": [
+          "error"
+        ]
+      },
+      {
+        "label": "给出具体规则",
+        "caption": "写 11 位数字，别写格式错误",
+        "target": "文案",
+        "highlight": [
+          "copy"
+        ]
+      },
+      {
+        "label": "与字段绑定",
+        "caption": "读屏念到字段时一起念",
+        "target": "关联",
+        "highlight": [
+          "bind"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一字段的三种下方文字",
+      "body": "text",
+      "text": [
+        "手机号"
+      ],
+      "columns": [
+        {
+          "label": "只有常驻说明",
+          "style": {
+            "fontSize": "13px"
+          },
+          "note": "用于接收验证码，不会对外展示"
+        },
+        {
+          "label": "错误就地替换",
+          "style": {
+            "fontSize": "13px",
+            "color": "#b42318"
+          },
+          "note": "手机号应为 11 位数字"
+        },
+        {
+          "label": "说明与错误都塞",
+          "style": {
+            "fontSize": "13px"
+          },
+          "note": "两行堆叠，用户不知道哪句算数"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一个位置只放一句话",
+      "body": "说明和错误同时堆在下面，用户得先分辨哪句是当前状态。错误出现时就地替换说明，消失时再换回来，位置固定、行高固定，表单不会因为报错跳动一截。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "常驻说明",
+          "错误替换",
+          "位置不变"
+        ]
+      }
+    },
+    {
+      "title": "文案要给规则",
+      "body": "「格式错误」等于什么都没说，用户只能反复试。「手机号应为 11 位数字，当前 8 位」既说了规则也说了差在哪，一次就能改对，也顺带减少了三次无效提交带来的挫败。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "写清规则与差值",
+            "width": "100%",
+            "value": "一次改对"
+          },
+          {
+            "label": "只写格式错误",
+            "width": "30%",
+            "value": "反复试"
+          }
+        ]
+      }
+    },
+    {
+      "title": "和字段绑在一起",
+      "body": "视觉上贴着，读屏里却毫无关系是最常见的漏。用 aria-describedby 把说明与输入框关联，聚焦时就念出来；错误态再加 aria-invalid，屏幕阅读器用户不用在页面上找那行字。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-describedby=\"phone-help\"，出错时 aria-invalid=\"true\""
+      }
+    }
+  ],
+  "quiz": {
+    "question": "字段报错时，下方那行常驻说明该怎么处理？",
+    "options": [
+      "就地替换成错误文案，位置与行高不变",
+      "保留说明，在它下面再加一行错误",
+      "把说明删掉，只留边框变红"
+    ],
+    "answer": 0,
+    "explain": "同一位置替换，表单不会跳动，用户也只需读当前这一句。叠加两行会让人分不清哪句有效；只变红边框则丢了文字信息，色觉障碍用户几乎收不到任何提示。"
+  },
+  "further": [
+    {
+      "label": "MDN · aria-describedby",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-describedby"
+    },
+    {
+      "label": "WCAG 2.2 · 错误识别 3.3.1",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html"
+    }
+  ],
+  "summary": "辅助文字常驻说规则与后果，出错就地替换成具体规则，并用 describedby 与字段绑定。"
+}

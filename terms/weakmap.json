@@ -1,0 +1,140 @@
+{
+  "slug": "weakmap",
+  "zh": "弱引用映射",
+  "en": "WeakMap",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "WeakMap"
+  ],
+  "aliasNotes": {},
+  "canonical": "garbage-collection",
+  "updated": "2026-11-22",
+  "question": "给 DOM 元素存额外数据，为什么用 WeakMap 就不会泄漏？",
+  "definition": "WeakMap 对键保持弱引用，键被回收时对应条目自动消失。",
+  "example": "以 DOM 节点为键存状态，节点移除后条目自动清理。 实现「弱引用映射」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "garbage-collection",
+    "prototype-chain"
+  ],
+  "prompts": {
+    "vague": "我给每个 DOM 元素挂了一份数据，页面用得越久内存越大。换成 WeakMap 会好吗？",
+    "precise": "目标：说清弱引用与自动清理的机制。边界：只改这一处缓存；不改业务逻辑；不引入库。验收：说明 WeakMap 与 Map 的差别；指出它不能用哪些操作；演示元素移除后条目不再占用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "弱引用让缓存能自己消失",
+    "steps": [
+      {
+        "label": "用 Map 存",
+        "caption": "强引用键，元素移除后条目仍在",
+        "target": "泄漏",
+        "highlight": [
+          "strong"
+        ]
+      },
+      {
+        "label": "换成 WeakMap",
+        "caption": "键是弱引用，不阻止回收",
+        "target": "弱引用",
+        "highlight": [
+          "weak"
+        ]
+      },
+      {
+        "label": "键被回收",
+        "caption": "对应条目自动消失，无需手动删",
+        "target": "自动清理",
+        "highlight": [
+          "auto"
+        ]
+      },
+      {
+        "label": "代价是不可遍历",
+        "caption": "拿不到所有键，只适合私有缓存",
+        "target": "限制",
+        "highlight": [
+          "limit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "两种映射在回收时的差别",
+      "panes": [
+        {
+          "title": "Map",
+          "status": "强引用",
+          "lines": [
+            "map.set(el, data)",
+            "el 移除后条目仍在",
+            "需要手动 delete"
+          ]
+        },
+        {
+          "title": "WeakMap",
+          "status": "弱引用",
+          "lines": [
+            "wm.set(el, data)",
+            "el 被回收后条目自动消失"
+          ]
+        },
+        {
+          "title": "限制",
+          "status": "不可枚举",
+          "lines": [
+            "没有 size / keys()",
+            "只适合按键存取"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "键必须是对象",
+      "body": "字符串不能作为键，这是弱引用实现的限制。 这一条的验收标准：把「键必须是对象」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "new WeakMap().set('a', 1)  // TypeError"
+      }
+    },
+    {
+      "title": "不可遍历是特性",
+      "body": "正因为不能列举，弱引用才成立；需要遍历就用 Map。 这一条的验收标准：把「不可遍历是特性」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不能 keys()",
+          "不能 size",
+          "要遍历用 Map"
+        ]
+      }
+    },
+    {
+      "title": "适合挂私有数据",
+      "body": "给对象或 DOM 节点附带状态，是最典型的用法。 这一条的验收标准：把「适合挂私有数据」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const state = new WeakMap(); state.set(el, { open: false })"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "WeakMap 与 Map 最关键的差别是？",
+    "options": [
+      "键是弱引用，键被回收后条目自动消失",
+      "容量更大",
+      "能存字符串键"
+    ],
+    "answer": 0,
+    "explain": "弱引用不会阻止垃圾回收，所以用 DOM 节点或临时对象做键时，对象被移除后条目会自动消失，不会累积成泄漏。代价是无法遍历、没有长度，只适合按键存取的缓存与元数据场景。 回到「弱引用映射」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · WeakMap",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/WeakMap"
+    }
+  ],
+  "summary": "键被回收时，对应那条记录自动消失，不用手动删。 用「弱引用映射」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

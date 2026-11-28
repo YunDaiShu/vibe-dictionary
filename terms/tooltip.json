@@ -1,0 +1,144 @@
+{
+  "slug": "tooltip",
+  "zh": "气泡提示",
+  "en": "Tooltip",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "悬停提示"
+  ],
+  "aliasNotes": {
+    "悬停提示": "只靠悬停触发的提示不可达，必须同步支持键盘聚焦"
+  },
+  "canonical": "component",
+  "question": "按钮上那个小问号，悬停出来的说明文字，怎样做才能键盘用户也看得到？",
+  "definition": "气泡提示是悬停或聚焦时出现的补充说明，内容简短，不影响主流程。",
+  "example": "悬停「重试」按钮，约 150 毫秒后出现「上次失败于 16:12，点击重新发送」；键盘聚焦同样出现，移开或按 Esc 关闭，焦点始终留在按钮上面不动。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个悬停提示，鼠标放上去出个小说明。",
+    "precise": "目标：实现一个带气泡说明的按钮。边界：只做悬停与聚焦两种触发；内容不超过 20 字；不遮挡触发元素。验收：鼠标悬停可见；键盘聚焦可见；离开消失；不抢焦点；Esc 可关。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次气泡的显隐",
+    "steps": [
+      {
+        "label": "悬停或聚焦",
+        "caption": "鼠标悬停或键盘聚焦触发",
+        "target": "触发",
+        "highlight": [
+          "hover"
+        ]
+      },
+      {
+        "label": "延迟出现",
+        "caption": "短暂延迟避免误触",
+        "target": "延迟",
+        "highlight": [
+          "delay"
+        ]
+      },
+      {
+        "label": "显示",
+        "caption": "定位在触发元素附近显示",
+        "target": "显示",
+        "highlight": [
+          "show"
+        ]
+      },
+      {
+        "label": "移开消失",
+        "caption": "移开或按 Esc 关闭",
+        "target": "消失",
+        "highlight": [
+          "hide"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "编辑器工具栏",
+      "url": "editor.example.com",
+      "field": {
+        "label": "重试按钮",
+        "value": "上次失败于 16:12"
+      },
+      "actions": [
+        {
+          "label": "重试",
+          "primary": true
+        },
+        {
+          "label": "查看日志",
+          "primary": false
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "内容是补充不是必需",
+      "body": "关键信息放气泡里就是藏起来。气泡只解释「为什么」「有什么用」，不承载必读内容；必读内容应该直接摆在界面上，藏进气泡等于让用户猜。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "为什么",
+          "有什么用"
+        ]
+      }
+    },
+    {
+      "title": "键盘也要看得见",
+      "body": "只有悬停能触发，键盘用户永远看不到。focus 与 hover 同等待遇，Esc 可关，焦点不转移，这是气泡提示的可达底线。",
+      "demo": {
+        "kind": "code",
+        "text": ":hover 与 :focus-visible 同规则"
+      }
+    },
+    {
+      "title": "加一点延迟",
+      "body": "鼠标扫过就弹会烦人，用户被迫等它消失。150 毫秒左右的延迟，能过滤掉大部分误触，又不影响有意停留查看。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "延迟 150ms",
+            "width": "30%",
+            "value": "不烦"
+          },
+          {
+            "label": "立即弹出",
+            "width": "100%",
+            "value": "误触"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "气泡提示正确的触发方式是什么？",
+    "options": [
+      "悬停与键盘聚焦都支持",
+      "仅鼠标悬停",
+      "点击后常驻显示"
+    ],
+    "answer": 0,
+    "explain": "只支持悬停会排除键盘用户；点击常驻变成了弹窗；双触发加 Esc 关闭、不抢焦点才是完整做法。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA tooltip",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/tooltip_role"
+    },
+    {
+      "label": "WAI-ARIA · 气泡提示模式",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/tooltip/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "短、补充、双触发、不抢焦点、能 Esc 关——气泡提示就这五条，必读内容别藏进去，键盘用户同样要看得见。"
+}

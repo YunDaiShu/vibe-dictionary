@@ -1,0 +1,172 @@
+{
+  "slug": "neumorphism",
+  "zh": "新拟态",
+  "en": "Neumorphism",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "软 UI"
+  ],
+  "aliasNotes": {
+    "软 UI": "口语说法，强调柔和阴影"
+  },
+  "canonical": "flat-design",
+  "updated": "2026-11-28",
+  "question": "那种凸起来又像按下去的小方块，为什么在强光下几乎看不见边界？",
+  "definition": "新拟态用同色底加双向阴影制造凸起或凹陷，元素与背景几乎同色。",
+  "example": "浅灰底 0.96 亮度上放一个同色圆角块，左上 6 像素浅色阴影、右下 6 像素深色阴影，看起来像从底板里挤出来；按下时两组阴影对调，形成凹陷。深色主题下同一套阴影角度要反过来。",
+  "prerequisites": [
+    "flat-design",
+    "opacity"
+  ],
+  "prompts": {
+    "vague": "加两个方向的阴影就有那种软软的感觉了吧？",
+    "precise": "目标：为一组设置按钮实现新拟态外观。边界：只做外观与按下反馈，不改交互逻辑；不超过三种状态。验收：按钮边界在低对比屏幕上仍可辨；文字对比度不低于 4.5 比 1；按下态与默认态可区分；高对比度模式下不死于同色。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "新拟态的四条边界",
+    "steps": [
+      {
+        "label": "同色底",
+        "caption": "元素与背景几乎同亮",
+        "target": "底色",
+        "highlight": [
+          "tone"
+        ]
+      },
+      {
+        "label": "双向阴影",
+        "caption": "一亮一暗造出体积",
+        "target": "阴影",
+        "highlight": [
+          "shadow"
+        ]
+      },
+      {
+        "label": "必须留边界",
+        "caption": "低对比屏会看不出",
+        "target": "边界",
+        "highlight": [
+          "edge"
+        ]
+      },
+      {
+        "label": "状态要可辨",
+        "caption": "按下就翻转阴影",
+        "target": "状态",
+        "highlight": [
+          "state"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种凸起程度",
+      "body": "box",
+      "columns": [
+        {
+          "label": "双向阴影 + 淡描边",
+          "style": {
+            "width": "54px",
+            "height": "54px",
+            "borderRadius": "14px",
+            "background": "#e8ecf2",
+            "boxShadow": "6px 6px 12px #cbd3de, -6px -6px 12px #ffffff",
+            "border": "1px solid #dbe2ea"
+          },
+          "note": "有体积，边界也还在"
+        },
+        {
+          "label": "只有双向阴影",
+          "style": {
+            "width": "54px",
+            "height": "54px",
+            "borderRadius": "14px",
+            "background": "#e8ecf2",
+            "boxShadow": "6px 6px 12px #cbd3de, -6px -6px 12px #ffffff"
+          },
+          "note": "弱光屏上看不出轮廓"
+        },
+        {
+          "label": "纯色块",
+          "style": {
+            "width": "54px",
+            "height": "54px",
+            "borderRadius": "14px",
+            "background": "#e8ecf2"
+          },
+          "note": "没有体积感"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同色是风格，也是风险",
+      "body": "元素与背景亮度接近，视觉上确实柔和，但对低对比敏感的用户几乎等于没有轮廓。补一条极淡的描边或更高的阴影对比，风格还在，可辨识度回来了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "同色底",
+          "淡描边兜底",
+          "阴影对比够"
+        ]
+      }
+    },
+    {
+      "title": "文字不能用同色",
+      "body": "新拟态容易滑向「整个界面只有一种灰」，文字也一起变浅，正文对比度掉到 2 比 1。文字必须单独取深色，与底板的柔和质感区分开，两者不在同一层级上竞争。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "正文 4.5 比 1",
+            "width": "100%",
+            "value": "可读"
+          },
+          {
+            "label": "浅灰同色字",
+            "width": "28%",
+            "value": "读不出"
+          }
+        ]
+      }
+    },
+    {
+      "title": "状态变化靠阴影翻转",
+      "body": "默认凸起、按下凹陷，这个翻转本身就是反馈。别再用颜色区分状态，同色体系里颜色一变就破功，阴影反转则与整体语言一致，也顺便表达了「按下去了」。",
+      "demo": {
+        "kind": "code",
+        "text": "按下：box-shadow 内外互换，位移 1px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "新拟态最需要额外补上的是什么？",
+    "options": [
+      "可辨识的边界与足够的文字对比度",
+      "更多的阴影层",
+      "更亮的背景色"
+    ],
+    "answer": 0,
+    "explain": "同色体系让元素与背景几乎融合，低对比屏幕或强光下轮廓消失；文字也容易被一起做浅。补一道淡描边、拉开文字与底板的对比，风格与可用性才能同时成立。"
+  },
+  "further": [
+    {
+      "label": "MDN · box-shadow",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow"
+    },
+    {
+      "label": "WCAG 2.2 · 非文本对比度 1.4.11",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html"
+    }
+  ],
+  "summary": "新拟态靠同色底加双向阴影造体积，务必补淡描边与文字对比度，状态用阴影翻转表达。"
+}

@@ -1,0 +1,146 @@
+{
+  "slug": "dev-server",
+  "zh": "开发服务器",
+  "en": "Dev Server",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "本地服务"
+  ],
+  "aliasNotes": {},
+  "canonical": "hmr",
+  "updated": "2026-11-23",
+  "question": "为什么本地打开 HTML 文件时，模块和接口都用不了？",
+  "definition": "开发服务器在本地提供 HTTP 服务，让模块、接口与路径规则生效。",
+  "example": "用 node tools/serve.mjs 起服务再访问 127.0.0.1。 实现「开发服务器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "hmr",
+    "same-origin"
+  ],
+  "prompts": {
+    "vague": "我双击 index.html 打开，控制台报模块加载失败，这是为什么？",
+    "precise": "目标：说明本地服务与直接打开文件的差别。边界：只解决本地预览；不改生产部署；用最简单的实现。验收：指出 file:// 协议的两条限制；给出启动方式；说明端口与缓存的影响。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个页面两种打开方式",
+    "steps": [
+      {
+        "label": "双击打开",
+        "caption": "file:// 协议，模块与跨域都受限",
+        "target": "限制",
+        "highlight": [
+          "file"
+        ]
+      },
+      {
+        "label": "起本地服务",
+        "caption": "http://127.0.0.1:8100，按正常规则走",
+        "target": "本地服务",
+        "highlight": [
+          "serve"
+        ]
+      },
+      {
+        "label": "按路径取文件",
+        "caption": "相对路径、目录索引都正常",
+        "target": "路径",
+        "highlight": [
+          "path"
+        ]
+      },
+      {
+        "label": "加 no-store",
+        "caption": "改完刷新即生效，不撞缓存",
+        "target": "缓存",
+        "highlight": [
+          "cache"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种方式的差别",
+      "panes": [
+        {
+          "title": "file:// 直接打开",
+          "tone": "bad",
+          "lines": [
+            "ES 模块被 CORS 拒绝",
+            "接口请求没有来源",
+            "相对路径易失效"
+          ],
+          "note": "很多功能直接被禁"
+        },
+        {
+          "title": "本地服务",
+          "tone": "good",
+          "lines": [
+            "模块正常加载",
+            "同源规则可配置",
+            "路径与线上一致"
+          ],
+          "note": "与真实环境更接近"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "模块需要来源",
+      "body": "file 协议下模块请求没有合法来源，直接被拦。 这一条的验收标准：把「模块需要来源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "http 协议",
+          "正确 MIME",
+          "同源策略"
+        ]
+      }
+    },
+    {
+      "title": "缓存会骗你",
+      "body": "改完没生效，多半是浏览器拿了旧副本。 这一条的验收标准：把「缓存会骗你」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "no-store",
+            "width": "20%",
+            "value": "改完即见"
+          },
+          {
+            "label": "默认缓存",
+            "width": "100%",
+            "value": "反复困惑"
+          }
+        ]
+      }
+    },
+    {
+      "title": "端口冲突很常见",
+      "body": "8100 被占用时换一个端口，别以为是代码坏了。 这一条的验收标准：把「端口冲突很常见」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "node tools/serve.mjs 8101"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "双击 HTML 文件打开时，ES 模块加载失败的根本原因是？",
+    "options": [
+      "file 协议下模块请求缺少合法来源，被浏览器拦截",
+      "文件编码错误",
+      "内存不足"
+    ],
+    "answer": 0,
+    "explain": "浏览器要求模块请求来自 http(s) 上下文并符合同源策略。file 协议不满足这些条件，所以模块、接口与部分 API 都会被拒绝。 回到「开发服务器」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 跨源资源共享",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
+    }
+  ],
+  "summary": "双击 HTML 打开会报错，起个本地服务才能正常跑模块和接口。 用「开发服务器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

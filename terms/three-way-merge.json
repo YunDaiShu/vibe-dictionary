@@ -1,0 +1,171 @@
+{
+  "slug": "three-way-merge",
+  "zh": "三方合并",
+  "en": "Three-way merge",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "三路合并"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "三路合并": "同义，指以共同祖先为基准的合并"
+  },
+  "canonical": "merge-conflict",
+  "updated": "2026-11-28",
+  "question": "两个分支都改了同一段代码，Git 凭什么知道该保留哪一版？",
+  "definition": "三方合并用共同祖先、我方改动与对方改动三份内容比对，逐行决定采纳谁。",
+  "example": "共同祖先是「超时 30 秒」，我改 60 秒、同事改 45 秒，同一行两边都动过，Git 无法判断意图，标成冲突并列出三个版本；若只有我改了这一行，则直接采纳我的版本，不需要人工介入。",
+  "prerequisites": [
+    "merge-conflict",
+    "rebase"
+  ],
+  "prompts": {
+    "vague": "合并冲突就是 Git 搞坏了代码，重写一遍比较快吧？",
+    "precise": "目标：完成一次有冲突的三方合并。边界：只解冲突不改业务逻辑；三处冲突逐个处理。验收：每处冲突都对照三个版本再决定；合并后跑通测试；不残留冲突标记；提交信息说明如何解决的。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三方合并的四个位置",
+    "steps": [
+      {
+        "label": "找共同祖先",
+        "caption": "合并的基准点",
+        "target": "祖先",
+        "highlight": [
+          "base"
+        ]
+      },
+      {
+        "label": "比两边改动",
+        "caption": "谁改了哪几行",
+        "target": "比对",
+        "highlight": [
+          "diff"
+        ]
+      },
+      {
+        "label": "只有一边改",
+        "caption": "直接采纳，无需人工",
+        "target": "自动",
+        "highlight": [
+          "auto"
+        ]
+      },
+      {
+        "label": "两边都改",
+        "caption": "标冲突，人来决定",
+        "target": "冲突",
+        "highlight": [
+          "conflict"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一处超时设置的三个版本",
+      "columns": [
+        {
+          "title": "共同祖先",
+          "note": "base",
+          "items": [
+            {
+              "text": "timeout: 30",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "我的分支",
+          "note": "ours",
+          "items": [
+            {
+              "text": "timeout: 60",
+              "step": 2
+            },
+            {
+              "text": "加了重试注释",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "对方分支",
+          "note": "theirs",
+          "items": [
+            {
+              "text": "timeout: 45",
+              "step": 2
+            },
+            {
+              "text": "标为冲突，需人工决定",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "基准是共同祖先",
+      "body": "只看两个版本的最后结果，无法判断谁改了什么、哪些只是没变。引入共同祖先作为基准，才知道差异发生在哪一侧：只有一侧动过就自动采纳，两侧都动才需要人来裁决。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "base",
+          "ours",
+          "theirs"
+        ]
+      }
+    },
+    {
+      "title": "冲突是信号不是故障",
+      "body": "两边改同一行时，Git 无法猜出正确结果，标冲突恰恰是负责任的行为。重写整段看起来更快，却把对方的意图丢了，往往是后面线上问题真正的来源。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "逐个裁决",
+            "width": "100%",
+            "value": "意图保留"
+          },
+          {
+            "label": "整段重写",
+            "width": "30%",
+            "value": "丢掉对方改动"
+          }
+        ]
+      }
+    },
+    {
+      "title": "解决后必须验证",
+      "body": "合并后代码能编译不等于逻辑正确，两种改动叠在一起可能产生新的边界问题。合并提交前跑一遍测试，冲突多时再复查一遍调用方，这一步不能省。",
+      "demo": {
+        "kind": "code",
+        "text": "解冲突后：跑测试 → 复查调用方 → 提交说明解决方式"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "三方合并里，Git 在哪一侧改过时不需要人工介入？",
+    "options": [
+      "只有一边改过该行",
+      "两边都改过该行",
+      "两边都删掉该文件"
+    ],
+    "answer": 0,
+    "explain": "只有一侧改动时，另一侧等价于保持原样，采纳改动即可，这与共同祖先比对就能确定。两侧都改才存在意图冲突，必须由人来判断保留、合并还是重写。"
+  },
+  "further": [
+    {
+      "label": "Git · git-merge 文档",
+      "url": "https://git-scm.com/docs/git-merge"
+    },
+    {
+      "label": "Git · 分支与合并基础",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging"
+    }
+  ],
+  "summary": "三方合并以共同祖先为基准逐行比对：一侧改动直接采纳，两侧都改才标冲突并由人裁决。"
+}

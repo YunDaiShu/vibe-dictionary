@@ -1,0 +1,152 @@
+{
+  "slug": "tracking-design",
+  "zh": "埋点设计",
+  "en": "Tracking Design",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "事件埋点"
+  ],
+  "aliasNotes": {},
+  "canonical": "funnel",
+  "updated": "2026-11-22",
+  "question": "上线后想知道用户在哪儿走了，发现根本没埋点，怎么办？",
+  "definition": "埋点设计事先定义要记录的事件与属性，用于回答具体问题。",
+  "example": "记录「点击词条」事件，带来源与位置属性。 实现「埋点设计」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "funnel",
+    "metrics-collection"
+  ],
+  "prompts": {
+    "vague": "我们上线后想分析转化，发现什么数据都没有。埋点该怎么规划？",
+    "precise": "目标：按要回答的问题反推需要的埋点。边界：只做一条主流程；不采集敏感信息；不上全量采集。验收：说明从问题到事件的推导过程；给出事件与属性的命名规范；指出哪类埋点纯属浪费。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从问题倒推要记什么",
+    "steps": [
+      {
+        "label": "先写问题",
+        "caption": "想知道「哪一步流失最多」",
+        "target": "问题",
+        "highlight": [
+          "question"
+        ]
+      },
+      {
+        "label": "再定事件",
+        "caption": "打开首页、进入搜索、点击词条",
+        "target": "事件",
+        "highlight": [
+          "event"
+        ]
+      },
+      {
+        "label": "补属性",
+        "caption": "来源、位置、关键词，用于分群",
+        "target": "属性",
+        "highlight": [
+          "props"
+        ]
+      },
+      {
+        "label": "定命名规范",
+        "caption": "统一大小写与分隔符，否则无法聚合",
+        "target": "规范",
+        "highlight": [
+          "naming"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次分析要用的三类数据",
+      "panes": [
+        {
+          "title": "事件",
+          "status": "发生了什么",
+          "lines": [
+            "page_view",
+            "search_submit",
+            "term_open"
+          ]
+        },
+        {
+          "title": "属性",
+          "status": "怎么发生",
+          "lines": [
+            "from=home",
+            "keyword_len=2",
+            "position=3"
+          ]
+        },
+        {
+          "title": "问题",
+          "status": "要回答什么",
+          "lines": [
+            "哪一步流失最多",
+            "哪个入口转化高"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先有问题再有埋点",
+      "body": "没有明确问题的埋点采了也不会有结论，只会增加维护与隐私成本。 这一条的验收标准：把「先有问题再有埋点」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "问题驱动",
+            "width": "20%",
+            "value": "采了就用"
+          },
+          {
+            "label": "全量采集",
+            "width": "100%",
+            "value": "数据堆着"
+          }
+        ]
+      }
+    },
+    {
+      "title": "命名必须统一",
+      "body": "searchSubmit 与 search_submit 会拆成两个事件。 这一条的验收标准：把「命名必须统一」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "统一小写下划线：search_submit / term_open"
+      }
+    },
+    {
+      "title": "敏感信息别采",
+      "body": "搜索关键词可能包含隐私，需要脱敏或只记长度。 这一条的验收标准：把「敏感信息别采」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不采原文",
+          "只记长度",
+          "或哈希后记录"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "埋点设计最应该从哪里开始？",
+    "options": [
+      "要先回答的具体问题",
+      "可采集的全部事件",
+      "竞品用了什么埋点"
+    ],
+    "answer": 0,
+    "explain": "埋点的目的是回答问题。先明确要判断什么，再倒推需要的事件与属性，才能避免采集一堆永远不会被查看的数据；这些数据还带着隐私成本，采了就要负责。 回到「埋点设计」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Google Analytics · 事件",
+      "url": "https://support.google.com/analytics/answer/9322688"
+    }
+  ],
+  "summary": "先想清楚要回答什么问题，再决定埋哪些点。 用「埋点设计」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,137 @@
+{
+  "slug": "carousel",
+  "zh": "轮播",
+  "en": "Carousel",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "走马灯"
+  ],
+  "aliasNotes": {
+    "走马灯": "多张内容在固定区域里轮流展示"
+  },
+  "canonical": "component",
+  "question": "首页顶部那几张自动切换的大图，为什么有的让人烦躁、有的根本没人看？",
+  "definition": "轮播是多张内容共用同一区域、按顺序切换的展示组件。",
+  "example": "活动页轮播三张海报，五秒自动切一张，左右箭头与圆点可手动切换；鼠标悬停在海报上时自动播放暂停，移开后继续。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我做一个首页轮播，自动播放，好看一点。",
+    "precise": "目标：实现一个三张海报的轮播。边界：只做自动播放与手动切换；移动端支持滑动；不加载第三方库。验收：五秒自动切换；圆点指示当前张；悬停暂停；左右箭头与滑动手势都可用；播放到末张后回到首张。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张海报的切换周期",
+    "steps": [
+      {
+        "label": "自动播放",
+        "caption": "按设定间隔切到下一张",
+        "target": "计时",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "悬停暂停",
+        "caption": "鼠标停留时停止自动切换",
+        "target": "暂停",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "手动切换",
+        "caption": "箭头或滑动切到目标张",
+        "target": "手势",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "循环回卷",
+        "caption": "末张之后回到第一张",
+        "target": "循环",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "活动轮播",
+      "url": "shop.example.com",
+      "field": {
+        "label": "第 2 / 3 张",
+        "value": [
+          {
+            "label": "上一张"
+          },
+          {
+            "label": "下一张",
+            "primary": true
+          }
+        ]
+      }
+    }
+  },
+  "points": [
+    {
+      "title": "自动播放要能停",
+      "body": "用户看到一半被切走是最常见的烦躁来源。悬停必须暂停，键盘焦点进入轮播区域也暂停；自动播放只是辅助，手动控制永远优先，别和用户抢节奏。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "悬停暂停",
+          "焦点暂停"
+        ]
+      }
+    },
+    {
+      "title": "指示器说清位置",
+      "body": "圆点或缩略图告诉用户一共几张、当前第几张，点指示器能直接跳到那一张；只有箭头时用户不知道后面还剩多少，也回不到想看的那张。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "圆点指示",
+            "width": "30%",
+            "value": "清楚"
+          },
+          {
+            "label": "只给箭头",
+            "width": "100%",
+            "value": "盲翻"
+          }
+        ]
+      }
+    },
+    {
+      "title": "内容才是主角",
+      "body": "轮播别放重要操作按钮，用户来不及点就被切走；轮播适合展示性内容，登录、购买这类关键入口放到固定区域，展示归展示、操作归操作。",
+      "demo": {
+        "kind": "code",
+        "text": "轮播放海报，不放登录按钮"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "轮播自动播放最必要的克制是什么？",
+    "options": [
+      "悬停与焦点时暂停",
+      "加快播放速度",
+      "只放一张图"
+    ],
+    "answer": 0,
+    "explain": "用户正在读内容时被切走是最糟的体验；悬停与键盘焦点进入时暂停自动播放，把控制权还给用户，是轮播组件的通用约定，任何自动播放都要服从手动控制。"
+  },
+  "further": [
+    {
+      "label": "MDN · carousel 可访问性讨论",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/structural_roles"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "轮播是共用一块地的多张内容；自动播放要能停、指示器要能点、重要操作别放进去。"
+}

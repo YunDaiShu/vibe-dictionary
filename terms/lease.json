@@ -1,0 +1,147 @@
+{
+  "slug": "lease",
+  "zh": "租约",
+  "en": "Lease",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "分布式租约",
+    "过期锁"
+  ],
+  "aliasNotes": {
+    "分布式租约": "带过期时间的资源独占权",
+    "过期锁": "带倒计时的分布式锁，持有者崩溃后自动让位"
+  },
+  "canonical": "distributed-system",
+  "question": "多台机器抢同一个任务，怎么保证只有一台真的在执行？",
+  "definition": "租约是带过期时间的资源独占权，持有者到期需续约。",
+  "example": "定时任务抢到 30 秒租约才执行，执行中每 10 秒续约，崩溃后租约过期别人接手。 租约存储选支持条件写与过期删除的存储，抢占操作原子化。 租约时长、续约间隔、接管延迟三者写进配置并监控。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我解决下任务重复执行的问题。",
+    "precise": "目标：实现一个任务租约。边界：只做单资源；不引入框架。验收：同一时刻只有一个持有者；租约到期自动释放；持有者可续约；续约失败要主动让位；租约时长与任务耗时匹配。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个租约的生命周期",
+    "steps": [
+      {
+        "label": "抢占",
+        "caption": "尝试获取租约",
+        "target": "抢占",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "持有",
+        "caption": "执行任务并续约",
+        "target": "持有",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "续约",
+        "caption": "定期延长租约",
+        "target": "续约",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "释放",
+        "caption": "完成释放或到期失效",
+        "target": "释放",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "节点 A",
+          "status": "持有",
+          "lines": [
+            "租约剩余 18 秒"
+          ]
+        },
+        {
+          "title": "节点 B",
+          "status": "等待",
+          "lines": [
+            "拿不到租约"
+          ]
+        },
+        {
+          "title": "到期",
+          "status": "失效",
+          "lines": [
+            "B 自动接手"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "租约必须会过期",
+      "body": "没有过期时间的锁，持有者崩溃后永远没人能接手；过期是租约与普通锁的本质区别。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "过期时间",
+          "自动释放"
+        ]
+      }
+    },
+    {
+      "title": "续约要主动",
+      "body": "任务没做完就续约，续约失败说明租约可能被抢，要主动让位而不是硬干。",
+      "demo": {
+        "kind": "code",
+        "text": "续约失败 → 让位"
+      }
+    },
+    {
+      "title": "时长与任务匹配",
+      "body": "租约时长要明显大于单次续约间隔、小于任务容忍的接管延迟；三者关系算清楚再上线。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "时长匹配",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "乱设时长",
+            "width": "100%",
+            "value": "重复执行"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "租约与普通锁的本质区别是什么？",
+    "options": [
+      "租约带过期时间会自动释放",
+      "租约更安全可靠",
+      "租约只能用在数据库"
+    ],
+    "answer": 0,
+    "explain": "过期机制让崩溃的持有者自动让位，接管无需人工干预；普通锁一旦持有者消失，资源就永久锁死。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · 分布式锁讨论",
+      "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/leader-election.html"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "租约必须会过期，续约要主动，时长与任务匹配；租约是带倒计时的锁，崩溃也能让位。，崩溃也能让位，接管无需人工。"
+}

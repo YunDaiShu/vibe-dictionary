@@ -1,0 +1,158 @@
+{
+  "slug": "font-stack",
+  "zh": "字体栈",
+  "en": "Font stack",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "字体回退列表"
+  ],
+  "aliasNotes": {
+    "字体回退列表": "说明它是按顺序回退的列表",
+    "字体栈与字体回退": "字体回退（font-fallback）讲兜底策略何时生效，字体栈讲这一串名字怎么写、按什么顺序写"
+  },
+  "canonical": "font-loading",
+  "updated": "2026-11-28",
+  "question": "字体栈里写五个字体名，到底谁先谁后，末尾为什么要加那么奇怪的名字？",
+  "definition": "字体栈是按优先级排列的字体列表，前一支出问题就回退到下一支。",
+  "example": "正文栈写 system-ui、苹果系统字体、微软雅黑、Noto Sans SC、sans-serif，最后那个通用族一定不能省；中文用户多数情况下直接用到系统字体，零下载就渲染完成。",
+  "prerequisites": [
+    "font-loading",
+    "font-fallback"
+  ],
+  "prompts": {
+    "vague": "字体栈随便写一个好看的中文字体就行了吧？",
+    "precise": "目标：为全站确定标题与正文两条字体栈。边界：只定义字体栈与回退，不加载装饰体；每栈不超过五个名字。验收：末尾必有通用族；系统字体优先以减少下载；中西文混排基线对齐；缺失字体时文字仍可读。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "栈的四个位置",
+    "steps": [
+      {
+        "label": "系统优先",
+        "caption": "能不下就不下",
+        "target": "系统",
+        "highlight": [
+          "system"
+        ]
+      },
+      {
+        "label": "中文字体",
+        "caption": "雅黑、思源按平台排",
+        "target": "中文",
+        "highlight": [
+          "cjk"
+        ]
+      },
+      {
+        "label": "通用族兜底",
+        "caption": "末尾那个不能省",
+        "target": "兜底",
+        "highlight": [
+          "generic"
+        ]
+      },
+      {
+        "label": "混排对齐",
+        "caption": "中西文一起才好看",
+        "target": "混排",
+        "highlight": [
+          "align"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "一次字体回退的顺序",
+      "rules": [
+        {
+          "selector": "system-ui",
+          "prop": "命中",
+          "value": "系统默认字体，零下载",
+          "winner": true
+        },
+        {
+          "selector": "Microsoft YaHei",
+          "prop": "命中",
+          "value": "Windows 下常用中文",
+          "winner": true
+        },
+        {
+          "selector": "sans-serif",
+          "prop": "兜底",
+          "value": "通用族，永远有结果",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "无论平台，文字都能渲染出来"
+    }
+  },
+  "points": [
+    {
+      "title": "末尾必须有通用族",
+      "body": "字体栈只写具体字体名，遇到既没装雅黑也没装思源的设备，浏览器会退到它自己的默认字体，字重与行高可能完全不对。补上 sans-serif 这类通用族，结果至少是可预期的。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "…, Noto Sans SC",
+          "sans-serif",
+          "serif 同理"
+        ]
+      }
+    },
+    {
+      "title": "系统字体最省也最快",
+      "body": "把 system-ui 放在第一位，多数用户根本不需要下载字体文件，首屏 300 毫秒内就能读完。等品牌字体真的影响体验时再引入，加载成本要由收益来证明。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "系统字体先行",
+            "width": "18%",
+            "value": "0 下载"
+          },
+          {
+            "label": "全量自定义字体",
+            "width": "100%",
+            "value": "多出数兆"
+          }
+        ]
+      }
+    },
+    {
+      "title": "中西文要一起选",
+      "body": "只给中文选字体，英文与数字会落到另一支字体上，混排时高低不齐、间距突变。把西文字体与中文字体一起写进栈，或选一支中西文都覆盖的字体，标点与数字才不会跳出来。",
+      "demo": {
+        "kind": "code",
+        "text": "font-family: system-ui, \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "字体栈末尾的通用族（如 sans-serif）为什么不能省？",
+    "options": [
+      "保证任何设备都有可预期的回退结果",
+      "让字体加载更快",
+      "让中文显示更清晰"
+    ],
+    "answer": 0,
+    "explain": "具体字体名可能在设备上全部缺席，此时浏览器会自选默认字体，字重与行高不可控。通用族让回退结果至少落在正确的字体大类里，是栈里最该保留的一项。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-family",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-family"
+    },
+    {
+      "label": "MDN · 字体最佳实践",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Text_styling/Fundamentals"
+    }
+  ],
+  "summary": "字体栈系统字体优先、末尾必留通用族、中西文一起选，能让用户零下载就不跳字。"
+}

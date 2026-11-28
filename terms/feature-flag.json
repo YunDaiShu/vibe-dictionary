@@ -1,0 +1,147 @@
+{
+  "slug": "feature-flag",
+  "zh": "功能开关",
+  "en": "Feature Flag",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "Feature Toggle",
+    "开关"
+  ],
+  "aliasNotes": {
+    "Feature Toggle": "同义，强调可随时切换"
+  },
+  "canonical": "ci-cd",
+  "updated": "2026-11-22",
+  "question": "新功能还没做完，但代码要合进主干，怎么保证用户看不到半成品？",
+  "definition": "功能开关是运行时判断是否启用某段逻辑的配置项。",
+  "example": "代码已上线但开关关闭，验证通过后打开开关对全量用户生效。",
+  "prerequisites": [
+    "ci-cd"
+  ],
+  "prompts": {
+    "vague": "我们分支开了两周，合并时冲突一堆。能不能让没做完的功能也先进主干但不对用户显示？",
+    "precise": "目标：用开关把未完成功能藏起来，实现小步合并。边界：只加一个开关；不改业务逻辑；开关默认关闭。验收：说明开关存在哪里、怎么读；关闭时行为与改造前完全一致；给出打开后的验证步骤与清理开关的时间点。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "开关关闭与打开的两条路径",
+    "steps": [
+      {
+        "label": "代码合进主干",
+        "caption": "功能代码已在，但被开关包住",
+        "target": "合并",
+        "highlight": [
+          "merge"
+        ]
+      },
+      {
+        "label": "开关关闭",
+        "caption": "用户走老路径，行为与上线前一致",
+        "target": "关闭态",
+        "highlight": [
+          "off"
+        ]
+      },
+      {
+        "label": "内部先开",
+        "caption": "白名单用户或员工先验证",
+        "target": "灰度",
+        "highlight": [
+          "canary"
+        ]
+      },
+      {
+        "label": "全量打开后清理",
+        "caption": "稳定后删掉开关与旧路径，避免配置腐化",
+        "target": "清理",
+        "highlight": [
+          "cleanup"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "开关在谁手里",
+      "panes": [
+        {
+          "title": "代码",
+          "status": "两条路径",
+          "lines": [
+            "if (flag) 新逻辑",
+            "else 旧逻辑",
+            "稳定后删 else"
+          ]
+        },
+        {
+          "title": "配置中心",
+          "status": "开关值",
+          "lines": [
+            "默认 false",
+            "白名单 true",
+            "全量 true"
+          ]
+        },
+        {
+          "title": "用户",
+          "status": "无感",
+          "lines": [
+            "看到旧界面",
+            "部分人看到新界面",
+            "全部看到新界面"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "开关有生命周期",
+      "body": "上线稳定后必须删掉开关与旧路径。留着不管，半年后没人敢动那段 if。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "上线稳定后删开关",
+          "保留旧路径＝技术债"
+        ]
+      }
+    },
+    {
+      "title": "默认值要安全",
+      "body": "默认关闭意味着出问题时影响最小。默认打开等于把风险留给所有用户。",
+      "demo": {
+        "kind": "code",
+        "text": "const enabled = flags.get('newSearch') ?? false  // 默认关"
+      }
+    },
+    {
+      "title": "不是配置的垃圾桶",
+      "body": "开关只用来控制发布节奏。业务规则、价格、文案不要塞进开关系统。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "只控发布节奏",
+          "业务规则不进开关",
+          "价格文案不进开关"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "功能全量上线后，开关应该怎么处理？",
+    "options": [
+      "尽快删掉开关与旧路径",
+      "永远保留以防万一",
+      "改成默认打开即可"
+    ],
+    "answer": 0,
+    "explain": "开关是发布期的临时结构，不是长期配置。留着不删，代码里就会出现新旧两套路径并存，后来的人不知道该按哪条理解真实行为，改一处要同时验证两种分支，风险成倍增加。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · Feature Toggles",
+      "url": "https://martinfowler.com/articles/feature-toggles.html"
+    }
+  ],
+  "summary": "代码已经上线了，功能开不开由配置决定。"
+}

@@ -1,0 +1,136 @@
+{
+  "slug": "notification",
+  "zh": "通知",
+  "en": "Notification",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "消息通知"
+  ],
+  "aliasNotes": {
+    "消息通知": "需要用户知晓的系统消息，比轻提示正式，可承载查看与关闭操作"
+  },
+  "canonical": "component",
+  "question": "系统消息什么时候该弹出来，什么时候该安静地待在角落？",
+  "definition": "通知是需要用户知晓的消息，比轻提示更正式、可承载操作。",
+  "example": "收到新评论，右上角弹出通知卡片：内容摘要、查看与关闭按钮；十秒后自动消失，也可手动关闭，焦点保持在原处。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我加个消息提醒，有新消息的时候弹出来告诉用户。",
+    "precise": "目标：实现一条评论通知。边界：只做单条通知；可手动关闭；不引入库。验收：通知不抢焦点；内容可读；有查看与关闭操作；自动消失与手动关闭并存；读屏播报。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条通知的生命周期",
+    "steps": [
+      {
+        "label": "触发",
+        "caption": "事件发生，生成一条通知",
+        "target": "触发",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "弹出",
+        "caption": "右上角弹出，不抢键盘焦点",
+        "target": "弹出",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "停留",
+        "caption": "停留数秒给足阅读时间",
+        "target": "停留",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "关闭",
+        "caption": "自动消失或手动关闭",
+        "target": "关闭",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "通知中心",
+      "url": "app.example.com",
+      "field": {
+        "label": "收到 1 条新评论",
+        "value": [
+          {
+            "label": "查看"
+          },
+          {
+            "label": "忽略"
+          }
+        ]
+      }
+    }
+  },
+  "points": [
+    {
+      "title": "重要才通知",
+      "body": "每条都弹，用户会全部关掉。通知留给需要用户知晓的消息：有人回复、任务完成、风险提醒；常规成功提示用轻提示，重要级要分层。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "重要 → 通知",
+          "一般 → 轻提示"
+        ]
+      }
+    },
+    {
+      "title": "不抢焦点",
+      "body": "通知弹出时焦点留在原处，用户正在输入不能被打断；读屏用 aria-live 播报，视觉与听觉两条通道同时送达。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-live=polite 播报通知"
+      }
+    },
+    {
+      "title": "要能一键关闭",
+      "body": "手动关闭、自动消失、查看详情三个出口齐全；没有关闭按钮的通知像贴在屏幕上的膏药，用户只能等它自己走。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可关闭",
+            "width": "30%",
+            "value": "可控"
+          },
+          {
+            "label": "无法关闭",
+            "width": "100%",
+            "value": "烦躁"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "通知与轻提示的主要区别是什么？",
+    "options": [
+      "通知更正式、可承载查看与关闭操作",
+      "通知一定弹出在屏幕正中央",
+      "两者完全没有区别"
+    ],
+    "answer": 0,
+    "explain": "通知承载需要用户知晓的事件，常带查看与关闭操作；轻提示只是短暂的操作结果反馈，两者在重要性与交互上不同，混用会稀释通知的注意力。"
+  },
+  "further": [
+    {
+      "label": "Ant Design · Notification 组件",
+      "url": "https://ant.design/components/notification-cn"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "重要才弹，弹出不抢焦点，三个出口齐全；通知是消息不是广告位，重要级分层才有注意力。"
+}

@@ -1,0 +1,175 @@
+{
+  "slug": "direct-manipulation",
+  "zh": "直接操作",
+  "en": "Direct manipulation",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "所见即所改"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "所见即所改": "强调改动即时可见"
+  },
+  "canonical": "drag-and-drop",
+  "updated": "2026-11-28",
+  "question": "改个数值要打开面板、点确定、再刷新，为什么不能直接在图上拖？",
+  "definition": "直接操作用户直接作用于对象本身，改动即时可见，不需要中间对话框。",
+  "example": "调整图片裁剪时直接拖框的四角，画面实时跟着变，松手即保存；改成填「左 12 像素、上 8 像素」的表单，同样的调整要多花三倍时间，还要来回预览。",
+  "prerequisites": [
+    "drag-and-drop",
+    "inline-edit"
+  ],
+  "prompts": {
+    "vague": "把参数做成表单最精确，拖来拖去不好控制吧？",
+    "precise": "目标：把裁剪参数改成直接操作。边界：只做拖拽与缩放，保留精确输入的入口；不改变导出逻辑。验收：拖动时画面实时更新；松手即保存并可撤销；键盘方向键可微调；面板里仍能输入精确数值。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "直接操作的四个条件",
+    "steps": [
+      {
+        "label": "作用于对象",
+        "caption": "拖的是图，不是数字",
+        "target": "对象",
+        "highlight": [
+          "object"
+        ]
+      },
+      {
+        "label": "即时反馈",
+        "caption": "动一下画面就变",
+        "target": "反馈",
+        "highlight": [
+          "live"
+        ]
+      },
+      {
+        "label": "可撤销",
+        "caption": "拖错了能退回去",
+        "target": "撤销",
+        "highlight": [
+          "undo"
+        ]
+      },
+      {
+        "label": "精确入口保留",
+        "caption": "键盘与数值框都要在",
+        "target": "精确",
+        "highlight": [
+          "precise"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一次裁剪的三种入口",
+      "columns": [
+        {
+          "title": "拖拽",
+          "note": "直接操作",
+          "items": [
+            {
+              "text": "拖四角改裁剪框",
+              "step": 1
+            },
+            {
+              "text": "画面实时更新",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "数值输入",
+          "note": "精确控制",
+          "items": [
+            {
+              "text": "左 12 上 8 宽 640 高 480",
+              "step": 3
+            },
+            {
+              "text": "输入后立刻预览",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "撤销与键盘",
+          "note": "兜底",
+          "items": [
+            {
+              "text": "方向键微调 1 像素",
+              "step": 3
+            },
+            {
+              "text": "Cmd Z 撤销上一次拖动",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "即时反馈是核心",
+      "body": "直接操作的价值在于因果可见：手一动，对象就变。中间隔一个「应用」按钮，或者要刷新才看到效果，那还是表单操作，只是换了画法，认知负担没减少。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "拖动即变",
+          "松手即存",
+          "可撤销"
+        ]
+      }
+    },
+    {
+      "title": "必须能撤销",
+      "body": "直接操作很容易拖过头，没有撤销就会逼用户重新裁一遍。每一次拖拽都进撤销栈，快捷键一步退回，用户才敢动手试，这也是直接操作能替代表单的前提。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "每次拖拽可撤销",
+            "width": "100%",
+            "value": "敢试"
+          },
+          {
+            "label": "不可撤销",
+            "width": "30%",
+            "value": "不敢动"
+          }
+        ]
+      }
+    },
+    {
+      "title": "精确入口不能删",
+      "body": "手指拖动到不了 1 像素的精度，键盘方向键与数值输入必须保留。两种入口共用同一份状态，谁改都立刻反映，直接操作与精确控制并不冲突。",
+      "demo": {
+        "kind": "code",
+        "text": "方向键微调 1px（Shift 为 10px），与拖拽共享状态"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "直接操作界面里，为什么必须保留撤销？",
+    "options": [
+      "拖拽容易过头，需要能退回",
+      "让动画更流畅",
+      "减少内存占用"
+    ],
+    "answer": 0,
+    "explain": "手感操作天然带误差，撤销把误差变成可恢复的尝试。没有撤销，用户每次操作都格外谨慎，直接操作带来的流畅感也就没了。"
+  },
+  "further": [
+    {
+      "label": "MDN · Pointer Events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+    },
+    {
+      "label": "MDN · 键盘事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/key"
+    }
+  ],
+  "summary": "直接操作让用户作用于对象本身、即时看到结果并可撤销，同时保留键盘与数值的精确入口。"
+}

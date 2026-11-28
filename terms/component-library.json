@@ -1,0 +1,160 @@
+{
+  "slug": "component-library",
+  "zh": "组件库",
+  "en": "Component Library",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "UI 库",
+    "Design System"
+  ],
+  "aliasNotes": {
+    "UI 库": "指现成的按钮、弹窗等组件集合"
+  },
+  "canonical": "component",
+  "updated": "2026-11-22",
+  "question": "自己写按钮弹窗太慢，用现成组件库会不会后期改不动？",
+  "definition": "组件库提供可复用的界面零件，代价是样式与升级的约束。",
+  "example": "直接用库里的弹窗，改圆角就要覆盖它内部的类名。",
+  "prerequisites": [
+    "component",
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "我在自己写组件和用现成库之间犹豫。自己写慢，用库又怕以后被绑死。该怎么判断？",
+    "precise": "目标：给出选库还是自建的判断依据。边界：不改现有组件；先只评估一个弹窗组件；不引入长期依赖。验收：列出自建的三个成本项；说明库的两个绑定风险；给出针对本项目的一句话结论。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两种选择的代价",
+    "steps": [
+      {
+        "label": "自建",
+        "caption": "开始慢，但样式与行为完全可控",
+        "target": "可控",
+        "highlight": [
+          "own"
+        ]
+      },
+      {
+        "label": "用库",
+        "caption": "立刻能用，但样式靠覆盖，行为受约束",
+        "target": "快速",
+        "highlight": [
+          "lib"
+        ]
+      },
+      {
+        "label": "覆盖样式的成本",
+        "caption": "每个定制点都是一处与库内部结构的耦合",
+        "target": "耦合",
+        "highlight": [
+          "override"
+        ]
+      },
+      {
+        "label": "升级的代价",
+        "caption": "大版本升级时，覆盖的样式最容易碎",
+        "target": "升级",
+        "highlight": [
+          "upgrade"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "用库 vs 自建的代价",
+      "panes": [
+        {
+          "title": "自建",
+          "tone": "good",
+          "head": [
+            "开始",
+            "长期"
+          ],
+          "rows": [
+            [
+              "慢",
+              "改动无阻力"
+            ]
+          ],
+          "note": "样式完全可控"
+        },
+        {
+          "title": "用库",
+          "tone": "bad",
+          "head": [
+            "开始",
+            "长期"
+          ],
+          "rows": [
+            [
+              "快",
+              "覆盖即耦合"
+            ]
+          ],
+          "note": "升级时覆盖会碎"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "看定制深度",
+      "body": "只用默认样式，库很划算；每处都要改，自建更省事。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只用默认样式",
+            "width": "20%",
+            "value": "用库划算"
+          },
+          {
+            "label": "处处要改",
+            "width": "100%",
+            "value": "自建省事"
+          }
+        ]
+      }
+    },
+    {
+      "title": "覆盖即耦合",
+      "body": "靠覆盖内部类名实现的样式，升级时会成批失效。",
+      "demo": {
+        "kind": "code",
+        "text": ".lib-dialog .lib-body { border-radius: 0 }  // 升级时这行会碎"
+      }
+    },
+    {
+      "title": "无依赖也能复用",
+      "body": "把常用组件放在自己仓库里，一年也只长几十个，可控且没有升级风险。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "放自己仓库",
+          "一年长几十个",
+          "没有升级风险"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "什么情况下自建组件比用库更划算？",
+    "options": [
+      "几乎每个组件都要大幅定制样式与行为",
+      "项目只有三个页面",
+      "团队没人写过组件"
+    ],
+    "answer": 0,
+    "explain": "定制越深，覆盖成本越高，还会与库的内部结构绑死，升级时一起碎。这种场景自建一次投入、长期更轻松。反过来，页数少或团队经验不足时，用成熟库能在几天内上线，收益明显。"
+  },
+  "further": [
+    {
+      "label": "MDN · Web Components",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Web_components"
+    }
+  ],
+  "subcategory": "组件与状态",
+  "summary": "别人写好的一整套按钮、弹窗、表格，直接用，但样式要听它的。"
+}

@@ -1,0 +1,132 @@
+{
+  "tier": "b",
+  "aliases": [
+    "冒泡",
+    "bindtap"
+  ],
+  "aliasNotes": {},
+  "canonical": "dom",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "bind 与 catch 的差别",
+      "body": "bind 会继续冒泡，catch 会在此处截断。 这一条的验收标准：把「bind 与 catch 的差别」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<view bindtap=\"open\"><button catchtap=\"del\">删除</button></view>"
+      }
+    },
+    {
+      "title": "父级监听会放大影响",
+      "body": "父级绑了 tap，子级任何点击都会触发它，容易误跳转。 这一条的验收标准：把「父级监听会放大影响」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "父级 bindtap",
+          "子级任何点击",
+          "都会触发父级"
+        ]
+      }
+    },
+    {
+      "title": "浏览器对应写法",
+      "body": "Web 里用 stopPropagation，思路完全一致。 这一条的验收标准：把「浏览器对应写法」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "event.stopPropagation()  // Web 阻止冒泡"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "小程序里阻止事件冒泡用哪个？",
+    "options": [
+      "catchtap",
+      "bindtap",
+      "ontap"
+    ],
+    "answer": 0,
+    "explain": "catch 前缀表示捕获并在该节点截断，不再向上冒泡；bind 则继续向上传递。Web 里对应的是 stopPropagation。 回到「事件冒泡」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 事件系统",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/view/wxml/event.html"
+    }
+  ],
+  "slug": "event-bubbling",
+  "zh": "事件冒泡",
+  "en": "Event Bubbling",
+  "category": "frontend",
+  "question": "点了卡片里的按钮，结果卡片也被点开了，怎么只让按钮响应？",
+  "definition": "事件冒泡让事件从子元素向上传递，父元素也会收到同一个事件。",
+  "example": "按钮的 tap 冒泡到卡片，触发卡片的跳转。 实现「事件冒泡」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "dom",
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "我点卡片里的删除按钮，结果整个卡片跳转了。怎么阻止这个连带反应？",
+    "precise": "目标：说清冒泡机制并给出阻止方式。边界：只改这一个交互；不改结构；不影响其他点击。验收：说明 bind 与 catch 的区别；演示按钮点击不再触发父级；给出浏览器与小程序各自的写法。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次点击冒泡到哪",
+    "steps": [
+      {
+        "label": "点在按钮上",
+        "caption": "事件先在目标元素触发",
+        "target": "目标",
+        "highlight": [
+          "target"
+        ]
+      },
+      {
+        "label": "向上冒泡",
+        "caption": "父元素收到同一个事件",
+        "target": "父级",
+        "highlight": [
+          "parent"
+        ]
+      },
+      {
+        "label": "用 catch 阻止",
+        "caption": "catchtap 不再向上传递",
+        "target": "阻止",
+        "highlight": [
+          "catch"
+        ]
+      },
+      {
+        "label": "浏览器写法不同",
+        "caption": "Web 里是 stopPropagation",
+        "target": "差异",
+        "highlight": [
+          "web"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次点击在两层之间传递",
+      "panes": [
+        {
+          "title": "按钮（子）",
+          "status": "事件目标",
+          "lines": [
+            "bindtap 触发",
+            "catchtap 则到此为止"
+          ]
+        },
+        {
+          "title": "卡片（父）",
+          "status": "默认也收到",
+          "lines": [
+            "bindtap 触发",
+            "导致页面跳转"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": "点按钮时，外面那层卡片也收到了同一个点击。 用「事件冒泡」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

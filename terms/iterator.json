@@ -1,0 +1,156 @@
+{
+  "slug": "iterator",
+  "zh": "迭代器",
+  "en": "Iterator",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "可迭代"
+  ],
+  "aliasNotes": {},
+  "canonical": "promise-all",
+  "updated": "2026-11-25",
+  "question": "为什么有的对象能直接 for of，有的就报不可迭代？",
+  "definition": "迭代器定义按顺序取值的方式，for of 与展开都依赖它。",
+  "example": "实现了 Symbol.iterator 的对象才能被 for of 遍历。 实现「迭代器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "promise-all",
+    "destructuring"
+  ],
+  "prompts": {
+    "vague": "我自定义了一个集合对象，for of 遍历时报不可迭代。",
+    "precise": "目标：让自定义对象支持 for of 并说明协议要求。边界：只改这一个类；不改调用处；保持惰性求值。验收：说明迭代协议的两个要素；给出一个最小实现；指出一次性迭代器被耗尽后的表现。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次 for of 取值的顺序",
+    "steps": [
+      {
+        "label": "调用迭代方法",
+        "caption": "对象必须提供 Symbol.iterator",
+        "target": "进入",
+        "highlight": [
+          "enter"
+        ]
+      },
+      {
+        "label": "拿到迭代器",
+        "caption": "有 next 方法返回结果对象",
+        "target": "迭代器",
+        "highlight": [
+          "iterator"
+        ]
+      },
+      {
+        "label": "逐次取值",
+        "caption": "done 为 true 时结束",
+        "target": "取值",
+        "highlight": [
+          "next"
+        ]
+      },
+      {
+        "label": "只可取一次",
+        "caption": "迭代器耗尽后再遍历为空",
+        "target": "一次性",
+        "highlight": [
+          "once"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种自定义集合",
+      "panes": [
+        {
+          "title": "只有 length 与下标",
+          "tone": "bad",
+          "head": [
+            "for of",
+            "结果"
+          ],
+          "rows": [
+            [
+              "报错",
+              "不可迭代"
+            ]
+          ],
+          "note": "数组那样写但不满足协议"
+        },
+        {
+          "title": "实现 Symbol.iterator",
+          "tone": "good",
+          "head": [
+            "for of",
+            "结果"
+          ],
+          "rows": [
+            [
+              "逐个取值",
+              "可用"
+            ]
+          ],
+          "note": "展开运算符也一起可用"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "协议只要两样",
+      "body": "Symbol.iterator 方法，返回带 next 的对象。 这一条的验收标准：把「协议只要两样」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Symbol.iterator",
+          "next",
+          "done"
+        ]
+      }
+    },
+    {
+      "title": "生成器最省事",
+      "body": "用生成器函数直接得到一个合规迭代器。 这一条的验收标准：把「生成器最省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "*[Symbol.iterator]() { yield 1; yield 2 }"
+      }
+    },
+    {
+      "title": "迭代器是一次性的",
+      "body": "同一个迭代器遍历完就耗尽了，再遍历得到空结果，要重复使用必须每次返回新迭代器。 这一条的验收标准：把「迭代器是一次性的」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "每次返回新迭代器",
+            "width": "20%",
+            "value": "可重复"
+          },
+          {
+            "label": "复用同一个",
+            "width": "100%",
+            "value": "第二次为空"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "让对象支持 for of，最少需要实现什么？",
+    "options": [
+      "一个返回迭代器的 Symbol.iterator 方法",
+      "length 属性",
+      "forEach 方法"
+    ],
+    "answer": 0,
+    "explain": "for of 只认迭代协议：对象要有 Symbol.iterator，调用后返回带 next 方法的迭代器。数组之所以能遍历，正是因为它实现了这套协议。 回到「迭代器」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 迭代协议",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Iteration_protocols"
+    }
+  ],
+  "summary": "对象能直接 for of，是因为它实现了按顺序取值的协议。 用「迭代器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

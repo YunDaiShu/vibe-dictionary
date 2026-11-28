@@ -1,0 +1,149 @@
+{
+  "slug": "collapse",
+  "zh": "折叠面板",
+  "en": "Collapse",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "手风琴",
+    "折叠面板"
+  ],
+  "aliasNotes": {
+    "手风琴": "可展开收起的面板组",
+    "折叠面板": "标题加内容的可展开面板组，常用于 FAQ 与设置"
+  },
+  "canonical": "component",
+  "question": "一页 FAQ 十几个问答全展开，用户怎么找到自己那个问题？",
+  "definition": "折叠面板是可展开收起的内容面板，常成组使用。",
+  "example": "FAQ 页面每个问题一行标题，点开显示答案，再点收起；可同时展开多个，答案可对比。展开与收起动画只影响高度，内容文字不做位移特效，动画结束内容已完整可读。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我做个折叠，点标题展开内容，要能同时开几个。",
+    "precise": "目标：实现一个 FAQ 折叠面板组。边界：只做五个问答；可同时展开多个；不引入库。验收：点击标题展开收起；展开状态读屏可读；键盘回车可切换；动画不影响内容可读；对比度达标。 实现时标题行整行可点，右侧箭头只做装饰，点击区域最大化。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次展开收起",
+    "steps": [
+      {
+        "label": "识别",
+        "caption": "标题行说明内容",
+        "target": "识别",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "展开",
+        "caption": "点击或回车展开答案",
+        "target": "展开",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "阅读",
+        "caption": "答案内容完整可见",
+        "target": "阅读",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "收起",
+        "caption": "再点收起，其他面板不动",
+        "target": "收起",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "怎么退款？",
+          "status": "已展开",
+          "lines": [
+            "七天内联系客服"
+          ]
+        },
+        {
+          "title": "多久发货？",
+          "status": "收起",
+          "lines": [
+            "48 小时内"
+          ]
+        },
+        {
+          "title": "支持开发票吗？",
+          "status": "收起",
+          "lines": [
+            "支持电子发票"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "标题要能代表内容",
+      "body": "「怎么退款」比「问题一」强一百倍；标题写清内容，用户不用展开就知道答案在不在里面。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "标题即内容",
+          "别用编号"
+        ]
+      }
+    },
+    {
+      "title": "允许多个同开",
+      "body": "FAQ 场景用户要对比两个答案，允许同时展开多个；手风琴式互斥展开强迫用户来回点。",
+      "demo": {
+        "kind": "code",
+        "text": "多面板独立展开"
+      }
+    },
+    {
+      "title": "状态要读得出",
+      "body": "aria-expanded 播报「怎么退款，已展开」，箭头方向跟着变；只有动画没有语义，读屏用户不知道能不能点。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria-expanded",
+            "width": "25%",
+            "value": "可读"
+          },
+          {
+            "label": "纯动画",
+            "width": "100%",
+            "value": "黑盒"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "FAQ 折叠面板应该允许？",
+    "options": [
+      "同时展开多个面板",
+      "同时只能展开一个",
+      "全部默认展开"
+    ],
+    "answer": 0,
+    "explain": "用户常需要对比两个答案，互斥展开会来回点；全部默认展开则失去折叠的意义，多开是 FAQ 的正确形态。"
+  },
+  "further": [
+    {
+      "label": "MDN · details 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/details"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "标题要能代表内容，允许多个同开，状态要读得出；折叠是收纳，不是藏答案。，不是藏答案。"
+}

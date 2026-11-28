@@ -1,0 +1,147 @@
+{
+  "slug": "conversation-history",
+  "zh": "对话历史",
+  "en": "Conversation History",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "聊天记录"
+  ],
+  "aliasNotes": {},
+  "canonical": "context-window",
+  "question": "AI 怎么记得我上一句说了什么？它是不是把我所有聊天都存下来了？",
+  "definition": "对话历史指每次请求都携带的先前轮次内容，模型靠它获得多轮记忆。",
+  "example": "第二轮说「那个按钮」，模型靠上一轮对话里的「登录按钮」才知道指什么；这就是历史的作用。",
+  "prerequisites": [
+    "context-window",
+    "token-cost"
+  ],
+  "prompts": {
+    "vague": "为什么聊久了 AI 就开始忘事，前面说过的东西都不认了？",
+    "precise": "目标：管理多轮对话历史，保证长对话不丢关键上下文。边界：只做轮次裁剪；保留最近几轮与全局要点；不引入向量库。验收：说明历史怎么进请求；给出裁剪策略；演示上下文过长时的表现。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "历史怎么跟着走",
+    "steps": [
+      {
+        "label": "累积",
+        "caption": "每轮问答追加进历史",
+        "target": "累积",
+        "highlight": [
+          "add"
+        ]
+      },
+      {
+        "label": "携带",
+        "caption": "下一轮请求带上历史",
+        "target": "携带",
+        "highlight": [
+          "carry"
+        ]
+      },
+      {
+        "label": "逼近上限",
+        "caption": "历史长度接近窗口上限",
+        "target": "上限",
+        "highlight": [
+          "limit"
+        ]
+      },
+      {
+        "label": "裁剪",
+        "caption": "留最近几轮加要点摘要",
+        "target": "裁剪",
+        "highlight": [
+          "trim"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "第 1 轮",
+          "status": "进历史",
+          "lines": [
+            "问题与回答各一条"
+          ]
+        },
+        {
+          "title": "第 2 轮",
+          "status": "带上第 1 轮",
+          "lines": [
+            "历史 + 新问题"
+          ]
+        },
+        {
+          "title": "第 20 轮",
+          "status": "开始裁剪",
+          "lines": [
+            "只留最近 6 轮",
+            "旧轮压成 3 条要点"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "记忆是有偿的",
+      "body": "历史每轮都占 Token，留太多贵，留太少忘事。按任务需要选轮数：闲聊留三到五轮，复杂任务留到十轮，再配上全局要点。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "留 6 轮",
+            "width": "25%",
+            "value": "够用"
+          },
+          {
+            "label": "留 60 轮",
+            "width": "100%",
+            "value": "贵"
+          }
+        ]
+      }
+    },
+    {
+      "title": "旧轮压要点",
+      "body": "被裁掉的轮次别直接扔，把重要决定压成两三条结论留在开头，接口选型、用户偏好这类信息不丢，窗口也省。",
+      "demo": {
+        "kind": "code",
+        "text": "要点：已定接口用 /v2，用户要暗色"
+      }
+    },
+    {
+      "title": "「那个」靠上文",
+      "body": "用户爱用指代，裁剪太狠，上一句说的对象没了，模型就只能瞎猜。保留最近几轮原文，裁更早的轮次，指代才不断。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "最近几轮",
+          "全局要点"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "历史接近窗口上限时，通常的裁剪策略是？",
+    "options": [
+      "留最近几轮，旧轮压成要点",
+      "把最早的几轮原样保留",
+      "每轮都全文重贴"
+    ],
+    "answer": 0,
+    "explain": "最近的轮次上下文最相关，指代都指向它们；旧轮全保留会挤掉新内容，全文重贴成本翻倍，只留要点既省空间又不丢关键决定。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · 多轮对话设计",
+      "url": "https://platform.openai.com/docs/guides/chat-completions"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "它的记忆就是每次请求里那段越来越长的历史，留多少、压多少都是成本账；指代靠近轮，决定进要点。"
+}

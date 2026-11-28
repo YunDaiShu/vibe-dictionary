@@ -1,0 +1,132 @@
+{
+  "slug": "stateless-request",
+  "zh": "无状态请求",
+  "en": "Stateless Request",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "无状态调用",
+    "独立调用"
+  ],
+  "aliasNotes": {
+    "无状态调用": "每次请求独立、不携带历史的状态设计",
+    "独立调用": "每次请求独立不携带历史的设计，记忆靠外部传入"
+  },
+  "canonical": "conversation-history",
+  "question": "同一个问题问两次，AI 给的答案不一样，它是不是失忆了？",
+  "definition": "无状态请求是每次调用独立、不携带历史的设计，记忆靠外部传入。",
+  "example": "每次请求只带本次输入，历史由应用层拼接传入；同一输入可能因采样得到不同输出。 调用方把会话标识放参数里，重试与审计都以它为准。 幂等键放请求头，重复提交只生效一次。",
+  "prerequisites": [
+    "conversation-history"
+  ],
+  "prompts": {
+    "vague": "为什么 AI 记不住上一句，是不是坏了？",
+    "precise": "目标：解释并应用无状态请求。边界：只做单次调用；不引入库。验收：说明状态从哪来；历史由应用层管理；同一输入输出可不同的原因；超时重试安全；并发可水平扩展。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次无状态调用",
+    "steps": [
+      {
+        "label": "组装",
+        "caption": "应用层把历史拼进输入",
+        "target": "组装",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "请求",
+        "caption": "发出独立请求",
+        "target": "请求",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "推理",
+        "caption": "模型只看本次输入",
+        "target": "推理",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "返回",
+        "caption": "返回本次结果",
+        "target": "返回",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "独立请求",
+      "method": "POST",
+      "path": "/v1/chat/completions",
+      "requestHeaders": [
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK"
+    }
+  },
+  "points": [
+    {
+      "title": "记忆靠外部",
+      "body": "模型本身不存对话，记忆全部来自请求里的历史字段；说它失忆，其实是应用层没把历史传进去，状态在外部。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "历史外传",
+          "模型无记忆"
+        ]
+      }
+    },
+    {
+      "title": "无状态好扩展",
+      "body": "每次请求独立，任何一台机器都能处理，水平扩展直接加机器；有状态会话反而绑死单机，扩容先拆状态。",
+      "demo": {
+        "kind": "code",
+        "text": "任意实例可服务"
+      }
+    },
+    {
+      "title": "重试要安全",
+      "body": "无状态请求重试不会重复副作用，超时重试安全；这也要求调用方把状态放参数里，副作用要幂等。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "重试安全",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "状态绑机器",
+            "width": "100%",
+            "value": "脆"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "AI 不记得上一轮对话的真正原因是什么？",
+    "options": [
+      "模型无记忆，历史需应用层每次传入",
+      "模型今天状态不好",
+      "网络连接中断了"
+    ],
+    "answer": 0,
+    "explain": "大模型每次推理只处理当前输入，多轮记忆完全靠应用层把历史拼进请求；忘事说明历史没传，不是模型失忆。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · 对话补全",
+      "url": "https://platform.openai.com/docs/guides/chat-completions"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "记忆靠外部，无状态好扩展，重试要安全；模型无记忆，历史每次都要重新带上。，模型无记忆，历史每次都要重新带上。"
+}

@@ -1,0 +1,174 @@
+{
+  "slug": "log-level",
+  "zh": "日志级别",
+  "en": "Log Level",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "日志等级",
+    "Log Level"
+  ],
+  "aliasNotes": {
+    "日志等级": "同义，指 debug/info/warn/error"
+  },
+  "canonical": "rollback",
+  "updated": "2026-11-22",
+  "question": "线上出问题要查日志，结果全是没用的信息，关键报错翻半天找不到，级别该怎么定？",
+  "definition": "日志级别按严重程度分类，用来控制哪些日志被记录下来。",
+  "example": "生产只记 info 以上，调试细节留给本地。 实现「日志级别」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "rollback"
+  ],
+  "prompts": {
+    "vague": "我们线上日志太多，真出问题时翻半天找不到重点。级别该怎么定？",
+    "precise": "目标：给现有日志定一套级别规则并清理噪音。边界：只调整级别与内容；不改业务流程；敏感信息必须脱敏。验收：说明四个级别各自记什么；给出生产环境的默认级别；演示一次故障能从日志定位到具体请求。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "四个级别各记什么",
+    "steps": [
+      {
+        "label": "debug",
+        "caption": "开发细节，生产环境关闭",
+        "target": "关掉",
+        "highlight": [
+          "debug"
+        ]
+      },
+      {
+        "label": "info",
+        "caption": "关键流程节点，一条请求一条",
+        "target": "保留",
+        "highlight": [
+          "info"
+        ]
+      },
+      {
+        "label": "warn",
+        "caption": "可恢复的异常，值得关注但不阻断",
+        "target": "关注",
+        "highlight": [
+          "warn"
+        ]
+      },
+      {
+        "label": "error",
+        "caption": "影响用户的问题，必须能定位到请求",
+        "target": "告警",
+        "highlight": [
+          "error"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "一天的日志条数",
+      "panes": [
+        {
+          "title": "全开 debug",
+          "tone": "bad",
+          "head": [
+            "条数",
+            "后果"
+          ],
+          "rows": [
+            [
+              "420 万",
+              "淹没关键信息"
+            ]
+          ],
+          "note": "看得见等于看不见"
+        },
+        {
+          "title": "info 以上",
+          "tone": "good",
+          "head": [
+            "条数",
+            "后果"
+          ],
+          "rows": [
+            [
+              "18 万",
+              "可检索"
+            ]
+          ],
+          "note": "一条请求一条链路"
+        },
+        {
+          "title": "只记 error",
+          "tone": "bad",
+          "head": [
+            "条数",
+            "后果"
+          ],
+          "rows": [
+            [
+              "900",
+              "查不出上下文"
+            ]
+          ],
+          "note": "丢掉了来路"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "级别是过滤手段",
+      "body": "目的是让该看的留下、噪音消失，不是给日志分等级好看。 这一条的验收标准：把「级别是过滤手段」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "info 以上",
+            "width": "25%",
+            "value": "可检索"
+          },
+          {
+            "label": "全开 debug",
+            "width": "100%",
+            "value": "被淹没"
+          }
+        ]
+      }
+    },
+    {
+      "title": "一条请求一条链路",
+      "body": "带请求 ID 的 info 日志，能把一次调用串起来，比堆细节有用。 这一条的验收标准：把「一条请求一条链路」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "error",
+          "warn",
+          "info",
+          "debug"
+        ]
+      }
+    },
+    {
+      "title": "绝不记敏感信息",
+      "body": "密码、令牌、身份证号不能进日志。日志常被多人查看与导出。 这一条的验收标准：把「绝不记敏感信息」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "一条请求一条 traceId，串起整条链路"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "生产环境默认应该记到哪个级别？",
+    "options": [
+      "info 及以上",
+      "debug 全开",
+      "只记 error"
+    ],
+    "answer": 0,
+    "explain": "info 保留关键流程节点，量可控且能查链路。debug 会把有用信息淹没，只记 error 则失去上下文，两者都会让排障变慢。 回到「日志级别」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "RFC 5424 · 日志严重级别",
+      "url": "https://datatracker.ietf.org/doc/html/rfc5424"
+    }
+  ],
+  "summary": "全开 debug 等于没有日志，关键信息都被淹了。 用「日志级别」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

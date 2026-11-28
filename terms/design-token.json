@@ -1,0 +1,140 @@
+{
+  "slug": "design-token",
+  "zh": "设计变量",
+  "en": "Design Token",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "Token 变量",
+    "设计令牌"
+  ],
+  "aliasNotes": {
+    "设计令牌": "另一种翻译，强调它是唯一来源"
+  },
+  "canonical": null,
+  "question": "代码里那些 --color-primary、--sp-4 的变量，为什么不能直接写颜色值？",
+  "definition": "设计变量是颜色、间距、字号等设计决定的可复用命名值。",
+  "example": "所有主色都用 var(--accent)，换主题只改一处。 实现「设计变量」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "whitespace"
+  ],
+  "prompts": {
+    "vague": "我想换主色，结果发现颜色写在十几个地方，改了一上午还漏了。怎么避免下次再这样？",
+    "precise": "目标：把散落的颜色与间距收进一套变量，并说明命名规则。边界：不改视觉结果；只处理颜色与间距；不引入构建工具。验收：给出变量清单与用途；替换后页面截图与改造前一致；说明换主色需要改几处。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "换主色时，改一处还是改十几处",
+    "steps": [
+      {
+        "label": "硬编码",
+        "caption": "颜色散落在按钮、标签、链接里，各写一遍",
+        "target": "散落的字面值",
+        "highlight": [
+          "hard"
+        ]
+      },
+      {
+        "label": "抽成变量",
+        "caption": "只在一处定义，其余引用",
+        "target": "唯一来源",
+        "highlight": [
+          "var"
+        ]
+      },
+      {
+        "label": "换主题",
+        "caption": "改变量值，全站同时跟随",
+        "target": "一处生效",
+        "highlight": [
+          "swap"
+        ]
+      },
+      {
+        "label": "暗色模式",
+        "caption": "同一套变量换一组值，结构不动",
+        "target": "派生主题",
+        "highlight": [
+          "dark"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "硬编码 vs 变量",
+      "panes": [
+        {
+          "title": "硬编码",
+          "tone": "bad",
+          "lines": [
+            ".btn { color: #2f5d50 }",
+            ".tag { color: #2f5d50 }",
+            ".link { color: #2f5d50 }"
+          ],
+          "note": "换主色要改十几处"
+        },
+        {
+          "title": "变量",
+          "tone": "good",
+          "lines": [
+            ":root { --accent: #2f5d50 }",
+            ".btn { color: var(--accent) }",
+            ".tag { color: var(--accent) }"
+          ],
+          "note": "只改一处，全站跟随"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "变量是唯一来源",
+      "body": "同一个决定只写一次。散落的字面值迟早会不一致，而且没人知道哪个是对的。 这一条的验收标准：把「变量是唯一来源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一个决定只写一次",
+          "散落值必然不一致"
+        ]
+      }
+    },
+    {
+      "title": "命名说用途不说外观",
+      "body": "--accent 比 --green 好：换颜色时名字不用改，语义也不会过期。 这一条的验收标准：把「命名说用途不说外观」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "--accent: #2f63ff;   /* 换色时名字不用改 */"
+      }
+    },
+    {
+      "title": "主题只是换一组值",
+      "body": "暗色模式不需要第二套 CSS，只要在同一变量上换值，页面结构完全不变。 这一条的验收标准：把「主题只是换一组值」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "html[data-mode=\"dark\"] { --bg: #14130f; }  // 只换值"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么变量名建议用 --accent 而不是 --green？",
+    "options": [
+      "语义稳定，换颜色时名字不用改",
+      "名字更短",
+      "浏览器要求"
+    ],
+    "answer": 0,
+    "explain": "按用途命名，颜色改了名字依然成立；按外观命名，一旦把绿色调成蓝色，变量名就变成谎言，后来的人会照着名字误用，改一次错一次。命名规则直接决定了这套变量能活多久。 回到「设计变量」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS 自定义属性",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Using_CSS_custom_properties"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "把颜色、间距写成变量，改一处全站跟着变。 用「设计变量」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "relatedStyles": [
+    "material",
+    "saas-marketing"
+  ]
+}

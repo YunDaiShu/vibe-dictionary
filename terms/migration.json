@@ -1,0 +1,149 @@
+{
+  "slug": "migration",
+  "zh": "数据库迁移",
+  "en": "Database Migration",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "Migration",
+    "结构变更"
+  ],
+  "aliasNotes": {
+    "结构变更": "强调改表结构这件事"
+  },
+  "canonical": "orm",
+  "updated": "2026-11-22",
+  "question": "改了表结构，本地一切正常，上线后旧代码报错，该怎么办？",
+  "definition": "数据库迁移是把表结构变更写成可回放的脚本，按顺序执行。",
+  "example": "新增字段写成 001_add_nickname.sql，随代码一起提交。",
+  "prerequisites": [
+    "orm"
+  ],
+  "prompts": {
+    "vague": "我手动在数据库里加了字段，同事的环境没有，线上也不敢乱动。这种结构变更到底该怎么管？",
+    "precise": "目标：把表结构变更纳入版本控制，并能安全上线。边界：不改业务逻辑；只处理这一个字段；必须可回滚。验收：给出迁移文件命名与执行顺序；说明新旧代码并存的兼容做法；贴出执行前后的表结构对比。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次加字段的完整过程",
+    "steps": [
+      {
+        "label": "写迁移文件",
+        "caption": "新增字段、类型、默认值都写清楚",
+        "target": "迁移脚本",
+        "highlight": [
+          "file"
+        ]
+      },
+      {
+        "label": "本地与测试库执行",
+        "caption": "按顺序执行，记录已应用的版本",
+        "target": "执行",
+        "highlight": [
+          "run"
+        ]
+      },
+      {
+        "label": "与代码一起发布",
+        "caption": "先加字段（兼容），再上新代码，最后清理旧字段",
+        "target": "两阶段",
+        "highlight": [
+          "two-phase"
+        ]
+      },
+      {
+        "label": "需要时回滚",
+        "caption": "每个迁移都有对应的回滚脚本",
+        "target": "回滚",
+        "highlight": [
+          "rollback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "结构变更的三个角色",
+      "panes": [
+        {
+          "title": "迁移文件",
+          "status": "唯一来源",
+          "lines": [
+            "001_add_nickname",
+            "up 与 down 两份",
+            "进版本库"
+          ]
+        },
+        {
+          "title": "数据库",
+          "status": "被改对象",
+          "lines": [
+            "执行 up",
+            "记录版本号",
+            "必要时执行 down"
+          ]
+        },
+        {
+          "title": "应用",
+          "status": "新旧并存",
+          "lines": [
+            "旧代码不读新字段",
+            "新代码开始写入",
+            "稳定后清理"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "迁移文件进版本库",
+      "body": "和代码一起提交、一起评审。手点数据库是团队协作里最容易出问题的一环。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "迁移文件进版本库",
+          "和代码一起评审"
+        ]
+      }
+    },
+    {
+      "title": "一定写回滚脚本",
+      "body": "只写 up 不写 down，出事就只能手工修。回滚脚本本身也要在测试库跑过。",
+      "demo": {
+        "kind": "code",
+        "text": "001_add_nickname.up.sql / 001_add_nickname.down.sql"
+      }
+    },
+    {
+      "title": "拆成多步发",
+      "body": "加字段 → 双写 → 迁数据 → 切读 → 删旧字段。一次做完必然有段时间新旧代码打架。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "加字段",
+          "双写",
+          "迁数据",
+          "切读",
+          "删旧字段"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给已有表加一个非空字段，最安全的顺序是？",
+    "options": [
+      "先加可空字段，回填数据，再加非空约束",
+      "直接加非空字段并给默认值",
+      "先删表再重建"
+    ],
+    "answer": 0,
+    "explain": "直接加非空约束，存量行会违反约束，数据库也可能长时间锁表。稳妥做法是三步：先加可空字段，回填历史数据，最后再加非空约束，每步都能单独回滚。"
+  },
+  "further": [
+    {
+      "label": "Prisma · 迁移概念",
+      "url": "https://www.prisma.io/docs/orm/prisma-migrate/understanding-prisma-migrate"
+    }
+  ],
+  "summary": "改表结构写成一份可重放的脚本，按顺序执行，别手工改。"
+}

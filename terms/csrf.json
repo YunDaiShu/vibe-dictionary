@@ -1,0 +1,143 @@
+{
+  "slug": "csrf",
+  "zh": "跨站请求伪造",
+  "en": "CSRF",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "CSRF",
+    "请求伪造"
+  ],
+  "aliasNotes": {
+    "请求伪造": "强调借用你的登录态发请求"
+  },
+  "canonical": "cookie",
+  "updated": "2026-11-22",
+  "question": "别的网站怎么能用我的登录状态，替我发出转账请求？",
+  "definition": "CSRF 是诱导浏览器带着你的登录凭证向目标站发请求。",
+  "example": "钓鱼页放一个自动提交的表单，指向你已登录的银行。 实现「跨站请求伪造」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cookie"
+  ],
+  "prompts": {
+    "vague": "安全报告说我们有 CSRF 风险，但接口都要求登录。登录了不就安全了吗？",
+    "precise": "目标：说清 CSRF 与登录态的关系，并给出防护组合。边界：只处理写操作接口；不改登录流程；不影响正常用户。验收：说明同源策略为什么挡不住它；给出 SameSite 与令牌两种防护的差别；演示伪造请求被拒绝。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次伪造请求的过程",
+    "steps": [
+      {
+        "label": "你登录了目标站",
+        "caption": "浏览器保存了会话 cookie",
+        "target": "登录态",
+        "highlight": [
+          "login"
+        ]
+      },
+      {
+        "label": "你访问了钓鱼页",
+        "caption": "页面里藏着指向目标站的表单",
+        "target": "诱导",
+        "highlight": [
+          "bait"
+        ]
+      },
+      {
+        "label": "浏览器自动带上 cookie",
+        "caption": "同站请求自动携带，不需要你同意",
+        "target": "自动携带",
+        "highlight": [
+          "auto"
+        ]
+      },
+      {
+        "label": "服务端看到的是合法请求",
+        "caption": "有 cookie、有签名，无法区分是不是你本意",
+        "target": "识别不了",
+        "highlight": [
+          "blind"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次伪造请求的三方",
+      "panes": [
+        {
+          "title": "受害者",
+          "status": "已登录",
+          "lines": [
+            "浏览器存着 cookie",
+            "点了钓鱼链接"
+          ]
+        },
+        {
+          "title": "钓鱼页",
+          "status": "攻击者",
+          "lines": [
+            "隐藏表单",
+            "自动 submit"
+          ]
+        },
+        {
+          "title": "银行服务端",
+          "status": "被骗",
+          "lines": [
+            "收到带 cookie 的请求",
+            "无法判断真实意图"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "登录态不等于本人意愿",
+      "body": "cookie 会被浏览器自动带上。有凭证只能证明「这个浏览器登录过」。 这一条的验收标准：把「登录态不等于本人意愿」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "cookie 自动携带",
+          "有凭证≠本意"
+        ]
+      }
+    },
+    {
+      "title": "SameSite 是第一道闸",
+      "body": "把它设成 Lax 或 Strict，跨站请求默认不带 cookie，大部分场景直接挡住。 这一条的验收标准：把「SameSite 是第一道闸」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Set-Cookie: sid=...; SameSite=Lax; Secure; HttpOnly"
+      }
+    },
+    {
+      "title": "写操作再加令牌",
+      "body": "关键接口额外校验一个只有本站能拿到的 token，攻击者伪造不出来。 这一条的验收标准：把「写操作再加令牌」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "写操作加 CSRF token",
+          "攻击者拿不到"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么「要求登录」不能防住 CSRF？",
+    "options": [
+      "浏览器会自动带上 cookie，请求看起来完全合法",
+      "登录态可以被猜到",
+      "HTTPS 不保护 cookie"
+    ],
+    "answer": 0,
+    "explain": "CSRF 的关键在于浏览器会自动为同站请求附加凭证。服务端看到的是一个带合法 cookie 的请求，无法区分用户是否真的想这么做。 回到「跨站请求伪造」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "OWASP · CSRF 防护",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+    }
+  ],
+  "summary": "你登录着银行，点了别人页面上的一个图，请求就带着你的身份发出去了。 用「跨站请求伪造」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

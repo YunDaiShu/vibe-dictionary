@@ -1,0 +1,156 @@
+{
+  "slug": "event-delegation",
+  "zh": "事件委托",
+  "en": "Event Delegation",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "事件代理"
+  ],
+  "aliasNotes": {},
+  "canonical": "event-bubbling",
+  "updated": "2026-11-23",
+  "question": "列表有一千行，每行都绑点击事件会不会太浪费？",
+  "definition": "事件委托把监听绑在父容器上，靠冒泡统一处理子元素事件。",
+  "example": "在列表容器上绑一次，用 target 判断点了哪一行。 实现「事件委托」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "event-bubbling",
+    "virtual-dom"
+  ],
+  "prompts": {
+    "vague": "列表很长，绑了一千个监听，担心性能。有更好的写法吗？",
+    "precise": "目标：用事件委托替代逐行绑定并说明限制。边界：只改这一处交互；不改 DOM 结构；保留原有行为。验收：说明冒泡在其中起什么作用；给出委托写法；指出哪些事件不适合委托。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次点击如何被父容器接住",
+    "steps": [
+      {
+        "label": "点击行内元素",
+        "caption": "事件先在目标元素上触发",
+        "target": "目标",
+        "highlight": [
+          "target"
+        ]
+      },
+      {
+        "label": "向上冒泡",
+        "caption": "一路传到列表容器",
+        "target": "冒泡",
+        "highlight": [
+          "bubble"
+        ]
+      },
+      {
+        "label": "容器判断来源",
+        "caption": "用 closest 找到对应行",
+        "target": "判断",
+        "highlight": [
+          "closest"
+        ]
+      },
+      {
+        "label": "统一处理",
+        "caption": "一个监听处理所有行",
+        "target": "处理",
+        "highlight": [
+          "handle"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种绑定方式的监听数量",
+      "panes": [
+        {
+          "title": "逐行绑定",
+          "tone": "bad",
+          "head": [
+            "监听数",
+            "新增行"
+          ],
+          "rows": [
+            [
+              "1000 个",
+              "要补绑"
+            ]
+          ],
+          "note": "动态插入容易漏"
+        },
+        {
+          "title": "事件委托",
+          "tone": "good",
+          "head": [
+            "监听数",
+            "新增行"
+          ],
+          "rows": [
+            [
+              "1 个",
+              "自动生效"
+            ]
+          ],
+          "note": "父容器一直存在"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "靠冒泡工作",
+      "body": "事件从目标往上传，父容器才有机会接住。 这一条的验收标准：把「靠冒泡工作」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "list.addEventListener('click', (e) => e.target.closest('li'))"
+      }
+    },
+    {
+      "title": "动态内容天然受益",
+      "body": "新插入的行不需要再补绑监听，父容器一直在，事件冒泡上来就能处理。 这一条的验收标准：把「动态内容天然受益」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一次绑定",
+          "新增自动生效",
+          "解绑也简单"
+        ]
+      }
+    },
+    {
+      "title": "不冒泡的事件不行",
+      "body": "focus、blur 等不冒泡，需要捕获阶段或直接绑定。 这一条的验收标准：把「不冒泡的事件不行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "click",
+            "width": "20%",
+            "value": "可委托"
+          },
+          {
+            "label": "focus",
+            "width": "100%",
+            "value": "不冒泡"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "事件委托为什么能用一个监听处理多行？",
+    "options": [
+      "事件会从目标元素向上冒泡，父容器可以统一接住",
+      "浏览器会自动合并监听",
+      "子元素共享内存"
+    ],
+    "answer": 0,
+    "explain": "点击任意子元素时，事件会沿 DOM 树向上冒泡到父容器。把监听放在父容器上，就能用事件目标判断来源行，既避免绑定上千个监听，也不用为动态插入的行补绑。 回到「事件委托」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 事件冒泡",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Learn/JavaScript/Building_blocks/Events"
+    }
+  ],
+  "summary": "一百行列表只绑一个点击事件，靠冒泡统一处理，不用绑一百个。 用「事件委托」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

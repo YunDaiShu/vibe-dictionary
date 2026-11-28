@@ -1,0 +1,153 @@
+{
+  "slug": "passkey",
+  "zh": "通行密钥",
+  "en": "Passkey",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "无密码登录"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "无密码登录": "强调结果，通行密钥是具体凭证形式"
+  },
+  "canonical": "auth-login",
+  "updated": "2026-11-28",
+  "question": "登录不用输密码、刷一下脸就进去了，这比密码安全在哪？",
+  "definition": "通行密钥是基于公私钥的登录凭证，私钥留在设备上，服务端只存公钥。",
+  "example": "注册时手机生成一对密钥，私钥留在安全芯片里，公钥上传服务端；下次登录用指纹解锁私钥签名挑战，服务端验签通过即登录。钓鱼站点拿到的只是无效签名，因为没有对应私钥。",
+  "prerequisites": [
+    "auth-login",
+    "two-factor"
+  ],
+  "prompts": {
+    "vague": "通行密钥就是指纹登录吧，跟以前的面部识别差不多？",
+    "precise": "目标：为登录页支持通行密钥。边界：只新增一种登录方式，保留密码与找回路径；不做跨设备迁移引导。验收：注册后可用系统生物识别登录；服务端只存公钥；挑战一次性且有时效；不支持的环境下自动隐藏入口。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "通行密钥的四步",
+    "steps": [
+      {
+        "label": "注册生成密钥",
+        "caption": "私钥不出设备",
+        "target": "生成",
+        "highlight": [
+          "create"
+        ]
+      },
+      {
+        "label": "上传公钥",
+        "caption": "服务端只保存公钥",
+        "target": "上传",
+        "highlight": [
+          "upload"
+        ]
+      },
+      {
+        "label": "挑战签名",
+        "caption": "一次性随机串",
+        "target": "签名",
+        "highlight": [
+          "sign"
+        ]
+      },
+      {
+        "label": "验签登录",
+        "caption": "公钥验过即通过",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次通行密钥登录",
+      "panelTitle": "服务端记录",
+      "stages": [
+        {
+          "label": "发起挑战",
+          "detail": "随机串，2 分钟有效"
+        },
+        {
+          "label": "设备签名",
+          "detail": "私钥不出芯片"
+        },
+        {
+          "label": "服务端验签",
+          "detail": "公钥校验通过"
+        }
+      ],
+      "log": [
+        "服务端生成 32 字节挑战，有效期 120 秒",
+        "设备用私钥签名，同时回传凭证 id",
+        "服务端用已存公钥验签，通过",
+        "同一条挑战被再次提交：拒绝，已使用"
+      ],
+      "result": "没有密码在网络上传输，也没有密码可被撞库"
+    }
+  },
+  "points": [
+    {
+      "title": "私钥从不出设备",
+      "body": "登录过程中网络上只流传公钥、挑战与签名，私钥始终留在设备的安全芯片里。哪怕服务端数据库被脱库，攻击者拿到的公钥也无法伪装成用户，撞库这类攻击直接失效。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "私钥不出设备",
+          "服务端只存公钥",
+          "无密码可撞库"
+        ]
+      }
+    },
+    {
+      "title": "挑战必须一次性",
+      "body": "每次登录用新的随机挑战并设有效期，用过即作废。固定挑战或可重复使用的挑战会被录制重放，签名一旦被截获就能反复登录，安全性立刻归零。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次性 + 120 秒",
+            "width": "100%",
+            "value": "不可重放"
+          },
+          {
+            "label": "固定挑战",
+            "width": "20%",
+            "value": "可被重放"
+          }
+        ]
+      }
+    },
+    {
+      "title": "必须留找回路径",
+      "body": "设备丢失、换机、系统重置都会让通行密钥不可用。保留密码或恢复码作为兜底，并在注册时就提示用户，否则一次换机就可能永久失去账号。",
+      "demo": {
+        "kind": "code",
+        "text": "注册后提示：换机前请在账号页添加第二把通行密钥"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "通行密钥为什么能抵御钓鱼网站？",
+    "options": [
+      "签名绑定真实站点来源，钓鱼站拿到的签名无效",
+      "因为密码更长",
+      "因为每次都要输验证码"
+    ],
+    "answer": 0,
+    "explain": "通行密钥的签名与站点来源绑定，浏览器只在正确域名下才会对挑战签名。钓鱼站拿到的是一个对不上来源的凭证，服务端验签自然失败，用户也无从被诱导输入密码。"
+  },
+  "further": [
+    {
+      "label": "MDN · Web Authentication API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API"
+    },
+    {
+      "label": "MDN · PublicKeyCredential",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/PublicKeyCredential"
+    }
+  ],
+  "summary": "通行密钥用公私钥登录：私钥不出设备、挑战一次性有时效、旧设备仍留密码找回路径。"
+}

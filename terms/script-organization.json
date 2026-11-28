@@ -1,0 +1,146 @@
+{
+  "slug": "script-organization",
+  "zh": "脚本组织",
+  "en": "Script Organization",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "npm scripts"
+  ],
+  "aliasNotes": {},
+  "canonical": "lockfile",
+  "updated": "2026-11-23",
+  "question": "构建、检查、发布各有一堆命令，新人根本记不住，怎么收？",
+  "definition": "脚本组织把常用命令收进统一入口，名字可猜、职责单一。",
+  "example": "npm run check 一次跑完全部检查。 实现「脚本组织」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "lockfile",
+    "dev-server"
+  ],
+  "prompts": {
+    "vague": "我们项目有十几个脚本，新人每次都要问该跑哪个。",
+    "precise": "目标：整理出一套能被猜到的命令入口。边界：只整理当前仓库；不改脚本实现；保留旧名字做兼容。验收：说明命名的三条规则；给出一个组合命令的写法；指出脚本里不该出现什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从散落命令到统一入口",
+    "steps": [
+      {
+        "label": "盘点现有命令",
+        "caption": "构建、检查、预览、发布",
+        "target": "盘点",
+        "highlight": [
+          "list"
+        ]
+      },
+      {
+        "label": "按动作命名",
+        "caption": "build / check / serve 一眼能猜",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "组合成入口",
+        "caption": "一条命令跑完全部检查",
+        "target": "组合",
+        "highlight": [
+          "combo"
+        ]
+      },
+      {
+        "label": "写进说明",
+        "caption": "README 里只列这几条",
+        "target": "文档",
+        "highlight": [
+          "doc"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种脚本入口",
+      "panes": [
+        {
+          "title": "散落命令",
+          "tone": "bad",
+          "lines": [
+            "node tools/build.mjs",
+            "node tools/check.mjs",
+            "node tools/test-viewport.mjs"
+          ],
+          "note": "顺序还得自己记"
+        },
+        {
+          "title": "统一入口",
+          "tone": "good",
+          "lines": [
+            "npm run build",
+            "npm run check",
+            "npm run verify"
+          ],
+          "note": "verify 串起全部"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "名字要能猜",
+      "body": "build、check、serve 这类动词优先。 这一条的验收标准：把「名字要能猜」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "build",
+          "check",
+          "serve"
+        ]
+      }
+    },
+    {
+      "title": "组合命令是门面",
+      "body": "一条 verify 跑完全部检查，新人只需记一条。 这一条的验收标准：把「组合命令是门面」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一条 verify",
+            "width": "25%",
+            "value": "记得住"
+          },
+          {
+            "label": "七条零散命令",
+            "width": "100%",
+            "value": "总问人"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别把逻辑塞进命令行",
+      "body": "一行以上的管道与判断写进脚本文件，命令行里只留一条简短入口，出问题才好单独跑。 这一条的验收标准：把「别把逻辑塞进命令行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "\"check\": \"node tools/check.mjs\"  // 而不是内联十行"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "整理项目脚本时最该优先做的是什么？",
+    "options": [
+      "提供一条能跑完全部检查的组合命令，新人只需记住它",
+      "给每个脚本加注释",
+      "把脚本改写成函数"
+    ],
+    "answer": 0,
+    "explain": "入口越少越容易被记住与执行。一条组合命令把构建、检查、预览串起来，新人只需记住一条，本地与流水线也自然使用同一套动作，不会出现「我这儿过了、CI 挂了」的扯皮。 回到「脚本组织」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "npm · scripts",
+      "url": "https://docs.npmjs.com/cli/v10/using-npm/scripts"
+    }
+  ],
+  "summary": "十几条命令新人记不住，收成 build、check、verify 几个入口。 用「脚本组织」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

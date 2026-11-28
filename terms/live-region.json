@@ -1,0 +1,157 @@
+{
+  "slug": "live-region",
+  "zh": "实时区域",
+  "en": "Live region",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "动态播报区"
+  ],
+  "aliasNotes": {
+    "动态播报区": "更直白，规范写法用 role=status 或 aria-live"
+  },
+  "canonical": "aria-label",
+  "updated": "2026-11-28",
+  "question": "页面上的东西变了，盲人用户怎么知道，靠什么播报出来？",
+  "definition": "实时区域是会被读屏自动播报的容器，用来通知异步发生的页面变化。",
+  "example": "保存成功后不弹窗，只把「已保存到草稿箱」写进 role 为 status 的区域，读屏播报一次且不打断正在朗读的段落；线路断开这类必须马上知道的事才用 alert，其余一律走 status。",
+  "prerequisites": [
+    "aria-label",
+    "loading-state"
+  ],
+  "prompts": {
+    "vague": "消息提示加个 role 就好了吧，读屏自己会念出来？",
+    "precise": "目标：为异步保存结果加实时区域播报。边界：只在保存成功与失败时播报，不逐字播报进度；一个页面最多两个实时区域。验收：成功只播报一次不重复；紧急错误用 alert、普通状态用 status；切页后区域内容清空避免串音。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "播报的四个前提",
+    "steps": [
+      {
+        "label": "容器先存在",
+        "caption": "先有区域，后塞内容才播",
+        "target": "容器",
+        "highlight": [
+          "exists"
+        ]
+      },
+      {
+        "label": "status 与 alert 分工",
+        "caption": "一个等，一个抢",
+        "target": "分工",
+        "highlight": [
+          "role"
+        ]
+      },
+      {
+        "label": "去重防连播",
+        "caption": "同一条不许念三遍",
+        "target": "去重",
+        "highlight": [
+          "dedupe"
+        ]
+      },
+      {
+        "label": "切页清空",
+        "caption": "旧消息不许跨页串音",
+        "target": "清空",
+        "highlight": [
+          "clear"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次保存的播报链路",
+      "panes": [
+        {
+          "title": "页面可视区",
+          "status": "无弹窗",
+          "lines": [
+            "标题已填",
+            "按钮：保存草稿",
+            "状态：草稿已保存"
+          ]
+        },
+        {
+          "title": "role=status 区域",
+          "status": "播报一次",
+          "lines": [
+            "已保存到草稿箱",
+            "视觉上不可见"
+          ]
+        },
+        {
+          "title": "读屏输出",
+          "status": "不打断",
+          "lines": [
+            "保存后约 0.4 秒播报",
+            "正在朗读的段落继续"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "区域必须先存在",
+      "body": "页面加载完再插进一个 aria-live 容器，第一次内容不会播报，因为读屏只监听已经存在的区域。正确做法是容器一直躺在 DOM 里，只往里换文字，这是最容易被忽略的一步。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "容器常驻",
+          "只换文字",
+          "不新建元素"
+        ]
+      }
+    },
+    {
+      "title": "status 与 alert 分工明确",
+      "body": "status 是礼貌播报，等用户当前朗读停下来；alert 是抢话，会打断。把「已保存」写成 alert，用户在读长文档时被反复打断；把「连接已断开」写成 status，可能几分钟后才被念出来。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "普通状态走 status",
+            "width": "100%",
+            "value": "不打断"
+          },
+          {
+            "label": "紧急错误走 alert",
+            "width": "45%",
+            "value": "会打断"
+          }
+        ]
+      }
+    },
+    {
+      "title": "播报要防重复",
+      "body": "同一条内容写两次，读屏可能念两遍。播报前先比一次文本，相同就不再写；列表逐条更新时合并成一句「已新增 3 条收藏」，比连播三句更像人话。",
+      "demo": {
+        "kind": "code",
+        "text": "if (next === region.textContent) return; region.textContent = next"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "「文件已保存」这种提示最适合放在哪个角色里？",
+    "options": [
+      "role 为 status 的实时区域",
+      "role 为 alert 的实时区域",
+      "一个自动聚焦的弹窗"
+    ],
+    "answer": 0,
+    "explain": "保存成功属于普通状态，用户不急着马上知道，status 会在当前朗读结束后礼貌播报。alert 会打断朗读，弹窗抢焦点则会让人丢失原来的位置，对一件已完成的小事都太重。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA live 区域",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions"
+    },
+    {
+      "label": "WCAG 2.2 · 状态消息 4.1.3",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"
+    }
+  ],
+  "summary": "实时区域要做到四件事：容器常驻、status 与 alert 分工、内容去重、切页清空。"
+}

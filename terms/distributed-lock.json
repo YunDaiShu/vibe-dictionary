@@ -1,0 +1,142 @@
+{
+  "tier": "b",
+  "aliases": [
+    "分布式互斥"
+  ],
+  "aliasNotes": {},
+  "canonical": "pessimistic-lock",
+  "updated": "2026-11-22",
+  "slug": "distributed-lock",
+  "zh": "分布式锁",
+  "en": "Distributed Lock",
+  "category": "backend",
+  "question": "两个实例同时处理同一个订单，库存被扣了两次，本地锁怎么不管用？",
+  "definition": "分布式锁用共享存储实现跨实例互斥，避免多副本同时改同一份数据。",
+  "example": "用 Redis 的 SET NX 抢锁，处理完再释放。 实现「分布式锁」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "pessimistic-lock",
+    "cache"
+  ],
+  "prompts": {
+    "vague": "我们部署了三台机器，本地 synchronized 完全没用，库存还是被扣两次。怎么加跨机器锁？",
+    "precise": "目标：用共享存储实现跨实例互斥，并处理锁超时与误删。边界：只改扣库存这一处；不改部署结构；锁必须能自动释放。验收：说明为什么本地锁无效；给出加锁、续期与释放的完整写法；演示两个实例只有一个能进入。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "两台机器抢同一把锁",
+    "steps": [
+      {
+        "label": "实例 A 抢锁",
+        "caption": "SET key value NX EX 30 成功",
+        "target": "抢到",
+        "highlight": [
+          "acquire"
+        ]
+      },
+      {
+        "label": "实例 B 抢锁",
+        "caption": "key 已存在，立刻失败返回",
+        "target": "被挡",
+        "highlight": [
+          "blocked"
+        ]
+      },
+      {
+        "label": "处理完释放",
+        "caption": "校验 value 是自己的再删",
+        "target": "释放",
+        "highlight": [
+          "release"
+        ]
+      },
+      {
+        "label": "超时兜底",
+        "caption": "进程崩了锁也要能自动过期",
+        "target": "超时",
+        "highlight": [
+          "ttl"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "两台机器抢同一把锁",
+      "panes": [
+        {
+          "title": "实例 A",
+          "status": "抢到",
+          "lines": [
+            "SET key NX EX 30",
+            "成功",
+            "处理完释放"
+          ]
+        },
+        {
+          "title": "实例 B",
+          "status": "被挡",
+          "lines": [
+            "SET key NX → nil",
+            "直接返回忙",
+            "稍后重试"
+          ]
+        },
+        {
+          "title": "Redis",
+          "status": "仲裁",
+          "lines": [
+            "单键互斥",
+            "过期自动释放",
+            "释放需校验 token"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "锁必须带过期",
+      "body": "没有过期时间，进程崩溃后这把锁永远不释放。 这一条的验收标准：把「锁必须带过期」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "SET lock:order:7 <token> NX EX 30"
+      }
+    },
+    {
+      "title": "释放要校验持有者",
+      "body": "直接 DEL 可能删掉别人刚抢到的锁。 这一条的验收标准：把「释放要校验持有者」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "if (redis.get(key) === token) redis.del(key)  // 用 Lua 保证原子"
+      }
+    },
+    {
+      "title": "锁不等于一致",
+      "body": "锁超时后仍可能有第二个进入，关键写操作用数据库条件更新兜底。 这一条的验收标准：把「锁不等于一致」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "锁过期仍可能并发",
+          "条件更新兜底",
+          "幂等键去重"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么本地 synchronized 在多实例下无效？",
+    "options": [
+      "它只锁当前进程，其他机器看不到",
+      "它太慢",
+      "它不支持异步"
+    ],
+    "answer": 0,
+    "explain": "本地锁的作用域只有本进程内存，另外两台机器完全不知道这把锁存在。要用它阻止并发修改同一份数据，锁必须放在所有实例都能访问的共享介质上。 回到「分布式锁」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Redis · 分布式锁",
+      "url": "https://redis.io/docs/latest/develop/use/patterns/distributed-locks/"
+    }
+  ],
+  "summary": "两台机器同时改同一份数据，得先抢一把跨机器的锁。 用「分布式锁」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

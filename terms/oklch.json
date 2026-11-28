@@ -1,0 +1,160 @@
+{
+  "slug": "oklch",
+  "zh": "OKLCH 色彩空间",
+  "en": "OKLCH",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "感知均匀色彩空间"
+  ],
+  "aliasNotes": {
+    "感知均匀色彩空间": "解释它的特性，OKLCH 是具体色空间名"
+  },
+  "canonical": "color-palette",
+  "updated": "2026-11-28",
+  "question": "同一串亮度数字，为什么蓝色看着比黄色暗一大截？",
+  "definition": "OKLCH 用亮度、彩度与色相描述颜色，同亮度在不同色相下观感一致。",
+  "example": "把品牌蓝与品牌黄都设成 oklch(0.62 0.16 250) 与 oklch(0.62 0.16 95)，两者明度看起来接近；换成 hsl，同样的亮度数字下蓝色会明显比黄色更暗，配色需要逐个手调。",
+  "prerequisites": [
+    "color-palette",
+    "contrast"
+  ],
+  "prompts": {
+    "vague": "颜色用十六进制写着就行了吧，为什么要用这种奇怪的写法？",
+    "precise": "目标：把品牌色板迁移到 OKLCH。边界：只改色板定义，不改组件结构与交互；保留十六进制兜底。验收：同亮度色阶观感一致；调整亮度时彩度不崩；深色主题复用同一组色相；老浏览器仍有可用的实色回退。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "OKLCH 的三个数",
+    "steps": [
+      {
+        "label": "亮度 0 到 1",
+        "caption": "感知亮度，不是算术亮度",
+        "target": "L",
+        "highlight": [
+          "l"
+        ]
+      },
+      {
+        "label": "彩度 0 到 0.37",
+        "caption": "越接近 0 越灰",
+        "target": "C",
+        "highlight": [
+          "c"
+        ]
+      },
+      {
+        "label": "色相角度",
+        "caption": "0 到 360 度绕一圈",
+        "target": "H",
+        "highlight": [
+          "h"
+        ]
+      },
+      {
+        "label": "兜底与降级",
+        "caption": "老引擎给十六进制",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同亮度同彩度，三种色相",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "oklch(0.62 0.16 250)",
+          "style": {
+            "background": "oklch(0.62 0.16 250)"
+          },
+          "note": "蓝：亮度观感与黄一致"
+        },
+        {
+          "label": "oklch(0.62 0.16 95)",
+          "style": {
+            "background": "oklch(0.62 0.16 95)"
+          },
+          "note": "黄：数字相同，观感同步"
+        },
+        {
+          "label": "oklch(0.62 0.16 25)",
+          "style": {
+            "background": "oklch(0.62 0.16 25)"
+          },
+          "note": "红：仍然同一明度档"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "亮度是感知亮度",
+      "body": "十六进制里的亮度是三个通道的算术结果，与眼睛看到的明暗并不一致，所以蓝色总比黄色暗。OKLCH 的第一个数就是感知亮度，调色阶时改这一个数，整组颜色的视觉轻重同步变化。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "L 0 到 1",
+          "同 L 观感一致",
+          "改 L 整组同步"
+        ]
+      }
+    },
+    {
+      "title": "彩度与色相分开调",
+      "body": "把彩度从 0.16 提到 0.22，颜色更艳但明度基本不动，这在 HSL 里做不到：提高饱和度常常顺带改变观感明暗。分开的两个旋钮让调色从试错变成调参，色阶生成也能写成公式。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "彩度独立可调",
+            "width": "100%",
+            "value": "可控"
+          },
+          {
+            "label": "HSL 联动",
+            "width": "45%",
+            "value": "要重调"
+          }
+        ]
+      }
+    },
+    {
+      "title": "色域要有兜底",
+      "body": "高彩度的 OKLCH 值可能超出屏幕色域，或在旧引擎里不被支持。用特性查询判断，超出时自动收彩度，老浏览器回退到十六进制实色，两端都不至于白屏或灰块。",
+      "demo": {
+        "kind": "code",
+        "text": "@supports (color: oklch(0.6 0.1 200)) 之后再覆盖色值"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "OKLCH 相比 HSL 最实用的好处是什么？",
+    "options": [
+      "相同亮度数字在不同色相下观感一致",
+      "体积更小",
+      "能表达更多颜色数量"
+    ],
+    "answer": 0,
+    "explain": "HSL 的亮度是算术近似，蓝色与黄色的实际观感差很多，做色阶时要逐个手调。OKLCH 的亮度贴合人眼感知，一次改数值整组颜色同步变化，配色效率与一致性都提升。"
+  },
+  "further": [
+    {
+      "label": "MDN · oklch() 颜色函数",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/oklch"
+    },
+    {
+      "label": "MDN · color() 与色彩空间",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color"
+    }
+  ],
+  "summary": "OKLCH 把感知亮度、彩度、色相拆成三个数，同亮度跨色相观感一致，别忘了色域兜底。"
+}

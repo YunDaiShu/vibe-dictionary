@@ -1,0 +1,163 @@
+{
+  "slug": "command-palette",
+  "zh": "命令面板",
+  "en": "Command palette",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "快捷搜索面板",
+    "命令栏"
+  ],
+  "aliasNotes": {
+    "命令栏": "容易和地址栏混，面板是一次性浮层"
+  },
+  "canonical": "dropdown",
+  "updated": "2026-11-28",
+  "question": "按个快捷键就弹出搜索框，这玩意儿比点菜单到底强在哪儿？",
+  "definition": "命令面板是键盘召唤的全站搜索浮层，一处输入即可执行功能或跳页。",
+  "example": "按 Ctrl 加 K 呼出面板，输入「导出」当场列出「导出为 Markdown」和「导出为 PDF」并标出各自快捷键；回车执行高亮项，Esc 关掉后焦点回到原来那个按钮，页面不会跳回顶部。",
+  "prerequisites": [
+    "dropdown",
+    "focus-management"
+  ],
+  "prompts": {
+    "vague": "加个搜索框当命令面板行不行，反正都能打字搜？",
+    "precise": "目标：实现全局命令面板，支持模糊匹配与键盘执行。边界：只收录可执行命令与页面跳转，不做内容新建；一屏最多显示 8 项。验收：Ctrl 加 K 随时呼出且焦点进输入框；上下键与回车可用；Esc 关闭后焦点回原位；无结果给出空态文案。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "命令面板的四拍",
+    "steps": [
+      {
+        "label": "键盘召唤",
+        "caption": "任意页面一处快捷键",
+        "target": "召唤",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "模糊匹配",
+        "caption": "少打几个字也能命中",
+        "target": "匹配",
+        "highlight": [
+          "match"
+        ]
+      },
+      {
+        "label": "回车执行",
+        "caption": "高亮项立刻生效",
+        "target": "执行",
+        "highlight": [
+          "run"
+        ]
+      },
+      {
+        "label": "焦点归位",
+        "caption": "关掉要回到触发处",
+        "target": "归位",
+        "highlight": [
+          "restore"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "命令面板",
+      "url": "app.example.com/editor",
+      "title2": "搜索命令",
+      "field": {
+        "label": "输入命令",
+        "value": "导出"
+      },
+      "head": [
+        "命令",
+        "快捷键"
+      ],
+      "rows": [
+        [
+          "导出为 Markdown",
+          "Ctrl Shift M"
+        ],
+        [
+          "导出为 PDF",
+          "Ctrl Shift P"
+        ],
+        [
+          "批量导出所选",
+          "未设置"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "执行",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一处入口替代满屏菜单",
+      "body": "功能一多，菜单就分三层，找一次要点三下。命令面板把「我知道叫什么」的场景压成一次输入加一次回车，熟练用户根本不用看界面，手不离键盘就能把活干完。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Ctrl K",
+          "输入名称",
+          "回车"
+        ]
+      }
+    },
+    {
+      "title": "结果里要带上代价",
+      "body": "只写命令名不够，「导出为 PDF」后面跟一句「约 8 秒」更能帮人决定点哪个。命令面板的优势是能把快捷键、耗时、影响范围并排摊在同一行，让选择发生在执行之前。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "名称 + 快捷键 + 耗时",
+            "width": "100%",
+            "value": "能比较"
+          },
+          {
+            "label": "只有名称",
+            "width": "40%",
+            "value": "靠猜"
+          }
+        ]
+      }
+    },
+    {
+      "title": "空态也是内容",
+      "body": "搜「批量删除」没结果时，空态该说「没有匹配的命令，试试导出、切换主题」，而不是一片空白。空白会被理解成面板坏了，用户接下来往往反复按键，以为是快捷键没生效。",
+      "demo": {
+        "kind": "quote",
+        "text": "空态给两条可用的替代命令"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "命令面板执行完一条命令后，焦点应该落在哪里？",
+    "options": [
+      "回到呼出前的元素上",
+      "回到页面顶部第一个输入框",
+      "留在面板输入框里等着下一条"
+    ],
+    "answer": 0,
+    "explain": "焦点回原位，键盘用户才能接着在原来的位置打字或继续 Tab。跳到页面顶部等于把人的阅读位置整体重置；留在输入框里，屏幕阅读器用户会以为还停在浮层中。"
+  },
+  "further": [
+    {
+      "label": "NN/g · 命令面板与可发现性",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/"
+    }
+  ],
+  "summary": "命令面板把「知道名字的功能」压成一次输入加一次回车，代价写在结果里，焦点要还回去。"
+}

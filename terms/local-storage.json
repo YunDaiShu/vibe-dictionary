@@ -1,0 +1,159 @@
+{
+  "slug": "local-storage",
+  "zh": "本地存储",
+  "en": "Local Storage",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "Storage"
+  ],
+  "aliasNotes": {},
+  "canonical": "cache",
+  "updated": "2026-11-22",
+  "question": "用户关掉小程序再打开，购物车内容就没了，怎么留住？",
+  "definition": "本地存储把少量数据存在设备上，重启后仍可读取。",
+  "example": "把购物车与上次阅读位置存进本地。 实现「本地存储」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cache",
+    "cookie"
+  ],
+  "prompts": {
+    "vague": "用户抱怨重启后数据丢失，能不能存在本地？该存什么、不该存什么？",
+    "precise": "目标：确定哪些数据适合本地存储并处理容量上限。边界：只处理购物车；不改服务端；不存敏感信息。验收：说明容量与同步特性；给出读写与清理策略；指出哪些数据绝不能放本地。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "什么该放本地、什么不该",
+    "steps": [
+      {
+        "label": "存取方式",
+        "caption": "同步读写，注意不要存大对象",
+        "target": "读写",
+        "highlight": [
+          "io"
+        ]
+      },
+      {
+        "label": "容量有限",
+        "caption": "单端通常几 MB，超了写入失败",
+        "target": "容量",
+        "highlight": [
+          "quota"
+        ]
+      },
+      {
+        "label": "不做同步",
+        "caption": "换设备或清缓存就丢",
+        "target": "局限",
+        "highlight": [
+          "nosync"
+        ]
+      },
+      {
+        "label": "敏感数据别放",
+        "caption": "令牌与隐私字段不放本地",
+        "target": "禁忌",
+        "highlight": [
+          "secret"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "本地存储了什么",
+      "url": "app.example.com/settings",
+      "title2": "本机数据",
+      "field": {
+        "label": "主题",
+        "value": "深色"
+      },
+      "head": [
+        "键",
+        "值",
+        "体积"
+      ],
+      "rows": [
+        [
+          "theme",
+          "dark",
+          "12 B"
+        ],
+        [
+          "lastRead",
+          "cache",
+          "24 B"
+        ],
+        [
+          "cart",
+          "3 件",
+          "180 B"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "清空本地数据",
+          "primary": true
+        }
+      ],
+      "hint": "容量只有几 MB，超出会写失败；令牌这类敏感数据不该放这里"
+    }
+  },
+  "points": [
+    {
+      "title": "它不是数据库",
+      "body": "没有查询、没有事务，只适合简单键值。 这一条的验收标准：把「它不是数据库」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "键值存储",
+          "容量几 MB",
+          "同步读写"
+        ]
+      }
+    },
+    {
+      "title": "写入会失败",
+      "body": "容量满时写入抛错，必须有 try/catch。 这一条的验收标准：把「写入会失败」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "try { wx.setStorageSync('cart', data) } catch (e) { 提示用户 }"
+      }
+    },
+    {
+      "title": "密钥不放本地",
+      "body": "本地可被读取与导出，长期令牌不应落地。 这一条的验收标准：把「密钥不放本地」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "偏好设置",
+            "width": "20%",
+            "value": "可以放"
+          },
+          {
+            "label": "登录令牌",
+            "width": "100%",
+            "value": "不要放"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种数据最适合放在本地存储？",
+    "options": [
+      "上次阅读位置与主题偏好",
+      "订单支付状态",
+      "长期有效的登录令牌"
+    ],
+    "answer": 0,
+    "explain": "本地存储容量只有几 MB、不跨设备同步、清缓存就没了，适合主题偏好、上次阅读位置这类无关键路径的小数据。订单状态必须由服务端权威，长期令牌落地则有被读取的风险。 回到「本地存储」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · localStorage",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Window/localStorage"
+    }
+  ],
+  "summary": "关掉小程序再打开，购物车里的东西还得在。 用「本地存储」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

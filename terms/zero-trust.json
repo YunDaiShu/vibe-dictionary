@@ -1,0 +1,151 @@
+{
+  "slug": "zero-trust",
+  "zh": "零信任",
+  "en": "Zero Trust",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "永不信任"
+  ],
+  "aliasNotes": {},
+  "canonical": "broken-access",
+  "updated": "2026-11-22",
+  "question": "内网就安全吗，为什么还要对内部请求也做鉴权？",
+  "definition": "零信任不因请求来自内网就放行，每次访问都要验证。",
+  "example": "内部服务之间调用也要带身份与权限。",
+  "prerequisites": [
+    "broken-access",
+    "api-gateway"
+  ],
+  "prompts": {
+    "vague": "我们内网服务之间互相调用从来不带鉴权，这样有风险吗？",
+    "precise": "目标：说清零信任的核心主张与最小落地方式。边界：只评估服务间调用；不重构网络；先做一个服务。验收：说明「内网可信」为什么失效；给出服务身份的校验方式；指出全量改造的难点在哪。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "内网可信这条假设为什么失效",
+    "steps": [
+      {
+        "label": "旧假设",
+        "caption": "内网等于可信，外网才需要防",
+        "target": "边界信任",
+        "highlight": [
+          "perimeter"
+        ]
+      },
+      {
+        "label": "攻击者已在内部",
+        "caption": "一台机器被攻破就能横向移动",
+        "target": "横向",
+        "highlight": [
+          "lateral"
+        ]
+      },
+      {
+        "label": "每次都要验证",
+        "caption": "身份、设备、权限逐次校验",
+        "target": "持续验证",
+        "highlight": [
+          "verify"
+        ]
+      },
+      {
+        "label": "最小权限",
+        "caption": "服务只能访问它需要的资源",
+        "target": "收敛",
+        "highlight": [
+          "least"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "两种信任模型下的横向移动",
+      "panes": [
+        {
+          "title": "边界模型",
+          "status": "内网放行",
+          "lines": [
+            "攻破一台机器",
+            "内网任意调用",
+            "数据被批量读取"
+          ]
+        },
+        {
+          "title": "零信任",
+          "status": "逐次校验",
+          "lines": [
+            "没有服务身份 → 被拒",
+            "影响范围受限"
+          ]
+        },
+        {
+          "title": "落地难点",
+          "status": "现实约束",
+          "lines": [
+            "服务身份管理",
+            "历史系统改造"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "内网不等于干净",
+      "body": "钓鱼、依赖漏洞、误配置都能让攻击者进入内部。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "钓鱼邮件",
+          "依赖漏洞",
+          "误配置"
+        ]
+      }
+    },
+    {
+      "title": "先管服务身份",
+      "body": "服务之间用可校验的身份通信，比 IP 白名单可靠。",
+      "demo": {
+        "kind": "code",
+        "text": "服务 A 调服务 B：携带短期服务令牌，B 校验 scope"
+      }
+    },
+    {
+      "title": "改造要分批",
+      "body": "全量上零信任成本极高，从最敏感的服务开始。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先做一个服务",
+            "width": "20%",
+            "value": "可落地"
+          },
+          {
+            "label": "全量重构",
+            "width": "100%",
+            "value": "难推进"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "零信任最核心的主张是什么？",
+    "options": [
+      "不因来自内网就默认可信，每次访问都要验证",
+      "所有流量都走公网",
+      "取消防火墙"
+    ],
+    "answer": 0,
+    "explain": "零信任否定的不是网络分区，而是「内网即可信」这条假设。攻击者一旦进入内网就能横着走，正是这条假设造成的。身份与权限要在每次访问时校验，才能把被攻破后的影响限制在一台机器上。"
+  },
+  "further": [
+    {
+      "label": "NIST · 零信任架构",
+      "url": "https://csrc.nist.gov/pubs/sp/800/207/final"
+    }
+  ],
+  "summary": "别因为请求来自内网就直接放行，每次都得验一遍。"
+}

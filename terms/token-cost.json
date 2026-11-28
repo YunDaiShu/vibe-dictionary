@@ -1,0 +1,150 @@
+{
+  "slug": "token-cost",
+  "zh": "Token 成本",
+  "en": "Token Cost",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "按量计费"
+  ],
+  "aliasNotes": {
+    "按量计费": "按处理的 Token 数量收费，输入与输出分开计价，输出通常更贵"
+  },
+  "canonical": "tokenization",
+  "question": "AI 按什么收钱？为什么同样一个问题，贵的时候能差出几十倍？",
+  "definition": "Token 成本指按模型处理的 Token 数量计费，输入与输出通常分开计价。",
+  "example": "同一次问答：输入 800 Token、输出 120 Token，各自乘各自的单价，两项相加才是这次调用花的钱。",
+  "prerequisites": [
+    "tokenization"
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一笔费用怎么算出来",
+    "steps": [
+      {
+        "label": "统计输入",
+        "caption": "提示词与上下文各多少 Token",
+        "target": "输入",
+        "highlight": [
+          "in"
+        ]
+      },
+      {
+        "label": "统计输出",
+        "caption": "生成内容多少 Token",
+        "target": "输出",
+        "highlight": [
+          "out"
+        ]
+      },
+      {
+        "label": "各乘单价",
+        "caption": "输入输出价格不同",
+        "target": "单价",
+        "highlight": [
+          "price"
+        ]
+      },
+      {
+        "label": "汇总",
+        "caption": "单次成本 = 输入费 + 输出费",
+        "target": "汇总",
+        "highlight": [
+          "sum"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "输入",
+          "status": "800 Token",
+          "lines": [
+            "提示词 240",
+            "上下文 560"
+          ]
+        },
+        {
+          "title": "输出",
+          "status": "120 Token",
+          "lines": [
+            "回答正文 120"
+          ]
+        },
+        {
+          "title": "单价",
+          "status": "各不同",
+          "lines": [
+            "输入每百万 2 元",
+            "输出每百万 8 元"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "输出通常更贵",
+      "body": "多数模型输出单价是输入的三到五倍，因为生成要逐个 Token 推理、难以复用。让模型答短一点、只给结论，比压缩提示词省钱更明显。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "输入单价",
+            "width": "25%",
+            "value": "低"
+          },
+          {
+            "label": "输出单价",
+            "width": "100%",
+            "value": "高"
+          }
+        ]
+      }
+    },
+    {
+      "title": "上下文悄悄变贵",
+      "body": "每轮都把历史全文带上，Token 数会滚雪球，第 20 轮的输入可能是第 1 轮的十几倍。只带最近几轮与结论，成本能降一个数量级。",
+      "demo": {
+        "kind": "code",
+        "text": "上下文从 4000 Token 压缩到 600"
+      }
+    },
+    {
+      "title": "先算后跑",
+      "body": "上线前用少量真实样例估算单次成本，再决定调用频率与模型档位，别等账单来了才发现。把每次调用的 Token 数记进日志，异常涨幅一眼可见。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "样例估算",
+          "调用频率",
+          "模型档位"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "多数模型的价格结构是什么？",
+    "options": [
+      "输出单价高于输入",
+      "输入输出同价",
+      "只按次数收费"
+    ],
+    "answer": 0,
+    "explain": "生成比读取更贵是普遍定价：输出要逐个生成、难以批量复用，因此单价通常是输入的数倍，这是公开价目表里的常态。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · Token 与计费说明",
+      "url": "https://help.openai.com/en/articles/4936856-what-are-tokens-and-how-to-count-them"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "输入一份钱，输出几份钱，上下文滚雪球；先算清楚再跑量，日志盯住每次调用的 Token 数。",
+  "prompts": {
+    "vague": "AI 接口这个月账单贵了很多，帮我看看钱都花在哪里，哪些地方可以省。",
+    "precise": "目标：定位一次调用的 Token 成本构成并给出省钱方向。边界：不改业务逻辑；只分析不优化；结论要带数字。验收：列出输入与输出各多少 Token；算出单次成本；指出占比最高的一项并给出压缩方案。"
+  }
+}

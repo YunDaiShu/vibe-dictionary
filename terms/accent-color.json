@@ -1,0 +1,157 @@
+{
+  "slug": "accent-color",
+  "zh": "强调色",
+  "en": "Accent color",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "原生控件着色"
+  ],
+  "aliasNotes": {
+    "原生控件着色": "说明它作用的范围，强调色是属性名直译"
+  },
+  "canonical": "design-token",
+  "updated": "2026-11-28",
+  "question": "复选框那个默认蓝，能不能换成品牌色又不自己画一个假的？",
+  "definition": "强调色是让浏览器把原生复选框、单选框与进度条染成指定颜色的属性。",
+  "example": "给表单容器写一行 accent-color 指向品牌绿，十几个复选框、单选框与滑块一起换色，键盘操作、读屏与高对比度模式全部保持原生行为，比自己画假控件少写三百行脚本。",
+  "prerequisites": [
+    "design-token",
+    "checkbox"
+  ],
+  "prompts": {
+    "vague": "复选框颜色不对就自己画一个，反正也不难吧？",
+    "precise": "目标：把表单里的原生控件染成品牌色。边界：只改颜色，不替换控件；不引入自定义组件。验收：复选框、单选框、进度条颜色一致；键盘空格可切换；高对比度模式下仍可见；暗色主题下颜色重新给值。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一行属性换掉四种控件",
+    "steps": [
+      {
+        "label": "选范围",
+        "caption": "写在表单容器上，全部继承",
+        "target": "范围",
+        "highlight": [
+          "scope"
+        ]
+      },
+      {
+        "label": "给颜色",
+        "caption": "指向语义色而不是硬编码",
+        "target": "取值",
+        "highlight": [
+          "value"
+        ]
+      },
+      {
+        "label": "保住原生行为",
+        "caption": "键盘、读屏、高对比度照旧",
+        "target": "原生",
+        "highlight": [
+          "native"
+        ]
+      },
+      {
+        "label": "暗色单独给",
+        "caption": "浅色在深底上会消失",
+        "target": "主题",
+        "highlight": [
+          "dark"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "一行 accent-color 的覆盖范围",
+      "rules": [
+        {
+          "selector": "form { accent-color: var(--primary) }",
+          "prop": "复选框与单选框",
+          "value": "统一染成品牌绿",
+          "winner": true
+        },
+        {
+          "selector": "input[type=\"checkbox\"]:checked",
+          "prop": "勾选标记",
+          "value": "浏览器自绘，自动反色",
+          "winner": true
+        },
+        {
+          "selector": ".fake-checkbox",
+          "prop": "自定义绘制的假控件",
+          "value": "需自行实现键盘与读屏",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "颜色改了，原生行为一个没丢"
+    }
+  },
+  "points": [
+    {
+      "title": "别为了颜色重造控件",
+      "body": "自己画的复选框要处理空格键、焦点环、禁用态、读屏角色、高对比度模式，少一样就退化成可访问性缺陷。accent-color 一行就能换色并保留全部原生行为，这笔账很好算。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "原生控件",
+          "一行换色",
+          "行为不变"
+        ]
+      }
+    },
+    {
+      "title": "颜色要跟着主题走",
+      "body": "亮色下合适的品牌绿放到深色底上会发灰甚至看不见。强调色引用语义变量，暗色主题里换个更亮的同色相，控件在两种模式下都清晰。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "主题内改值",
+            "width": "100%",
+            "value": "两种模式都清楚"
+          },
+          {
+            "label": "写死一个绿",
+            "width": "45%",
+            "value": "暗色下发灰"
+          }
+        ]
+      }
+    },
+    {
+      "title": "高对比度模式要照顾",
+      "body": "强制颜色模式下，浏览器会用自己的调色板覆盖作者色值，此时不要用 background 图片或伪元素硬画勾选标记，否则勾会消失。让浏览器自绘，是这个属性最大的价值。",
+      "demo": {
+        "kind": "code",
+        "text": "form { accent-color: var(--primary) } 不要叠加自绘伪元素"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "想让原生复选框变成品牌色，最省事又最稳的做法是什么？",
+    "options": [
+      "在容器上设 accent-color",
+      "用伪元素完全重画一个",
+      "用背景图替换整个控件"
+    ],
+    "answer": 0,
+    "explain": "accent-color 只改颜色，键盘、焦点、禁用与高对比度行为都由浏览器负责，一行就够了。重画与换图都要自己补齐这些行为，少写一个就是一处无障碍缺陷。"
+  },
+  "further": [
+    {
+      "label": "MDN · accent-color",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/accent-color"
+    },
+    {
+      "label": "MDN · forced-colors 媒体特性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/forced-colors"
+    }
+  ],
+  "summary": "accent-color 一行给原生控件换色还保留全部行为，取值走语义变量，暗色与高对比度单独验证。"
+}

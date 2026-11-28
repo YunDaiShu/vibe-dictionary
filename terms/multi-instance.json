@@ -1,0 +1,149 @@
+{
+  "slug": "multi-instance",
+  "zh": "多实例",
+  "en": "Multi Instance",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "多副本部署",
+    "水平扩展"
+  ],
+  "aliasNotes": {
+    "多副本部署": "同一服务跑多个实例的部署形态",
+    "水平扩展": "多实例共享负载与容错的部署，前提是无状态"
+  },
+  "canonical": "distributed-system",
+  "question": "同一套服务跑三份，请求到底该发给谁？",
+  "definition": "多实例是同一服务跑多个实例的部署形态，共享负载与容错。",
+  "example": "API 服务三实例挂负载均衡器后，健康检查摘除故障实例，流量平分到存活实例。 配置漂移会导致行为不一致，配置集中下发并做校验。 扩容演练：加一个实例流量自动进来，验证无状态彻底。 灰度发布按实例批次进行，坏了一个批次就停。",
+  "prerequisites": [
+    "distributed-system"
+  ],
+  "prompts": {
+    "vague": "帮我看看多实例怎么部署。",
+    "precise": "目标：设计多实例部署。边界：只做无状态服务；不引入框架。验收：实例无状态；负载均衡健康检查；单实例故障不丢请求；配置一致；日志聚合；扩展加实例即可。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求的多实例路由",
+    "steps": [
+      {
+        "label": "到达",
+        "caption": "请求到达负载均衡",
+        "target": "到达",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "选实例",
+        "caption": "按策略选存活实例",
+        "target": "选实例",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "处理",
+        "caption": "实例处理请求",
+        "target": "处理",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "容错",
+        "caption": "故障实例被摘除",
+        "target": "容错",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "负载均衡",
+          "status": "轮询",
+          "lines": [
+            "健康检查"
+          ]
+        },
+        {
+          "title": "实例 A",
+          "status": "存活",
+          "lines": [
+            "处理请求"
+          ]
+        },
+        {
+          "title": "实例 B",
+          "status": "摘除",
+          "lines": [
+            "健康检查失败"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "实例必须无状态",
+      "body": "会话与本地缓存都是多实例的敌人；状态进共享存储，任何实例都能处理任何请求。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "无状态",
+          "共享存储"
+        ]
+      }
+    },
+    {
+      "title": "健康检查要准",
+      "body": "存活但处理不了的实例要能摘除；健康检查覆盖依赖状态，不是只探进程活着。",
+      "demo": {
+        "kind": "code",
+        "text": "健康检查 + 摘除"
+      }
+    },
+    {
+      "title": "日志要聚合",
+      "body": "三份实例三份日志，不聚合排错靠猜；日志集中一处，按请求链路串起来。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "日志聚合",
+            "width": "25%",
+            "value": "可排错"
+          },
+          {
+            "label": "各自为政",
+            "width": "100%",
+            "value": "靠猜"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "多实例部署的第一前提是什么？",
+    "options": [
+      "实例保持无状态",
+      "配置完全一致",
+      "使用容器技术"
+    ],
+    "answer": 0,
+    "explain": "无状态才能任意路由与水平扩展；配置与容器是工程手段，状态是架构前提，本地会话与缓存是多实例的头号敌人。"
+  },
+  "further": [
+    {
+      "label": "NGINX · 负载均衡",
+      "url": "https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "实例必须无状态，健康检查要准，日志要聚合；多实例的前提是无状态，加机器就能扩。，加机器就能扩，无状态是前提。，灰度按批走，坏一批就停。"
+}

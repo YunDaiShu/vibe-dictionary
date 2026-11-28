@@ -1,0 +1,147 @@
+{
+  "slug": "sticky",
+  "zh": "粘性定位",
+  "en": "Sticky",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "吸顶",
+    "吸附定位"
+  ],
+  "aliasNotes": {
+    "吸顶": "滚动到阈值后固定不动的定位",
+    "吸附定位": "滚动到阈值吸住、离开区间归位的定位方式"
+  },
+  "canonical": "position",
+  "question": "长表格的表头滚着滚着不见了，怎么让它吸在顶部？",
+  "definition": "粘性定位是滚动到阈值后固定、离开区间后归位的定位。",
+  "example": "长表格表头 position: sticky 吸顶，滚出表格区间自动归位，不遮挡内容。 吸顶表头加底部细边框，与滚动内容视觉分离。 吸顶区间结束前 8 像素提前归位，不与下一区块撞边。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我做个吸顶效果。",
+    "precise": "目标：实现一个吸顶表头。边界：只做表头；不引入库。验收：滚动到阈值吸顶；离开区间归位；不遮挡内容；父级高度充足；移动端同样生效。 实现时吸顶元素在移动端同验证，键盘弹出会挤压视口。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次吸顶的过程",
+    "steps": [
+      {
+        "label": "滚动",
+        "caption": "页面向下滚动",
+        "target": "滚动",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "到阈值",
+        "caption": "表头到达顶部阈值",
+        "target": "到阈值",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "吸顶",
+        "caption": "固定在顶部继续可见",
+        "target": "吸顶",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "归位",
+        "caption": "滚出区间自动归位",
+        "target": "归位",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "滚动前",
+          "status": "原位",
+          "lines": [
+            "表头在表格顶部"
+          ]
+        },
+        {
+          "title": "滚过阈值",
+          "status": "吸顶",
+          "lines": [
+            "固定在视口顶部"
+          ]
+        },
+        {
+          "title": "滚出区间",
+          "status": "归位",
+          "lines": [
+            "回到表格顶部"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "父级要够高",
+      "body": "sticky 在父容器内生效，父级高度不够时吸不住；父级就是滚动区间的边界，父级高度等于吸顶区间加原始位置。",
+      "demo": {
+        "kind": "code",
+        "text": "父级高度 > 吸顶区间"
+      }
+    },
+    {
+      "title": "别忘留白",
+      "body": "吸顶元素要留出底部间距或边框，与滚动内容区分；贴着内容吸顶像贴了块膏药，边框用细分隔线最自然。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "底部间距",
+          "区分边框"
+        ]
+      }
+    },
+    {
+      "title": "表头是典型场景",
+      "body": "长表格表头、目录导航、工具栏都适合 sticky；它只固定不脱离文档流，归位自然，比 fixed 更克制也更安全。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "sticky 表头",
+            "width": "25%",
+            "value": "实用"
+          },
+          {
+            "label": "整表固定",
+            "width": "100%",
+            "value": "挡内容"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "粘性定位失效的最常见原因是什么？",
+    "options": [
+      "父容器高度不够或祖先溢出裁剪",
+      "浏览器版本不支持",
+      "z-index 值太小"
+    ],
+    "answer": 0,
+    "explain": "sticky 的活动范围被父容器框住，父级高度不够或祖先设了 overflow 都会让吸顶失效，这是最常见根因。"
+  },
+  "further": [
+    {
+      "label": "MDN · position sticky",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/position"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "父级要够高，别忘留白，表头是典型场景；粘性只固定不脱离，归位自然。，归位自然。 吸顶表头与目录导航是粘性定位的高频场景，省滚动成本。"
+}

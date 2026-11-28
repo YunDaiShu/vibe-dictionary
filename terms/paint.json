@@ -1,0 +1,171 @@
+{
+  "slug": "paint",
+  "zh": "绘制与合成",
+  "en": "Paint & Composite",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "绘制"
+  ],
+  "aliasNotes": {},
+  "canonical": "compositing-layer",
+  "updated": "2026-11-23",
+  "question": "只改了一个透明度，为什么有时候整页都要重画一遍？",
+  "definition": "绘制把布局结果画成像素，合成再把多层按顺序叠起来显示。",
+  "example": "改透明度的元素单独成层时，只在合成阶段处理。 实现「绘制与合成」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "layout-thrash",
+    "compositing-layer"
+  ],
+  "prompts": {
+    "vague": "动画看着掉帧，我把所有元素都加了 transform，还是卡。",
+    "precise": "目标：说明重排、重绘、合成三层的代价差异。边界：只优化这一处动画；不改设计；先看帧率与层数。验收：说明什么改动会走到哪一层；给出让动画只走合成层的写法；指出层数过多的反效果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次改动走到哪一步",
+    "steps": [
+      {
+        "label": "改几何属性",
+        "caption": "宽高位置变了，必须重排",
+        "target": "重排",
+        "highlight": [
+          "reflow"
+        ]
+      },
+      {
+        "label": "重绘像素",
+        "caption": "颜色阴影变了，重画但不重排",
+        "target": "重绘",
+        "highlight": [
+          "paint"
+        ]
+      },
+      {
+        "label": "合成显示",
+        "caption": "只有层位置变化时，只做合成",
+        "target": "合成",
+        "highlight": [
+          "composite"
+        ]
+      },
+      {
+        "label": "层太多反而慢",
+        "caption": "显存与合成开销都会上升",
+        "target": "边界",
+        "highlight": [
+          "limit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三种改动的代价",
+      "panes": [
+        {
+          "title": "改 width",
+          "tone": "bad",
+          "head": [
+            "阶段",
+            "代价"
+          ],
+          "rows": [
+            [
+              "重排 + 重绘",
+              "最贵"
+            ]
+          ],
+          "note": "整棵树都可能受影响"
+        },
+        {
+          "title": "改 background",
+          "tone": "good",
+          "head": [
+            "阶段",
+            "代价"
+          ],
+          "rows": [
+            [
+              "只重绘",
+              "中"
+            ]
+          ],
+          "note": "布局不动"
+        },
+        {
+          "title": "改 transform",
+          "tone": "good",
+          "head": [
+            "阶段",
+            "代价"
+          ],
+          "rows": [
+            [
+              "只合成",
+              "便宜"
+            ]
+          ],
+          "note": "前提是已单独成层"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "顺序是重排、重绘、合成",
+      "body": "重排最贵、重绘其次、合成最便宜，优化方向就是让改动尽量只走到最后一步。 这一条的验收标准：把「顺序是重排、重绘、合成」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "重排",
+          "重绘",
+          "合成"
+        ]
+      }
+    },
+    {
+      "title": "动画优先用 transform 与 opacity",
+      "body": "这两个属性通常只触发合成，不引起重排与重绘，是掉帧最少的动画方式。 这一条的验收标准：把「动画优先用 transform 与 opacity」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "transform: translateX(20px)  // 不要改 left"
+      }
+    },
+    {
+      "title": "层不是越多越好",
+      "body": "每层占显存，层数过多合成反而成为瓶颈。 这一条的验收标准：把「层不是越多越好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "少量关键层",
+            "width": "25%",
+            "value": "有效"
+          },
+          {
+            "label": "到处 will-change",
+            "width": "100%",
+            "value": "更慢"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "想让动画尽量不掉帧，应优先改哪个属性？",
+    "options": [
+      "transform 与 opacity，它们通常只触发合成",
+      "width 与 height",
+      "margin 与 padding"
+    ],
+    "answer": 0,
+    "explain": "几何属性会触发重排，颜色类属性触发重绘，而 transform 与 opacity 在元素独立成层时只需合成，代价明显更低。 回到「绘制与合成」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS 动画性能",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Performance/Animation_performance_and_frame_rate"
+    }
+  ],
+  "summary": "改透明度和改宽度，代价差好几倍，一个只重画一个要重排。 用「绘制与合成」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

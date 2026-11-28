@@ -1,0 +1,160 @@
+{
+  "slug": "code-review",
+  "zh": "代码评审",
+  "en": "Code Review",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "CR",
+    "Pull Request 评审"
+  ],
+  "aliasNotes": {
+    "CR": "Code Review 的缩写"
+  },
+  "canonical": "merge-rebase",
+  "updated": "2026-11-22",
+  "question": "同事提的改动有一千行，我十分钟就点了通过，这样算评审了吗？",
+  "definition": "代码评审是合并前由他人检查正确性、边界与可维护性。",
+  "example": "PR 只改一个功能，附说明与自测结果，评审半小时。",
+  "prerequisites": [
+    "merge-rebase"
+  ],
+  "prompts": {
+    "vague": "我们的 PR 越来越大，评审基本走过场。怎么让评审真的有用而不是拖时间？",
+    "precise": "目标：把评审变成能在半小时内完成的检查。边界：不改团队流程工具；先只规范 PR 大小与说明；不讨论风格偏好。验收：给出 PR 说明模板（做了什么、怎么验、风险点）；说明超过多少行应该拆；列出评审必看的四项。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "一次能看懂的评审",
+    "steps": [
+      {
+        "label": "PR 说明清楚",
+        "caption": "做了什么、怎么验、风险在哪",
+        "target": "说明",
+        "highlight": [
+          "desc"
+        ]
+      },
+      {
+        "label": "控制在可读规模",
+        "caption": "超过四百行就该拆，否则谁也看不细",
+        "target": "规模",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "逐项检查",
+        "caption": "正确性、边界、可读性、是否重复造轮子",
+        "target": "检查",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "提出问题而非命令",
+        "caption": "问「这里并发会有问题吗」比直接命令有用",
+        "target": "沟通",
+        "highlight": [
+          "tone"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种 PR 规模下的评审效果",
+      "panes": [
+        {
+          "title": "1200 行 PR",
+          "tone": "bad",
+          "head": [
+            "评审",
+            "发现问题"
+          ],
+          "rows": [
+            [
+              "扫一眼点通过",
+              "1 个"
+            ]
+          ],
+          "note": "注意力撑不到底"
+        },
+        {
+          "title": "200 行 PR",
+          "tone": "good",
+          "head": [
+            "评审",
+            "发现问题"
+          ],
+          "rows": [
+            [
+              "逐行看",
+              "4 个"
+            ]
+          ],
+          "note": "拆小反而抓得多"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "小 PR 才有真评审",
+      "body": "超过四百行的改动，人的注意力撑不到底，点通过往往代表没看。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "200 行",
+            "width": "25%",
+            "value": "4 个问题"
+          },
+          {
+            "label": "1200 行",
+            "width": "100%",
+            "value": "1 个问题"
+          }
+        ]
+      }
+    },
+    {
+      "title": "先看意图再看实现",
+      "body": "方向错了，代码写得再漂亮也要重来。先确认做法对不对。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先看做法对不对",
+          "再看实现细节"
+        ]
+      }
+    },
+    {
+      "title": "提问题而不是下命令",
+      "body": "提问让对方思考，命令只会得到照做。评审的目的是提高质量。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "「这里并发会有问题吗」",
+          "「改成加锁」"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "什么样的 PR 最容易得到有效评审？",
+    "options": [
+      "单一目的、四百行以内、说明清楚",
+      "改动越多越好一次做完",
+      "只改代码不写说明"
+    ],
+    "answer": 0,
+    "explain": "规模小、目的单一、说明清楚，评审者才能在注意力有效范围内逐行看，也才有余力思考边界。大而全的 PR 通常只能得到一句「看着没问题」，那种通过实际上等于没有评审。"
+  },
+  "further": [
+    {
+      "label": "Google · 代码评审指南",
+      "url": "https://google.github.io/eng-practices/review/"
+    }
+  ],
+  "summary": "合并之前让别人看一遍逻辑和边界，而不是自己点通过。"
+}

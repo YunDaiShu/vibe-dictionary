@@ -1,0 +1,134 @@
+{
+  "slug": "hoisting",
+  "zh": "变量提升",
+  "en": "Hoisting",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "提升",
+    "Hoisting"
+  ],
+  "aliasNotes": {
+    "提升": "指声明被提到作用域顶部"
+  },
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "为什么我在声明之前就能用这个函数，换成变量就报错？",
+  "definition": "变量提升是声明在代码执行前被提到作用域顶部。",
+  "example": "function 声明可以先用后定义，let 不行。 实现「变量提升」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure"
+  ],
+  "prompts": {
+    "vague": "我的代码里函数写在后面却能调用，但变量写后面就报错。这两种到底差在哪？",
+    "precise": "目标：说清 function 与 let、const 提升行为的不同。边界：只讨论声明位置；不改代码风格；不引入工具。验收：给出两段可运行示例说明差异；解释暂时性死区是什么；说明为什么推荐先声明后使用。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "同样写在后面，结果不同",
+    "steps": [
+      {
+        "label": "function 声明",
+        "caption": "整个函数被提升，可以在定义前调用",
+        "target": "可用",
+        "highlight": [
+          "fn"
+        ]
+      },
+      {
+        "label": "var 声明",
+        "caption": "只提升声明，值是 undefined",
+        "target": "有名字但为空",
+        "highlight": [
+          "var"
+        ]
+      },
+      {
+        "label": "let 与 const",
+        "caption": "提升但不初始化，访问即报错",
+        "target": "暂时性死区",
+        "highlight": [
+          "tdz"
+        ]
+      },
+      {
+        "label": "结论",
+        "caption": "先声明后使用，三种情况都不会踩到",
+        "target": "写法建议",
+        "highlight": [
+          "style"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "声明前后的取值",
+      "panes": [
+        {
+          "title": "var",
+          "tone": "bad",
+          "lines": [
+            "console.log(a) // undefined",
+            "var a = 1"
+          ],
+          "note": "声明提升但赋值没提升"
+        },
+        {
+          "title": "let / const",
+          "tone": "good",
+          "lines": [
+            "console.log(b) // 报错",
+            "let b = 1"
+          ],
+          "note": "暂时性死区，更早暴露问题"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "提升的是声明，不是赋值",
+      "body": "var 只把名字提到顶部，值仍在原位。所以访问到的是 undefined。 这一条的验收标准：把「提升的是声明，不是赋值」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "console.log(n)     // undefined\nvar n = 1"
+      }
+    },
+    {
+      "title": "let 有暂时性死区",
+      "body": "从作用域开始到声明之间访问它就会报错，这是为了防止写出难以理解的代码。 这一条的验收标准：把「let 有暂时性死区」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "console.log(count) // 报错\nlet count = 1"
+      }
+    },
+    {
+      "title": "先声明后使用最稳",
+      "body": "依赖提升写代码，读的人必须记住规则细节才能看懂执行顺序。 这一条的验收标准：把「先声明后使用最稳」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先声明后使用",
+          "三种声明都不会踩"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "var 声明在赋值前访问，结果是？",
+    "options": [
+      "undefined",
+      "报错",
+      "null"
+    ],
+    "answer": 0,
+    "explain": "var 的声明被提升，赋值没有。访问时变量已存在但尚未赋值，因此得到 undefined。let 则会直接报错，这正是不推荐 var 的原因之一。 回到「变量提升」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · var 与提升",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/var"
+    }
+  ],
+  "summary": "声明写在后面，前面却能取到，只是值是 undefined。 用「变量提升」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

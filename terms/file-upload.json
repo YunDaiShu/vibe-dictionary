@@ -1,0 +1,133 @@
+{
+  "slug": "file-upload",
+  "zh": "文件上传",
+  "en": "File Upload",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "上传"
+  ],
+  "aliasNotes": {},
+  "canonical": "preflight",
+  "updated": "2026-11-22",
+  "question": "上传大文件时进度条卡住不动，用户体验很差，怎么改？",
+  "definition": "文件上传把本地文件传到服务端，大文件通常需要分片与进度反馈。",
+  "example": "切成一兆一片，逐片上传并显示进度。 实现「文件上传」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "preflight",
+    "loading-state"
+  ],
+  "prompts": {
+    "vague": "用户传视频经常失败，还看不到进度。该怎么改上传方式？",
+    "precise": "目标：让大文件上传可断点、可反馈。边界：只改上传组件；不改存储；先支持一种文件类型。验收：说明分片与并发数的取舍；给出进度与失败重试的界面；演示中断后能续传。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "大文件上传的三个要点",
+    "steps": [
+      {
+        "label": "分片",
+        "caption": "切成固定大小，便于重传",
+        "target": "切片",
+        "highlight": [
+          "chunk"
+        ]
+      },
+      {
+        "label": "并发与限速",
+        "caption": "同时传几片，太多反而更慢",
+        "target": "并发",
+        "highlight": [
+          "concurrency"
+        ]
+      },
+      {
+        "label": "进度反馈",
+        "caption": "已传片数比百分比更可靠",
+        "target": "反馈",
+        "highlight": [
+          "progress"
+        ]
+      },
+      {
+        "label": "断点续传",
+        "caption": "记录已完成分片，中断可续",
+        "target": "续传",
+        "highlight": [
+          "resume"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "分片上传的一片",
+      "method": "PUT",
+      "path": "/upload/chunk?index=3&total=12",
+      "requestHeaders": [
+        "Content-Type: application/octet-stream",
+        "Content-Range: bytes 3145728-4194303/12582912"
+      ],
+      "status": "200 OK",
+      "response": "{ \"received\": 4, \"total\": 12 }",
+      "note": "每片独立可重试；服务端记录已收分片，断网后可续传"
+    }
+  },
+  "points": [
+    {
+      "title": "并发不是越高越快",
+      "body": "带宽固定时，十几个并发互相抢，总耗时反而比四个并发更久。 这一条的验收标准：把「并发不是越高越快」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "4 并发",
+            "width": "30%",
+            "value": "稳定"
+          },
+          {
+            "label": "20 并发",
+            "width": "100%",
+            "value": "互相抢"
+          }
+        ]
+      }
+    },
+    {
+      "title": "进度要真实",
+      "body": "用假动画凑进度，网络卡住时进度条还在走，用户以为快好了其实早停了。 这一条的验收标准：把「进度要真实」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "progress = doneChunks / totalChunks"
+      }
+    },
+    {
+      "title": "失败要能续",
+      "body": "记录已上传的分片编号，重传时只补缺的那几片，而不是从头再来。 这一条的验收标准：把「失败要能续」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "记录已传片",
+          "断网可续",
+          "只补缺口"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "大文件上传为什么要分片？",
+    "options": [
+      "失败时只需重传出错的分片，而不是整个文件",
+      "分片能减小文件体积",
+      "分片能提高清晰度"
+    ],
+    "answer": 0,
+    "explain": "整包上传一旦中断就前功尽弃，大文件尤其明显。分片把失败影响限制在单个分片，配合记录已完成分片即可实现断点续传，只补缺失部分。 回到「文件上传」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 使用 FormData",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/FormData/Using_FormData_Objects"
+    }
+  ],
+  "summary": "传大文件老是失败，切成小块传，断了还能接着传。 用「文件上传」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

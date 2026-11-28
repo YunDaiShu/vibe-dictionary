@@ -1,0 +1,150 @@
+{
+  "slug": "generator",
+  "zh": "生成器",
+  "en": "Generator",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "function*",
+    "迭代器"
+  ],
+  "aliasNotes": {},
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "函数执行到一半能暂停，下次再从那儿继续，这是什么机制？",
+  "definition": "生成器函数用 yield 暂停与恢复，按需逐个产出值。",
+  "example": "遍历百万条数据时，每次只取一条。 实现「生成器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure",
+    "event-loop"
+  ],
+  "prompts": {
+    "vague": "我要处理一个很大的列表，一次性算完会卡死页面。听说生成器可以一点点产出？",
+    "precise": "目标：用生成器把大任务拆成按需产出。边界：只改这一处遍历；不改数据结构；不引入库。验收：说明 yield 的暂停点在哪里；给出按需取值的写法；演示处理大数据时页面不再卡顿。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次执行，按需取一段",
+    "steps": [
+      {
+        "label": "调用不执行",
+        "caption": "生成器函数调用后只是创建迭代器",
+        "target": "创建",
+        "highlight": [
+          "create"
+        ]
+      },
+      {
+        "label": "next 才跑到 yield",
+        "caption": "执行到 yield 停下并给出当前值",
+        "target": "暂停",
+        "highlight": [
+          "pause"
+        ]
+      },
+      {
+        "label": "再次 next 继续",
+        "caption": "从上次停下的位置往下走",
+        "target": "恢复",
+        "highlight": [
+          "resume"
+        ]
+      },
+      {
+        "label": "取完即结束",
+        "caption": "done 为 true，该迭代器失效",
+        "target": "结束",
+        "highlight": [
+          "done"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "一次取值的两种方式",
+      "panes": [
+        {
+          "title": "一次性建数组",
+          "tone": "bad",
+          "lines": [
+            "const all = buildHugeArray()",
+            "只用到前三个"
+          ],
+          "note": "内存被整份占住"
+        },
+        {
+          "title": "生成器惰性求值",
+          "tone": "good",
+          "lines": [
+            "function* gen() { yield 1 }",
+            "for (const x of gen())",
+            "要一个算一个"
+          ],
+          "note": "按需计算"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它解决的是节奏",
+      "body": "不是让计算变快，而是让出主线程，让页面保持响应。 这一条的验收标准：把「它解决的是节奏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不等于更快",
+          "让出主线程",
+          "页面不卡"
+        ]
+      }
+    },
+    {
+      "title": "惰性求值",
+      "body": "不取就不算，处理超大集合时可以只取前几十条。 这一条的验收标准：把「惰性求值」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按需取 20 条",
+            "width": "10%",
+            "value": "只算 20 次"
+          },
+          {
+            "label": "全部算完",
+            "width": "100%",
+            "value": "100 万次"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别和 async 混为一谈",
+      "body": "生成器本身不处理异步，只是暂停执行流。 这一条的验收标准：把「别和 async 混为一谈」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "生成器：同步暂停",
+          "async：处理异步",
+          "两者可组合"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "生成器最核心的能力是什么？",
+    "options": [
+      "暂停与恢复执行，按需产出值",
+      "让计算变快",
+      "自动处理异步"
+    ],
+    "answer": 0,
+    "explain": "yield 让函数可以在中途停下并在下次继续。它改变的是执行节奏与按需性，既不提速也不自带异步能力，只是把「一次算完」换成「要一个算一个」。 回到「生成器」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 生成器函数",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/function*"
+    }
+  ],
+  "summary": "函数可以中途停下来，等你再要一个值的时候接着往下跑。 用「生成器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

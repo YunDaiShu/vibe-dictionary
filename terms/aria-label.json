@@ -1,0 +1,144 @@
+{
+  "slug": "aria-label",
+  "zh": "无障碍标签",
+  "en": "Accessible Name",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "aria-label"
+  ],
+  "aliasNotes": {},
+  "canonical": "semantic-html",
+  "updated": "2026-11-23",
+  "question": "图标按钮在屏幕上看得懂，读屏软件却只念「按钮」，怎么修？",
+  "definition": "无障碍标签给元素提供可读名称，图标按钮必须显式声明。",
+  "example": "给只有图标的关闭按钮加 aria-label 关闭。 实现「无障碍标签」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "semantic-html",
+    "focus-ring"
+  ],
+  "prompts": {
+    "vague": "我们的图标按钮读屏只念按钮，用户不知道点了会怎样。",
+    "precise": "目标：让所有无文字控件都有可读名称并说明优先级。边界：只改命名；不改布局；不重复朗读。验收：说明名称从哪里来；给出三种标注方式与优先级；指出只写 title 的问题。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "读屏软件怎么读出这个按钮",
+    "steps": [
+      {
+        "label": "找可读文字",
+        "caption": "按钮内的文字是首选名称",
+        "target": "文字",
+        "highlight": [
+          "text"
+        ]
+      },
+      {
+        "label": "没有就看标签",
+        "caption": "aria-label 补上名称",
+        "target": "标签",
+        "highlight": [
+          "label"
+        ]
+      },
+      {
+        "label": "再退到关联文字",
+        "caption": "aria-labelledby 指向可见文本",
+        "target": "关联",
+        "highlight": [
+          "ref"
+        ]
+      },
+      {
+        "label": "隐藏装饰元素",
+        "caption": "纯装饰图标加 aria-hidden",
+        "target": "清理",
+        "highlight": [
+          "hide"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种图标按钮",
+      "panes": [
+        {
+          "title": "只有图标",
+          "tone": "bad",
+          "lines": [
+            "屏幕上一个叉",
+            "读屏念：按钮"
+          ],
+          "note": "看不到图的人无法判断"
+        },
+        {
+          "title": "带无障碍标签",
+          "tone": "good",
+          "lines": [
+            "aria-label 关闭对话框",
+            "读屏念：关闭对话框，按钮"
+          ],
+          "note": "一句话说清动作"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "名称有优先级",
+      "body": "文字内容优先于 aria-label，再退到 labelledby 关联。 这一条的验收标准：把「名称有优先级」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "可见文字",
+          "aria-label",
+          "labelledby"
+        ]
+      }
+    },
+    {
+      "title": "装饰图标要隐藏",
+      "body": "不隐藏时读屏会把每个图形元素都念一遍，真正的信息被淹没在噪音里。 这一条的验收标准：把「装饰图标要隐藏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "aria-hidden",
+            "width": "20%",
+            "value": "干净"
+          },
+          {
+            "label": "不隐藏",
+            "width": "100%",
+            "value": "噪音"
+          }
+        ]
+      }
+    },
+    {
+      "title": "title 不能替代",
+      "body": "移动端与键盘用户大多看不到悬停提示，只有真正的无障碍名称才会被读出来。 这一条的验收标准：把「title 不能替代」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<button aria-label=\"关闭\"><svg aria-hidden=\"true\">"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个只有图标、没有文字的按钮，读屏应该靠什么知道它的作用？",
+    "options": [
+      "显式的无障碍名称，例如 aria-label",
+      "图标的颜色",
+      "按钮的大小"
+    ],
+    "answer": 0,
+    "explain": "读屏软件无法解释图形。只有通过可见文字、aria-label 或 aria-labelledby 提供名称，用户才能知道这个按钮做什么。 回到「无障碍标签」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · aria-label",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Attributes/aria-label"
+    }
+  ],
+  "summary": "那种只放一个图标的按钮，得让读屏软件念出它是干什么的。 用「无障碍标签」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

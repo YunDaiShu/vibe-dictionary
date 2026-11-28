@@ -1,0 +1,170 @@
+{
+  "slug": "chat-bubble",
+  "zh": "聊天气泡",
+  "en": "Chat bubble",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "消息气泡"
+  ],
+  "aliasNotes": {
+    "消息气泡": "把重点放在「消息」上，其实气泡才是那条消息的外壳"
+  },
+  "canonical": "conversation-history",
+  "updated": "2026-11-28",
+  "question": "对话里那句话的气泡，左边右边到底该怎么放，为什么总有人放反？",
+  "definition": "聊天气泡是承载单条消息的容器，用方向与底色区分谁在说话。",
+  "example": "客服会话里用户消息靠右、浅蓝底、右下角收圆；客服消息靠左、白底带细边框、左下角收圆。同一条消息超过四行时整块气泡折成四行加「展开」，连续三条消息之间只留 4 像素。",
+  "prerequisites": [
+    "conversation-history",
+    "avatar"
+  ],
+  "prompts": {
+    "vague": "对话界面照微信抄一遍就行了吧，气泡不是随便摆摆？",
+    "precise": "目标：实现一对一对话的消息气泡。边界：只做气泡本身，不碰列表滚动逻辑；单条消息超过四行折叠。验收：己方与对方靠方向与底色两处区分，不只靠颜色；连续消息间距小于换人间距；长文本不撑破容器且可展开。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条消息的气泡规矩",
+    "steps": [
+      {
+        "label": "方向区别人",
+        "caption": "己方靠右，对方靠左",
+        "target": "方向",
+        "highlight": [
+          "side"
+        ]
+      },
+      {
+        "label": "别只靠颜色",
+        "caption": "色觉障碍下颜色不可靠",
+        "target": "形状",
+        "highlight": [
+          "shape"
+        ]
+      },
+      {
+        "label": "连续消息合并",
+        "caption": "同一人连发，间距收紧",
+        "target": "间距",
+        "highlight": [
+          "group"
+        ]
+      },
+      {
+        "label": "长文本折叠",
+        "caption": "四行以上折叠并给展开",
+        "target": "折叠",
+        "highlight": [
+          "clamp"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种气泡写法",
+      "body": "text",
+      "text": [
+        "下周二的评审改到 10 点可以吗？"
+      ],
+      "columns": [
+        {
+          "label": "己方：靠右 + 浅蓝",
+          "style": {
+            "textAlign": "right",
+            "background": "#dbeafe",
+            "color": "#12335c",
+            "borderRadius": "12px 12px 3px 12px"
+          },
+          "note": "方向、底色、圆角三处都在提示"
+        },
+        {
+          "label": "对方：靠左 + 浅灰",
+          "style": {
+            "textAlign": "left",
+            "background": "#eef2f7",
+            "color": "#1f2937",
+            "borderRadius": "12px 12px 12px 3px"
+          },
+          "note": "底色差别要够，别只用极浅色"
+        },
+        {
+          "label": "只靠颜色",
+          "style": {
+            "background": "#dbeafe",
+            "color": "#12335c"
+          },
+          "note": "方向缺失，色盲用户分不清谁说的"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "方向比颜色更可靠",
+      "body": "左与右是有位置的信号，颜色是要辨色的信号。约每十二个男性里就有一个色觉异常，只靠浅蓝与浅灰区分说话人，对他们是同一块灰。方向加圆角收口两处一起给，才不挑人。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "靠右",
+          "右下角收圆",
+          "浅蓝底"
+        ]
+      }
+    },
+    {
+      "title": "连续消息收紧间距",
+      "body": "同一个人连发三条，条间距 4 像素；换人时留 16 像素。这个落差比任何分割线都清楚地告诉你「换人说话了」，也顺手解决了一屏全是等距气泡看着累的问题。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "同一人连发",
+            "width": "22%",
+            "value": "4px"
+          },
+          {
+            "label": "换人",
+            "width": "100%",
+            "value": "16px"
+          }
+        ]
+      }
+    },
+    {
+      "title": "状态别塞进气泡尾巴",
+      "body": "已读、送达、时间戳挤在气泡右下角，会和文字最后一行打架，长消息尤其明显。把时间放在气泡外侧同一行，状态用图标加可读文字，读屏只播一次。",
+      "demo": {
+        "kind": "quote",
+        "text": "时间戳放外侧，状态一次播报"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一个人连发三条消息，气泡该怎么排？",
+    "options": [
+      "靠得更近，换人处才拉开间距",
+      "每条都留一样大的间距保持整齐",
+      "合并成一条不显示条数"
+    ],
+    "answer": 0,
+    "explain": "间距本身就是分组信号，连发收紧、换人拉开，用户不用读内容也知道谁在说话。全部等距会让三条消息看着像三个人在轮番发言，判断成本反而更高。"
+  },
+  "further": [
+    {
+      "label": "WAI-ARIA APG · feed 模式（消息流）",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/feed/"
+    },
+    {
+      "label": "WCAG 2.2 · 不只是用颜色传达信息",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html"
+    }
+  ],
+  "summary": "气泡靠方向与底色两个信号区分说话人，连发收紧间距，长文本折叠而不是撑破屏幕。"
+}

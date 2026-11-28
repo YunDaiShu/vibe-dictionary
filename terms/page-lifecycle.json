@@ -1,0 +1,141 @@
+{
+  "slug": "page-lifecycle",
+  "zh": "页面生命周期",
+  "en": "Page Lifecycle",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "生命周期",
+    "onShow/onHide"
+  ],
+  "aliasNotes": {
+    "生命周期": "指页面从加载到卸载的几个阶段"
+  },
+  "canonical": "state",
+  "updated": "2026-11-22",
+  "question": "从别的页面返回后，我页面上的数据没刷新，是哪里没写对？",
+  "definition": "页面生命周期把页面的加载、显示、隐藏与卸载分成四个阶段。",
+  "example": "返回页面触发 onShow，可在其中刷新数据。 实现「页面生命周期」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "state",
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "用户切到别的页面再回来，我列表里还是旧数据。该在哪个阶段刷新才合适？",
+    "precise": "目标：把数据刷新放在正确的生命周期阶段。边界：只改这一处刷新逻辑；不改数据来源；避免每次显示都发请求。验收：说明四个阶段各做什么；给出「首次加载一次、返回时按需刷新」的写法；演示返回后数据更新。"
+  },
+  "flow": {
+    "kind": "timeline",
+    "title": "页面从打开到关闭",
+    "steps": [
+      {
+        "label": "加载",
+        "caption": "只发生一次，适合拉首屏数据",
+        "target": "onLoad",
+        "highlight": [
+          "load"
+        ]
+      },
+      {
+        "label": "显示",
+        "caption": "每次进入前都触发，适合刷新",
+        "target": "onShow",
+        "highlight": [
+          "show"
+        ]
+      },
+      {
+        "label": "隐藏",
+        "caption": "切走时触发，可停掉定时器",
+        "target": "onHide",
+        "highlight": [
+          "hide"
+        ]
+      },
+      {
+        "label": "卸载",
+        "caption": "关闭时清理监听与缓存",
+        "target": "onUnload",
+        "highlight": [
+          "unload"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "页面生命周期三方",
+      "panes": [
+        {
+          "title": "框架",
+          "status": "调度",
+          "lines": [
+            "创建 → 挂载 → 显示",
+            "隐藏 → 卸载"
+          ]
+        },
+        {
+          "title": "页面",
+          "status": "响应",
+          "lines": [
+            "加载时取数",
+            "显示时刷新角标"
+          ]
+        },
+        {
+          "title": "用户",
+          "status": "感知",
+          "lines": [
+            "切回来数据是新的",
+            "不重复请求"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "加载只有一次",
+      "body": "放在 onLoad 的请求，返回页面时不会再执行，这就是数据不更新的原因。 这一条的验收标准：把「加载只有一次」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "onLoad  // 只在首次打开执行一次"
+      }
+    },
+    {
+      "title": "显示会反复触发",
+      "body": "需要每次都新的话放 onShow，但要避免每次进入都发重请求。 这一条的验收标准：把「显示会反复触发」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "onShow  // 每次返回都会触发 → 这里刷新数据"
+      }
+    },
+    {
+      "title": "隐藏时收干净",
+      "body": "定时器、轮询、监听完结在 onHide 或 onUnload，否则会持续耗电。 这一条的验收标准：把「隐藏时收干净」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "onHide 停定时器",
+          "onUnload 清监听"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "从其他页面返回后需要刷新数据，应放在哪个阶段？",
+    "options": [
+      "onShow",
+      "onLoad",
+      "onUnload"
+    ],
+    "answer": 0,
+    "explain": "onLoad 只在首次打开页面时执行一次，从详情返回不会再次触发，所以拿它刷新数据经常失效。onShow 每次页面显示都会执行，适合做按需刷新与同步角标。 回到「页面生命周期」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信开放文档 · 页面生命周期",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/app-service/page-life-cycle.html"
+    }
+  ],
+  "summary": "页面被切走、切回来，分别会触发哪几个阶段。 用「页面生命周期」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

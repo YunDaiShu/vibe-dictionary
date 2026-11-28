@@ -1,0 +1,148 @@
+{
+  "slug": "timezone-handling",
+  "zh": "时区处理",
+  "en": "Timezone Handling",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "时间与时区"
+  ],
+  "aliasNotes": {},
+  "canonical": "log-aggregation",
+  "updated": "2026-11-22",
+  "question": "同一条订单，用户看到的是昨天，后台显示今天，谁错了？",
+  "definition": "时区处理规定存储用统一时间、展示按用户时区换算。",
+  "example": "数据库存 UTC，界面按浏览器时区显示。 实现「时区处理」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "log-aggregation",
+    "backup-restore"
+  ],
+  "prompts": {
+    "vague": "用户和客服看到的日期不一样，客服还按错日期查了日志。该怎么统一？",
+    "precise": "目标：建立存储、传输、展示三层的时间规则。边界：只处理订单时间字段；不改业务逻辑；历史数据要保持语义。验收：说明每层该用什么时间标准；给出展示换算的写法；演示两端看到一致结果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三层各用什么时间",
+    "steps": [
+      {
+        "label": "存储",
+        "caption": "统一存 UTC，不带时区歧义",
+        "target": "UTC",
+        "highlight": [
+          "store"
+        ]
+      },
+      {
+        "label": "传输",
+        "caption": "带时区偏移的 ISO 8601 字符串",
+        "target": "ISO",
+        "highlight": [
+          "api"
+        ]
+      },
+      {
+        "label": "展示",
+        "caption": "按用户所在时区换算",
+        "target": "本地",
+        "highlight": [
+          "show"
+        ]
+      },
+      {
+        "label": "日志也要统一",
+        "caption": "排查时用同一时间标准",
+        "target": "一致",
+        "highlight": [
+          "log"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次下单时间的三种表示",
+      "panes": [
+        {
+          "title": "数据库",
+          "status": "UTC",
+          "lines": [
+            "2026-11-22T02:30:00Z"
+          ]
+        },
+        {
+          "title": "接口",
+          "status": "带偏移",
+          "lines": [
+            "2026-11-22T10:30:00+08:00"
+          ]
+        },
+        {
+          "title": "界面",
+          "status": "本地时区",
+          "lines": [
+            "北京 11-22 10:30",
+            "洛杉矶 11-21 18:30"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "存储永远用 UTC",
+      "body": "存本地时间，一旦跨时区或夏令时就会乱。 这一条的验收标准：把「存储永远用 UTC」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "存 UTC",
+          "传输带偏移",
+          "展示按本地"
+        ]
+      }
+    },
+    {
+      "title": "不要手算时差",
+      "body": "夏令时会让「固定 8 小时」的假设失效。 这一条的验收标准：把「不要手算时差」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "用 Intl.DateTimeFormat 换算，而不是手动加减小时"
+      }
+    },
+    {
+      "title": "日志时间要标口径",
+      "body": "排查时两端时间不一致，会得出完全错误的结论。 这一条的验收标准：把「日志时间要标口径」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "统一 UTC",
+            "width": "20%",
+            "value": "可对齐"
+          },
+          {
+            "label": "各写各的",
+            "width": "100%",
+            "value": "对不上"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "数据库里应该用什么时间标准存储时间字段？",
+    "options": [
+      "UTC",
+      "服务器本地时间",
+      "用户所在时区"
+    ],
+    "answer": 0,
+    "explain": "UTC 没有歧义、不涉夏令时，作为唯一存储标准最稳。展示时再按用户所在时区换算成当地时间，这样同一条记录在任何端都不会出现「日期差一天」这种自相矛盾。 回到「时区处理」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 日期与时间",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Date"
+    }
+  ],
+  "summary": "存的时候统一用 UTC，显示时再按用户所在地换算。 用「时区处理」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,150 @@
+{
+  "slug": "route-nav",
+  "zh": "路由跳转",
+  "en": "Route Navigation",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "页面跳转"
+  ],
+  "aliasNotes": {},
+  "canonical": "page-params",
+  "updated": "2026-11-22",
+  "question": "为什么从详情页返回后，列表又回到了顶部？",
+  "definition": "路由跳转决定页面栈如何变化，返回时能否保留原状态。",
+  "example": "navigateTo 入栈，redirectTo 替换当前页。 实现「路由跳转」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "page-params",
+    "page-lifecycle"
+  ],
+  "prompts": {
+    "vague": "用户从列表点进详情再返回，列表滚动位置没了，得重新翻。该怎么处理？",
+    "precise": "目标：让返回时保留列表状态与滚动位置。边界：只改这一处跳转；不改数据结构；不引入状态库。验收：说明三种跳转对页面栈的影响；给出保留状态的写法；演示返回后位置不变。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "跳转方式决定返回时看到什么",
+    "steps": [
+      {
+        "label": "navigateTo",
+        "caption": "入栈，可返回，最多十层",
+        "target": "入栈",
+        "highlight": [
+          "push"
+        ]
+      },
+      {
+        "label": "redirectTo",
+        "caption": "替换当前页，无法返回",
+        "target": "替换",
+        "highlight": [
+          "replace"
+        ]
+      },
+      {
+        "label": "switchTab",
+        "caption": "切到 tab 页，清空其他栈",
+        "target": "切换",
+        "highlight": [
+          "switch"
+        ]
+      },
+      {
+        "label": "保留状态",
+        "caption": "列表页不重建才能保持滚动位置",
+        "target": "状态",
+        "highlight": [
+          "keep"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "列表页与详情页",
+      "url": "app.example.com/list",
+      "title2": "词条列表（滚动到第 40 条）",
+      "head": [
+        "页面",
+        "栈位置",
+        "返回后"
+      ],
+      "rows": [
+        [
+          "列表",
+          "栈底",
+          "保留滚动位置"
+        ],
+        [
+          "详情",
+          "栈顶",
+          "返回即回列表"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "进入详情",
+          "primary": true
+        }
+      ],
+      "hint": "用入栈跳转，返回时列表不会重建，位置自然保留"
+    }
+  },
+  "points": [
+    {
+      "title": "入栈才有返回",
+      "body": "redirectTo 会替换当前页，用户按返回直接退出。 这一条的验收标准：把「入栈才有返回」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "navigateTo",
+            "width": "20%",
+            "value": "可返回"
+          },
+          {
+            "label": "redirectTo",
+            "width": "100%",
+            "value": "无返回"
+          }
+        ]
+      }
+    },
+    {
+      "title": "栈深度有限",
+      "body": "页面栈最多十层，深层页面再往上跳会直接失败，这种情况要改用替换式跳转。 这一条的验收标准：把「栈深度有限」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "栈深 10 层上限，深层跳转改用 redirectTo"
+      }
+    },
+    {
+      "title": "状态保留靠不重建",
+      "body": "列表页留在栈里就不会重建，滚动位置自然保留。 这一条的验收标准：把「状态保留靠不重建」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不重建",
+          "位置保留",
+          "体验连贯"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "希望用户能按返回键回到列表页，应该用哪种跳转？",
+    "options": [
+      "navigateTo",
+      "redirectTo",
+      "reLaunch"
+    ],
+    "answer": 0,
+    "explain": "navigateTo 把新页面压入页面栈，返回时回到上一页且原页面状态保留。redirectTo 与 reLaunch 都会销毁当前页面。 回到「路由跳转」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 路由 API",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/api/route/wx.navigateTo.html"
+    }
+  ],
+  "summary": "从详情返回，列表又回到顶部了。 用「路由跳转」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

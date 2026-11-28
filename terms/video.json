@@ -1,0 +1,135 @@
+{
+  "slug": "video",
+  "zh": "视频",
+  "en": "Video",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "视频组件",
+    "媒体播放"
+  ],
+  "aliasNotes": {
+    "视频组件": "播放视频的媒体元素",
+    "媒体播放": "视频的网页播放组件，控件与字幕都要键盘可达"
+  },
+  "canonical": "component",
+  "question": "页面上嵌一段视频，为什么有的自动播放把人吓一跳？",
+  "definition": "视频是播放动态影像的媒体元素，需要字幕与控制。",
+  "example": "教程视频默认静音不自动播放，带播放控件与字幕，封面图加载前可见，播完显示重播按钮；进度条支持拖动定位，键盘左右键小步快退快进。",
+  "prerequisites": [
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我嵌一个视频，别自动播放，要有字幕。",
+    "precise": "目标：实现一个教程视频组件。边界：只做单视频；带字幕；不引入库。验收：默认不自动播放；有播放控件；字幕可开关；有封面占位；键盘可操作播放；加载失败有提示。 实现时首屏不加载视频本体，点击播放才请求，节省流量与首屏时间。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次视频播放的完整交互",
+    "steps": [
+      {
+        "label": "加载",
+        "caption": "显示封面与播放按钮",
+        "target": "加载",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "播放",
+        "caption": "用户点击开始播放",
+        "target": "播放",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "控制",
+        "caption": "进度、音量、字幕可控",
+        "target": "控制",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "结束",
+        "caption": "播完显示重播",
+        "target": "结束",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "教程视频",
+      "url": "learn.example.com",
+      "field": {
+        "label": "控件",
+        "value": ""
+      }
+    }
+  },
+  "points": [
+    {
+      "title": "默认别自动播",
+      "body": "自动播放的声音会吓人一跳，还消耗流量；默认封面加播放按钮，用户主动开始，尊重是体验的一部分，也是合规要求。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "默认静音",
+          "用户触发"
+        ]
+      }
+    },
+    {
+      "title": "字幕是刚需",
+      "body": "听障用户与静音环境都需要字幕；提供字幕开关，字幕文件与视频同步，字幕是视频可用的基本条件。",
+      "demo": {
+        "kind": "code",
+        "text": "<track> 字幕轨道"
+      }
+    },
+    {
+      "title": "控件要键盘可达",
+      "body": "播放暂停、进度、音量都要键盘可操作；只有鼠标能点的播放器，键盘用户看不了视频，控件可达是底线。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "键盘可控",
+            "width": "25%",
+            "value": "完整"
+          },
+          {
+            "label": "纯鼠标",
+            "width": "100%",
+            "value": "缺一块"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页面嵌入视频的默认行为最好是？",
+    "options": [
+      "不自动播放、显示封面",
+      "自动播放带声音",
+      "无声循环播放"
+    ],
+    "answer": 0,
+    "explain": "自动播放的声音打扰用户、浪费流量，多数浏览器也限制；封面加播放按钮把开始权交给用户，字幕与键盘控件让视频对所有人可用。"
+  },
+  "further": [
+    {
+      "label": "MDN · video 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/video"
+    },
+    {
+      "label": "MDN · track 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/track"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "默认别自动播，字幕是刚需，控件要键盘可达；把开始权交给用户，播完给重播。，播完给重播。"
+}

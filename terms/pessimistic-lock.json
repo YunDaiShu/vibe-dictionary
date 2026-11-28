@@ -1,0 +1,147 @@
+{
+  "tier": "b",
+  "aliases": [
+    "行锁"
+  ],
+  "aliasNotes": {
+    "行锁": "锁住这一行再操作"
+  },
+  "canonical": "optimistic-lock",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "判断与写入必须原子",
+      "body": "先查再写中间有窗口，并发时两个请求都会通过检查。 这一条的验收标准：把「判断与写入必须原子」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "UPDATE stock SET n = n - 1 WHERE id = 7 AND n > 0;"
+      }
+    },
+    {
+      "title": "条件更新常常够了",
+      "body": "带 WHERE n > 0 的条件更新，比显式加锁更轻，也能防超卖。 这一条的验收标准：把「条件更新常常够了」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "条件更新",
+            "width": "20%",
+            "value": "锁范围小"
+          },
+          {
+            "label": "长事务加锁",
+            "width": "100%",
+            "value": "阻塞久"
+          }
+        ]
+      }
+    },
+    {
+      "title": "锁要能超时释放",
+      "body": "事务里做网络请求会让锁一直不释放，必须设超时并缩短事务。 这一条的验收标准：把「锁要能超时释放」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "锁超时设置",
+          "事务里不发请求",
+          "尽快提交"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种写法能直接防住超卖？",
+    "options": [
+      "UPDATE ... WHERE n > 0",
+      "先 SELECT 再看 n 是否大于 0",
+      "把库存加到缓存里"
+    ],
+    "answer": 0,
+    "explain": "条件更新把「判断有货」与「扣减库存」合成一条语句，由数据库保证原子性，两个并发请求只有一个能让影响行数为一。先查再写在并发下必然存在窗口期，缓存也解决不了这个问题。 回到「悲观锁」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MySQL · 锁",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-locking.html"
+    }
+  ],
+  "slug": "pessimistic-lock",
+  "zh": "悲观锁",
+  "en": "Pessimistic Lock",
+  "category": "backend",
+  "question": "抢票时明明只剩一张，两个人却都下单成功了，怎么堵住？",
+  "definition": "悲观锁在操作前先锁住数据行，别的事务只能等它结束。",
+  "example": "SELECT ... FOR UPDATE 锁住库存行再扣减。 实现「悲观锁」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "transaction",
+    "optimistic-lock"
+  ],
+  "prompts": {
+    "vague": "抢购时库存出现负数是为什么？代码里明明先查了剩余数量再扣。",
+    "precise": "目标：把查与扣合成一个受锁保护的原子操作。边界：只改库存扣减这一处；不改表结构；避免长事务；锁超时要有兜底。验收：说明先查后扣为什么会超卖；给出加锁或条件更新的写法；演示并发下不再超卖。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "先查后扣为什么会超卖",
+    "steps": [
+      {
+        "label": "两个请求同时查",
+        "caption": "都看到剩余 1，都认为可以买",
+        "target": "同时读",
+        "highlight": [
+          "read"
+        ]
+      },
+      {
+        "label": "两个都去扣",
+        "caption": "扣减语句各自执行，库存变 -1",
+        "target": "超卖",
+        "highlight": [
+          "oversell"
+        ]
+      },
+      {
+        "label": "加锁或条件更新",
+        "caption": "把判断与扣减合成一条原子语句",
+        "target": "原子",
+        "highlight": [
+          "atomic"
+        ]
+      },
+      {
+        "label": "锁的代价",
+        "caption": "事务越长，等待越久，吞吐越低",
+        "target": "成本",
+        "highlight": [
+          "cost"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "并发写同一行",
+      "panes": [
+        {
+          "title": "不加锁",
+          "tone": "bad",
+          "lines": [
+            "两个事务同时改",
+            "后提交的覆盖前一个"
+          ],
+          "note": "更新丢失"
+        },
+        {
+          "title": "行锁",
+          "tone": "good",
+          "lines": [
+            "SELECT … FOR UPDATE",
+            "后到者等待",
+            "提交后释放"
+          ],
+          "note": "一致性优先，牺牲并发"
+        }
+      ]
+    }
+  },
+  "summary": "改之前先把这行锁住，别人只能排队等你改完。 用「悲观锁」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

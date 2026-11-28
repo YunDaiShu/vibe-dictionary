@@ -1,0 +1,56 @@
+{
+  "slug": "component",
+  "question": "The same card appears on three pages, and changing it means editing three files. What fixes that?",
+  "definition": "A component is a reusable UI unit that bundles structure, styles and behaviour together.",
+  "example": "One Card component with props for title, body and action, used on every page.",
+  "summary": "A piece of interface you write once and reuse everywhere, like a card or a button.",
+  "prompts": {
+    "vague": "We copy-pasted the same card into three pages and now every fix takes three edits.",
+    "precise": "Goal: one implementation, many usages. Boundaries: only the card; no design changes; existing pages must render the same. Acceptance: name what becomes a prop; show the call site; explain what happens to page-specific tweaks."
+  },
+  "points": [
+    {
+      "title": "Reuse is the side effect, not the goal",
+      "body": "You extract a component so one change lands in one place. Saving lines is a bonus."
+    },
+    {
+      "title": "Props are the contract",
+      "body": "Everything a consumer can change should be a prop. Everything else belongs inside."
+    },
+    {
+      "title": "Three usages is the threshold",
+      "body": "Extracting after the second use often creates an abstraction for a shape that will not repeat."
+    }
+  ],
+  "flow": {
+    "title": "How one component reaches three pages",
+    "steps": [
+      {
+        "label": "Notice the repetition",
+        "caption": "The same markup and behaviour shows up in more than one place."
+      },
+      {
+        "label": "Pull out the invariant",
+        "caption": "Structure, styling and behaviour move into the component."
+      },
+      {
+        "label": "Turn differences into props",
+        "caption": "Title, body and action become inputs instead of hard-coded text."
+      },
+      {
+        "label": "Use it everywhere",
+        "caption": "A later fix lands once and every caller gets it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What belongs in a prop rather than inside the component?",
+    "options": [
+      "Anything a caller may need to change",
+      "Whatever is easiest to pass",
+      "Only strings"
+    ],
+    "answer": 0,
+    "explain": "A prop is the boundary of the component's contract. If a caller legitimately needs a different value, it must be an input; otherwise the component forces copy-paste for every variation."
+  }
+}

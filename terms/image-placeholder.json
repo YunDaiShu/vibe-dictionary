@@ -1,0 +1,140 @@
+{
+  "slug": "image-placeholder",
+  "zh": "图片占位",
+  "en": "Image Placeholder",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "占位图"
+  ],
+  "aliasNotes": {},
+  "canonical": "lazy-load",
+  "updated": "2026-11-22",
+  "question": "图片加载出来的一瞬间，下面整段文字被推下去了，怎么避免？",
+  "definition": "图片占位在图片到位前预留空间，避免加载完成时页面跳动。",
+  "example": "给 img 写死宽高或固定比例容器。 实现「图片占位」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "lazy-load",
+    "skeleton-screen"
+  ],
+  "prompts": {
+    "vague": "页面打开时内容会往下跳一下，用户说像卡了。是不是图片没占位？",
+    "precise": "目标：让图片加载前后布局不位移。边界：只改图片容器；不改图片资源；保持响应式。验收：说明宽高或比例容器的写法；给出懒加载同时预留尺寸的做法；演示加载前后元素位置不变。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "占位与未占位的区别",
+    "steps": [
+      {
+        "label": "没有尺寸",
+        "caption": "浏览器不知道要留多高，先给 0",
+        "target": "塌陷",
+        "highlight": [
+          "collapse"
+        ]
+      },
+      {
+        "label": "图片到位",
+        "caption": "高度突然出现，下方内容被推走",
+        "target": "跳动",
+        "highlight": [
+          "jump"
+        ]
+      },
+      {
+        "label": "写死宽高",
+        "caption": "空间提前留好，加载完不位移",
+        "target": "预留",
+        "highlight": [
+          "reserve"
+        ]
+      },
+      {
+        "label": "响应式用比例",
+        "caption": "用 aspect-ratio 保持比例",
+        "target": "比例",
+        "highlight": [
+          "ratio"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "图片占位",
+      "url": "example.com/post/7",
+      "title2": "文章配图",
+      "head": [
+        "位置",
+        "尺寸",
+        "状态"
+      ],
+      "rows": [
+        [
+          "封面",
+          "640×360（已预留）",
+          "加载中"
+        ],
+        [
+          "正文图",
+          "宽 100%、比例 16:9",
+          "加载中"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "重新加载",
+          "primary": true
+        }
+      ],
+      "hint": "写死宽高或用 aspect-ratio，加载完成也不会把下方内容推走"
+    }
+  },
+  "points": [
+    {
+      "title": "宽高必写",
+      "body": "没有宽高，浏览器无法预留空间，跳动是必然的。 这一条的验收标准：把「宽高必写」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<img src=\"a.jpg\" width=\"640\" height=\"360\" alt=\"\">"
+      }
+    },
+    {
+      "title": "比例容器更灵活",
+      "body": "响应式布局里用 aspect-ratio 保持比例，比固定高度好。 这一条的验收标准：把「比例容器更灵活」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": ".thumb { aspect-ratio: 16 / 9; }"
+      }
+    },
+    {
+      "title": "占位色别太跳",
+      "body": "占位块颜色过深，加载完会有明显闪变。 这一条的验收标准：把「占位色别太跳」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "浅色占位",
+          "与页面底色接近",
+          "加载完平滑替换"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "避免图片加载导致布局跳动最直接的做法是？",
+    "options": [
+      "给图片写宽高或比例容器",
+      "把图片压得更小",
+      "用更快的 CDN"
+    ],
+    "answer": 0,
+    "explain": "跳动的根源是浏览器不知道要留多少空间。提前给出宽高或比例，空间被占住，图片到位时只填充已预留的区域，不会推挤下面的内容。 回到「图片占位」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 图片占位与 CLS",
+      "url": "https://web.dev/articles/optimize-cls"
+    }
+  ],
+  "subcategory": "布局与结构",
+  "summary": "图还没到就先占好那块地方，免得加载完把下面内容顶走。 用「图片占位」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

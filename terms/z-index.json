@@ -1,0 +1,150 @@
+{
+  "slug": "z-index",
+  "zh": "层叠顺序",
+  "en": "Z-index",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "层级",
+    "堆叠层级"
+  ],
+  "aliasNotes": {
+    "层级": "元素在垂直方向上的堆叠顺序",
+    "堆叠层级": "元素垂直堆叠的顺序，按内容、悬浮、顶栏、弹窗分档"
+  },
+  "canonical": "design-token",
+  "question": "弹窗被别的元素挡住，为什么加一个超大的 z-index 还是压不过去？",
+  "definition": "层叠顺序控制定位元素在垂直方向的堆叠。",
+  "example": "全站层级：内容 1、悬浮 10、顶栏 100、弹窗 1000；每层留足间隔，先确认元素有定位，再查父级层叠上下文。 层级值写进变量并注释用途；遮罩在弹窗之下一档，弹窗内再分层用局部值，不参与全局比较。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我修下，弹窗被别的元素挡住了。",
+    "precise": "目标：定义一套层级规范。边界：只做层级；四档；不引入库。验收：层级分档清晰；档间留间隔；同层不互相覆盖；弹窗永远在最上；无 z-index 数字乱飞。 实现时先查父级层叠上下文，再决定子级取值。实现时层级值集中定义，禁止散落在各处的魔法数。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次层级裁决的完整流程",
+    "steps": [
+      {
+        "label": "归档",
+        "caption": "元素归入层级档位",
+        "target": "归档",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "定值",
+        "caption": "按档赋间隔值",
+        "target": "定值",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "同层是否互相覆盖检查",
+        "target": "检查",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "兜底",
+        "caption": "弹窗置顶验证",
+        "target": "兜底",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "内容",
+          "status": "1",
+          "lines": [
+            "卡片与按钮"
+          ]
+        },
+        {
+          "title": "悬浮",
+          "status": "10",
+          "lines": [
+            "下拉与气泡"
+          ]
+        },
+        {
+          "title": "弹窗",
+          "status": "1000",
+          "lines": [
+            "最高层"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "层级要分档",
+      "body": "内容、悬浮、顶栏、弹窗四档，值取 1、10、100、1000；随手写的 3、7、999 之间谁也说不清谁在上，出了问题没法查。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "1 → 10 → 100 → 1000"
+        ]
+      }
+    },
+    {
+      "title": "z-index 只对定位生效",
+      "body": "z-index 对静态元素无效，先确认元素有定位；无效的 z-index 加一万也没用，先查 position 再谈层。",
+      "demo": {
+        "kind": "code",
+        "text": "position: relative 前提"
+      }
+    },
+    {
+      "title": "层叠上下文会隔离",
+      "body": "父级形成层叠上下文后，子级 z-index 只在父级内比较；跨上下文比不过，先找上下文边界，别盲目加值。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先查上下文",
+            "width": "25%",
+            "value": "对症"
+          },
+          {
+            "label": "盲加大值",
+            "width": "100%",
+            "value": "无效"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "z-index 无效的最常见原因是什么？",
+    "options": [
+      "元素没有定位或父级隔离上下文",
+      "数值还不够大",
+      "浏览器版本不支持"
+    ],
+    "answer": 0,
+    "explain": "z-index 只作用于定位元素，且被父级层叠上下文隔离；数值不够大是表象，根因几乎都在定位与上下文上。"
+  },
+  "further": [
+    {
+      "label": "MDN · z-index",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/z-index"
+    },
+    {
+      "label": "MDN · 层叠上下文",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_positioned_layout/Understanding_z-index/Stacking_context"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "层级要分档，先有定位再谈 z-index，层叠上下文会隔离；弹窗永远置顶，全站没有魔法数。"
+}

@@ -1,0 +1,137 @@
+{
+  "tier": "b",
+  "aliases": [
+    "转发",
+    "onShareAppMessage"
+  ],
+  "aliasNotes": {},
+  "canonical": "h5",
+  "updated": "2026-11-22",
+  "slug": "share-card",
+  "zh": "分享卡片",
+  "en": "Share Card",
+  "category": "frontend",
+  "question": "转发出去的小程序卡片标题都是默认的，怎么改成像样的文案和配图？",
+  "definition": "分享卡片由页面返回的标题、图片与路径决定，不写就是默认值。",
+  "example": "onShareAppMessage 返回 title、imageUrl 与 path。 实现「分享卡片」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "h5",
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "用户转发我的小程序，卡片上写的是默认标题，别人不知道这是啥。怎么改？",
+    "precise": "目标：给分享卡片配上标题、配图与带参数的路径。边界：只改这一个页面；不改页面结构；图片比例要合规。验收：说明三个字段各自控制什么；给出带来源参数的 path 写法；演示转发后卡片文案正确。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "卡片上的三样东西",
+    "steps": [
+      {
+        "label": "标题",
+        "caption": "一句话说清这是什么，别用默认名",
+        "target": "title",
+        "highlight": [
+          "title"
+        ]
+      },
+      {
+        "label": "配图",
+        "caption": "5:4 比例，尺寸不对会被裁",
+        "target": "imageUrl",
+        "highlight": [
+          "image"
+        ]
+      },
+      {
+        "label": "路径带参数",
+        "caption": "记录是谁分享的，方便统计",
+        "target": "path",
+        "highlight": [
+          "path"
+        ]
+      },
+      {
+        "label": "自定义转发按钮",
+        "caption": "open-type=share 才能触发",
+        "target": "按钮",
+        "highlight": [
+          "button"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种转发配置",
+      "panes": [
+        {
+          "title": "只设标题",
+          "tone": "bad",
+          "lines": [
+            "点开落到首页",
+            "要自己再找"
+          ],
+          "note": ""
+        },
+        {
+          "title": "带路径与 id",
+          "tone": "good",
+          "lines": [
+            "直达该条内容",
+            "标题图完整"
+          ],
+          "note": "一步到位"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "标题要具体",
+      "body": "「分享给你」这类文案没人点，写清这一页能给什么。 这一条的验收标准：把「标题要具体」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "「分享给你」",
+          "「缓存到底是什么？30 秒看懂」"
+        ]
+      }
+    },
+    {
+      "title": "配图比例固定",
+      "body": "尺寸不符会被居中裁剪，重要信息别放边缘。 这一条的验收标准：把「配图比例固定」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "5:4 比例",
+          "重要信息居中",
+          "别放边缘"
+        ]
+      }
+    },
+    {
+      "title": "路径要带来源",
+      "body": "加 from=share 才能分清分享带来的访问。 这一条的验收标准：把「路径要带来源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "path: '/pages/detail/index?id=7&from=share'"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自定义分享卡片需要实现哪个函数？",
+    "options": [
+      "onShareAppMessage",
+      "onLoad",
+      "onShow"
+    ],
+    "answer": 0,
+    "explain": "转发卡片由 onShareAppMessage 的返回值决定。不实现就只能用默认标题与小图，onLoad 与 onShow 与分享无关。 回到「分享卡片」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 转发",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/share.html"
+    }
+  ],
+  "summary": "群里点开分享，永远落在首页，找不到那条内容。 用「分享卡片」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

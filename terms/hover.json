@@ -1,0 +1,146 @@
+{
+  "slug": "hover",
+  "zh": "悬停态",
+  "en": "Hover",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "悬停反馈"
+  ],
+  "aliasNotes": {
+    "悬停反馈": "鼠标悬停时的视觉确认，提示元素可交互"
+  },
+  "canonical": "active",
+  "question": "鼠标移到按钮上变了个色，这零点几秒的变化有什么用？",
+  "definition": "悬停态是鼠标悬停时的视觉反馈，提示可交互。",
+  "example": "按钮悬停加深一档背景、链接悬停出现下划线；变化克制且 150 毫秒内完成。 实现时悬停样式与按下样式分两档，悬停浅、按下深，层级递进不混淆。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我给按钮加个悬停效果，简单点。",
+    "precise": "目标：实现一组悬停态。边界：只做按钮与链接；不引入库。验收：悬停有可辨变化；变化 150 毫秒内；不依赖悬停传达必要信息；触屏设备有等价反馈；对比度保持。 实现时悬停不影响布局尺寸，避免元素跳动。实现时悬停只改颜色与透明度，不改尺寸，避免布局抖动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次悬停反馈的流程",
+    "steps": [
+      {
+        "label": "识别",
+        "caption": "确认元素可交互",
+        "target": "识别",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "变化",
+        "caption": "颜色或位置轻微变化",
+        "target": "变化",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "计时",
+        "caption": "150 毫秒内完成",
+        "target": "计时",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "等价",
+        "caption": "触屏有按下等价反馈",
+        "target": "等价",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种状态",
+      "panes": [
+        {
+          "title": "悬停乱跳",
+          "tone": "bad",
+          "lines": [
+            "颜色大变加位移",
+            "动效 500 毫秒拖沓"
+          ],
+          "note": ""
+        },
+        {
+          "title": "悬停克制",
+          "tone": "good",
+          "lines": [
+            "背景深一档",
+            "150 毫秒内完成"
+          ],
+          "note": "悬停是确认，不是表演"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "变化要可辨",
+      "body": "悬停态让人确认「这个可以点」；变化太小等于没有，太大像按钮跳起来，深一档背景或一条下划线最稳。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "背景深一档",
+          "下划线"
+        ]
+      }
+    },
+    {
+      "title": "快速完成",
+      "body": "悬停反馈 150 毫秒左右，慢了显得粘滞；用户扫过一串按钮时，每个都慢慢变色是折磨，快而准。",
+      "demo": {
+        "kind": "code",
+        "text": "transition: 150ms"
+      }
+    },
+    {
+      "title": "触屏要有等价",
+      "body": "触屏没有悬停，按下态就是它的悬停；只做悬停的交互在手机上永远看不到，两套输入都要有反馈。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按下态等价",
+            "width": "25%",
+            "value": "完整"
+          },
+          {
+            "label": "只做悬停",
+            "width": "100%",
+            "value": "缺触屏"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "悬停态的根本作用是什么？",
+    "options": [
+      "确认元素可以点击",
+      "纯装饰性的变色",
+      "替代点击后的反馈"
+    ],
+    "answer": 0,
+    "explain": "悬停态告诉用户这里能点；装饰性的悬停浪费注意力，点击反馈另有按下态负责，两者分工不同。"
+  },
+  "further": [
+    {
+      "label": "MDN · :hover",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/:hover"
+    },
+    {
+      "label": "MDN · transition",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/transition"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "变化要可辨，150 毫秒完成，触屏要有等价；悬停是确认可点，不是表演。悬停反馈是交互的路标，快而轻，触屏用按下态补位，两套输入都有人管。"
+}

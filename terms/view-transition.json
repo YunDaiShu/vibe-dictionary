@@ -1,0 +1,160 @@
+{
+  "slug": "view-transition",
+  "zh": "视图转场",
+  "en": "View Transitions",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "页面转场"
+  ],
+  "aliasNotes": {},
+  "canonical": "scroll-snap",
+  "updated": "2026-11-25",
+  "question": "两个页面之间想做一个过渡动画，只能自己写一遍飞入飞出吗？",
+  "definition": "视图转场让浏览器自动为新旧两帧做过渡，跨页面也能用。",
+  "example": "同名元素自动从旧位置移动到新位置。 实现「视图转场」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "scroll-snap",
+    "paint"
+  ],
+  "prompts": {
+    "vague": "我想让列表页和详情页之间有连续过渡，自己写动画很麻烦。",
+    "precise": "目标：用视图转场实现跨页面过渡并说明命名的作用。边界：只做一处跳转；不加依赖；无支持时要能降级。验收：说明旧新两帧怎么产生；给出自定义动画的写法；指出同名元素的作用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次跨页面过渡",
+    "steps": [
+      {
+        "label": "旧页截图",
+        "caption": "浏览器把当前画面冻结成一层",
+        "target": "旧帧",
+        "highlight": [
+          "old"
+        ]
+      },
+      {
+        "label": "新页渲染",
+        "caption": "新页面渲染到另一层",
+        "target": "新帧",
+        "highlight": [
+          "new"
+        ]
+      },
+      {
+        "label": "同名元素对应",
+        "caption": "view-transition-name 相同的元素会配对",
+        "target": "配对",
+        "highlight": [
+          "pair"
+        ]
+      },
+      {
+        "label": "播放过渡",
+        "caption": "默认淡入淡出，可自定义动画",
+        "target": "过渡",
+        "highlight": [
+          "play"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "有无视图转场的跳转",
+      "panes": [
+        {
+          "title": "普通跳转",
+          "tone": "bad",
+          "head": [
+            "画面",
+            "感受"
+          ],
+          "rows": [
+            [
+              "白屏一瞬",
+              "断裂"
+            ]
+          ],
+          "note": "像换了一个站"
+        },
+        {
+          "title": "视图转场",
+          "tone": "good",
+          "head": [
+            "画面",
+            "感受"
+          ],
+          "rows": [
+            [
+              "元素连续移动",
+              "连贯"
+            ]
+          ],
+          "note": "卡片飞到详情位置"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "跨文档也能用",
+      "body": "加一行 @view-transition 声明即可，无需 JS。 这一条的验收标准：把「跨文档也能用」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "@view-transition { navigation: auto }"
+      }
+    },
+    {
+      "title": "同名才配对",
+      "body": "列表卡片与详情标题同名，才会被视为同一个元素。 这一条的验收标准：把「同名才配对」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "命名唯一",
+          "新旧同名",
+          "可自定义动画"
+        ]
+      }
+    },
+    {
+      "title": "要能降级",
+      "body": "不支持时只是没有动画，功能必须照常。 这一条的验收标准：把「要能降级」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有支持",
+            "width": "20%",
+            "value": "有过渡"
+          },
+          {
+            "label": "无支持",
+            "width": "100%",
+            "value": "直接跳转"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "跨页面视图转场里，两个页面上的元素要怎样才能被浏览器认为同一个？",
+    "options": [
+      "设置相同的 view-transition-name",
+      "使用相同的类名",
+      "放在相同位置"
+    ],
+    "answer": 0,
+    "explain": "浏览器按名字把旧帧与新帧里的元素配对：名字一样的，才会被视为「同一个东西移动了位置」，从而产生连续过渡。类名、位置、层级都不参与配对，所以命名必须唯一且新旧一致。 回到「视图转场」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · View Transitions",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/View_Transition_API"
+    }
+  ],
+  "summary": "从列表点进详情，卡片自己飞过去变大，不用手写一套动画。 用「视图转场」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "motion": {
+    "id": "shared",
+    "label": "共享元素转场：同一个元素在两个位置之间连续移动"
+  }
+}

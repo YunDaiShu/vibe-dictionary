@@ -1,0 +1,169 @@
+{
+  "slug": "bento-grid",
+  "zh": "便当盒布局",
+  "en": "Bento grid",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "分隔盒布局"
+  ],
+  "aliasNotes": {
+    "分隔盒布局": "直译，便当盒更形象：大小不一的格子拼成一整块"
+  },
+  "canonical": "grid",
+  "updated": "2026-11-28",
+  "question": "大小不一的格子拼成一屏，怎么排才不像随手堆的？",
+  "definition": "便当盒布局用尺寸不等的格子拼成整块面板，每格承载一条独立信息。",
+  "example": "产品首页用 4 列 3 行拼出八格：左上 2×2 放大标题、右侧两格 1×2 放截图、底部三格 1×1 放指标；所有格子共用 16 像素间距与统一圆角，读起来像一整块而不是散落的卡片。",
+  "prerequisites": [
+    "grid",
+    "card"
+  ],
+  "prompts": {
+    "vague": "首屏弄几个大小不一的方块，看着挺现代的吧？",
+    "precise": "目标：为产品首页做四列便当盒布局。边界：只排八格，不做自动播放视频；窄屏塌成单列。验收：格子共用一套间距与圆角；每格只有一个信息点；窄屏按重要度顺序单列堆叠；键盘焦点顺序与视觉顺序一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "便当盒的四条秩序",
+    "steps": [
+      {
+        "label": "统一间距",
+        "caption": "16 像素贯穿所有格子",
+        "target": "间距",
+        "highlight": [
+          "gap"
+        ]
+      },
+      {
+        "label": "指定主格",
+        "caption": "最大那格放最重要的",
+        "target": "主次",
+        "highlight": [
+          "hero"
+        ]
+      },
+      {
+        "label": "一格一个信息",
+        "caption": "别在格子里开小店",
+        "target": "克制",
+        "highlight": [
+          "focus"
+        ]
+      },
+      {
+        "label": "塌成单列",
+        "caption": "窄屏按重要度堆",
+        "target": "响应",
+        "highlight": [
+          "stack"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种格子拼法",
+      "body": "box",
+      "columns": [
+        {
+          "label": "2×2 主格 + 四小格",
+          "style": {
+            "width": "80px",
+            "height": "80px",
+            "borderRadius": "12px",
+            "background": "#e7edf5"
+          },
+          "note": "主次清楚，间距统一 16px"
+        },
+        {
+          "label": "六格近似同尺寸",
+          "style": {
+            "width": "60px",
+            "height": "44px",
+            "borderRadius": "12px",
+            "background": "#e7edf5"
+          },
+          "note": "像普通卡片列表，没有节奏"
+        },
+        {
+          "label": "大小乱拼无间距",
+          "style": {
+            "width": "70px",
+            "height": "54px",
+            "borderRadius": "4px",
+            "background": "#e7edf5"
+          },
+          "note": "圆角与间距不一致，散成一片"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "主格承担视觉重心",
+      "body": "所有格子一样大，视线就没有落点，整块面板退化成卡片列表。给最重要的一格 2×2 的面积，配更大的标题与更少的文字，视线自然先落到这里，其余格子作为补充。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一格 2×2",
+          "大标题",
+          "其余做补充"
+        ]
+      }
+    },
+    {
+      "title": "间距与圆角必须统一",
+      "body": "便当盒的秩序全靠一致的间距与圆角撑着，只要有两格用了 8 像素间距或 4 像素圆角，整块看起来就像两种东西拼起来的。把这些值抽成变量，所有格子共用一套。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "间距圆角统一",
+            "width": "100%",
+            "value": "像一整块"
+          },
+          {
+            "label": "各写各的",
+            "width": "35%",
+            "value": "像拼贴"
+          }
+        ]
+      }
+    },
+    {
+      "title": "一格只讲一件事",
+      "body": "格子小、信息多，塞进图、文、按钮三样时每样都只剩一半。一格一个数字、一句结论、一张图，最多再配一个入口，读者的扫视成本才降得下来，格子也才真正有节奏。",
+      "demo": {
+        "kind": "code",
+        "text": "每格：一个指标 + 一句说明 + 最多一个入口"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "便当盒布局里最该统一的是什么？",
+    "options": [
+      "所有格子的间距与圆角",
+      "所有格子的尺寸",
+      "所有格子的字数"
+    ],
+    "answer": 0,
+    "explain": "大小不同正是这个布局的表达手段，统一尺寸就退化成普通网格。真正需要一致的是间距与圆角这类秩序参数，它们让不等大的格子看起来仍是一整块面板。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS Grid 布局",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout"
+    },
+    {
+      "label": "MDN · gap 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gap"
+    }
+  ],
+  "summary": "便当盒布局靠统一间距与圆角成块，一格一起信息、一格主视觉，窄屏按重要度塌成单列。"
+}

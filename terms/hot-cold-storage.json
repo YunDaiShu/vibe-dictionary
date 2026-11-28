@@ -1,0 +1,156 @@
+{
+  "slug": "hot-cold-storage",
+  "zh": "冷热分离",
+  "en": "Hot/Cold Storage",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "冷热数据"
+  ],
+  "aliasNotes": {},
+  "canonical": "batch-write",
+  "updated": "2026-11-23",
+  "question": "三年前的历史订单还要跟今天的订单放在一张表里吗？",
+  "definition": "冷热分离把常访问与少访问的数据分开存放，控制成本与查询耗时。",
+  "example": "近三个月留在主库，更早的归档到历史表。",
+  "prerequisites": [
+    "batch-write",
+    "backup-restore"
+  ],
+  "prompts": {
+    "vague": "主库越来越大，查询越来越慢，但大部分数据其实没人看。",
+    "precise": "目标：按访问频率把数据分流并说明查询怎么兼容。边界：只处理一张表；不改接口结构；归档前先备份。验收：说明冷热的分界依据；给出归档后的查询路径；指出分界的误判代价。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "数据从热到冷的移动",
+    "steps": [
+      {
+        "label": "按时间划分",
+        "caption": "近期数据留在主库",
+        "target": "分界",
+        "highlight": [
+          "split"
+        ]
+      },
+      {
+        "label": "归档历史",
+        "caption": "批量搬到历史表或对象存储",
+        "target": "归档",
+        "highlight": [
+          "archive"
+        ]
+      },
+      {
+        "label": "查询自动路由",
+        "caption": "查近期走主库，查历史走归档",
+        "target": "路由",
+        "highlight": [
+          "route"
+        ]
+      },
+      {
+        "label": "备份与校验",
+        "caption": "归档前后行数要一致",
+        "target": "校验",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "分离前后的查询",
+      "panes": [
+        {
+          "title": "全放主库",
+          "tone": "bad",
+          "head": [
+            "表行数",
+            "查询耗时"
+          ],
+          "rows": [
+            [
+              "8000 万",
+              "1.4s"
+            ]
+          ],
+          "note": "99% 的数据没人看"
+        },
+        {
+          "title": "冷热分离",
+          "tone": "good",
+          "head": [
+            "表行数",
+            "查询耗时"
+          ],
+          "rows": [
+            [
+              "600 万",
+              "40ms"
+            ]
+          ],
+          "note": "历史查询走归档"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "按访问频率分界",
+      "body": "按时间切最简单，但常被访问的老数据也会被搬走，查询立刻变慢。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "访问频率",
+          "时间窗口",
+          "合规保留期"
+        ]
+      }
+    },
+    {
+      "title": "查询要能透明路由",
+      "body": "分开了却让历史查询直接报错，用户以为数据丢了，等于把省下的成本转成了投诉。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "自动路由",
+            "width": "25%",
+            "value": "用户无感"
+          },
+          {
+            "label": "手动切库",
+            "width": "100%",
+            "value": "频频出错"
+          }
+        ]
+      }
+    },
+    {
+      "title": "归档前必须备份",
+      "body": "归档任务一旦搬漏一批数据，线上就查不到了，因此搬运前必须先做快照，搬完比对行数。",
+      "demo": {
+        "kind": "code",
+        "text": "归档任务先快照，再按批搬运并校验行数"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "冷热分离的分界应该依据什么确定？",
+    "options": [
+      "实际访问频率分布，而不是单纯按时间硬切",
+      "表的行数",
+      "磁盘容量"
+    ],
+    "answer": 0,
+    "explain": "按时间切是最省事的近似，但常被访问的老数据也会被一起搬走，查询立刻变慢。真正的分界应看访问概率：长期无人访问的部分才适合归档，这个判断要基于真实的查询日志。"
+  },
+  "further": [
+    {
+      "label": "AWS · 存储分层",
+      "url": "https://aws.amazon.com/s3/storage-classes/"
+    }
+  ],
+  "summary": "三年前的订单没人看，跟今天的订单挤在一张表里只会拖慢查询。"
+}

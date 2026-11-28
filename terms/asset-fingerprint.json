@@ -1,0 +1,160 @@
+{
+  "slug": "asset-fingerprint",
+  "zh": "静态资源指纹",
+  "en": "Asset Fingerprint",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "文件名哈希"
+  ],
+  "aliasNotes": {},
+  "canonical": "cache",
+  "updated": "2026-11-22",
+  "question": "改了样式，用户还是看到旧的，为什么文件名带哈希就不一样了？",
+  "definition": "资源指纹把内容哈希写进文件名，内容变则地址变。",
+  "example": "app.a1b2c3.css 改成 app.d4e5f6.css。 实现「静态资源指纹」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cache",
+    "cdn"
+  ],
+  "prompts": {
+    "vague": "我们给 CSS 设了一年缓存，结果改版后用户看不到新样式。怎么兼顾缓存和更新？",
+    "precise": "目标：让静态资源可长期缓存又能随内容更新。边界：只改文件名策略；不改目录结构；HTML 不缓存。验收：说明哈希取自什么；给出 HTML 与资源的缓存头对照；演示改一次样式文件名随之变化。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "内容变，地址就变",
+    "steps": [
+      {
+        "label": "计算内容哈希",
+        "caption": "按文件内容算，不按时间",
+        "target": "哈希",
+        "highlight": [
+          "hash"
+        ]
+      },
+      {
+        "label": "写进文件名",
+        "caption": "app.d4e5f6.css",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "长期缓存",
+        "caption": "资源可设一年强缓存",
+        "target": "缓存",
+        "highlight": [
+          "cache"
+        ]
+      },
+      {
+        "label": "HTML 不缓存",
+        "caption": "入口文件必须能拿到新地址",
+        "target": "入口",
+        "highlight": [
+          "html"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两类文件的缓存策略",
+      "panes": [
+        {
+          "title": "HTML 不缓存",
+          "tone": "good",
+          "head": [
+            "缓存",
+            "原因"
+          ],
+          "rows": [
+            [
+              "0 秒",
+              "入口必须最新"
+            ]
+          ],
+          "note": "否则拿不到新地址"
+        },
+        {
+          "title": "带哈希资源",
+          "tone": "good",
+          "head": [
+            "缓存",
+            "原因"
+          ],
+          "rows": [
+            [
+              "一年",
+              "内容变名也变"
+            ]
+          ],
+          "note": "命中后零请求"
+        },
+        {
+          "title": "无哈希资源",
+          "tone": "bad",
+          "head": [
+            "缓存",
+            "原因"
+          ],
+          "rows": [
+            [
+              "5 分钟",
+              "只能短缓存"
+            ]
+          ],
+          "note": "长了就更新不生效"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "哈希按内容算",
+      "body": "按时间戳算会导致每次构建都变，缓存全失效。 这一条的验收标准：把「哈希按内容算」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "contenthash  ✓   buildTime  ✗"
+      }
+    },
+    {
+      "title": "HTML 必须不缓存",
+      "body": "入口被缓存住，新地址永远到不了用户手里。 这一条的验收标准：把「HTML 必须不缓存」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Cache-Control: no-cache  # HTML 每次都校验"
+      }
+    },
+    {
+      "title": "别改资源目录",
+      "body": "路径频繁变动会让 CDN 缓存全量失效，成本很高。 这一条的验收标准：把「别改资源目录」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "保持路径",
+          "只改文件名",
+          "避免全量失效"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "静态资源带内容哈希后，缓存头应该怎么设？",
+    "options": [
+      "设一年强缓存",
+      "设 no-store",
+      "设 5 分钟"
+    ],
+    "answer": 0,
+    "explain": "内容变则文件名变，旧文件名永远对应旧内容，因此可以放心设一年缓存而不用担心更新。这正是哈希文件名最大的价值：缓存与更新这对矛盾，被一个命名规则同时解决了。 回到「静态资源指纹」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "web.dev · 缓存最佳实践",
+      "url": "https://web.dev/articles/http-cache"
+    }
+  ],
+  "summary": "文件名里带一串哈希，内容一变名字就变，缓存就能设很长。 用「静态资源指纹」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

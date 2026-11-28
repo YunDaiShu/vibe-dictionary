@@ -1,0 +1,166 @@
+{
+  "slug": "watermark",
+  "zh": "水印",
+  "en": "Watermark",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "防截屏水印"
+  ],
+  "aliasNotes": {
+    "防截屏水印": "点明用途，水印也可以是版权署名"
+  },
+  "canonical": "data-masking",
+  "updated": "2026-11-28",
+  "question": "文档上那层淡淡的斜字水印，真能防住截图吗，到底图什么？",
+  "definition": "水印是叠在内容上的重复文字或图案，用于标识来源与增加外泄成本。",
+  "example": "内部文档页给每页叠一层 8 度倾斜的浅灰水印，内容是「内部资料 · 工号 4721 · 2026-11-28」；截图带走时这串信息一起被带走，水印只做溯源与震慑，并不指望它挡住截图。",
+  "prerequisites": [
+    "data-masking",
+    "opacity"
+  ],
+  "prompts": {
+    "vague": "加个水印就能防止内容被拷走了吧？",
+    "precise": "目标：为内部文档页加溯源水印。边界：只做展示，不做复制拦截与右键禁用；水印不得压住正文可读性。验收：水印含工号与日期；不透明度控制在 0.06 到 0.1；打印与暗色模式下仍可见但不刺眼；正文对比度不受影响。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "水印的四个参数",
+    "steps": [
+      {
+        "label": "写什么",
+        "caption": "来源、身份、时间三样",
+        "target": "内容",
+        "highlight": [
+          "content"
+        ]
+      },
+      {
+        "label": "多淡",
+        "caption": "能看见但不抢正文",
+        "target": "透明度",
+        "highlight": [
+          "opacity"
+        ]
+      },
+      {
+        "label": "怎么铺",
+        "caption": "平铺斜排，别居中一抹",
+        "target": "铺设",
+        "highlight": [
+          "tile"
+        ]
+      },
+      {
+        "label": "打印与暗色",
+        "caption": "两种环境都要在",
+        "target": "环境",
+        "highlight": [
+          "print"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种水印浓度",
+      "body": "text",
+      "text": [
+        "第三季度内部复盘 · 第 2 部分"
+      ],
+      "columns": [
+        {
+          "label": "不透明度 0.07",
+          "style": {
+            "backgroundImage": "repeating-linear-gradient(45deg,#e5e7eb 0 2px,transparent 2px 9px)",
+            "color": "#111827"
+          },
+          "note": "看得见，不干扰阅读"
+        },
+        {
+          "label": "不透明度 0.35",
+          "style": {
+            "backgroundImage": "repeating-linear-gradient(45deg,#9ca3af 0 3px,transparent 3px 11px)",
+            "color": "#111827"
+          },
+          "note": "正文被压得发灰"
+        },
+        {
+          "label": "只在正中印一枚",
+          "style": {
+            "color": "#111827",
+            "fontSize": "13px"
+          },
+          "note": "裁掉中间就带得走"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "水印是溯源不是拦截",
+      "body": "截图、复制、拍照都拦不住，水印的作用是让外泄内容带着工号与日期，事后能查。把期望定在溯源与震慑，才不会为了「防住」而去做禁用右键、拦截快捷键这类既烦人又无效的招。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "工号 4721",
+          "2026-11-28",
+          "内部资料"
+        ]
+      }
+    },
+    {
+      "title": "淡到不干扰正文",
+      "body": "水印压到 0.3 以上，正文的灰度和它接近，读两段就累。经验值在 0.06 到 0.1 之间：看得出有字，又不会被误当成内容，暗色模式下要单独调一次。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "0.07 不透明度",
+            "width": "12%",
+            "value": "刚好"
+          },
+          {
+            "label": "0.35 不透明度",
+            "width": "100%",
+            "value": "干扰阅读"
+          }
+        ]
+      }
+    },
+    {
+      "title": "平铺比居中一枚更管用",
+      "body": "正中一枚水印，裁掉中间那块就带走了。平铺加斜排，任何一块截图里都会落进水印文字，溯源才有意义，也不容易被局部裁切绕过。",
+      "demo": {
+        "kind": "code",
+        "text": "平铺 + 8 度倾斜，间距 160px × 120px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "文档水印的核心作用是什么？",
+    "options": [
+      "标识来源与身份，提高外泄成本",
+      "阻止用户截图",
+      "加密正文内容"
+    ],
+    "answer": 0,
+    "explain": "截图与拍照在客户端无法真正挡住，水印的价值在于外泄内容带着可追溯的身份与时间。把它当作溯源手段，才不会配套去做禁用右键这类既无效又降低体验的措施。"
+  },
+  "further": [
+    {
+      "label": "MDN · pointer-events 与水印层",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/pointer-events"
+    },
+    {
+      "label": "MDN · repeating-linear-gradient",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/repeating-linear-gradient"
+    }
+  ],
+  "summary": "水印用来溯源不用于拦截：写清身份与日期、淡到不干扰正文、平铺斜排别只印一枚。"
+}

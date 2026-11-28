@@ -1,0 +1,140 @@
+{
+  "slug": "button",
+  "zh": "按钮",
+  "en": "Button",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "主按钮"
+  ],
+  "aliasNotes": {
+    "主按钮": "一个视图里最重要的动作只有一个，主按钮醒目，次按钮收敛"
+  },
+  "canonical": "component",
+  "question": "一个按钮到底该长什么样、什么时候禁用，为什么这么点事总被做错？",
+  "definition": "按钮是触发单一动作的控件，用文字说明动作结果，用状态表达是否可用。",
+  "example": "「保存草稿」比「确定」更清楚；点击后按钮立刻变「保存中」并禁用，成功后短暂显示「已保存」再复位，失败则给出错误信息与重试入口，全程焦点不丢。",
+  "prerequisites": [
+    "component",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "帮我加个按钮，点了就保存，别的一概不管，也不要问我细节。",
+    "precise": "目标：实现一个保存按钮，覆盖默认、进行中、成功、失败四个状态。边界：只做这一个按钮；点击后进入进行中态；失败可重试。验收：文字说明动作结果；加载与禁用状态齐全；键盘回车与空格可触发；文字与背景对比度不低于 4.5。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次点击的四个状态",
+    "steps": [
+      {
+        "label": "默认",
+        "caption": "可点击状态，文字说明将要发生的动作",
+        "target": "默认",
+        "highlight": [
+          "idle"
+        ]
+      },
+      {
+        "label": "进行中",
+        "caption": "点击后立刻禁用，显示进行中的进度",
+        "target": "进行中",
+        "highlight": [
+          "busy"
+        ]
+      },
+      {
+        "label": "成功",
+        "caption": "短暂显示成功结果后自动复位",
+        "target": "成功",
+        "highlight": [
+          "ok"
+        ]
+      },
+      {
+        "label": "失败",
+        "caption": "给出错误信息与重试入口",
+        "target": "失败",
+        "highlight": [
+          "fail"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "保存按钮",
+      "url": "editor.example.com",
+      "field": {
+        "label": "标题",
+        "value": "未命名文档"
+      },
+      "actions": [
+        {
+          "label": "保存草稿",
+          "primary": true
+        },
+        {
+          "label": "取消"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "文字写动作结果",
+      "body": "「确定」「提交」没说明任何事，「保存草稿」「发送消息」让人知道点了会发生什么。按钮文字是承诺，写清动作与对象，用户才敢点。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "保存草稿",
+          "发送消息",
+          "删除文件"
+        ]
+      }
+    },
+    {
+      "title": "点击必须有反馈",
+      "body": "点了没反应的按钮最让人慌，用户会连点好几下。100 毫秒内给出按下态，进行中态立刻跟上，防止重复提交与焦虑。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按下反馈",
+            "width": "10%",
+            "value": "快"
+          },
+          {
+            "label": "无反馈",
+            "width": "100%",
+            "value": "用户乱点"
+          }
+        ]
+      }
+    },
+    {
+      "title": "禁用要说明原因",
+      "body": "灰掉的按钮加个说明：为什么现在不能点，满足什么条件能点。没有原因的禁用会让用户以为页面坏了。",
+      "demo": {
+        "kind": "code",
+        "text": "禁用 + tooltip：标题不能为空"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个视图里按钮文字最好的写法是什么？",
+    "options": [
+      "写清动作与结果，比如「保存草稿」",
+      "统一写「确定」，保持简洁",
+      "只放图标，省空间"
+    ],
+    "answer": 0,
+    "explain": "动作结果让人预知点击后果；「确定」要结合上下文猜；纯图标按钮必须有可读的 aria-label，普通场景下文字加图标比纯图标直白得多。"
+  },
+  "further": [
+    {
+      "label": "MDN · button 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element/button"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "按钮只说一件事：点了会怎样、现在能不能点；四个状态齐全，反馈在 100 毫秒内给出，禁用必须说明原因。"
+}

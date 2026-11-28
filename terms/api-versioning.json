@@ -1,0 +1,156 @@
+{
+  "slug": "api-versioning",
+  "zh": "接口版本",
+  "en": "API Versioning",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "版本兼容"
+  ],
+  "aliasNotes": {},
+  "canonical": "semver",
+  "updated": "2026-11-24",
+  "question": "接口要改字段，老版本小程序还在用，怎么才能不断人？",
+  "definition": "接口版本用稳定标识隔离不兼容变更，让新旧客户端并存。",
+  "example": "路径里带 v1 与 v2，两边并行一段时间。",
+  "prerequisites": [
+    "semver",
+    "rest"
+  ],
+  "prompts": {
+    "vague": "我们要删一个字段，但线上还有旧版客户端在用，直接删会报错。",
+    "precise": "目标：给不兼容变更一个可共存的方案。边界：只处理一组接口；不做全站重构；明确下线时间。验收：说明什么改动算不兼容；给出两种版本化方式；指出旧版本该怎么退役。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "新旧版本如何并存",
+    "steps": [
+      {
+        "label": "判断是否不兼容",
+        "caption": "删字段、改含义都算",
+        "target": "判定",
+        "highlight": [
+          "judge"
+        ]
+      },
+      {
+        "label": "新开一个版本",
+        "caption": "老版本保持原样继续服务",
+        "target": "并行",
+        "highlight": [
+          "parallel"
+        ]
+      },
+      {
+        "label": "客户端逐步迁移",
+        "caption": "按发布节奏切换",
+        "target": "迁移",
+        "highlight": [
+          "migrate"
+        ]
+      },
+      {
+        "label": "到期下线旧版",
+        "caption": "提前通知并统计残留调用",
+        "target": "退役",
+        "highlight": [
+          "retire"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种改法的后果",
+      "panes": [
+        {
+          "title": "直接改字段",
+          "tone": "bad",
+          "head": [
+            "旧客户端",
+            "结果"
+          ],
+          "rows": [
+            [
+              "仍在线",
+              "解析失败"
+            ]
+          ],
+          "note": "等于强制所有人同步升级"
+        },
+        {
+          "title": "并行两版",
+          "tone": "good",
+          "head": [
+            "旧客户端",
+            "结果"
+          ],
+          "rows": [
+            [
+              "继续可用",
+              "按节奏迁移"
+            ]
+          ],
+          "note": "代价是维护两份"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "加字段通常兼容",
+      "body": "新增字段旧客户端忽略即可，删字段、改语义、改类型才会让旧客户端解析失败。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "加字段兼容",
+          "删字段不兼容",
+          "改语义最隐蔽"
+        ]
+      }
+    },
+    {
+      "title": "版本不是越多越好",
+      "body": "每多保留一个版本就多一套回归与修复成本，并存三个月和并存一年是完全不同的负担。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "两版并存三个月",
+            "width": "25%",
+            "value": "可控"
+          },
+          {
+            "label": "五个版本都在跑",
+            "width": "100%",
+            "value": "维护爆炸"
+          }
+        ]
+      }
+    },
+    {
+      "title": "下线要看真实调用",
+      "body": "凭印象下线，总会有人还在调，必须看真实调用量，连续一段时间归零才能关。",
+      "demo": {
+        "kind": "code",
+        "text": "统计 v1 调用量，连续两周为零再下线"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种改动通常不算不兼容？",
+    "options": [
+      "新增一个可选字段，旧客户端忽略它",
+      "删除已有字段",
+      "改变字段含义"
+    ],
+    "answer": 0,
+    "explain": "新增可选字段时，旧客户端不读它也不会出错，属于兼容改动。删除字段、改变类型或含义会直接破坏旧客户端的解析与业务逻辑，才需要开一个新版本并行一段时间。"
+  },
+  "further": [
+    {
+      "label": "Stripe · API 版本",
+      "url": "https://stripe.com/blog/api-versioning"
+    }
+  ],
+  "summary": "老版本客户端还在用，就另开一个 v2，两边一起跑一段时间。"
+}

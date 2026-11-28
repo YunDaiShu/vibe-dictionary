@@ -1,0 +1,163 @@
+{
+  "slug": "list-virtualization",
+  "zh": "虚拟列表",
+  "en": "List virtualization",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "窗口化渲染"
+  ],
+  "aliasNotes": {
+    "窗口化渲染": "强调只渲染可见窗口内的项"
+  },
+  "canonical": "render-blocking",
+  "updated": "2026-11-28",
+  "question": "一万条数据滚起来像幻灯片，难道只能让用户少看一点？",
+  "definition": "虚拟列表只渲染视口内可见的若干项，用占位高度撑住滚动条。",
+  "example": "四千条词条的列表一次只渲染可见的 14 条，上下各留 6 条缓冲；容器总高度按每项 64 像素算出 25.6 万像素，滚动条长度与实际内容一致，滚动时复用同一批节点。",
+  "prerequisites": [
+    "render-blocking",
+    "scroll-anchoring"
+  ],
+  "prompts": {
+    "vague": "列表卡就分页呗，一次显示二十条不就快了？",
+    "precise": "目标：为四千条词条列表做虚拟滚动。边界：只做纵向固定高度，不做动态高度与横向；一次渲染可见项加缓冲。验收：DOM 节点数稳定在 30 个以内；滚动条长度与真实内容一致；快速滚动不出现空白超过 1 帧；搜索过滤后位置回到顶部。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "虚拟列表的四件事",
+    "steps": [
+      {
+        "label": "算总高度",
+        "caption": "占位撑住滚动条",
+        "target": "高度",
+        "highlight": [
+          "height"
+        ]
+      },
+      {
+        "label": "渲染可见窗",
+        "caption": "屏幕上十几条就够",
+        "target": "窗口",
+        "highlight": [
+          "window"
+        ]
+      },
+      {
+        "label": "上下留缓冲",
+        "caption": "快速滚动不露白",
+        "target": "缓冲",
+        "highlight": [
+          "buffer"
+        ]
+      },
+      {
+        "label": "回收复用",
+        "caption": "节点复用，别新建",
+        "target": "复用",
+        "highlight": [
+          "reuse"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "两种渲染方式",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "全量渲染",
+          "style": {
+            "width": "100%"
+          },
+          "value": "4000 个节点",
+          "note": "首屏 1.8 秒，滚动掉帧"
+        },
+        {
+          "label": "虚拟列表",
+          "style": {
+            "width": "2%"
+          },
+          "value": "26 个节点",
+          "note": "首屏 120 毫秒，滚动稳定"
+        },
+        {
+          "label": "分页（每页 20）",
+          "style": {
+            "width": "35%"
+          },
+          "value": "20 个节点",
+          "note": "节点少但翻页割裂"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "占位高度必须准",
+      "body": "虚拟列表的滚动条长度靠一个算出来的总高度撑着，每项高度估错 2 像素，四千项就偏出八千像素，滚到底发现内容是空白。固定行高最稳，动态高度就得实测并缓存每一行。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "固定行高",
+          "总高 = 项数 × 行高",
+          "动态高度要缓存"
+        ]
+      }
+    },
+    {
+      "title": "缓冲要按滚动速度给",
+      "body": "缓冲太小，快速滚动时列表来不及补，白块一闪而过；缓冲太大，等于又渲染了几百项。按速度动态调整缓冲的项数，或者至少上下各留 5 到 10 项，覆盖一次惯性滚动。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "上下各 6 项缓冲",
+            "width": "100%",
+            "value": "不露白"
+          },
+          {
+            "label": "零缓冲",
+            "width": "20%",
+            "value": "滚动闪白"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别把语义一起抹掉",
+      "body": "只渲染可见项会让读屏数不清列表有多少条，也读不到被回收的内容。给容器标 aria-rowcount 或 aria-setsize，用序号补上总条数，辅助技术才能知道自己在第几条。",
+      "demo": {
+        "kind": "code",
+        "text": "容器标 aria-setsize=\"4000\"，每项标 aria-posinset"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "虚拟列表里最容易出错、也最影响体验的一个量是什么？",
+    "options": [
+      "总高度，它决定滚动条与位置是否可信",
+      "背景色",
+      "字体族"
+    ],
+    "answer": 0,
+    "explain": "滚动条长度、滚动位置、跳转到第 N 条，全都建立在这个总高度上。它一旦偏了，用户看到的是空白、错位、跳不回原位置，其他视觉细节再准也救不回来。"
+  },
+  "further": [
+    {
+      "label": "MDN · Intersection Observer",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    },
+    {
+      "label": "web.dev · 内容可见性优化",
+      "url": "https://web.dev/articles/content-visibility"
+    }
+  ],
+  "summary": "虚拟列表靠准确的总高度撑滚动条，只渲染可见窗加缓冲、复用节点，别把语义抹掉。"
+}

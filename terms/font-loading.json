@@ -1,0 +1,174 @@
+{
+  "slug": "font-loading",
+  "zh": "字体加载",
+  "en": "Font Loading",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "Web Font",
+    "font-display"
+  ],
+  "aliasNotes": {
+    "Web Font": "指从网络加载的字体文件"
+  },
+  "canonical": "render-blocking",
+  "updated": "2026-11-22",
+  "question": "换了个好看的中文字体，首屏文字先消失一下再显示，用户说页面在闪，这有办法解决吗？",
+  "definition": "字体加载策略决定文字在字体到位前怎么显示，直接影响首屏观感。",
+  "example": "font-display: swap 先用系统字体显示，字体到位后替换。",
+  "prerequisites": [
+    "render-blocking"
+  ],
+  "prompts": {
+    "vague": "我用了网络字体，打开时文字先空白一下再出现，很丑。有没有办法不要这个闪烁？",
+    "precise": "目标：消除字体加载造成的文字不可见。边界：不改字体家族；不引入第三方服务；中文字体必须做子集化。验收：给出 font-display 取值的前后对比；说明子集化后体积从多少降到多少；首屏文字可见时间给出数字。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "字体没到位的那几百毫秒",
+    "steps": [
+      {
+        "label": "默认行为",
+        "caption": "字体没下载完，文字先不显示（FOIT）",
+        "target": "文字空白",
+        "highlight": [
+          "foit"
+        ]
+      },
+      {
+        "label": "改 swap",
+        "caption": "先用系统字体显示，到位后替换（FOUT）",
+        "target": "先显示",
+        "highlight": [
+          "swap"
+        ]
+      },
+      {
+        "label": "子集化",
+        "caption": "中文字体只留用到的字，体积从 8MB 降到 200KB",
+        "target": "体积",
+        "highlight": [
+          "subset"
+        ]
+      },
+      {
+        "label": "预加载",
+        "caption": "关键字体加 preload，提前开始下载",
+        "target": "preload",
+        "highlight": [
+          "preload"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "中文字体的体积与首屏",
+      "panes": [
+        {
+          "title": "完整字体",
+          "tone": "bad",
+          "head": [
+            "体积",
+            "首屏可见"
+          ],
+          "rows": [
+            [
+              "8.2MB",
+              "4s 后"
+            ]
+          ],
+          "note": "移动网络几乎加载不完"
+        },
+        {
+          "title": "子集化",
+          "tone": "good",
+          "head": [
+            "体积",
+            "首屏可见"
+          ],
+          "rows": [
+            [
+              "210KB",
+              "0.6s"
+            ]
+          ],
+          "note": "只留用到的字"
+        },
+        {
+          "title": "子集 + preload",
+          "tone": "good",
+          "head": [
+            "体积",
+            "首屏可见"
+          ],
+          "rows": [
+            [
+              "210KB",
+              "0.3s"
+            ]
+          ],
+          "note": "提前发起下载"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "内容优先",
+      "body": "文字先可读，字体后到位。反过来会让用户在空白页前等几秒。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先文字后字体",
+            "width": "20%",
+            "value": "0.6s 可读"
+          },
+          {
+            "label": "等字体",
+            "width": "100%",
+            "value": "3s 白屏"
+          }
+        ]
+      }
+    },
+    {
+      "title": "中文字体必须子集",
+      "body": "一套完整中文宋体近 8MB。不子集化，移动网络下基本加载不完。",
+      "demo": {
+        "kind": "code",
+        "text": "完整中文宋体 8MB → 子集化 210KB"
+      }
+    },
+    {
+      "title": "回退字体要对齐",
+      "body": "回退字体与目标字体字宽差异大时，替换瞬间会整段重排，比闪烁更难受。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "回退字体度量接近",
+          "避免整段重排",
+          "size-adjust 微调"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "中文字体直接整包加载，最大问题是什么？",
+    "options": [
+      "体积过大，首屏等不起",
+      "浏览器不认中文",
+      "无法设置字重"
+    ],
+    "answer": 0,
+    "explain": "完整中文字库通常几兆到十几兆，移动网络下要好几秒才能下完。不做子集化，等于让用户在用上你的字体之前先等完整个文件，这期间页面要么空白，要么先用系统字体再跳一次。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-display",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/@font-face/font-display"
+    }
+  ],
+  "subcategory": "加载与性能",
+  "summary": "字体还没下载完的时候，文字先显示成什么样，别让用户对着空白等。"
+}

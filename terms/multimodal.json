@@ -1,0 +1,138 @@
+{
+  "slug": "multimodal",
+  "zh": "多模态",
+  "en": "Multimodal",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "多模态模型"
+  ],
+  "aliasNotes": {
+    "多模态模型": "能同时处理文字、图片、音频等多种输入的模型，而不只读文本"
+  },
+  "canonical": "ai-basics",
+  "question": "发一张截图给 AI，它怎么知道里面写了什么？",
+  "definition": "多模态指模型能同时处理文字、图片、音频等不同类型输入，而不只读文本。",
+  "example": "把报错截图发过去，它先读图上的文字与界面结构，再结合代码片段给出建议。",
+  "prerequisites": [
+    "tokenization"
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张图怎么进模型",
+    "steps": [
+      {
+        "label": "上传",
+        "caption": "图片编码后随请求发送",
+        "target": "上传",
+        "highlight": [
+          "up"
+        ]
+      },
+      {
+        "label": "编码",
+        "caption": "切成小块转成向量",
+        "target": "编码",
+        "highlight": [
+          "enc"
+        ]
+      },
+      {
+        "label": "联合理解",
+        "caption": "文字与图像一起推理",
+        "target": "理解",
+        "highlight": [
+          "understand"
+        ]
+      },
+      {
+        "label": "输出",
+        "caption": "给出解读并标注不确定",
+        "target": "输出",
+        "highlight": [
+          "out"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "看图问答",
+      "url": "chat.example.com",
+      "field": {
+        "label": "截图",
+        "value": "error-2026.png"
+      },
+      "actions": [
+        {
+          "label": "分析",
+          "primary": true
+        },
+        {
+          "label": "重传"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "图上的字最容易读错",
+      "body": "小字、花体、截图压缩后模型常读错，数字尤其容易串位。关键数字让模型单独念出来，人工对一遍原图，别直接拿它的读数去操作。",
+      "demo": {
+        "kind": "code",
+        "text": "模型读出「302.7」→ 核对原图"
+      }
+    },
+    {
+      "title": "描述图里没有的东西要警惕",
+      "body": "模型会顺着问题脑补画面细节，比如问「按钮在哪」它会指出一个不存在的按钮。要求它区分「图上可见」与「推测」，脑补立刻暴露。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "图上可见",
+          "推测"
+        ]
+      }
+    },
+    {
+      "title": "图片也占 Token",
+      "body": "图片按分辨率折算 Token，高清大图成本不低，一张原图可能抵几千字。先压缩到够用的大小再传，文字能说清的就别发图。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "压缩后",
+            "width": "30%",
+            "value": "够用"
+          },
+          {
+            "label": "原图",
+            "width": "100%",
+            "value": "贵"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "让模型看图时，防脑补最有效的做法是什么？",
+    "options": [
+      "要求区分「图上可见」与「推测」",
+      "发更高清的原图",
+      "多问几遍"
+    ],
+    "answer": 0,
+    "explain": "高分辨率与反复追问都压不住幻觉，因为模型天生倾向于补全画面；只有明确要求它把「图上可见」与「推测」分开标注，脑补的部分才会单独暴露出来供人核对。"
+  },
+  "further": [
+    {
+      "label": "OpenAI · Vision 使用说明",
+      "url": "https://platform.openai.com/docs/guides/vision"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "它看图靠的是编码后的向量与文字一起推理，图上的字最该人工复核；区分可见与推测，别信它念的每个数。",
+  "prompts": {
+    "vague": "帮我看看这张截图里有什么问题，我看不懂报错信息。",
+    "precise": "目标：让模型从一张截图里提取关键信息并给出判断。边界：只做图上可见内容的解读；图里没有的明确说没有；输出用列表。验收：说明图片如何进入模型；演示提取与确认；指出哪些内容模型可能读错。"
+  }
+}

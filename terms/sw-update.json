@@ -1,0 +1,152 @@
+{
+  "slug": "sw-update",
+  "zh": "离线更新",
+  "en": "Service Worker Update",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "SW 更新"
+  ],
+  "aliasNotes": {},
+  "canonical": "service-worker",
+  "updated": "2026-11-22",
+  "question": "改了 Service Worker，用户还在跑旧版本，怎么让更新生效？",
+  "definition": "离线更新指新版本缓存生效的时机，需主动提示用户刷新。",
+  "example": "检测到新版本时提示「有新内容，点击更新」。 实现「离线更新」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "service-worker",
+    "file-upload"
+  ],
+  "prompts": {
+    "vague": "我们上了新版本，但老用户看不到变化，要手动清缓存才行。怎么解决？",
+    "precise": "目标：让新 Service Worker 尽快接管且不打扰用户。边界：只改更新策略；不改业务逻辑；不能每次访问都弹提示。验收：说明 waiting 状态何时出现；给出提示与刷新时机；演示更新后拿到新资源。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "新版本卡在哪一步",
+    "steps": [
+      {
+        "label": "新 SW 安装",
+        "caption": "安装后进入 waiting 状态",
+        "target": "等待",
+        "highlight": [
+          "waiting"
+        ]
+      },
+      {
+        "label": "需要用户确认",
+        "caption": "提示后有动作才 skipWaiting",
+        "target": "提示",
+        "highlight": [
+          "prompt"
+        ]
+      },
+      {
+        "label": "接管后刷新",
+        "caption": "激活后页面要重新加载才用新资源",
+        "target": "刷新",
+        "highlight": [
+          "reload"
+        ]
+      },
+      {
+        "label": "避免无限循环",
+        "caption": "只在用户点了更新时才刷新",
+        "target": "收敛",
+        "highlight": [
+          "guard"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "新版本从安装到生效",
+      "panes": [
+        {
+          "title": "浏览器",
+          "status": "生命周期",
+          "lines": [
+            "下载新 SW",
+            "安装后等待",
+            "激活并接管"
+          ]
+        },
+        {
+          "title": "页面",
+          "status": "提示与刷新",
+          "lines": [
+            "监听 waiting",
+            "显示更新提示",
+            "确认后刷新"
+          ]
+        },
+        {
+          "title": "用户",
+          "status": "决定时机",
+          "lines": [
+            "正在填写表单",
+            "自己选择何时更新"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "自动刷新会丢输入",
+      "body": "用户正在填写表单时强行刷新，会丢掉已填内容。 这一条的验收标准：把「自动刷新会丢输入」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "提示后更新",
+            "width": "20%",
+            "value": "不丢输入"
+          },
+          {
+            "label": "自动刷新",
+            "width": "100%",
+            "value": "丢表单"
+          }
+        ]
+      }
+    },
+    {
+      "title": "skipWaiting 要谨慎",
+      "body": "立即接管会让旧页面拿到不匹配的资源。 这一条的验收标准：把「skipWaiting 要谨慎」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "等待用户确认",
+          "再 skipWaiting",
+          "然后 reload"
+        ]
+      }
+    },
+    {
+      "title": "只提示一次",
+      "body": "每次进页面都弹一次更新提示，用户很快就会养成无视弹窗的习惯。 这一条的验收标准：把「只提示一次」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "同一版本只提示一次，记在 localStorage"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "新 Service Worker 安装后为什么不会立刻生效？",
+    "options": [
+      "它进入等待状态，需要旧版本释放或用户确认",
+      "安装失败了",
+      "浏览器不支持"
+    ],
+    "answer": 0,
+    "explain": "为避免旧页面在运行中资源被替换，新版本会停在 waiting 状态。常见做法是提示用户，确认后调用 skipWaiting 并重新加载。 回到「离线更新」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · Service Worker 更新",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API"
+    }
+  ],
+  "summary": "改了离线缓存，用户却还在跑旧版本，得提示他更新。 用「离线更新」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

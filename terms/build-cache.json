@@ -1,0 +1,149 @@
+{
+  "slug": "build-cache",
+  "zh": "构建缓存",
+  "en": "Build Cache",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "增量构建"
+  ],
+  "aliasNotes": {},
+  "canonical": "ci-cd",
+  "updated": "2026-11-22",
+  "question": "每次提交都要重新构建十分钟，大部分文件明明没改过？",
+  "definition": "构建缓存复用上次的产物，只重算输入发生变化的步骤。",
+  "example": "依赖没变就跳过安装，直接跑检查。 实现「构建缓存」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "ci-cd",
+    "bundler"
+  ],
+  "prompts": {
+    "vague": "流水线每次全量构建要十分钟，其实只改了一行文案。怎么让它快一点？",
+    "precise": "目标：让未变化的步骤跳过，只重跑受影响部分。边界：不改构建脚本逻辑；先只缓存依赖；缓存失效条件要明确。验收：说明缓存的键由什么组成；给出依赖与产物两层缓存；贴出优化前后的流水线耗时。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "哪些步骤可以跳过",
+    "steps": [
+      {
+        "label": "算缓存键",
+        "caption": "锁文件与源码哈希决定是否命中",
+        "target": "缓存键",
+        "highlight": [
+          "key"
+        ]
+      },
+      {
+        "label": "命中依赖缓存",
+        "caption": "装依赖这一步直接跳过",
+        "target": "跳依赖",
+        "highlight": [
+          "deps"
+        ]
+      },
+      {
+        "label": "命中产物缓存",
+        "caption": "产物没变就复用，不再打包",
+        "target": "跳产物",
+        "highlight": [
+          "artifact"
+        ]
+      },
+      {
+        "label": "失效要能感知",
+        "caption": "锁文件变了必须重装，不能复用",
+        "target": "失效",
+        "highlight": [
+          "invalidate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "缓存命中时跳过哪些步骤",
+      "stages": [
+        {
+          "label": "算缓存键",
+          "detail": "lock + 源码哈希"
+        },
+        {
+          "label": "依赖缓存",
+          "detail": "命中则跳过安装"
+        },
+        {
+          "label": "产物缓存",
+          "detail": "命中则跳过构建"
+        },
+        {
+          "label": "失效策略",
+          "detail": "锁变即重建"
+        }
+      ],
+      "log": [
+        "缓存键：9f2a1c（命中）",
+        "跳过 npm ci  →  省 4 分钟",
+        "跳过 build  →  省 3 分钟",
+        "总耗时：10 分钟 → 2 分钟"
+      ],
+      "result": "缓存键必须覆盖所有影响产出的输入"
+    }
+  },
+  "points": [
+    {
+      "title": "缓存键要包含锁文件",
+      "body": "键里不含依赖清单，就会拿旧依赖跑新代码。 这一条的验收标准：把「缓存键要包含锁文件」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "key = hash(package-lock.json) + hash(src/**)"
+      }
+    },
+    {
+      "title": "失效要宁可保守",
+      "body": "该失效没失效，会出现「本地能跑、CI 报错」的诡异问题。 这一条的验收标准：把「失效要宁可保守」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "锁文件变 → 重装",
+          "配置变 → 重建",
+          "存疑就重建"
+        ]
+      }
+    },
+    {
+      "title": "先量再优化",
+      "body": "先看哪一步最耗时，优化那一步收益最大。 这一条的验收标准：把「先量再优化」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "装依赖 4min",
+            "width": "100%",
+            "value": "最值得缓存"
+          },
+          {
+            "label": "检查 1min",
+            "width": "25%",
+            "value": "收益小"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "构建缓存最常见的坑是？",
+    "options": [
+      "缓存键没包含依赖清单，导致用到旧包",
+      "缓存占用磁盘",
+      "缓存太慢"
+    ],
+    "answer": 0,
+    "explain": "缓存键必须覆盖所有影响产出的输入，包括源码、锁文件、构建参数与环境版本。漏掉锁文件就会复用旧依赖，产生别人无法复现的构建差异。 回到「构建缓存」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "GitHub Actions · 依赖缓存",
+      "url": "https://docs.github.com/zh/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+    }
+  ],
+  "summary": "上次算过的东西直接拿来用，只重算真正改过的那部分。 用「构建缓存」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

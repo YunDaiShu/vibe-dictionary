@@ -1,0 +1,157 @@
+{
+  "slug": "visually-hidden",
+  "zh": "视觉隐藏",
+  "en": "Visually hidden",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "读屏专用文字"
+  ],
+  "aliasNotes": {
+    "读屏专用文字": "强调给谁用，技术手段是视觉隐藏"
+  },
+  "canonical": "skip-link",
+  "updated": "2026-11-28",
+  "question": "那段看不见却要被念出来的文字，到底怎么藏才算藏对了？",
+  "definition": "视觉隐藏把文字移出视觉范围而保留在读屏能读到的可访问树里。",
+  "example": "图标按钮里加一句「打开主菜单」，用一像素裁剪的方式藏起来：宽高各一像素、绝对定位、overflow 隐藏、clip 归零；读屏照常念出，屏幕上什么也看不到，用 display none 则会连声音一起消失。",
+  "prerequisites": [
+    "skip-link",
+    "aria-label"
+  ],
+  "prompts": {
+    "vague": "不想要那段字就 display none，反正用户看不见就行？",
+    "precise": "目标：为图标按钮补写读屏专用文字。边界：只加隐藏文字，不改图标与布局；隐藏后不得影响排版。验收：文字仍在可访问树中且能被读屏念出；隐藏元素不占布局、不引起滚动条；聚焦时能正常显示；不影响键盘 Tab 顺序。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "藏与不藏的分界",
+    "steps": [
+      {
+        "label": "要读屏还是要留着",
+        "caption": "先问这段字为谁写",
+        "target": "判断",
+        "highlight": [
+          "intent"
+        ]
+      },
+      {
+        "label": "裁剪式隐藏",
+        "caption": "一像素加上裁切",
+        "target": "手法",
+        "highlight": [
+          "clip"
+        ]
+      },
+      {
+        "label": "不能 display none",
+        "caption": "那样读屏也读不到",
+        "target": "禁忌",
+        "highlight": [
+          "none"
+        ]
+      },
+      {
+        "label": "聚焦要能露出",
+        "caption": "跳到正文链接的用法",
+        "target": "焦点",
+        "highlight": [
+          "focus"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "三种隐藏方式的结果",
+      "rules": [
+        {
+          "selector": ".sr-only { clip-path: inset(50%) }",
+          "prop": "可访问树",
+          "value": "保留，读屏能读",
+          "winner": true
+        },
+        {
+          "selector": ".sr-only { display: none }",
+          "prop": "可访问树",
+          "value": "移除，读屏读不到",
+          "winner": false
+        },
+        {
+          "selector": ".skip-link:focus-visible",
+          "prop": "视觉",
+          "value": "聚焦时滑出显示",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "result": "藏得住、读得到，聚焦时还得露出来"
+    }
+  },
+  "points": [
+    {
+      "title": "藏视觉不等于藏语义",
+      "body": "display none 与 visibility hidden 会把内容从可访问树里移除，读屏完全读不到，等于白写。视觉隐藏要的是「看不见但仍存在」，靠一像素裁剪实现，两者目的完全不同。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "clip-path 裁剪",
+          "一像素尺寸",
+          "绝对定位"
+        ]
+      }
+    },
+    {
+      "title": "别占布局也别挡点击",
+      "body": "隐藏元素如果还占着位置，图标旁边会莫名多出一块空白；如果盖在按钮上，还会劫持点击。绝对定位加裁剪，宽度高度各一像素，既不参与布局也不接收指针事件。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "不占布局",
+            "width": "2%",
+            "value": "无空白"
+          },
+          {
+            "label": "只改透明度",
+            "width": "100%",
+            "value": "仍占位"
+          }
+        ]
+      }
+    },
+    {
+      "title": "该露的时候要露",
+      "body": "「跳到正文」链接平时视觉隐藏，键盘聚焦时必须滑出来，否则用户 Tab 到一个看不见的链接，只能靠猜。把聚焦态样式写进隐藏类的兄弟规则，藏与露才算一套完整的方案。",
+      "demo": {
+        "kind": "code",
+        "text": ".skip-link:focus-visible { position: static; clip-path: none }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给图标按钮补写读屏文字，用 display none 隐藏会怎样？",
+    "options": [
+      "读屏也读不到，等于没写",
+      "读屏能读到，只是视觉看不见",
+      "文字会显示在页面上"
+    ],
+    "answer": 0,
+    "explain": "display none 会把元素从可访问树里删掉，辅助技术根本不知道它存在，所以既看不见也读不到。视觉隐藏必须用裁剪这类手段，才能做到藏视觉而留语义。"
+  },
+  "further": [
+    {
+      "label": "MDN · clip-path",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/clip-path"
+    },
+    {
+      "label": "WCAG 2.2 · 仅视觉隐藏不算违规",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/"
+    }
+  ],
+  "summary": "视觉隐藏做到藏视觉留语义：裁剪加一像素、不占布局，聚焦时能露出来。"
+}

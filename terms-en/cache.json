@@ -1,0 +1,56 @@
+{
+  "slug": "cache",
+  "question": "I changed the CSS and deployed it, but users still see the old page. Is that a cache problem?",
+  "definition": "A cache stores a response for reuse, and freshness rules decide when to skip the network.",
+  "example": "A CSS file with a one-year cache is fetched again only when its filename changes.",
+  "summary": "Keep a copy around so the next request can skip the trip, but be explicit about when that copy goes stale.",
+  "prompts": {
+    "vague": "Users say the old page keeps showing up after a deploy. How do I make them get the new one?",
+    "precise": "Goal: stop stale content at the source. Boundaries: only the static assets of this site; no CDN changes yet; keep rollback possible. Acceptance: name the two cache layers involved; give the header and filename scheme; explain why publishing a new file makes the old one expire."
+  },
+  "points": [
+    {
+      "title": "Caching is a bet about the future",
+      "body": "You are guessing the next request will be close enough to the last one. If that guess is wrong too often, caching costs you correctness instead of saving time."
+    },
+    {
+      "title": "The filename is the expiry switch",
+      "body": "Content-hashed names make the old copy unreachable, so you can cache for a year without ever serving stale bytes."
+    },
+    {
+      "title": "Never cache the entry point",
+      "body": "The HTML that points at those hashed files must stay fresh, otherwise users keep loading yesterday's filenames."
+    }
+  ],
+  "flow": {
+    "title": "What happens on a second visit",
+    "steps": [
+      {
+        "label": "Browser asks with a validator",
+        "caption": "It already has a copy and sends the ETag back to ask if it is still valid."
+      },
+      {
+        "label": "Server compares",
+        "caption": "Same ETag means nothing changed, so there is no reason to send the file again."
+      },
+      {
+        "label": "Server answers 304",
+        "caption": "No body, just a confirmation. The browser reuses what it has."
+      },
+      {
+        "label": "A new name bypasses all this",
+        "caption": "If the content changed, the filename changed too, so the cache never matched in the first place."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these actually makes users pick up a new CSS file on their next visit?",
+    "options": [
+      "Lowering the cache lifetime to five minutes",
+      "Changing the filename when the content changes",
+      "Asking users to hard-refresh"
+    ],
+    "answer": 1,
+    "explain": "Cache entries are keyed by URL. A lifetime change only controls how often the browser revalidates, while a new filename is a different URL entirely, so the stale copy can never be served."
+  }
+}

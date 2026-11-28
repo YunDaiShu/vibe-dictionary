@@ -1,0 +1,176 @@
+{
+  "slug": "landmark",
+  "zh": "地标区域",
+  "en": "Landmark",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "页面地标"
+  ],
+  "aliasNotes": {
+    "页面地标": "直译，指 header、nav、main 这类区域"
+  },
+  "canonical": "semantic-html",
+  "updated": "2026-11-28",
+  "question": "页面结构对读屏用户来说是什么样，他怎么一秒钟找到正文？",
+  "definition": "地标区域是页面的语义分区，读屏可以按区域跳转而不必逐行读。",
+  "example": "一个规范页面有五个地标：顶部 header、主导航 nav、正文 main、侧栏 complementary、页脚 contentinfo；读屏用户按键列出地标，从五个里选正文，两次操作就跳过整块导航。",
+  "prerequisites": [
+    "semantic-html",
+    "skip-link"
+  ],
+  "prompts": {
+    "vague": "div 套 div 也能排版，语义标签不就是给搜索引擎看的吗？",
+    "precise": "目标：为一个文档页补齐地标区域。边界：只改容器语义与 aria 标注，不改视觉样式；main 只能有一个。验收：header、nav、main、complementary、contentinfo 各一处且不重复；多个 nav 各有可读名称；读屏能列出并跳转；去掉样式后仍能看出区域顺序。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "五个地标各就各位",
+    "steps": [
+      {
+        "label": "header 与 nav",
+        "caption": "页头与主导航各一处",
+        "target": "顶部",
+        "highlight": [
+          "top"
+        ]
+      },
+      {
+        "label": "main 只一个",
+        "caption": "正文唯一，别套多层",
+        "target": "正文",
+        "highlight": [
+          "main"
+        ]
+      },
+      {
+        "label": "侧栏叫 complementary",
+        "caption": "附属内容，不是正文",
+        "target": "侧栏",
+        "highlight": [
+          "aside"
+        ]
+      },
+      {
+        "label": "footer 收尾",
+        "caption": "版权与链接放 contentinfo",
+        "target": "页脚",
+        "highlight": [
+          "foot"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一个页面按地标排开",
+      "columns": [
+        {
+          "title": "header",
+          "note": "页头",
+          "items": [
+            {
+              "text": "站点名与搜索",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "nav + main",
+          "note": "主导航与正文",
+          "items": [
+            {
+              "text": "导航：全部词条 / 搜索 / 收藏",
+              "step": 1
+            },
+            {
+              "text": "main：词条正文",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "complementary",
+          "note": "侧栏",
+          "items": [
+            {
+              "text": "相关词条与前置概念",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "contentinfo",
+          "note": "页脚",
+          "items": [
+            {
+              "text": "站点地图与订阅",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "main 只能有一个",
+      "body": "两个 main，读屏的「跳到正文」快捷键就不知道该去哪个，用户只能一个个试。把页面里真正的主体内容包进唯一一个 main，弹窗、抽屉这些附属结构不要另起一个 main。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一个 main",
+          "nav 可多个",
+          "各自有名称"
+        ]
+      }
+    },
+    {
+      "title": "多个 nav 要给名字",
+      "body": "页面里常有主导航、页脚导航、页面目录三个 nav，读屏只会念三次「导航」。给每个加 aria-label，比如「主导航」「页脚导航」「本页目录」，用户才能从列表里挑对那一个。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三个命名导航",
+            "width": "100%",
+            "value": "能挑对"
+          },
+          {
+            "label": "三个无名导航",
+            "width": "35%",
+            "value": "逐个试"
+          }
+        ]
+      }
+    },
+    {
+      "title": "地标之外还要跳转链",
+      "body": "地标是辅助技术能用的捷径，键盘用户则需要一条可见的「跳到正文」链接，聚焦时从左上角滑出来。两条路径一起给，鼠标、键盘、读屏三类人才都能一步到位。",
+      "demo": {
+        "kind": "code",
+        "text": "<a href=\"#main\" class=\"skip-link\">跳到正文</a>"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个页面里 main 地标应该有几个？",
+    "options": [
+      "一个，包住页面主体内容",
+      "每个区块一个，方便跳转",
+      "不需要 main，用 div 就行"
+    ],
+    "answer": 0,
+    "explain": "main 的唯一性正是它有用的前提，读屏的「跳到主内容」命令直接指向它。多个 main 会让这条捷径失效，等于把最省时的一个功能关掉了。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA 地标角色",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles/landmark_role"
+    },
+    {
+      "label": "WAI · 页面结构教程",
+      "url": "https://www.w3.org/WAI/tutorials/page-structure/"
+    }
+  ],
+  "summary": "五个地标各就各位、main 唯一、多个 nav 各自命名，再配一条跳到正文的链接。"
+}

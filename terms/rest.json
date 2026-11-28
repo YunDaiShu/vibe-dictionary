@@ -1,0 +1,138 @@
+{
+  "slug": "rest",
+  "zh": "REST",
+  "en": "REST",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "RESTful",
+    "表述性状态转移"
+  ],
+  "aliasNotes": {
+    "RESTful": "形容词形式，指接口符合 REST 风格"
+  },
+  "canonical": null,
+  "question": "同事说我这个接口「不够 REST」，REST 到底是规范还是风格？",
+  "definition": "REST 是一套接口设计风格：用资源与标准动作表达操作。",
+  "example": "删商品写 DELETE /products/7，而不是 POST /deleteProduct；取列表写 GET /products?page=2。 实现「REST」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "api"
+  ],
+  "prompts": {
+    "vague": "我们现在接口全是 /getProduct、/deleteProduct 这种写法，同事说不够 REST。到底要不要改，改了有什么好处？",
+    "precise": "目标：把一组接口按资源与动作重排，并说明迁移风险。边界：不改业务逻辑；保留旧路径一个版本以便兼容；只处理商品与订单两组。验收：给出新旧对照表；说明每个动作对应哪个方法；列出需要通知的调用方清单。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一件事的两种写法",
+    "steps": [
+      {
+        "label": "动词写进路径",
+        "caption": "/getProduct、/deleteProduct，方法一律用 POST",
+        "target": "动词路径",
+        "highlight": [
+          "verb"
+        ]
+      },
+      {
+        "label": "名词 + 方法",
+        "caption": "GET /products 取列表，POST /products 新建",
+        "target": "资源路径",
+        "highlight": [
+          "noun"
+        ]
+      },
+      {
+        "label": "删改用方法",
+        "caption": "PATCH 局部改，DELETE 删一条，语义清楚",
+        "target": "方法语义",
+        "highlight": [
+          "method"
+        ]
+      },
+      {
+        "label": "版本留出口",
+        "caption": "对外用 /v1/，破坏性改动走新版本",
+        "target": "版本前缀",
+        "highlight": [
+          "version"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "资源式接口的一次调用",
+      "method": "DELETE",
+      "path": "/v1/products/7",
+      "requestHeaders": [
+        "Authorization: Bearer eyJ…"
+      ],
+      "status": "204 No Content",
+      "response": "（无正文）",
+      "note": "路径只写名词，动作交给方法：DELETE 的含义一眼可见"
+    }
+  },
+  "points": [
+    {
+      "title": "路径写名词",
+      "body": "路径描述资源，方法描述动作。/getProducts 把动词塞进路径，方法就失去了意义。 这一条的验收标准：把「路径写名词」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "GET /products",
+          "POST /products",
+          "PATCH /products/7"
+        ]
+      }
+    },
+    {
+      "title": "方法有语义",
+      "body": "GET 不该改数据，DELETE 不该带复杂业务。方法用错，缓存与幂等都会出问题。 这一条的验收标准：把「方法有语义」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "GET 读、POST 建、PATCH 改、DELETE 删  // 方法即语义"
+      }
+    },
+    {
+      "title": "风格不是教条",
+      "body": "内部接口够团队用就行。要对外、要接网关或 CDN 时，遵循标准能省掉大量沟通成本，尤其是缓存、重试、错误处理这三块约定。 另外，把版本放路径里：对外接口留 /v1/ 前缀，破坏性改动走新版本。让老调用方有时间迁移，比一次性全改安全得多。 这一条的验收标准：把「风格不是教条」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "内部接口",
+            "width": "30%",
+            "value": "够用即可"
+          },
+          {
+            "label": "对外接口",
+            "width": "100%",
+            "value": "按标准来"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "按 REST 风格，删除 id 为 7 的商品应该写成？",
+    "options": [
+      "DELETE /products/7",
+      "POST /deleteProduct?id=7",
+      "GET /products/delete/7"
+    ],
+    "answer": 0,
+    "explain": "资源用名词，动作交给 HTTP 方法。把动词写进路径或塞进查询参数，方法与语义就脱节，缓存层与网关无法按方法判断能不能缓存、能不能重试。再加上 GET 带副作用，问题更难查。 回到「REST」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · REST 术语",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Glossary/REST"
+    },
+    {
+      "label": "Architectural Styles · REST 原始论文",
+      "url": "https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "路径只写名词，动作交给 GET、POST、DELETE 这些方法。 用「REST」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

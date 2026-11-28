@@ -1,0 +1,149 @@
+{
+  "slug": "project-rules",
+  "zh": "项目规则",
+  "en": "Project Rules",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "规则文件",
+    "约束规则"
+  ],
+  "aliasNotes": {
+    "规则文件": "约束 AI 在项目内行为的规则",
+    "约束规则": "约束 AI 在项目内行为的硬规则，可验证可检查"
+  },
+  "canonical": "config-file",
+  "question": "让 AI 改代码，怎么保证它不乱改架构、不塞私货？",
+  "definition": "项目规则是约束 AI 在项目内行为的规则，写入配置文件随会话生效。",
+  "example": "规则写明「改组件前先读 RULES.md」「禁改测试断言」，AI 每次动手前都先过规则。 规则文件放项目根目录，单一入口，AI 与人都从这里读。 规则变更走评审，改了规则就重跑一遍检查脚本。 规则与检查脚本绑定，检查不过就是违规，人机共用一个标尺。",
+  "prerequisites": [
+    "config-file"
+  ],
+  "prompts": {
+    "vague": "帮我定几条规则，让 AI 别乱来。",
+    "precise": "目标：制定项目规则。边界：只做硬规则；不引入工具。验收：每条规则可验证；禁止项带原因；规则文件单一入口；生成代码违规可检查；规则不超过五十条。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条规则的生效链",
+    "steps": [
+      {
+        "label": "制定",
+        "caption": "写可验证的规则",
+        "target": "制定",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "注入",
+        "caption": "规则进配置随会话",
+        "target": "注入",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "执行",
+        "caption": "AI 生成时遵循",
+        "target": "执行",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "违规可被检查发现",
+        "target": "检查",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "R1",
+          "status": "硬规则",
+          "lines": [
+            "改代码先读 RULES.md"
+          ]
+        },
+        {
+          "title": "R2",
+          "status": "硬规则",
+          "lines": [
+            "禁改测试断言"
+          ]
+        },
+        {
+          "title": "R3",
+          "status": "硬规则",
+          "lines": [
+            "每步跑检查脚本"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "规则要可验证",
+      "body": "「代码要好」不可验证等于废话；「改完跑 node check.mjs」可验证，违规一眼可见，检查脚本是规则的牙齿。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "可验证",
+          "可检查"
+        ]
+      }
+    },
+    {
+      "title": "禁止项带原因",
+      "body": "每条禁止规则写明为什么，AI 与人都理解背后动机，才不会被聪明地绕过，理由比条款更能防绕过。",
+      "demo": {
+        "kind": "code",
+        "text": "禁止 X，因为 Y"
+      }
+    },
+    {
+      "title": "规则要少而硬",
+      "body": "五十条以内，每条都是硬约束；一百条软建议等于没有规则，AI 记不住人也记不住，少而硬才有约束力。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "少而硬",
+            "width": "25%",
+            "value": "有效"
+          },
+          {
+            "label": "多而软",
+            "width": "100%",
+            "value": "失效"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "项目规则最关键的属性是什么？",
+    "options": [
+      "可验证、违规可被检查",
+      "写得足够长",
+      "每天更新一次"
+    ],
+    "answer": 0,
+    "explain": "规则的意义在于违规能被发现；可验证才有约束力，长度与更新频率都不等于有效性，硬规则才有牙齿。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 系统提示实践",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/prompt-engineering/system-prompts"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "规则要可验证，禁止项带原因，规则要少而硬；规则是约束不是建议，违规能被检查。，硬规则才有牙齿，违规可查。"
+}

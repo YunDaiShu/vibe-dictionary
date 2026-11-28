@@ -1,0 +1,142 @@
+{
+  "slug": "semantic-html",
+  "zh": "语义化标签",
+  "en": "Semantic HTML",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "语义标签",
+    "Semantic Markup"
+  ],
+  "aliasNotes": {
+    "语义标签": "口语，指 header/nav/main 这类标签"
+  },
+  "canonical": "dom",
+  "updated": "2026-11-22",
+  "question": "同事说我代码里全是 div，让我改成语义标签，这有什么实际区别吗？",
+  "definition": "语义化标签用 header、nav、main 等元素表达内容角色。",
+  "example": "把一排 div 改成 nav + ul + li，读屏软件就认得这是导航。 实现「语义化标签」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "dom"
+  ],
+  "prompts": {
+    "vague": "我页面全用 div 搭的，看着也没问题。同事说要语义化，除了好看还有别的好处吗？",
+    "precise": "目标：把一个全是 div 的页面区块改成语义标签。边界：只改标签名，不改样式与布局；不引入框架；保持类名不变。验收：给出改前改后的标签对照；说明读屏与搜索引擎各自能获得什么信息；改完后页面截图与原来一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同样一排导航，两种写法",
+    "steps": [
+      {
+        "label": "全用 div",
+        "caption": "浏览器与读屏都不知道这块是导航",
+        "target": "无语义",
+        "highlight": [
+          "div"
+        ]
+      },
+      {
+        "label": "换成 nav + a",
+        "caption": "读屏能直接跳到导航区",
+        "target": "导航语义",
+        "highlight": [
+          "nav"
+        ]
+      },
+      {
+        "label": "标题层级也要对",
+        "caption": "h1 只有一个，h2 不跳级",
+        "target": "标题结构",
+        "highlight": [
+          "h"
+        ]
+      },
+      {
+        "label": "按钮就用 button",
+        "caption": "能回车触发、能被聚焦，div 不行",
+        "target": "可操作性",
+        "highlight": [
+          "button"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一结构，两种标签",
+      "panes": [
+        {
+          "title": "全 div",
+          "tone": "bad",
+          "lines": [
+            "<div class=nav>",
+            "  <div>首页</div>",
+            "</div>"
+          ],
+          "note": "读屏不知道这是导航"
+        },
+        {
+          "title": "语义标签",
+          "tone": "good",
+          "lines": [
+            "<nav>",
+            "  <a href=/>首页</a>",
+            "</nav>"
+          ],
+          "note": "可跳转、可聚焦、可识别"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先服务辅助技术",
+      "body": "读屏用户靠标签判断「这块是导航还是正文」。全 div 等于把目录撕掉给他。 这一条的验收标准：把「先服务辅助技术」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "nav = 导航",
+          "main = 正文",
+          "button = 可操作"
+        ]
+      }
+    },
+    {
+      "title": "按钮与链接别混",
+      "body": "跳转用 a，触发动作用 button。用 div 加 onclick，键盘用户按回车没反应。 这一条的验收标准：把「按钮与链接别混」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "<button type=\"button\">保存</button>  // 回车可触发，可聚焦"
+      }
+    },
+    {
+      "title": "语义不等于样式",
+      "body": "换标签不该改变外观。class 照旧，CSS 照旧，只把含义补上。 这一条的验收标准：把「语义不等于样式」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "换标签",
+          "class 照旧",
+          "样式不变"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪一处最该先改？",
+    "options": [
+      "把可点击的 div 改成 button",
+      "把 section 改成 div",
+      "把 h2 改成 div"
+    ],
+    "answer": 0,
+    "explain": "可点击的 div 完全不支持键盘操作，也无法被读屏识别为按钮，这是最直接影响可用性的问题。其余两处只是语义变弱，不阻断使用。 回到「语义化标签」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTML 元素参考",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element"
+    }
+  ],
+  "subcategory": "布局与结构",
+  "summary": "用 header、nav、main 这种标签，别人（和搜索）一眼看出每块是干什么的。 用「语义化标签」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

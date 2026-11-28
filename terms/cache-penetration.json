@@ -1,0 +1,128 @@
+{
+  "slug": "cache-penetration",
+  "zh": "缓存穿透",
+  "en": "Cache Penetration",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "穿透与击穿"
+  ],
+  "aliasNotes": {},
+  "canonical": "cache",
+  "updated": "2026-11-22",
+  "question": "有人一直查一个不存在的 ID，数据库被打满了，这是什么问题？",
+  "definition": "缓存穿透指查询不存在的数据，缓存不命中，请求全部落到数据库。",
+  "example": "空结果也缓存一分钟，挡住大量重复穿透。 实现「缓存穿透」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "cache",
+    "error-code"
+  ],
+  "prompts": {
+    "vague": "监控发现数据库 QPS 突然很高，但都是查不存在的记录。该怎么防？",
+    "precise": "目标：区分穿透、击穿与雪崩并给出对应防护。边界：只处理这一个查询；不改表结构；不影响正常命中率。验收：说明三者差别；给出空值缓存与布隆过滤的取舍；演示穿透请求被挡住。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "穿透、击穿、雪崩的差别",
+    "steps": [
+      {
+        "label": "穿透",
+        "caption": "查不存在的数据，缓存永远不命中",
+        "target": "不存在",
+        "highlight": [
+          "penetration"
+        ]
+      },
+      {
+        "label": "击穿",
+        "caption": "热点键过期瞬间，大量请求打到库",
+        "target": "热点过期",
+        "highlight": [
+          "breakdown"
+        ]
+      },
+      {
+        "label": "雪崩",
+        "caption": "大批键同时过期，数据库被压垮",
+        "target": "同时过期",
+        "highlight": [
+          "avalanche"
+        ]
+      },
+      {
+        "label": "分别防护",
+        "caption": "空值缓存、互斥重建、过期时间加抖动",
+        "target": "对策",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一次穿透请求",
+      "method": "GET",
+      "path": "/api/user?id=99999999",
+      "requestHeaders": [
+        "Authorization: Bearer eyJ…"
+      ],
+      "status": "404 Not Found",
+      "response": "{ \"code\": \"NOT_FOUND\" }",
+      "note": "查不存在的 ID：缓存永不命中，请求全部落到数据库；空结果也应缓存一小段时间"
+    }
+  },
+  "points": [
+    {
+      "title": "空值也要缓存",
+      "body": "把「不存在」缓存一小段时间，是最省事的第一道防线。 这一条的验收标准：把「空值也要缓存」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "set(key, 'NULL', EX 60)  // 空结果缓存一分钟"
+      }
+    },
+    {
+      "title": "布隆过滤器能提前挡",
+      "body": "不存在的键在入口就被拒绝，不查缓存也不查库。 这一条的验收标准：把「布隆过滤器能提前挡」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "布隆过滤",
+            "width": "10%",
+            "value": "提前挡"
+          },
+          {
+            "label": "直接查库",
+            "width": "100%",
+            "value": "全穿透"
+          }
+        ]
+      }
+    },
+    {
+      "title": "过期时间加抖动",
+      "body": "批量写入同一过期时间，到期瞬间就是雪崩。 这一条的验收标准：把「过期时间加抖动」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "ttl = 300 + Math.floor(Math.random() * 60)"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "大量请求查询不存在的 ID，导致数据库压力骤增，属于哪种问题？",
+    "options": [
+      "缓存穿透",
+      "缓存击穿",
+      "缓存雪崩"
+    ],
+    "answer": 0,
+    "explain": "穿透的特征是查询对象本身就不存在，缓存永远无法命中，请求全部落到数据库。击穿是热点键刚好过期，雪崩是大批键同时失效，三者成因不同，防护手段也不能互换。 回到「缓存穿透」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Redis · 缓存问题",
+      "url": "https://redis.io/docs/latest/develop/use/patterns/"
+    }
+  ],
+  "summary": "有人一直查一个不存在的 ID，缓存永远不命中，全打到数据库。 用「缓存穿透」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

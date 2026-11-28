@@ -1,0 +1,157 @@
+{
+  "slug": "css-specificity",
+  "zh": "优先级",
+  "en": "Specificity",
+  "tier": "a",
+  "category": "frontend",
+  "aliases": [
+    "选择器权重",
+    "CSS 优先级"
+  ],
+  "aliasNotes": {
+    "选择器权重": "强调它是一套可计算的分数"
+  },
+  "canonical": null,
+  "question": "我明明写了按钮是蓝色，为什么它还是灰的，而且改颜色没用？",
+  "definition": "优先级决定同一个元素上多条冲突样式里，哪一条生效。",
+  "example": ".btn.primary 比 .btn 优先，内联样式又比两者都高。 实现「优先级」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "按钮颜色我改了 CSS，但页面上还是灰的。是不是被别的地方覆盖了？怎么找出到底是哪一条在生效？",
+    "precise": "目标：定位覆盖按钮颜色的那条规则并给出修法。边界：不要用 !important 硬压；不要改成内联样式；只动与按钮颜色相关的选择器。验收：在开发者工具里指出生效规则的文件与行号；改完后按钮为目标色；把覆盖原因写成一句话。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个按钮，四条规则抢一个颜色",
+    "steps": [
+      {
+        "label": "最低的那条",
+        "caption": "只写 .btn 的规则，权重最低，一旦有更具体的选择器就会被覆盖",
+        "target": "被划掉的 .btn",
+        "highlight": [
+          "btn"
+        ]
+      },
+      {
+        "label": "叠加类名",
+        "caption": ".btn.primary 的类选择器更多，权重更高，压过 .btn",
+        "target": "生效的 .btn.primary",
+        "highlight": [
+          "btn-primary"
+        ]
+      },
+      {
+        "label": "ID 更狠",
+        "caption": "#save 属于 ID 选择器，权重高于类，会再压一层",
+        "target": "#save 的权重",
+        "highlight": [
+          "id"
+        ]
+      },
+      {
+        "label": "内联几乎通吃",
+        "caption": "写在 style 属性里的声明压过所有选择器，只能靠 !important 反制",
+        "target": "内联样式",
+        "highlight": [
+          "inline"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "同一个按钮的四条 color 声明",
+      "rules": [
+        {
+          "selector": ".btn",
+          "prop": "color",
+          "value": "gray",
+          "winner": false
+        },
+        {
+          "selector": ".btn.primary",
+          "prop": "color",
+          "value": "blue",
+          "winner": true
+        },
+        {
+          "selector": "#save",
+          "prop": "color",
+          "value": "green",
+          "winner": false
+        },
+        {
+          "selector": "style=\"color:red\"",
+          "prop": "color",
+          "value": "red",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "result": "blue（.btn.primary 胜出）"
+    }
+  },
+  "points": [
+    {
+      "title": "权重可以算",
+      "body": "大致顺序：标签 < 类 < ID < 内联。!important 是另一套开关，不是权重的一部分。 这一条的验收标准：把「权重可以算」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "标签 < 类 < ID < 内联",
+          "!important 是开关，不是权重"
+        ]
+      }
+    },
+    {
+      "title": "先看被划掉的",
+      "body": "开发者工具里被划掉的声明就是被覆盖的。找到赢的那条，比猜快十倍。 这一条的验收标准：把「先看被划掉的」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": ".btn { color: gray }        /* 被划掉 */\n.btn.primary { color: blue } /* 生效 */"
+      }
+    },
+    {
+      "title": "少用 !important",
+      "body": "它能压过一切，于是下一次你只能再用一个 !important。真正的问题是选择器写得太宽。 这一条的验收标准：把「少用 !important」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "选择器过宽",
+            "width": "100%",
+            "value": "要 !important"
+          },
+          {
+            "label": "收窄选择器",
+            "width": "20%",
+            "value": "无需覆盖"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": ".btn.primary 与 .btn 冲突时哪条生效？",
+    "options": [
+      ".btn.primary，因为类选择器更多",
+      ".btn，因为它写在后面",
+      "两条都生效"
+    ],
+    "answer": 0,
+    "explain": "同一个元素上，类选择器数量更多的规则权重更高，与书写顺序无关。顺序只在权重完全相同时才起决定作用，这也是加 !important 常失效的原因。 回到「优先级」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 优先级",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Specificity"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "组件与状态",
+  "summary": "同一个元素被好几条样式抢着管，到底听谁的，就靠这个算。 用「优先级」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

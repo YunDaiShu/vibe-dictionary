@@ -1,0 +1,156 @@
+{
+  "slug": "git-stash",
+  "zh": "暂存改动",
+  "en": "Git Stash",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "stash"
+  ],
+  "aliasNotes": {},
+  "canonical": "revert-commit",
+  "updated": "2026-11-23",
+  "question": "改到一半突然要切分支修 bug，手上的改动往哪放？",
+  "definition": "暂存改动把未提交的工作收起来，工作区恢复干净，之后可取回。",
+  "example": "git stash 后切分支修 bug，回来再 pop。 实现「暂存改动」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "revert-commit",
+    "commit-granularity"
+  ],
+  "prompts": {
+    "vague": "我正在改代码，突然要我切过去修个紧急 bug，现在这些改动怎么办？",
+    "precise": "目标：安全地把半成品挪开并保证能取回。边界：只处理当前工作区；不提交未完成代码；先确认没有未跟踪文件遗漏。验收：说清它与提交的区别；给出存取与查看命令；指出容易丢改动的操作。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "改动被收起来到取回",
+    "steps": [
+      {
+        "label": "收进暂存",
+        "caption": "工作区回到干净状态",
+        "target": "收取",
+        "highlight": [
+          "stash"
+        ]
+      },
+      {
+        "label": "切分支干活",
+        "caption": "处理紧急任务",
+        "target": "切换",
+        "highlight": [
+          "switch"
+        ]
+      },
+      {
+        "label": "查看暂存列表",
+        "caption": "确认要取回哪一条",
+        "target": "查看",
+        "highlight": [
+          "list"
+        ]
+      },
+      {
+        "label": "取回并继续",
+        "caption": "pop 会取出并删除那条记录",
+        "target": "取回",
+        "highlight": [
+          "pop"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种处理半成品的方式",
+      "panes": [
+        {
+          "title": "提交未完成的代码",
+          "tone": "bad",
+          "head": [
+            "历史",
+            "后果"
+          ],
+          "rows": [
+            [
+              "多一条 WIP",
+              "别人以为已完成"
+            ]
+          ],
+          "note": "污染主干历史"
+        },
+        {
+          "title": "暂存改动",
+          "tone": "good",
+          "head": [
+            "历史",
+            "后果"
+          ],
+          "rows": [
+            [
+              "保持干净",
+              "随时取回"
+            ]
+          ],
+          "note": "不进历史"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它不进历史",
+      "body": "暂存是本地的栈，别人看不到也不会被推送，它只解决「我现在要切走」这一件事。 这一条的验收标准：把「它不进历史」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "本地栈",
+          "不进历史",
+          "可取可弃"
+        ]
+      }
+    },
+    {
+      "title": "pop 会删除记录",
+      "body": "想保留就先用 apply，或者确认后再 drop。 这一条的验收标准：把「pop 会删除记录」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "git stash apply  // 取出但保留记录"
+      }
+    },
+    {
+      "title": "未跟踪文件默认不收",
+      "body": "新建的文件不在暂存里，切分支后它仍留在工作区，很容易被后续操作覆盖。 这一条的验收标准：把「未跟踪文件默认不收」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "带 -u",
+            "width": "25%",
+            "value": "新文件也收"
+          },
+          {
+            "label": "默认",
+            "width": "100%",
+            "value": "新文件留在原地"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "git stash pop 与 git stash apply 的关键区别是？",
+    "options": [
+      "pop 取出后会删除那条暂存记录，apply 会保留",
+      "apply 更快",
+      "pop 只能用于当前分支"
+    ],
+    "answer": 0,
+    "explain": "两者都把改动写回工作区，但 pop 成功后会从暂存栈里删掉记录。想保留一份备份，就先 apply 再决定是否 drop。 回到「暂存改动」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Git · stash",
+      "url": "https://git-scm.com/docs/git-stash"
+    }
+  ],
+  "summary": "改到一半要切分支修紧急 bug，手上的改动先收起来。 用「暂存改动」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

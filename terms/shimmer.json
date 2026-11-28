@@ -1,0 +1,153 @@
+{
+  "slug": "shimmer",
+  "zh": "微光效果",
+  "en": "Shimmer",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "扫光骨架"
+  ],
+  "aliasNotes": {
+    "扫光骨架": "强调用在骨架屏上"
+  },
+  "canonical": "skeleton-screen",
+  "updated": "2026-11-28",
+  "question": "骨架屏上那道扫来扫去的光，除了好看还有什么用？",
+  "definition": "微光效果在骨架屏上扫过一道渐变高光，暗示内容正在加载而不是缺失。",
+  "example": "列表加载时八条灰色占位块依次被一道 1.6 秒的斜向高光扫过，方向统一、亮度只在灰度上浮动；加载完成后占位块 200 毫秒内淡出，换成真实内容，高度完全一致。",
+  "prerequisites": [
+    "skeleton-screen",
+    "animation"
+  ],
+  "prompts": {
+    "vague": "加个扫光动画，页面看着就没那么空了吧？",
+    "precise": "目标：为列表骨架屏加微光扫光。边界：只做占位块的高光，不改变布局；加载超过 6 秒要换成重试提示。验收：高光只在占位块内移动；减少动效偏好下改为静态占位；内容替换时高度不变；连续加载不出现多个不同方向的扫光。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "扫光的四个参数",
+    "steps": [
+      {
+        "label": "只扫占位块",
+        "caption": "别扫到真实内容上",
+        "target": "范围",
+        "highlight": [
+          "range"
+        ]
+      },
+      {
+        "label": "方向统一",
+        "caption": "同一屏一个方向",
+        "target": "方向",
+        "highlight": [
+          "dir"
+        ]
+      },
+      {
+        "label": "节奏要慢",
+        "caption": "1.5 秒左右一遍",
+        "target": "节奏",
+        "highlight": [
+          "dur"
+        ]
+      },
+      {
+        "label": "要有尽头",
+        "caption": "加载太久就给重试",
+        "target": "兜底",
+        "highlight": [
+          "timeout"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次骨架屏的生命周期",
+      "panelTitle": "加载过程",
+      "stages": [
+        {
+          "label": "占位",
+          "detail": "八条灰块"
+        },
+        {
+          "label": "扫光",
+          "detail": "1.6 秒一遍"
+        },
+        {
+          "label": "替换",
+          "detail": "真实内容占同位"
+        }
+      ],
+      "log": [
+        "0 毫秒：渲染八条与真实行等高的灰块",
+        "扫光从左上到右下，1.6 秒一遍，方向统一",
+        "1.1 秒：数据到达，灰块 200 毫秒淡出",
+        "替换后行高一致，页面没有跳动",
+        "超过 6 秒未完成：显示重试提示"
+      ],
+      "result": "用户知道是在加载，而不是页面空了"
+    }
+  },
+  "points": [
+    {
+      "title": "扫光只在占位块里",
+      "body": "高光跑到真实内容上，会让人以为那些文字也在加载。把扫光限制在骨架块内部，用溢出隐藏裁掉多余部分，视觉上就只剩「这些位置在等数据」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "溢出隐藏",
+          "只在占位块",
+          "方向一致"
+        ]
+      }
+    },
+    {
+      "title": "占位尺寸必须等于真实尺寸",
+      "body": "骨架行高 20 像素、真实内容 28 像素，替换那一刻列表整体下移，用户刚建立的位置感立刻作废。骨架的高度、间距、圆角照抄真实内容，替换才是无缝的。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "尺寸一致",
+            "width": "100%",
+            "value": "不跳动"
+          },
+          {
+            "label": "尺寸不同",
+            "width": "45%",
+            "value": "整体位移"
+          }
+        ]
+      }
+    },
+    {
+      "title": "加载要有尽头",
+      "body": "扫光一直转，用户永远不知道是在加载还是已经坏了。超过 6 秒换成明确的重试提示，比无限扫光更诚实，也让用户有可做的事。",
+      "demo": {
+        "kind": "code",
+        "text": "超过 6 秒：替换为「加载失败，点这里重试」"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "骨架屏微光效果最需要遵守的约束是什么？",
+    "options": [
+      "占位块尺寸与真实内容完全一致",
+      "扫光速度越快越好",
+      "每块占位用不同颜色"
+    ],
+    "answer": 0,
+    "explain": "骨架屏的价值是让替换过程无感，占位尺寸不一致时替换会让内容跳动，前面的等待等于白费。速度与配色都比尺寸次要，尺寸一致才是这套方案成立的基础。"
+  },
+  "further": [
+    {
+      "label": "MDN · linear-gradient()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/linear-gradient"
+    },
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    }
+  ],
+  "summary": "微光只扫占位块、方向统一、占位尺寸等于真实内容，加载超过 6 秒要给重试出口。"
+}

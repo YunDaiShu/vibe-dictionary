@@ -1,0 +1,166 @@
+{
+  "slug": "ruby-annotation",
+  "zh": "注音标注",
+  "en": "Ruby annotation",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "拼音标注"
+  ],
+  "aliasNotes": {
+    "拼音标注": "最常见的一类，注音也可以是假名"
+  },
+  "canonical": "font-fallback",
+  "updated": "2026-11-28",
+  "question": "汉字上面那排小拼音，怎么才能不把行距撑得乱七八糟？",
+  "definition": "注音标注在主文字上方排小字注释，用 ruby 元素把注文与正文绑定。",
+  "example": "生僻字「饕餮」上方标注 tāo tiè，用 ruby 元素包住，注文比正文小两号；正文行高按注文高度预留，整段行距保持一致，不会因为某几行有注音就撑开。",
+  "prerequisites": [
+    "font-fallback",
+    "line-height"
+  ],
+  "prompts": {
+    "vague": "旁边加个小字标一下读音就行了吧？",
+    "precise": "目标：为生僻词加注音标注。边界：只标注词条正文里的生僻词，不改正文字号；每处注音不超过四个字。验收：注文与主字一一对应；有注音的行仍与其他行等高；读屏先读主字再读注音；不支持的浏览器里注文不遮住正文。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "注音的四条规矩",
+    "steps": [
+      {
+        "label": "绑成一对",
+        "caption": "ruby 把主字与注文配对",
+        "target": "绑定",
+        "highlight": [
+          "bind"
+        ]
+      },
+      {
+        "label": "注文要小",
+        "caption": "两号以内，别抢主字",
+        "target": "字号",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "行高预留",
+        "caption": "不然整段被撑开",
+        "target": "行高",
+        "highlight": [
+          "leading"
+        ]
+      },
+      {
+        "label": "读屏顺序",
+        "caption": "先主字后注音",
+        "target": "播报",
+        "highlight": [
+          "a11y"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "注音的三种排法",
+      "body": "text",
+      "text": [
+        "饕餮是一种传说中的猛兽，贪食无厌。"
+      ],
+      "columns": [
+        {
+          "label": "ruby 注音",
+          "style": {
+            "fontSize": "14px",
+            "lineHeight": "2.2"
+          },
+          "note": "注文在上，行高已预留"
+        },
+        {
+          "label": "用上标硬标",
+          "style": {
+            "fontSize": "14px",
+            "lineHeight": "1.6"
+          },
+          "note": "行被撑开，节奏断裂"
+        },
+        {
+          "label": "注文与正文同号",
+          "style": {
+            "fontSize": "14px",
+            "lineHeight": "1.7"
+          },
+          "note": "主次不分，读起来打结"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一对一绑定",
+      "body": "注音必须和它注的那个字绑在一起，用 ruby 包住，字体放大或换行时不会错位。用段落加小字手动摆放，一旦字号变化就对不上了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "ruby 包住",
+          "一个注文对一个主字",
+          "换行不错位"
+        ]
+      }
+    },
+    {
+      "title": "行高要按注文预留",
+      "body": "注文在字上方，会额外占用高度。整段行高按有注音的行来定，其他行保持一致，段落才不会被撑得忽高忽低；反过来压缩行高，注文就会和上一行撞上。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "行高预留",
+            "width": "100%",
+            "value": "节奏均匀"
+          },
+          {
+            "label": "行高不变",
+            "width": "45%",
+            "value": "注文撞上一行"
+          }
+        ]
+      }
+    },
+    {
+      "title": "读屏先主后注",
+      "body": "读屏应当念出主字再念注音，而不是把注文当成正文的一部分。用 ruby 的标准结构，辅助技术会按主字与注释的关系播报；把注音写成 span 塞进句中，读起来就成了两段不相干的文字。",
+      "demo": {
+        "kind": "code",
+        "text": "<ruby>饕<rt>tāo</rt></ruby>"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "注音标注最容易破坏什么排版指标？",
+    "options": [
+      "行高与段落节奏",
+      "字体颜色",
+      "页面宽度"
+    ],
+    "answer": 0,
+    "explain": "注文在字上方额外占高度，没有预留行高时会让含注音的行明显变高，整段节奏被打断。按注文高度统一预留行高，是把注音排进正文的关键一步。"
+  },
+  "further": [
+    {
+      "label": "MDN · ruby 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/ruby"
+    },
+    {
+      "label": "MDN · ruby-align",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/ruby-align"
+    }
+  ],
+  "summary": "注音标注用 ruby 把主字与注文绑在一起，行高按注文预留，读屏先念主字再念注音。"
+}

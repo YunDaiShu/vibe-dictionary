@@ -1,0 +1,152 @@
+{
+  "slug": "branch-protection-review",
+  "zh": "分支保护复查",
+  "en": "Branch Protection Review",
+  "tier": "b",
+  "category": "git",
+  "aliases": [
+    "保护规则复查"
+  ],
+  "aliasNotes": {},
+  "canonical": "protected-branch",
+  "updated": "2026-11-25",
+  "question": "保护规则设了半年，还有人能直接推主干，是不是规则失效了？",
+  "definition": "分支保护复查定期核对规则是否覆盖所有路径与角色。",
+  "example": "检查管理员豁免、机器人账号与临时白名单。",
+  "prerequisites": [
+    "protected-branch",
+    "commit-signing"
+  ],
+  "prompts": {
+    "vague": "我们明明设了保护规则，但还是有人直接推了主干。",
+    "precise": "目标：找出保护规则被绕过的路径并补上。边界：只查一个仓库；不改规则语义；先审计再改。验收：说明三类常见绕过方式；给出复查清单；指出管理员豁免为什么必须单独确认。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "规则被谁绕过",
+    "steps": [
+      {
+        "label": "核对主体",
+        "caption": "哪些人或账号被豁免",
+        "target": "豁免",
+        "highlight": [
+          "exempt"
+        ]
+      },
+      {
+        "label": "核对路径",
+        "caption": "是否有分支匹配遗漏",
+        "target": "路径",
+        "highlight": [
+          "path"
+        ]
+      },
+      {
+        "label": "核对历史",
+        "caption": "最近提交是否都经过评审",
+        "target": "历史",
+        "highlight": [
+          "history"
+        ]
+      },
+      {
+        "label": "收紧并记录",
+        "caption": "收紧后要通知与留档",
+        "target": "收紧",
+        "highlight": [
+          "tighten"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "复查涉及的三方",
+      "panes": [
+        {
+          "title": "成员",
+          "status": "普通",
+          "lines": [
+            "推自己分支：允许",
+            "直推主干：被拒"
+          ]
+        },
+        {
+          "title": "豁免名单",
+          "status": "易遗漏",
+          "lines": [
+            "管理员默认可绕过",
+            "机器人账号常被加入",
+            "临时白名单没人清"
+          ]
+        },
+        {
+          "title": "规则",
+          "status": "需复核",
+          "lines": [
+            "必须通过检查",
+            "至少一人评审",
+            "禁止强推"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "管理员豁免最常见",
+      "body": "默认配置下管理员可以强推主干，规则看着是开的，实际任何路径都能绕过。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "取消管理员豁免",
+            "width": "25%",
+            "value": "规则有效"
+          },
+          {
+            "label": "保留豁免",
+            "width": "100%",
+            "value": "规则形同虚设"
+          }
+        ]
+      }
+    },
+    {
+      "title": "机器人账号要单独看",
+      "body": "CI 推送的提交往往被加进白名单，它们能绕过评审直接进主干。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "管理员",
+          "机器人",
+          "临时白名单"
+        ]
+      }
+    },
+    {
+      "title": "复查要有周期",
+      "body": "人员流动、机器人账号增加、临时白名单没清，规则会在半年内悄悄失效。",
+      "demo": {
+        "kind": "code",
+        "text": "每季度复查一次，记录变更原因"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "分支保护规则最常见的失效原因是什么？",
+    "options": [
+      "管理员或机器人账号被豁免，能绕过评审直推",
+      "规则写错了",
+      "Git 版本太低"
+    ],
+    "answer": 0,
+    "explain": "默认配置往往允许管理员绕过规则，CI 机器人也常被加进白名单以便自动推送。这些豁免如果不做定期复查，规则看起来是开着的，实际上任何一条路径都能绕过，等于没有保护。"
+  },
+  "further": [
+    {
+      "label": "GitHub · 分支保护",
+      "url": "https://docs.github.com/zh/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches"
+    }
+  ],
+  "summary": "规则设了半年，还有人能直接推主干，得定期复查。"
+}

@@ -1,0 +1,153 @@
+{
+  "slug": "containing-block",
+  "zh": "包含块",
+  "en": "Containing block",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "定位参照块"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "定位参照块": "说明它的作用：绝对定位的参照"
+  },
+  "canonical": "position",
+  "updated": "2026-11-28",
+  "question": "明明写了绝对定位，为什么这块东西跑到了页面最顶上？",
+  "definition": "包含块是绝对定位与百分比尺寸的参照矩形，由最近的定位祖先决定。",
+  "example": "提示气泡写 right 为 0，却飞到了屏幕右上角，因为它的祖先里没有 position 非 static 的元素，参照变成了初始包含块；给卡片加 relative 之后，气泡立刻贴回卡片的右上角。",
+  "prerequisites": [
+    "position",
+    "z-index"
+  ],
+  "prompts": {
+    "vague": "绝对定位就是相对页面定位吧，写 right 0 就在右边了？",
+    "precise": "目标：修正提示气泡的定位参照。边界：只调整祖先定位，不改气泡的偏移值；不引入额外包裹层。验收：气泡贴在卡片右上角；卡片滚动时气泡跟随；不同尺寸卡片下位置一致；不出现横向溢出。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "包含块的四个来源",
+    "steps": [
+      {
+        "label": "找最近的定位祖先",
+        "caption": "relative 最常用",
+        "target": "祖先",
+        "highlight": [
+          "ancestor"
+        ]
+      },
+      {
+        "label": "没有就用页面",
+        "caption": "参照初始包含块",
+        "target": "兜底",
+        "highlight": [
+          "root"
+        ]
+      },
+      {
+        "label": "百分比跟着它算",
+        "caption": "宽度高度的百分比",
+        "target": "百分比",
+        "highlight": [
+          "percent"
+        ]
+      },
+      {
+        "label": "transform 也会改",
+        "caption": "变形元素自成参照",
+        "target": "变形",
+        "highlight": [
+          "transform"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "气泡的参照是谁",
+      "leftLabel": "卡片设为 relative",
+      "rightLabel": "没有定位祖先时",
+      "left": [
+        "气泡贴卡片右上角",
+        "卡片滚动时跟随",
+        "偏移量相对卡片计算"
+      ],
+      "right": [
+        "参照初始包含块",
+        "气泡飞到页面右上",
+        "与卡片彻底脱钩"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "notes": [
+        "最近的非 static 祖先决定参照",
+        "没有祖先时，参照就变成整页"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "参照由最近的定位祖先决定",
+      "body": "绝对定位找的是最近的 position 非 static 的祖先，而不是最近的父元素。父元素没定位、祖父也没有，参照就一路上升到初始包含块，气泡自然飞到页面角落。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "position: relative",
+          "最近的定位祖先",
+          "没有就上溯到页面"
+        ]
+      }
+    },
+    {
+      "title": "百分比尺寸也认包含块",
+      "body": "width 50% 是相对包含块算的，包含块变了，同样的 50% 就得到完全不同的宽度。这类问题常出现在给容器加定位之后，尺寸忽然全变。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "相对卡片 50%",
+            "width": "50%",
+            "value": "一半卡片"
+          },
+          {
+            "label": "相对页面 50%",
+            "width": "100%",
+            "value": "半屏宽"
+          }
+        ]
+      }
+    },
+    {
+      "title": "transform 会新建参照",
+      "body": "给祖先加 transform、filter 或 will-change，会让它成为新的包含块，原本相对页面的浮层突然被限制在祖先内部。这是浮层被裁切的常见原因，排查时先看这些属性。",
+      "demo": {
+        "kind": "code",
+        "text": "排查浮层错位：从自身往上找 position/transform/filter"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "绝对定位元素的参照由什么决定？",
+    "options": [
+      "最近的 position 非 static 的祖先",
+      "直接的父元素",
+      "永远是视口"
+    ],
+    "answer": 0,
+    "explain": "参照的是最近的定位祖先，可能是祖父甚至更远，也可能因为 transform 等属性而改变。父元素没定位时，参照会继续上溯，这正是浮层飞走的典型原因。"
+  },
+  "further": [
+    {
+      "label": "MDN · 包含块",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_display/Containing_block"
+    },
+    {
+      "label": "MDN · position",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position"
+    }
+  ],
+  "summary": "包含块由最近的定位祖先决定，百分比尺寸与浮层偏移都相对它计算，transform 会另起一块。"
+}

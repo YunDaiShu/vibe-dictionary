@@ -1,0 +1,156 @@
+{
+  "slug": "custom-tabbar",
+  "zh": "自定义导航栏",
+  "en": "Custom Tab Bar",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "自定义 tabBar"
+  ],
+  "aliasNotes": {},
+  "canonical": "miniapp-pay",
+  "updated": "2026-11-23",
+  "question": "底部那四个入口想做成带角标和动效的，原生能改吗？",
+  "definition": "自定义导航栏用页面组件替代原生 tabBar，换取样式与状态控制。",
+  "example": "用自定义组件画 tabBar，角标数量随购物车变化。 实现「自定义导航栏」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "miniapp-pay",
+    "component"
+  ],
+  "prompts": {
+    "vague": "原生 tabBar 样式改不了，我们想要带数字角标和选中动效的底栏。",
+    "precise": "目标：判断是否值得改用自定义导航栏并说清代价。边界：只改底栏；不改页面结构；保留原有跳转行为。验收：说明原生与自定义的差异；给出切页与角标同步的做法；指出切换瞬间闪动的来源。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次切页在自定义底栏里发生什么",
+    "steps": [
+      {
+        "label": "点击底栏项",
+        "caption": "由组件处理，而不是系统",
+        "target": "点击",
+        "highlight": [
+          "tap"
+        ]
+      },
+      {
+        "label": "切换页面",
+        "caption": "用切换 tab 的接口，别用普通跳转",
+        "target": "切换",
+        "highlight": [
+          "switch"
+        ]
+      },
+      {
+        "label": "同步选中态",
+        "caption": "每个页面进来都要更新当前项",
+        "target": "同步",
+        "highlight": [
+          "sync"
+        ]
+      },
+      {
+        "label": "角标更新",
+        "caption": "共享状态变化时刷新数字",
+        "target": "角标",
+        "highlight": [
+          "badge"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "原生与自定义底栏",
+      "panes": [
+        {
+          "title": "原生 tabBar",
+          "tone": "good",
+          "head": [
+            "样式",
+            "成本"
+          ],
+          "rows": [
+            [
+              "只能改图标文字",
+              "低"
+            ]
+          ],
+          "note": "稳定但受限"
+        },
+        {
+          "title": "自定义",
+          "tone": "bad",
+          "head": [
+            "样式",
+            "成本"
+          ],
+          "rows": [
+            [
+              "完全可控",
+              "要自己同步状态"
+            ]
+          ],
+          "note": "切页闪动要专门处理"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "切页接口必须用对",
+      "body": "用普通跳转会新建页面，返回栈与底栏选中态立刻对不上。 这一条的验收标准：把「切页接口必须用对」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "wx.switchTab({ url })  // 不要用 navigateTo"
+      }
+    },
+    {
+      "title": "选中态每个页面都要同步",
+      "body": "底栏是每个页面各自渲染的，进入新页面必须显式告诉它当前选中哪一项。 这一条的验收标准：把「选中态每个页面都要同步」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "onShow 里同步",
+          "共享状态",
+          "避免闪动"
+        ]
+      }
+    },
+    {
+      "title": "闪动来自渲染时机",
+      "body": "先按默认状态画出来，再在回调里纠正，用户就会看到选中态跳一下。 这一条的验收标准：把「闪动来自渲染时机」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "先算后渲染",
+            "width": "25%",
+            "value": "无闪动"
+          },
+          {
+            "label": "渲染后纠正",
+            "width": "100%",
+            "value": "看见跳一下"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "自定义底栏切换页面时，为什么必须用切 tab 的接口？",
+    "options": [
+      "普通跳转会破坏页面栈与底栏选中状态，返回行为也会异常",
+      "普通跳转更慢",
+      "切 tab 接口有缓存"
+    ],
+    "answer": 0,
+    "explain": "底栏对应的是 tab 页，系统按切 tab 的语义维护页面栈与选中态。用普通跳转会新建页面，返回路径与底栏状态都会对不上。 回到「自定义导航栏」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "微信 · 自定义 tabBar",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/ability/custom-tabbar.html"
+    }
+  ],
+  "summary": "底部那四个入口想带角标和动效，原生改不了。 用「自定义导航栏」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

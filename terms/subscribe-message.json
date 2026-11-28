@@ -1,0 +1,153 @@
+{
+  "slug": "subscribe-message",
+  "zh": "订阅消息",
+  "en": "Subscribe Message",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "订阅消息"
+  ],
+  "aliasNotes": {},
+  "canonical": "pull-refresh",
+  "updated": "2026-11-23",
+  "question": "用户关掉小程序后，还能收到提醒吗？",
+  "definition": "订阅消息需用户逐次授权，之后可由服务端下发一次通知。",
+  "example": "下单成功后询问是否订阅发货提醒。",
+  "prerequisites": [
+    "pull-refresh",
+    "auth-login"
+  ],
+  "prompts": {
+    "vague": "我们想在订单发货时通知用户，但小程序关掉就收不到推送了。",
+    "precise": "目标：说清订阅消息的授权与下发限制。边界：只处理一个场景；不做短信兜底；先量授权率。验收：说明授权为什么必须用户主动触发；给出一次完整链路；指出被拒后该怎么处理。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次订阅消息的完整链路",
+    "steps": [
+      {
+        "label": "用户点按钮",
+        "caption": "必须在用户操作中请求授权",
+        "target": "授权",
+        "highlight": [
+          "ask"
+        ]
+      },
+      {
+        "label": "平台记录订阅",
+        "caption": "一次授权通常只能下发一次",
+        "target": "记录",
+        "highlight": [
+          "record"
+        ]
+      },
+      {
+        "label": "服务端下发",
+        "caption": "按模板与内容填充后提交",
+        "target": "下发",
+        "highlight": [
+          "send"
+        ]
+      },
+      {
+        "label": "用户收到",
+        "caption": "拒绝过就再也发不出去",
+        "target": "结果",
+        "highlight": [
+          "result"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "三方在订阅消息里的分工",
+      "panes": [
+        {
+          "title": "用户",
+          "status": "决定权",
+          "lines": [
+            "点按钮才弹授权",
+            "可拒绝",
+            "拒绝后不再打扰"
+          ]
+        },
+        {
+          "title": "小程序",
+          "status": "发起请求",
+          "lines": [
+            "调用订阅接口",
+            "拿到授权结果",
+            "回传后端"
+          ]
+        },
+        {
+          "title": "服务端",
+          "status": "执行下发",
+          "lines": [
+            "按模板填字段",
+            "一次性下发",
+            "记录发送结果"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "授权必须用户主动",
+      "body": "启动时静默弹授权会被系统判定为滥用，直接拒绝且之后不再询问。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "点击触发",
+          "一次一授权",
+          "可被拒绝"
+        ]
+      }
+    },
+    {
+      "title": "一次授权一次下发",
+      "body": "平台不允许一次授权长期反复推送，想要多次通知就得在合适的时机再次询问授权。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次授权",
+            "width": "20%",
+            "value": "一条"
+          },
+          {
+            "label": "想长期推",
+            "width": "100%",
+            "value": "走不通"
+          }
+        ]
+      }
+    },
+    {
+      "title": "拒绝要能兜底",
+      "body": "用户拒绝授权后，站内信、订单页的状态提示仍能承担告知职责，不要让功能直接失效。",
+      "demo": {
+        "kind": "code",
+        "text": "拒绝后展示「发货后可在订单页查看」"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "订阅消息为什么不能在页面加载时静默请求授权？",
+    "options": [
+      "平台要求由用户主动操作触发，否则授权无效",
+      "会拖慢首屏",
+      "接口不支持"
+    ],
+    "answer": 0,
+    "explain": "订阅消息必须绑定用户的一次主动点击，因为它是高打断的通知渠道。页面加载时弹授权既会被系统拒绝、之后不再询问，也会让用户一进来就被打扰，正确时机是在具体操作完成之后。"
+  },
+  "further": [
+    {
+      "label": "微信 · 订阅消息",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/open-ability/subscribe-message.html"
+    }
+  ],
+  "summary": "用户关掉小程序之后，还想给他发一条发货提醒。"
+}

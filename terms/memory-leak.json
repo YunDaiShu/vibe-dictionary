@@ -1,0 +1,148 @@
+{
+  "slug": "memory-leak",
+  "zh": "内存泄漏",
+  "en": "Memory Leak",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "内存增长"
+  ],
+  "aliasNotes": {},
+  "canonical": "garbage-collection",
+  "updated": "2026-11-22",
+  "question": "页面开了半小时后越来越卡，内存只涨不降，该怎么查？",
+  "definition": "内存泄漏指对象已无用却仍被引用，无法被回收。",
+  "example": "给全局事件绑监听却不解绑，组件销毁后仍占内存。 实现「内存泄漏」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "garbage-collection",
+    "weakmap"
+  ],
+  "prompts": {
+    "vague": "用户说用久了就卡，刷新就好。这算内存泄漏吗，怎么定位？",
+    "precise": "目标：用内存快照找到泄漏对象并说明其引用来源。边界：只查这一页；不改业务逻辑；先取证再修。验收：说明快照对比的方法；列出三类常见泄漏；演示修复后内存能回落。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三类最常见的泄漏",
+    "steps": [
+      {
+        "label": "未解绑的监听",
+        "caption": "全局对象持有回调，组件销毁也不释放",
+        "target": "监听",
+        "highlight": [
+          "listener"
+        ]
+      },
+      {
+        "label": "未清空的定时器",
+        "caption": "定时器持续引用闭包里的数据",
+        "target": "定时器",
+        "highlight": [
+          "timer"
+        ]
+      },
+      {
+        "label": "无界缓存",
+        "caption": "只增不减的 Map 或数组",
+        "target": "缓存",
+        "highlight": [
+          "cache"
+        ]
+      },
+      {
+        "label": "快照对比定位",
+        "caption": "两次快照对比，看谁在增长",
+        "target": "定位",
+        "highlight": [
+          "snapshot"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次泄漏的定位过程",
+      "panes": [
+        {
+          "title": "现场",
+          "status": "现象",
+          "lines": [
+            "内存持续上升",
+            "刷新后回落"
+          ]
+        },
+        {
+          "title": "工具",
+          "status": "取证",
+          "lines": [
+            "快照 A（5 分钟）",
+            "快照 B（15 分钟）",
+            "对比增长对象"
+          ]
+        },
+        {
+          "title": "修复",
+          "status": "解除引用",
+          "lines": [
+            "卸载时解绑监听",
+            "清理定时器",
+            "缓存设上限"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "监听器最常被忘记",
+      "body": "给 window 或 document 绑的监听，组件销毁时不会自动解绑。 这一条的验收标准：把「监听器最常被忘记」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "window.addEventListener('resize', onResize)\n// 卸载时：window.removeEventListener('resize', onResize)"
+      }
+    },
+    {
+      "title": "缓存要设上限",
+      "body": "只增不减的 Map 是最隐蔽的泄漏。 这一条的验收标准：把「缓存要设上限」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有上限的缓存",
+            "width": "20%",
+            "value": "可控"
+          },
+          {
+            "label": "无限增长",
+            "width": "100%",
+            "value": "必然泄漏"
+          }
+        ]
+      }
+    },
+    {
+      "title": "定时器要清",
+      "body": "setInterval 不清除，回调里的闭包数据一直活着。 这一条的验收标准：把「定时器要清」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const id = setInterval(tick, 1000)\nclearInterval(id)  // 卸载时"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页面用久了内存持续上升，刷新后恢复，最可能的原因？",
+    "options": [
+      "存在未解除的引用，导致对象无法回收",
+      "浏览器缓存了图片",
+      "硬盘空间不足"
+    ],
+    "answer": 0,
+    "explain": "刷新会重建整个页面上下文，所有引用随之消失，所以「刷新就好了」正说明泄漏来自页面内部的持续引用：未解绑的监听、没清掉的定时器、只增不减的缓存。 回到「内存泄漏」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 内存管理",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Memory_management"
+    }
+  ],
+  "summary": "页面开久了一直涨内存，监听没解绑是常见原因。 用「内存泄漏」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

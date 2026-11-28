@@ -1,0 +1,162 @@
+{
+  "slug": "floating-action-button",
+  "zh": "悬浮操作按钮",
+  "en": "Floating action button",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "悬浮按钮"
+  ],
+  "aliasNotes": {
+    "悬浮按钮": "省略了「操作」，容易被理解成任意浮动元素"
+  },
+  "canonical": "button",
+  "updated": "2026-11-28",
+  "question": "屏幕右下角那个圆按钮，什么时候真有用，什么时候纯粹挡路？",
+  "definition": "悬浮操作按钮是固定在视口一角的圆形主操作，一个页面通常只放一个。",
+  "example": "备忘录列表右下角固定一个「新建」圆钮，56 像素直径、离安全区 16 像素；滚动时它定住不动，滚到列表末尾自动下沉隐藏，免得压住最后一条的「删除」按钮。",
+  "prerequisites": [
+    "button",
+    "icon"
+  ],
+  "prompts": {
+    "vague": "右下角放个圆按钮挺好看的，加一个应该没问题吧？",
+    "precise": "目标：为备忘录列表加新建的悬浮按钮。边界：只服务于新建这一个动作，不做二级菜单；页面里只放一个。验收：56 像素触控目标、离安全区 16 像素；滚动时不遮挡列表尾部内容；有可见文字或可读名称；键盘可聚焦并回车触发。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "圆钮的四条界线",
+    "steps": [
+      {
+        "label": "只放一个",
+        "caption": "两个圆钮等于没有主次",
+        "target": "数量",
+        "highlight": [
+          "single"
+        ]
+      },
+      {
+        "label": "别压住内容",
+        "caption": "滚到底要给它让位",
+        "target": "避让",
+        "highlight": [
+          "avoid"
+        ]
+      },
+      {
+        "label": "触控目标够大",
+        "caption": "最小 44 像素见方",
+        "target": "尺寸",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "图标要有名字",
+        "caption": "加号得说清加什么",
+        "target": "名称",
+        "highlight": [
+          "name"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种主操作摆放",
+      "body": "box",
+      "columns": [
+        {
+          "label": "右下圆钮 56px",
+          "style": {
+            "width": "56px",
+            "height": "56px",
+            "borderRadius": "50%"
+          },
+          "note": "拇指区可达，离安全区 16px"
+        },
+        {
+          "label": "满宽底部按钮",
+          "style": {
+            "width": "100%",
+            "height": "44px",
+            "borderRadius": "10px"
+          },
+          "note": "不遮内容，但占掉一行"
+        },
+        {
+          "label": "贴边小图标 24px",
+          "style": {
+            "width": "24px",
+            "height": "24px",
+            "borderRadius": "50%"
+          },
+          "note": "远小于触控门槛，常点空"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "一屏一个就够",
+      "body": "两个圆钮并排，用户要先判断哪个更重要，多出来的那个反而拖慢主操作。把次要动作收进列表的长按菜单或右上角，圆钮只留给这一屏唯一的主线动作。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一个主操作",
+          "次要动作收起来",
+          "图标加名称"
+        ]
+      }
+    },
+    {
+      "title": "滚动到尾部要避让",
+      "body": "列表最后一行常常是「删除」或「加载更多」，正好被圆钮压住。监听滚动位置，接近底部时让圆钮下沉隐藏，或用列表底部内边距给它预留一块地，两种做法都能避免误点。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "底部预留 72px",
+            "width": "100%",
+            "value": "不遮挡"
+          },
+          {
+            "label": "不给余量",
+            "width": "25%",
+            "value": "压住末行"
+          }
+        ]
+      }
+    },
+    {
+      "title": "加号之外要给名字",
+      "body": "一个白色加号在圆形按钮里，读屏只会念「按钮」。给它 aria-label「新建备忘」，或者在展开时露出文字标签，新用户也不用猜这个圆钮是新建还是分享。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-label=\"新建备忘\"；展开时露出文字标签"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "滚动到列表最底部时，悬浮按钮最合适的处理是什么？",
+    "options": [
+      "下沉隐藏，或提前给列表留出底部空间",
+      "保持不动，压住最后一行没关系",
+      "缩小成一个点继续显示"
+    ],
+    "answer": 0,
+    "explain": "列表尾部往往放着删除、加载更多这类低频但关键的操作，被圆钮压住就等于挡住。让位有两种做法：动态隐藏或静态预留内边距，目的都是让最后一行完整可见可点。"
+  },
+  "further": [
+    {
+      "label": "MDN · aria-label 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-label"
+    }
+  ],
+  "summary": "悬浮按钮一屏一个、触控目标够大、滚到底要让位，图标之外必须有可读名称。"
+}

@@ -1,0 +1,124 @@
+{
+  "slug": "async-await",
+  "zh": "异步等待",
+  "en": "async/await",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "async",
+    "await"
+  ],
+  "aliasNotes": {
+    "async": "声明函数返回 Promise 的关键字"
+  },
+  "canonical": null,
+  "question": "代码里到处 async 和 await，这两个词不写会怎样？",
+  "definition": "async 让函数返回 Promise，await 在函数内等它的结果。",
+  "example": "await fetch(url) 等请求回来再继续执行下一行。 实现「异步等待」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure"
+  ],
+  "prompts": {
+    "vague": "我把接口调用写成 await，但没加 async 就报错。这两个必须一起用吗？错误怎么处理才不会让页面白屏？",
+    "precise": "目标：说明 async 与 await 的配套关系，并给出错误处理方式。边界：不改接口；不引入请求库；只改调用处。验收：给出带 try/catch 的示例；说明不加 await 会发生什么；演示一个失败请求如何被捕获而不是白屏。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "等待与不等待的差别",
+    "steps": [
+      {
+        "label": "不加 await",
+        "caption": "拿到的是 Promise，不是数据",
+        "target": "未等待",
+        "highlight": [
+          "promise"
+        ]
+      },
+      {
+        "label": "加 await",
+        "caption": "等结果回来再继续",
+        "target": "等待"
+      },
+      {
+        "label": "用 try/catch 包住",
+        "caption": "失败不会被吞掉",
+        "target": "错误处理"
+      },
+      {
+        "label": "并发请求",
+        "caption": "能并行的别串行等待",
+        "target": "并发"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一次请求的两种写法",
+      "panes": [
+        {
+          "title": "回调嵌套",
+          "tone": "bad",
+          "lines": [
+            "fetch(url, (err, res) => {",
+            "  if (err) return cb(err)",
+            "  parse(res, cb)",
+            "})"
+          ],
+          "note": "错误路径容易漏"
+        },
+        {
+          "title": "await 顺序写",
+          "tone": "good",
+          "lines": [
+            "const res = await fetch(url)",
+            "const data = await res.json()"
+          ],
+          "note": "用 try/catch 统一兜错"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "async 是声明",
+      "body": "它让函数总是返回 Promise，同时允许在内部使用 await。缺了它，await 在语法上不合法。 这一条的验收标准：把「async 是声明」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "async function load() { const data = await fetch(url); }"
+      }
+    },
+    {
+      "title": "await 只是等待",
+      "body": "它把异步代码写成同步的样子，底层仍是异步。await 之后的行等于回调里的代码。 这一条的验收标准：把「await 只是等待」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const data = fetch('/api')     // 忘了 await → 拿到 Promise"
+      }
+    },
+    {
+      "title": "必须处理失败",
+      "body": "不写 try/catch，失败会变成未处理的 Promise 拒绝，页面停在半截，用户什么提示都没有。 这一条的验收标准：把「必须处理失败」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "try { await load() } catch (e) { showError(e) }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "调用 async 函数时忘记 await，最直接的后果是？",
+    "options": [
+      "拿到的是 Promise 而不是结果",
+      "函数不会执行",
+      "浏览器报语法错误"
+    ],
+    "answer": 0,
+    "explain": "async 函数总是返回 Promise。不 await 就直接使用返回值，会拿到一个 Promise 对象，后续读取属性全是 undefined。 回到「异步等待」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · async 函数",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/async_function"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "把回调套回调的写法，改成看起来像同步的顺序代码。 用「异步等待」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

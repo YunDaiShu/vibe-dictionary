@@ -1,0 +1,152 @@
+{
+  "slug": "typewriter-effect",
+  "zh": "打字机效果",
+  "en": "Typewriter effect",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "逐字输出"
+  ],
+  "aliasNotes": {
+    "逐字输出": "同义，强调一个字一个字出现"
+  },
+  "canonical": "streaming-response",
+  "updated": "2026-11-28",
+  "question": "AI 回答一个字一个字蹦出来，这效果除了好看还有别的用吗？",
+  "definition": "打字机效果让文字逐字出现，用过程的可见性缓解长等待。",
+  "example": "模型回答先出第一个字约 600 毫秒，之后每 40 毫秒追加一小段，用户能边读边长；纯前端演示的标题也用同样节奏，但整段文字不超过 20 字，看完只要两秒。",
+  "prerequisites": [
+    "streaming-response",
+    "animation"
+  ],
+  "prompts": {
+    "vague": "加个逐字出现的动画，看着更科技感吧？",
+    "precise": "目标：为模型回答与首屏标题各定一套逐字节奏。边界：标题只做一次不循环；回答按真实流式增量而不是定时器。验收：首字 800 毫秒内出现；文字可随时选中复制；减少动效偏好下直接显示全文；读屏只播报一次完整句子。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "打字机的四个时机",
+    "steps": [
+      {
+        "label": "首字要快",
+        "caption": "空屏超过一秒就急躁",
+        "target": "首个",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "节奏要稳",
+        "caption": "40 毫秒一段最舒服",
+        "target": "节奏",
+        "highlight": [
+          "pace"
+        ]
+      },
+      {
+        "label": "内容可选中",
+        "caption": "别拦着用户复制",
+        "target": "可选",
+        "highlight": [
+          "select"
+        ]
+      },
+      {
+        "label": "读屏不逐字喊",
+        "caption": "一次播完整句",
+        "target": "播报",
+        "highlight": [
+          "a11y"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次回答的出场节奏",
+      "panelTitle": "增量到达",
+      "stages": [
+        {
+          "label": "首字",
+          "detail": "600ms"
+        },
+        {
+          "label": "稳定输出",
+          "detail": "40ms 一段"
+        },
+        {
+          "label": "完成",
+          "detail": "全文可选"
+        }
+      ],
+      "log": [
+        "0 毫秒：占位提示「正在生成」",
+        "600 毫秒：第一个字出现",
+        "之后每 40 毫秒追加一段，用户可边读边长",
+        "完成：整段可选可复制，读屏一次性播报"
+      ],
+      "result": "等待被过程填满，速度感来自可见的进展"
+    }
+  },
+  "points": [
+    {
+      "title": "首字时间才是关键",
+      "body": "用户能忍受持续输出，难以忍受长时间空白。把首字压到 800 毫秒以内，之后即使慢慢补，主观感受也顺得多；反过来首字慢、后面飞快，依然觉得卡。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "首字 600ms",
+          "每段 40ms",
+          "全程可复制"
+        ]
+      }
+    },
+    {
+      "title": "别用定时器假装流式",
+      "body": "把一次性拿到的整段用定时器逐字吐出来，看着像流式，实际拿不到真实进度，速度也与服务端脱节。能用真流式就用真流式，前缀立即可见，用户感知最真实。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "真实增量",
+            "width": "100%",
+            "value": "进度真实"
+          },
+          {
+            "label": "定时器假装",
+            "width": "40%",
+            "value": "速度对不上"
+          }
+        ]
+      }
+    },
+    {
+      "title": "可读性优先于效果",
+      "body": "逐字输出会干扰读屏，也会打断选中复制。让屏幕阅读器只在完成后播报整句，文字随时可选，减少动效偏好下直接显示全文，效果退让给可用性。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-live 在完成时更新一次，不要每字都更新"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "打字机效果最该优化的指标是什么？",
+    "options": [
+      "首个字出现的时间",
+      "每秒钟输出的字数上限",
+      "光标的样式"
+    ],
+    "answer": 0,
+    "explain": "空屏期是用户最焦虑的时刻，首字越快，等待越容易被接受。后续节奏只要稳定即可，追求字速上限反而会让阅读跟不上。"
+  },
+  "further": [
+    {
+      "label": "MDN · 流式读取与 ReadableStream",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream"
+    },
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    }
+  ],
+  "summary": "打字机效果的关键是首字够快、节奏稳定，内容随时可选可复制，读屏只在完成时播报一次。"
+}

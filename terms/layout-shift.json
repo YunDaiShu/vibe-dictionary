@@ -1,0 +1,174 @@
+{
+  "slug": "layout-shift",
+  "zh": "布局偏移",
+  "en": "Layout shift",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "内容跳动"
+  ],
+  "aliasNotes": {
+    "内容跳动": "描述现象，布局偏移是可度量的指标"
+  },
+  "canonical": "web-vitals",
+  "updated": "2026-11-28",
+  "question": "文章读到一半整段往下跳了一截，是页面坏了还是我点错了？",
+  "definition": "布局偏移是页面元素在无预期的情况下改变位置，打断阅读并造成误点。",
+  "example": "文章顶部的图片没有写宽高，加载完成后从 0 高撑到 320 像素，正文整体下移，累计偏移值达到 0.32；给图片补上宽高比并预占位后，偏移值降到 0.01 以下，正文再也不会跳。",
+  "prerequisites": [
+    "web-vitals",
+    "image-ratio"
+  ],
+  "prompts": {
+    "vague": "内容晚点加载会跳一下，这可能没办法避免吧？",
+    "precise": "目标：把文章页的布局偏移降到 0.05 以下。边界：只补占位与尺寸声明，不改加载顺序；不隐藏内容。验收：图片与广告位都预占空间；字体换字不引起重排；偏移值低于 0.05；滚动位置在加载后保持不变。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "偏移的四个来源",
+    "steps": [
+      {
+        "label": "图片无尺寸",
+        "caption": "加载后从 0 高撑开",
+        "target": "图片",
+        "highlight": [
+          "image"
+        ]
+      },
+      {
+        "label": "字体换字",
+        "caption": "行宽变化导致重排",
+        "target": "字体",
+        "highlight": [
+          "font"
+        ]
+      },
+      {
+        "label": "后插横幅",
+        "caption": "内容被整体推下去",
+        "target": "插入",
+        "highlight": [
+          "insert"
+        ]
+      },
+      {
+        "label": "预占空间",
+        "caption": "先留位再填内容",
+        "target": "占位",
+        "highlight": [
+          "reserve"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一次图片加载的三个时刻",
+      "columns": [
+        {
+          "title": "加载前",
+          "note": "无占位",
+          "items": [
+            {
+              "text": "图片高度 0",
+              "step": 1
+            },
+            {
+              "text": "正文紧贴标题",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "加载完成",
+          "note": "被推开",
+          "items": [
+            {
+              "text": "图片撑到 320 像素",
+              "step": 2
+            },
+            {
+              "text": "正文整体下移 320 像素",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "预占位之后",
+          "note": "不跳",
+          "items": [
+            {
+              "text": "按 16 比 9 预留空间",
+              "step": 3
+            },
+            {
+              "text": "加载完成不改布局",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "图片必须声明尺寸",
+      "body": "img 写上 width 与 height 或 aspect-ratio，浏览器就能在图片下载前算出占位高度。没有尺寸的图片是布局偏移的头号来源，尤其出现在正文顶部时，一次能让整篇文字跳走半屏。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "width + height",
+          "aspect-ratio",
+          "骨架占位"
+        ]
+      }
+    },
+    {
+      "title": "字体换字也会推内容",
+      "body": "自定义字体与回退字体宽度不同，换字时整段重新排，行数一变下面的内容就整体位移。选度量接近的回退字体、限制换字影响范围，能把这类偏移压到几乎看不见。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "度量接近的回退",
+            "width": "20%",
+            "value": "偏移小"
+          },
+          {
+            "label": "宽度差 9%",
+            "width": "85%",
+            "value": "整段重排"
+          }
+        ]
+      }
+    },
+    {
+      "title": "后插入的内容要留位",
+      "body": "广告位、提示横幅、推荐模块经常在首屏之后加载，插进页面就把内容推下去。给这类区块预留固定高度的容器，内容到位后填满，读者的位置就不会被打断。",
+      "demo": {
+        "kind": "code",
+        "text": "广告位容器先定高 250px，内容加载后填充"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "减少布局偏移最有效的一步是什么？",
+    "options": [
+      "给图片与动态区块预留占位空间",
+      "让所有内容同时加载",
+      "把图片都改成背景色"
+    ],
+    "answer": 0,
+    "explain": "偏移的成因是元素加载后改变尺寸，空间提前留好，后续加载就不会推动其他内容。等所有内容同时加载既不现实也拖慢首屏，隐藏图片则等于放弃信息。"
+  },
+  "further": [
+    {
+      "label": "MDN · aspect-ratio",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio"
+    },
+    {
+      "label": "web.dev · 累积布局偏移",
+      "url": "https://web.dev/articles/cls"
+    }
+  ],
+  "summary": "布局偏移靠预留空间解决：图片声明宽高、回退字体度量接近、后插区块先定高度。"
+}

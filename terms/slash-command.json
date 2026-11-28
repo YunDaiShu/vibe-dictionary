@@ -1,0 +1,167 @@
+{
+  "slug": "slash-command",
+  "zh": "斜杠命令",
+  "en": "Slash command",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "斜杠指令"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "斜杠指令": "同义，指用斜杠唤起命令"
+  },
+  "canonical": "command-palette",
+  "updated": "2026-11-28",
+  "question": "在输入框里打一个斜杠就弹出命令表，这招为什么在聊天里特别好用？",
+  "definition": "斜杠命令是在输入框开头键入斜杠唤起的命令列表，用于调用特定能力。",
+  "example": "在对话框里键入斜杠，立刻列出「翻译、总结、画图、清空上下文」四项，每项带一句说明与参数提示；选中后命令以标签形式插入输入框，再补一句描述即可发送。",
+  "prerequisites": [
+    "command-palette",
+    "prompt-input"
+  ],
+  "prompts": {
+    "vague": "加个斜杠菜单看着专业，随便列几个命令就行了吧？",
+    "precise": "目标：为对话输入框实现斜杠命令。边界：只做四个命令，不支持自定义；仅在输入框开头触发。验收：键入斜杠 100 毫秒内出现列表；方向键与回车可选；选中后以标签插入且可整块删除；命令不存在时给出可用列表。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "斜杠命令的四个细节",
+    "steps": [
+      {
+        "label": "只在开头触发",
+        "caption": "句中斜杠不是命令",
+        "target": "触发",
+        "highlight": [
+          "trigger"
+        ]
+      },
+      {
+        "label": "每项带说明",
+        "caption": "翻译和改写要分清",
+        "target": "列表",
+        "highlight": [
+          "list"
+        ]
+      },
+      {
+        "label": "插入成标签",
+        "caption": "不是粘一串文字",
+        "target": "插入",
+        "highlight": [
+          "chip"
+        ]
+      },
+      {
+        "label": "参数要提示",
+        "caption": "画图后面跟描述",
+        "target": "参数",
+        "highlight": [
+          "args"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "斜杠命令",
+      "url": "app.example.com/chat",
+      "title2": "输入框",
+      "field": {
+        "label": "输入",
+        "value": "/翻"
+      },
+      "head": [
+        "命令",
+        "说明"
+      ],
+      "rows": [
+        [
+          "/翻译 目标语言",
+          "把上一条消息译为另一语言"
+        ],
+        [
+          "/总结 长度",
+          "压缩当前对话要点"
+        ],
+        [
+          "/画图 描述",
+          "根据描述生成图片"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "插入命令",
+          "primary": true
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "列表要说清区别",
+      "body": "「总结」和「压缩」差在哪儿，光看名字猜不出。每项配一句短说明与参数格式，用户一次就能选对，不必先试一遍再换，命令表本身也成了迷你文档。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "命令名",
+          "一句说明",
+          "参数格式"
+        ]
+      }
+    },
+    {
+      "title": "插入成标签而不是文字",
+      "body": "选中后以标签形式插进输入框，用户能整块删除、能看出这是命令而不是文案。直接把命令名当普通文字塞进去，删的时候要一个个字符退，体验立刻粗糙。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "标签形式插入",
+            "width": "100%",
+            "value": "整块可删"
+          },
+          {
+            "label": "纯文字拼接",
+            "width": "40%",
+            "value": "退格到崩"
+          }
+        ]
+      }
+    },
+    {
+      "title": "只在开头触发",
+      "body": "句中出现的斜杠多半是日期「11/28」或网址片段，全部当命令会让列表乱弹。限定在输入框开头或前面只有空白时才唤起，误触发几乎消失。",
+      "demo": {
+        "kind": "code",
+        "text": "触发条件：value.trimStart().startsWith(\"/\")"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "斜杠命令最适合在什么位置触发？",
+    "options": [
+      "输入框开头，前面只有空白时",
+      "任意位置，只要出现斜杠",
+      "按下回车之后"
+    ],
+    "answer": 0,
+    "explain": "斜杠在正文里常常是日期或路径的一部分，任意位置触发会频繁误弹。限定在输入开头，既符合命令的语义，也避开了绝大多数误触发。"
+  },
+  "further": [
+    {
+      "label": "MDN · contenteditable 与输入处理",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/contenteditable"
+    },
+    {
+      "label": "WAI-ARIA APG · 组合框",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    }
+  ],
+  "summary": "斜杠命令只在开头触发、每项带说明与参数、选中后以标签插入，找不到命令时给出可用列表。"
+}

@@ -1,0 +1,163 @@
+{
+  "slug": "fitts-law",
+  "zh": "费茨定律",
+  "en": "Fitts's law",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "菲茨定律"
+  ],
+  "aliasNotes": {
+    "菲茨定律": "另一种音译，指同一规律"
+  },
+  "canonical": "touch-target",
+  "updated": "2026-11-28",
+  "question": "为什么屏幕边角的按钮特别好点，中间的小按钮总觉得费劲？",
+  "definition": "费茨定律指出点击时间取决于目标距离与大小：越近越大越快，越远越小越慢。",
+  "example": "移动端把「返回」放在屏幕左侧边缘，因为边缘目标等于尺寸无限大，手指滑出屏幕也算命中；正面两个次要按钮各占一半宽度，比挤在中间的两个小按钮好点得多。",
+  "prerequisites": [
+    "touch-target",
+    "floating-action-button"
+  ],
+  "prompts": {
+    "vague": "按钮小一点界面更精致，用户多点两下也能点到吧？",
+    "precise": "目标：按费茨定律重排移动端操作区。边界：只调位置与尺寸，不改功能；主操作不小于 44 像素。验收：主操作落在拇指可达区；屏幕边缘目标不留死区；相邻按钮间距不小于 8 像素；破坏性操作远离常用按钮。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "影响点击时间的四个量",
+    "steps": [
+      {
+        "label": "距离",
+        "caption": "越近越快点到",
+        "target": "距离",
+        "highlight": [
+          "distance"
+        ]
+      },
+      {
+        "label": "尺寸",
+        "caption": "越大越好点",
+        "target": "尺寸",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "边缘优势",
+        "caption": "屏幕边等于无限大",
+        "target": "边缘",
+        "highlight": [
+          "edge"
+        ]
+      },
+      {
+        "label": "间距防误触",
+        "caption": "相邻太近会点错",
+        "target": "间距",
+        "highlight": [
+          "gap"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "四种目标的点击成本",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "56px 圆钮（近）",
+          "style": {
+            "width": "18%"
+          },
+          "value": "约 180ms",
+          "note": "拇指区可达"
+        },
+        {
+          "label": "56px 圆钮（远）",
+          "style": {
+            "width": "46%"
+          },
+          "value": "约 320ms",
+          "note": "要换手握持"
+        },
+        {
+          "label": "24px 小图标",
+          "style": {
+            "width": "100%"
+          },
+          "value": "约 520ms",
+          "note": "常点空"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "把尺寸给足",
+      "body": "手指触控面积远比视觉上的图标大，24 像素的图标配 24 像素的点击区几乎必错。把点击区扩到 44 或 48 像素、视觉图标仍可小，手感立刻变稳，视觉也不会变笨重。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "点击区 44px",
+          "视觉图标 20px",
+          "间距 8px"
+        ]
+      }
+    },
+    {
+      "title": "边缘是免费的尺寸",
+      "body": "屏幕四边与角落的目标等于无限大，手指滑出去也算点中。把高频操作放在底部边栏或角落，比在中间摆一个同样大的按钮更快，代价是零。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "屏幕边缘目标",
+            "width": "20%",
+            "value": "成本低"
+          },
+          {
+            "label": "屏幕正中目标",
+            "width": "100%",
+            "value": "成本高"
+          }
+        ]
+      }
+    },
+    {
+      "title": "破坏性操作要变难点",
+      "body": "费茨定律也能反向使用：「删除」放远一点、小一点、与常用按钮至少隔 8 像素，误触率立刻下降。关键操作要好点，危险操作要难点，这是同一条规律的两面。",
+      "demo": {
+        "kind": "code",
+        "text": "删除按钮：与主操作间距 24px，不用主色"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "按费茨定律，屏幕边缘的按钮为什么容易点中？",
+    "options": [
+      "手指滑出屏幕边界仍算命中，等效尺寸无限大",
+      "边缘的按钮渲染更快",
+      "边缘的按钮颜色更醒目"
+    ],
+    "answer": 0,
+    "explain": "目标的有效宽度一直延伸到可操作区域的边界，屏幕边缘没有可越过的空间，所以等效尺寸几乎无限。这也是把高频操作放在底部边栏比放在正中更快的原因。"
+  },
+  "further": [
+    {
+      "label": "MDN · 触控目标尺寸与间距",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/Understanding_WCAG/Operable"
+    },
+    {
+      "label": "WCAG 2.2 · 目标尺寸最小值 2.5.8",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+    }
+  ],
+  "summary": "费茨定律：距离越近、尺寸越大越快；屏幕边缘等效无限大，危险操作则要故意难点。"
+}

@@ -1,0 +1,157 @@
+{
+  "slug": "radius",
+  "zh": "圆角",
+  "en": "Border Radius",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "圆角半径",
+    "Border Radius"
+  ],
+  "aliasNotes": {
+    "圆角半径": "强调它是像素值"
+  },
+  "canonical": "design-token",
+  "question": "为什么有的界面圆角看着舒服，有的像贴纸贴上去的？",
+  "definition": "圆角是控件四角的弧度，用一组固定档位保持一致。",
+  "example": "按钮 6px、卡片 10px、弹层 14px，三档覆盖全站。 实现「圆角」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "我做界面时圆角随手给 4、8、12，混在一起看着不统一。圆角该怎么定规矩？",
+    "precise": "目标：把圆角收敛成三档并说明映射关系。边界：只改圆角，不改尺寸与间距；不引入设计系统库；保持现有视觉方向。验收：给出三档值与用途；全站圆角种类不超过三档；截图对比前后是否更统一。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三档圆角覆盖全站",
+    "steps": [
+      {
+        "label": "小档 6px",
+        "caption": "按钮、标签、输入框这类小控件",
+        "target": "6px 那一栏",
+        "highlight": [
+          "small"
+        ]
+      },
+      {
+        "label": "中档 10px",
+        "caption": "卡片、面板这类中等容器",
+        "target": "10px 那一栏",
+        "highlight": [
+          "mid"
+        ]
+      },
+      {
+        "label": "大档 14px",
+        "caption": "弹层、抽屉这类大块浮层",
+        "target": "14px 那一栏",
+        "highlight": [
+          "large"
+        ]
+      },
+      {
+        "label": "混用会怎样",
+        "caption": "同一个界面里出现 4/8/12/16，注意力会被角落分散",
+        "target": "混用的代价",
+        "highlight": [
+          "mixed"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三档圆角",
+      "panes": [
+        {
+          "title": "6px 小控件",
+          "tone": "good",
+          "lines": [
+            "按钮 / 标签"
+          ],
+          "note": "尺寸小，圆角小"
+        },
+        {
+          "title": "10px 卡片",
+          "tone": "good",
+          "lines": [
+            "面板 / 列表项"
+          ],
+          "note": "中等容器"
+        },
+        {
+          "title": "14px 浮层",
+          "tone": "good",
+          "lines": [
+            "弹窗 / 抽屉"
+          ],
+          "note": "大块浮层"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "档位跟尺寸走",
+      "body": "小控件用小圆角，大容器用大圆角。反过来会显得比例失调。 这一条的验收标准：把「档位跟尺寸走」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "小控件 6px",
+          "卡片 12px",
+          "浮层 18px"
+        ]
+      }
+    },
+    {
+      "title": "嵌套要留差",
+      "body": "外层 14px、内层 10px 才看得出层次；内外一样大就会互相顶住。 这一条的验收标准：把「嵌套要留差」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三档圆角",
+            "width": "20%",
+            "value": "成体系"
+          },
+          {
+            "label": "每处随手给",
+            "width": "100%",
+            "value": "看着乱"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别用超大圆角",
+      "body": "超过高度一半就变成胶囊形，按钮会失去边界感，也难看清楚点击范围。 这一条的验收标准：把「别用超大圆角」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "--r-1: 8px; --r-2: 12px; --r-3: 18px"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个 32px 高的按钮，圆角最合适的是？",
+    "options": [
+      "6px 左右",
+      "16px（变成胶囊）",
+      "0px"
+    ],
+    "answer": 0,
+    "explain": "圆角接近高度一半时，按钮会变成胶囊形，与相邻元素的边界感变模糊；圆角太小又显得没打磨。小控件用小圆角、大容器用大圆角，既看得出可点，也不至于改变整体比例。 回到「圆角」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · border-radius",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/border-radius"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "圆角大小分三档就够，小控件小圆角、大卡片大圆角。 用「圆角」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "relatedStyles": [
+    "apple-hig",
+    "playful",
+    "neumorphism"
+  ]
+}

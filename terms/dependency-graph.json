@@ -1,0 +1,149 @@
+{
+  "slug": "dependency-graph",
+  "zh": "依赖图",
+  "en": "Dependency Graph",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "依赖关系图",
+    "模块依赖"
+  ],
+  "aliasNotes": {
+    "依赖关系图": "展示项目依赖关系的图",
+    "模块依赖": "模块间依赖关系的有向图，用于影响分析"
+  },
+  "canonical": "changelog",
+  "question": "改一个底层模块，怎么知道会波及哪些地方？",
+  "definition": "依赖图是展示项目模块依赖关系的图，用于影响分析。",
+  "example": "构建工具生成依赖图：底层 utils 被 20 个模块依赖，改它前先看影响面。 图输出为可视文件进仓库，评审时顺手看结构变化。 大型重构前把影响面清单过一遍，评审有据可依。 图按模块分层着色，一眼看出分层是否被破坏。",
+  "prerequisites": [
+    "changelog"
+  ],
+  "prompts": {
+    "vague": "帮我看看改这个模块会影响什么。",
+    "precise": "目标：建立依赖图分析。边界：只做单项目；不引入工具。验收：依赖关系可视化；循环依赖可检测；影响面可查询；图随代码更新；未使用依赖可发现。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次影响面分析",
+    "steps": [
+      {
+        "label": "生成",
+        "caption": "从代码生成依赖图",
+        "target": "生成",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "查询",
+        "caption": "查某模块被谁依赖",
+        "target": "查询",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "检测",
+        "caption": "循环依赖检测",
+        "target": "检测",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "更新",
+        "caption": "图随代码同步",
+        "target": "更新",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "utils",
+          "status": "被 20 依赖",
+          "lines": [
+            "底层模块"
+          ]
+        },
+        {
+          "title": "循环依赖",
+          "status": "2 处",
+          "lines": [
+            "需重构"
+          ]
+        },
+        {
+          "title": "未使用依赖",
+          "status": "3 个",
+          "lines": [
+            "可清理"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "改前先查影响面",
+      "body": "改底层模块前查谁依赖它，影响面一目了然；盲改底层，测试红一片才知道波及多广。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "影响面查询",
+          "改前必查"
+        ]
+      }
+    },
+    {
+      "title": "循环依赖要清零",
+      "body": "循环依赖让模块无法独立理解与测试，检测到就重构；长期容忍循环依赖，代码早晚打结。",
+      "demo": {
+        "kind": "code",
+        "text": "检测 → 重构 → 清零"
+      }
+    },
+    {
+      "title": "图要随代码走",
+      "body": "依赖图由构建自动生成，不靠手工维护；手工画的图三天就过期。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "自动生成",
+            "width": "25%",
+            "value": "可信"
+          },
+          {
+            "label": "手工维护",
+            "width": "100%",
+            "value": "过期"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "依赖图最重要的用途是什么？",
+    "options": [
+      "改动前的影响面分析",
+      "画出来给领导看",
+      "统计文件数量"
+    ],
+    "answer": 0,
+    "explain": "影响面分析是依赖图的核心价值；好看与统计都是副产品，改前知道波及范围才是刚需，底层模块改动前必查依赖图。"
+  },
+  "further": [
+    {
+      "label": "Wikipedia · 依赖图",
+      "url": "https://en.wikipedia.org/wiki/Dependency_graph"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "改前先查影响面，循环依赖要清零，图要随代码走；依赖图是影响分析的底图。，依赖图是影响分析的底图。，分层着色，一眼看出坏结构。"
+}

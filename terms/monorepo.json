@@ -1,0 +1,156 @@
+{
+  "slug": "monorepo",
+  "zh": "单仓多包",
+  "en": "Monorepo",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "Monorepo",
+    "多包仓库"
+  ],
+  "aliasNotes": {
+    "多包仓库": "强调一个仓库里放多个包"
+  },
+  "canonical": "npm",
+  "question": "几个项目共用一套组件，每次改组件都要在三个仓库里各改一遍，太麻烦了，有别的做法吗？",
+  "definition": "单仓多包把多个包放进同一仓库，共享代码与工具链。",
+  "example": "packages/ui 与 packages/site 同仓，改组件立刻能被站内引用。",
+  "prerequisites": [
+    "npm",
+    "ci-cd"
+  ],
+  "prompts": {
+    "vague": "我们三个前端项目共用组件，现在复制粘贴到处都是。要不要合成一个仓库？",
+    "precise": "目标：判断是否该合并为单仓，并说明共享的做法。边界：先只共享一个组件包；不迁移全部项目；保持各自可独立发布。验收：说明单仓带来的两个好处与两个代价；给出目录结构与依赖引用方式；演示改一处两处生效。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "改一个组件，谁受影响",
+    "steps": [
+      {
+        "label": "共享代码",
+        "caption": "组件只写一份，改一处三处生效",
+        "target": "收益",
+        "highlight": [
+          "share"
+        ]
+      },
+      {
+        "label": "同步升级",
+        "caption": "不用逐个发版与升级依赖",
+        "target": "省事",
+        "highlight": [
+          "sync"
+        ]
+      },
+      {
+        "label": "代价：构建变重",
+        "caption": "仓库更大，CI 需要按改动范围筛选",
+        "target": "成本",
+        "highlight": [
+          "cost"
+        ]
+      },
+      {
+        "label": "代价：权限变粗",
+        "caption": "一个仓库的访问权覆盖所有包",
+        "target": "权限",
+        "highlight": [
+          "perm"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "改一个组件之后",
+      "panes": [
+        {
+          "title": "单仓",
+          "status": "改一处全用",
+          "lines": [
+            "改 packages/ui",
+            "三个项目同时生效"
+          ]
+        },
+        {
+          "title": "多仓",
+          "status": "逐个发布",
+          "lines": [
+            "改 ui 仓库",
+            "发版 1.2.3",
+            "三个项目各升一次"
+          ]
+        },
+        {
+          "title": "代价",
+          "status": "构建与权限",
+          "lines": [
+            "仓库变大",
+            "权限覆盖所有包"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "共享是真收益",
+      "body": "组件改一处、所有项目立刻生效，这是单仓最直接的回报。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "改一处",
+          "三个项目同时生效"
+        ]
+      }
+    },
+    {
+      "title": "构建要按范围跑",
+      "body": "整仓构建会越来越慢。CI 只跑受影响的包，才撑得住规模。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "整仓构建",
+            "width": "100%",
+            "value": "越来越慢"
+          },
+          {
+            "label": "按改动范围",
+            "width": "20%",
+            "value": "可扩展"
+          }
+        ]
+      }
+    },
+    {
+      "title": "权限会变粗",
+      "body": "同仓意味着能看这个仓库的人能看到所有包，敏感项目不要混进来。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "权限覆盖所有包",
+          "敏感项目别混进来"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "单仓多包最需要提前解决的问题？",
+    "options": [
+      "构建与 CI 按改动范围筛选，否则越来越慢",
+      "包名会冲突",
+      "无法单独发布"
+    ],
+    "answer": 0,
+    "explain": "所有包共享一条流水线，改一个文件若触发全量构建，时间会随规模线性增长，几十个包之后每次提交等十分钟。按受影响范围只跑相关的包，是单仓能不能长期用下去的关键。"
+  },
+  "further": [
+    {
+      "label": "pnpm · Workspace",
+      "url": "https://pnpm.io/zh/workspaces"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "几个包放一个仓库，改一处全都能用上。"
+}

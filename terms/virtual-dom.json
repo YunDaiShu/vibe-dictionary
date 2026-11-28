@@ -1,0 +1,146 @@
+{
+  "slug": "virtual-dom",
+  "zh": "虚拟 DOM",
+  "en": "Virtual DOM",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "vdom"
+  ],
+  "aliasNotes": {},
+  "canonical": "dom",
+  "updated": "2026-11-23",
+  "question": "直接改真实节点不就好了，为什么框架还要先算一遍虚拟树？",
+  "definition": "虚拟 DOM 用普通对象描述界面，先算差异再批量更新真实节点。",
+  "example": "列表新增一项，只更新那一处 DOM 而不是整段重建。 实现「虚拟 DOM」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "dom",
+    "state-management"
+  ],
+  "prompts": {
+    "vague": "听说虚拟 DOM 更快，可我看它还要多算一遍，到底快在哪？",
+    "precise": "目标：说明虚拟 DOM 解决的是可预测更新，而不是绝对速度。边界：只讨论这一层；不谈框架选型；结论要能对应真实场景。验收：说清它替代了什么手写操作；给出一次更新的三步；指出它在什么情况下反而更慢。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次数据变化到页面更新",
+    "steps": [
+      {
+        "label": "数据变化",
+        "caption": "状态改了，界面还没动",
+        "target": "数据",
+        "highlight": [
+          "data"
+        ]
+      },
+      {
+        "label": "生成新树",
+        "caption": "用对象描述新的界面结构",
+        "target": "新树",
+        "highlight": [
+          "new"
+        ]
+      },
+      {
+        "label": "对比出差异",
+        "caption": "新旧两棵树逐层比，找到变化点",
+        "target": "差异",
+        "highlight": [
+          "diff"
+        ]
+      },
+      {
+        "label": "批量写真实节点",
+        "caption": "只改必要的几处",
+        "target": "提交",
+        "highlight": [
+          "commit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "手写更新 vs 虚拟 DOM",
+      "panes": [
+        {
+          "title": "手写操作 DOM",
+          "tone": "bad",
+          "lines": [
+            "innerHTML 整段重建",
+            "输入框焦点丢失",
+            "滚动位置被重置"
+          ],
+          "note": "每次都要自己想清楚改哪"
+        },
+        {
+          "title": "虚拟 DOM",
+          "tone": "good",
+          "lines": [
+            "只 patch 变化的节点",
+            "焦点与滚动保留",
+            "更新时机集中在一次"
+          ],
+          "note": "可预测优先于绝对快"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它替代的是手写操作",
+      "body": "框架负责算出改哪里，你只描述界面应该长什么样。 这一条的验收标准：把「它替代的是手写操作」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "描述结果",
+          "不写步骤",
+          "差异自动算"
+        ]
+      }
+    },
+    {
+      "title": "慢在极端场景",
+      "body": "纯静态、结构简单时，虚拟 DOM 的对比开销可能大于直接改。 这一条的验收标准：把「慢在极端场景」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "简单静态页",
+            "width": "100%",
+            "value": "直接改更快"
+          },
+          {
+            "label": "复杂交互页",
+            "width": "25%",
+            "value": "虚拟 DOM 省心"
+          }
+        ]
+      }
+    },
+    {
+      "title": "key 写错就白算",
+      "body": "列表用下标当 key，插入时整段错位重建。 这一条的验收标准：把「key 写错就白算」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "key 用业务唯一 id，不要用 index"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "虚拟 DOM 真正解决的问题是什么？",
+    "options": [
+      "让更新过程可预测、由框架统一调度",
+      "让所有页面都变快",
+      "减少代码行数"
+    ],
+    "answer": 0,
+    "explain": "虚拟 DOM 的价值在于把「改哪里」交给框架计算，减少手写 DOM 出错的概率。它不是绝对更快，在极简场景下对比开销反而更大。 回到「虚拟 DOM」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · DOM 概述",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Document_Object_Model"
+    }
+  ],
+  "summary": "先用普通对象描述界面，算好差在哪，再一次性改真实节点。 用「虚拟 DOM」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

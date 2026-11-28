@@ -1,0 +1,144 @@
+{
+  "slug": "prototype-chain",
+  "zh": "原型链",
+  "en": "Prototype Chain",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "原型继承"
+  ],
+  "aliasNotes": {},
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "为什么这个对象上没写的属性，读出来却有值？",
+  "definition": "原型链让对象向上查找属性和方法，直到找到或到顶为止。",
+  "example": "数组能调用 map，因为方法在 Array.prototype 上。 实现「原型链」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure",
+    "immutable"
+  ],
+  "prompts": {
+    "vague": "我在对象上没定义的方法也能调用，还说找不到就是 undefined。它是从哪来的？",
+    "precise": "目标：说清属性查找沿原型链的过程与终点。边界：只讲查找规则；不讲继承实现细节；不引入框架。验收：给出一次查找的路径；说明为什么修改原型会影响所有实例；指出哪些写法会意外污染原型。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次属性查找的路径",
+    "steps": [
+      {
+        "label": "先在自身找",
+        "caption": "对象自己有没有这个属性",
+        "target": "自身",
+        "highlight": [
+          "own"
+        ]
+      },
+      {
+        "label": "沿原型向上",
+        "caption": "没有就去 __proto__ 指向的对象找",
+        "target": "原型",
+        "highlight": [
+          "proto"
+        ]
+      },
+      {
+        "label": "逐层继续",
+        "caption": "一直找到 Object.prototype",
+        "target": "继续",
+        "highlight": [
+          "chain"
+        ]
+      },
+      {
+        "label": "到顶返回 undefined",
+        "caption": "终点仍没有就是 undefined",
+        "target": "终点",
+        "highlight": [
+          "end"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "属性从哪里读到",
+      "panes": [
+        {
+          "title": "自身没有",
+          "tone": "bad",
+          "lines": [
+            "obj.name → undefined",
+            "以为没定义"
+          ],
+          "note": "其实原型上有"
+        },
+        {
+          "title": "沿链查找",
+          "tone": "good",
+          "lines": [
+            "obj.name → 'a'",
+            "自身没有就找原型"
+          ],
+          "note": "理解 in 与 hasOwn 的差别"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "查找是逐层向上",
+      "body": "找到就停，不会继续往上，也不会合并多层同名属性。 这一条的验收标准：把「查找是逐层向上」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "自身 → 原型 → 原型链",
+          "找到即停",
+          "到顶是 null"
+        ]
+      }
+    },
+    {
+      "title": "改原型影响所有实例",
+      "body": "把方法挂到原型上，所有实例共享同一份，改一次全变。 这一条的验收标准：把「改原型影响所有实例」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "原型上放方法",
+            "width": "20%",
+            "value": "共享一份"
+          },
+          {
+            "label": "每个实例各写",
+            "width": "100%",
+            "value": "浪费内存"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别污染内置原型",
+      "body": "往 Array.prototype 加方法会与将来的标准冲突。 这一条的验收标准：把「别污染内置原型」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Array.prototype.myFn = …  // 千万别这么干"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "沿着原型链一直找不到该属性，结果是什么？",
+    "options": [
+      "undefined",
+      "报错",
+      "返回 null"
+    ],
+    "answer": 0,
+    "explain": "查找会一直沿原型向上，直到 null 处才停止，仍未找到就返回 undefined。注意它不会抛错，所以拼错属性名时只会静默拿到空值，问题要到很久之后才以奇怪的方式显现。 回到「原型链」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 原型链",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Inheritance_and_the_prototype_chain"
+    }
+  ],
+  "summary": "自己身上找不到，就顺着原型往上找，直到找到或者到顶。 用「原型链」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

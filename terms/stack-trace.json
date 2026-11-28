@@ -1,0 +1,148 @@
+{
+  "slug": "stack-trace",
+  "zh": "堆栈信息",
+  "en": "Stack Trace",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "调用栈"
+  ],
+  "aliasNotes": {
+    "调用栈": "异常发生时的调用链，定位问题的第一证据"
+  },
+  "canonical": "http-status",
+  "question": "线上报错只有一句「空指针」，为什么这等于什么都没说？",
+  "definition": "堆栈信息是异常发生时的调用链，定位问题的第一证据。",
+  "example": "错误日志带完整堆栈：异常类型、消息、逐层调用点、行号；没有堆栈的报错只能靠猜。 生产日志保留天数与检索方式写进规范，排错不靠翻文件。 异常标识生成唯一编号返回给前端，用户报障直接给编号。 日志级别分环境，生产不打调试级，堆栈只在错误级。",
+  "prerequisites": [
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "帮我看看这个报错日志为什么没用。",
+    "precise": "目标：规范异常日志。边界：只做单服务；不引入框架。验收：日志含异常类型与消息；堆栈完整；上下文参数记录；敏感字段脱敏；日志可检索；不同异常有区分标识。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次异常的记录",
+    "steps": [
+      {
+        "label": "捕获",
+        "caption": "异常在边界被捕获",
+        "target": "捕获",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "记录",
+        "caption": "类型、消息、堆栈全记录",
+        "target": "记录",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "脱敏",
+        "caption": "敏感参数脱敏",
+        "target": "脱敏",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "检索",
+        "caption": "按标识可检索",
+        "target": "检索",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "异常类型",
+          "status": "记录",
+          "lines": [
+            "NullPointer 类型"
+          ]
+        },
+        {
+          "title": "堆栈",
+          "status": "完整",
+          "lines": [
+            "逐层调用点与行号"
+          ]
+        },
+        {
+          "title": "上下文",
+          "status": "有参数",
+          "lines": [
+            "订单号等脱敏后记录"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "堆栈是定位证据",
+      "body": "没有堆栈的报错只能靠猜；异常类型、消息、逐层调用点三样齐全，问题定位从小时降到分钟。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "类型",
+          "消息",
+          "堆栈"
+        ]
+      }
+    },
+    {
+      "title": "上下文要带上",
+      "body": "光有堆栈不知道发生了什么数据；请求参数、用户标识记录在案，脱敏后再落盘。",
+      "demo": {
+        "kind": "code",
+        "text": "记录上下文 + 脱敏"
+      }
+    },
+    {
+      "title": "别吞异常",
+      "body": "空 catch 把异常吃掉，线上问题变成幽灵；要么处理要么记录再抛出，吞异常是最贵的沉默。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "记录或抛出",
+            "width": "25%",
+            "value": "可见"
+          },
+          {
+            "label": "空 catch",
+            "width": "100%",
+            "value": "幽灵"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "线上异常日志最不该缺什么？",
+    "options": [
+      "异常类型、消息与完整堆栈",
+      "日志的颜色",
+      "日志文件的大小"
+    ],
+    "answer": 0,
+    "explain": "类型、消息与堆栈是定位三要素；颜色与大小对排错毫无帮助，缺了堆栈的报错等于没报。"
+  },
+  "further": [
+    {
+      "label": "MDN · Error 对象",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Error"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "堆栈是定位证据，上下文要带上，别吞异常；报错要给全三要素，否则等于没报。，报错要给全三要素，否则等于没报。，级别分环境，排错不靠翻文件。"
+}

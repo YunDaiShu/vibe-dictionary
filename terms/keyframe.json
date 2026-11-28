@@ -1,0 +1,153 @@
+{
+  "slug": "keyframe",
+  "zh": "关键帧",
+  "en": "Keyframe",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "动画节点"
+  ],
+  "aliasNotes": {
+    "动画节点": "偏口语，关键帧指标出进度与属性的节点",
+    "与动画的分工": "动画（animation）是整体概念，本词条只讲关键帧节点怎么摆、写不全会怎样"
+  },
+  "canonical": "animation",
+  "updated": "2026-11-28",
+  "question": "动画里那几个百分比，到底在描述什么，写错了会怎样？",
+  "definition": "关键帧定义动画在指定进度上的属性值，中间过程由浏览器插值补出来。",
+  "example": "卡片入场的三帧：0% 时透明且下移 12 像素、70% 时不透明且上移 2 像素、100% 回到原位；只写首尾两帧会匀速直上，中间加一帧回弹，动作立刻有了重量。",
+  "prerequisites": [
+    "animation",
+    "easing"
+  ],
+  "prompts": {
+    "vague": "动画随便写个起点终点，能动能出来就行了吧？",
+    "precise": "目标：为卡片入场写三帧关键帧动画。边界：只做位移与透明度，不改尺寸；总时长 320 毫秒。验收：首帧与终帧属性完整；中间帧制造轻微回弹；只动 transform 与 opacity；减少动效偏好下直接显示终帧。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "关键帧的四件事",
+    "steps": [
+      {
+        "label": "首尾写全",
+        "caption": "两端属性都要交代",
+        "target": "首尾",
+        "highlight": [
+          "ends"
+        ]
+      },
+      {
+        "label": "中间加回弹",
+        "caption": "一帧就能出重量",
+        "target": "节奏",
+        "highlight": [
+          "mid"
+        ]
+      },
+      {
+        "label": "只动便宜的",
+        "caption": "位移与透明度",
+        "target": "属性",
+        "highlight": [
+          "props"
+        ]
+      },
+      {
+        "label": "留一个终帧",
+        "caption": "降级时用得着",
+        "target": "降级",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "三帧的入场动画",
+      "panelTitle": "帧时间线",
+      "stages": [
+        {
+          "label": "0%",
+          "detail": "透明，下移 12px"
+        },
+        {
+          "label": "70%",
+          "detail": "不透明，上移 2px"
+        },
+        {
+          "label": "100%",
+          "detail": "停在原位"
+        }
+      ],
+      "log": [
+        "0 毫秒：opacity 0，translateY 12px",
+        "224 毫秒：opacity 1，translateY -2px",
+        "320 毫秒：translateY 0，动画结束",
+        "减少动效时：直接跳到 100% 帧"
+      ],
+      "result": "多了中间帧，动作有了落地的重量"
+    }
+  },
+  "points": [
+    {
+      "title": "首尾两帧要写全",
+      "body": "只在 0% 写透明度、100% 写位移，浏览器会去猜中间值，结果可能从半透明直接跳到实心。两端把参与动画的属性都交代清楚，插值才可控，改起来也一眼能看懂。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "两端属性写全",
+          "避免浏览器猜",
+          "改起来直观"
+        ]
+      }
+    },
+    {
+      "title": "中间帧制造节奏",
+      "body": "线性时间轴上的动画看着机械，加一个过冲帧（70% 处略微超过终点）就有了回弹感。这一帧比调缓动曲线更直观，也能精确控制过冲幅度。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三帧带回弹",
+            "width": "100%",
+            "value": "有重量"
+          },
+          {
+            "label": "两帧线性",
+            "width": "40%",
+            "value": "机械"
+          }
+        ]
+      }
+    },
+    {
+      "title": "终帧要能被直接跳到",
+      "body": "减少动效偏好下，动画不该播，而应直接呈现终帧状态。把终帧写完整，降级时只需把 animation 关掉，界面就是最终效果，不会停在透明的首帧上。",
+      "demo": {
+        "kind": "code",
+        "text": "reduce 时 animation: none，元素保持 100% 帧样式"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "关键帧只写首帧与终帧时，最容易出现什么问题？",
+    "options": [
+      "中间过程不可控，可能突然跳变",
+      "动画会完全不动",
+      "浏览器会报错"
+    ],
+    "answer": 0,
+    "explain": "只给出部分属性的两端值，中间过程的插值依赖浏览器的默认推断，容易出现过大的跳变或缺失属性。两端写全再按需加中间帧，动画才开始可控。"
+  },
+  "further": [
+    {
+      "label": "MDN · @keyframes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@keyframes"
+    },
+    {
+      "label": "MDN · animation-fill-mode",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/animation-fill-mode"
+    }
+  ],
+  "summary": "关键帧首尾写全、中间加一帧回弹制造节奏、只动 transform 与 opacity、终帧要能被直接跳到。"
+}

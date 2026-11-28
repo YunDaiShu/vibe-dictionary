@@ -1,0 +1,144 @@
+{
+  "slug": "error-boundary",
+  "zh": "错误边界",
+  "en": "Error Boundary",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "错误兜底",
+    "Error Boundary"
+  ],
+  "aliasNotes": {
+    "错误兜底": "强调局部出错不影响整页"
+  },
+  "canonical": "empty-state",
+  "question": "页面里一个小组件报错，整个页面就白屏了，能不能只坏那一块？",
+  "definition": "错误边界把错误限制在局部，出错时只替换那一块界面。",
+  "example": "图表组件崩了，显示加载失败，其余页面照常可用。",
+  "prerequisites": [
+    "empty-state",
+    "component"
+  ],
+  "prompts": {
+    "vague": "页面里一个模块挂掉就整页白，用户什么都干不了。怎么让故障只影响那一块？",
+    "precise": "目标：把组件错误限制在局部并提供恢复入口。边界：只处理渲染期错误；不改数据层；恢复入口必须可点。验收：说明错误边界能捕获与不能捕获的错误类型；给出兜底界面文案；演示一块崩溃时其余部分仍可用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "错误被拦在哪一层",
+    "steps": [
+      {
+        "label": "组件报错",
+        "caption": "渲染时抛异常，向上冒泡",
+        "target": "抛出",
+        "highlight": [
+          "throw"
+        ]
+      },
+      {
+        "label": "没有边界",
+        "caption": "整棵组件树被卸载，页面白屏",
+        "target": "全白",
+        "highlight": [
+          "white"
+        ]
+      },
+      {
+        "label": "加上边界",
+        "caption": "只替换这一个区块，其余不受影响",
+        "target": "局部",
+        "highlight": [
+          "local"
+        ]
+      },
+      {
+        "label": "给恢复入口",
+        "caption": "重试按钮让用户可以自救",
+        "target": "恢复",
+        "highlight": [
+          "retry"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一组件崩溃的两种结果",
+      "panes": [
+        {
+          "title": "没有边界",
+          "tone": "bad",
+          "lines": [
+            "整页空白",
+            "什么都不能点",
+            "只能刷新重来"
+          ],
+          "note": "一次异常带走整棵树"
+        },
+        {
+          "title": "有边界",
+          "tone": "good",
+          "lines": [
+            "其余模块正常",
+            "图表位置显示提示",
+            "点「重试」只重画这一块"
+          ],
+          "note": "影响范围被收住"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只拦渲染期错误",
+      "body": "事件回调与异步里抛的错它接不住，这些仍需 try/catch 与全局兜底。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "渲染期：能拦",
+          "事件回调：拦不住",
+          "异步：拦不住"
+        ]
+      }
+    },
+    {
+      "title": "兜底界面要有出路",
+      "body": "只写出错了等于把问题丢给用户。给重试或返回入口。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "图表加载失败，重试"
+        ]
+      }
+    },
+    {
+      "title": "边界要按区块划分",
+      "body": "整页包一个边界等于没有。按可独立使用的模块划，影响才会小。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按模块包边界",
+          "整页包一层＝没有"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "错误边界能捕获哪类错误？",
+    "options": [
+      "子组件渲染时抛出的错误",
+      "点击事件回调里的错误",
+      "setTimeout 里的错误"
+    ],
+    "answer": 0,
+    "explain": "错误边界只在渲染、生命周期与构造函数里生效。事件回调与定时器属于另一条执行路径，需要自行 try/catch 或全局监听。"
+  },
+  "further": [
+    {
+      "label": "React · 错误边界",
+      "url": "https://react.dev/reference/react/Component"
+    }
+  ],
+  "updated": "2026-11-22",
+  "subcategory": "组件与状态",
+  "summary": "某一块报错了，只把那一块换成提示，别把整页带白。"
+}

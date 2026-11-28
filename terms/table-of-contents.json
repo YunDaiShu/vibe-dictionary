@@ -1,0 +1,170 @@
+{
+  "slug": "table-of-contents",
+  "zh": "页面目录",
+  "en": "Table of contents",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "目录导航",
+    "页内目录",
+    "长文目录"
+  ],
+  "aliasNotes": {
+    "页内目录": "强调同一页内跳转，不含全站目录",
+    "目录导航": "与既有 anchor（锚点导航）分工：锚点讲页内跳转机制，页面目录讲目录清单本身的呈现与跟随高亮"
+  },
+  "canonical": "anchor",
+  "updated": "2026-11-28",
+  "question": "长文档旁边那列目录，怎么才能一直跟着我读到哪儿？",
+  "definition": "页面目录列出页内各级标题，随滚动高亮当前所在章节并支持点击跳转。",
+  "example": "一篇八千字的长文右侧列出六个二级标题，滚动到第三节时目录里那一项加粗并左侧出现竖条；点击任一项平滑滚到对应标题，标题上方留出 72 像素避免被吸顶导航切掉。",
+  "prerequisites": [
+    "anchor",
+    "sticky"
+  ],
+  "prompts": {
+    "vague": "旁边列几个链接能跳转就行了吧，还要跟着高亮？",
+    "precise": "目标：为长文档页加页面目录。边界：只收录二级标题，不改正文结构；窄屏收进折叠面板。验收：滚动时高亮跟随当前章节；点击跳转后标题不被吸顶条遮挡；目录本身可键盘操作；无脚本时链接仍能跳转。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "目录的四个细节",
+    "steps": [
+      {
+        "label": "从标题生成",
+        "caption": "别手写一份会过期的目录",
+        "target": "生成",
+        "highlight": [
+          "generate"
+        ]
+      },
+      {
+        "label": "滚动跟随",
+        "caption": "高亮当前章节",
+        "target": "跟随",
+        "highlight": [
+          "follow"
+        ]
+      },
+      {
+        "label": "留出吸顶高度",
+        "caption": "跳过去别被盖住",
+        "target": "偏移",
+        "highlight": [
+          "offset"
+        ]
+      },
+      {
+        "label": "窄屏收起",
+        "caption": "手机上折叠成一行",
+        "target": "响应",
+        "highlight": [
+          "mobile"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "目录与正文的联动",
+      "panes": [
+        {
+          "title": "正文",
+          "status": "读到第三节",
+          "lines": [
+            "一、为什么需要目录",
+            "二、结构怎么切",
+            "三、高亮与偏移"
+          ]
+        },
+        {
+          "title": "目录",
+          "status": "1 / 6 高亮",
+          "lines": [
+            "一、为什么需要目录",
+            "二、结构怎么切 ←",
+            "三、高亮与偏移"
+          ]
+        },
+        {
+          "title": "键盘路径",
+          "status": "可操作",
+          "lines": [
+            "Tab 进目录",
+            "回车跳转到目标标题",
+            "跳转后焦点落到标题"
+          ]
+        },
+        {
+          "title": "窄屏",
+          "status": "折叠",
+          "lines": [
+            "折叠成「本页目录」按钮",
+            "展开后仍是同一份列表"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "目录从标题长出来",
+      "body": "手写一份目录，正文一改标题就过期，失效的锚点把用户送到页面顶部还一头雾水。构建时从标题生成目录与锚点，标题增删目录自动跟上，这条是长文档能长期维护的前提。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "从 h2 生成",
+          "锚点自动分配",
+          "改标题即更新"
+        ]
+      }
+    },
+    {
+      "title": "高亮要跟手",
+      "body": "读到第三节，目录里第二节还亮着，人就会怀疑正文和目录不同步。用交叉观察或滚动位置判断当前章节，留 20% 的容差避免两节来回跳，高亮才稳定可信。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "随滚动高亮",
+            "width": "100%",
+            "value": "位置清楚"
+          },
+          {
+            "label": "固定不高亮",
+            "width": "35%",
+            "value": "失去参照"
+          }
+        ]
+      }
+    },
+    {
+      "title": "跳过去不能被盖住",
+      "body": "点击目录平移到标题，标题正好落在吸顶导航底下，用户看到的第一行是第二段。给跳转留 72 像素顶部偏移，或者给标题加滚动外边距，落地位置才是想让人看到的那一行。",
+      "demo": {
+        "kind": "code",
+        "text": "h2 { scroll-margin-top: 72px }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "点击目录跳转到某章节，标题被吸顶导航挡住，该怎么修？",
+    "options": [
+      "给标题加滚动外边距补偿吸顶高度",
+      "把吸顶导航去掉",
+      "让跳转后手动上滑一点"
+    ],
+    "answer": 0,
+    "explain": "scroll-margin-top 正是为这种场景准备的，它让滚动停下的位置比标题本身高出一截。去掉吸顶导航会牺牲导航本身，靠用户手动上滑则等于把布局问题转嫁给使用者。"
+  },
+  "further": [
+    {
+      "label": "MDN · scroll-margin-top",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-margin-top"
+    },
+    {
+      "label": "MDN · Intersection Observer",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    }
+  ],
+  "summary": "目录由标题生成、随滚动高亮、跳转留出吸顶高度、窄屏折叠，且无脚本也能跳。"
+}

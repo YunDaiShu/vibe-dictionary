@@ -1,0 +1,163 @@
+{
+  "slug": "throttle",
+  "zh": "节流",
+  "en": "Throttle",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "限频执行"
+  ],
+  "aliasNotes": {
+    "限频执行": "强调单位时间内最多执行几次"
+  },
+  "canonical": "debounce",
+  "updated": "2026-11-28",
+  "question": "滚动一下触发好几百次的函数，非得每次都跑一遍吗？",
+  "definition": "节流把高频触发压成固定间隔执行，保证每 N 毫秒最多跑一次。",
+  "example": "滚动监听做 100 毫秒节流后，一秒内 62 次回调被压成 10 次；开头与结尾各保留一次调用，所以滚到底时状态不会停在旧位置，滚动条的进度数字也还是跟手更新。",
+  "prerequisites": [
+    "debounce",
+    "event-loop"
+  ],
+  "prompts": {
+    "vague": "滚动卡就加个节流呗，随便设个几百毫秒应该就好了？",
+    "precise": "目标：为滚动监听与拖拽调整加节流。边界：只改这两处监听，不改动画实现；间隔取 100 毫秒。验收：一秒内回调不超过 10 次；首末各保留一次调用；滚动结束时数值与最终位置一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "节流的四个判断",
+    "steps": [
+      {
+        "label": "先看触发频率",
+        "caption": "一秒六十次还是六百次",
+        "target": "频率",
+        "highlight": [
+          "rate"
+        ]
+      },
+      {
+        "label": "定间隔",
+        "caption": "按帧算，别凭感觉",
+        "target": "间隔",
+        "highlight": [
+          "gap"
+        ]
+      },
+      {
+        "label": "补首末两次",
+        "caption": "开头结尾不能少",
+        "target": "首末",
+        "highlight": [
+          "edge"
+        ]
+      },
+      {
+        "label": "该用防抖的地方",
+        "caption": "要等静止就别用节流",
+        "target": "分工",
+        "highlight": [
+          "role"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一次滚动，三种处理",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "不节流",
+          "style": {
+            "width": "100%"
+          },
+          "value": "62 次/秒",
+          "note": "每帧都跑，主线程被占满"
+        },
+        {
+          "label": "100 毫秒节流",
+          "style": {
+            "width": "16%"
+          },
+          "value": "10 次/秒",
+          "note": "跟上手速，负载降到约六分之一"
+        },
+        {
+          "label": "16 毫秒节流",
+          "style": {
+            "width": "96%"
+          },
+          "value": "60 次/秒",
+          "note": "几乎等于没节流"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "节流保频率，防抖等静止",
+      "body": "节流是「每 100 毫秒最多一次」，只要还在动就一直给反馈；防抖是「停下 300 毫秒才执行一次」，中途不给。滚动进度、拖拽尺寸用节流，搜索建议、表单保存用防抖，混用会得到又卡又迟钝的效果。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "节流：滚动进度",
+          "防抖：搜索建议",
+          "两者都要清定时器"
+        ]
+      }
+    },
+    {
+      "title": "首末两次别丢",
+      "body": "只按间隔丢调用，滑到最底部那一次很可能被丢掉，进度条停在 92% 不动了。头部立即执行一次、尾部补一次，用户看到的首尾状态才与真实位置一致，这类尾巴问题在长列表里特别显眼。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "首末都补",
+            "width": "100%",
+            "value": "状态准确"
+          },
+          {
+            "label": "只按间隔",
+            "width": "40%",
+            "value": "尾部丢一次"
+          }
+        ]
+      }
+    },
+    {
+      "title": "间隔要按帧算",
+      "body": "16 毫秒节流等于每帧都跑，跟没节流一样；1000 毫秒又慢到像卡住。滚动与拖拽取 100 到 150 毫秒，触发够快、负载够低，这个量级是手感与性能的中间点，不是拍脑袋的数字。",
+      "demo": {
+        "kind": "code",
+        "text": "scroll 监听：100ms 节流 + 首末补一次"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "拖拽调整面板宽度时，适合用节流还是防抖？",
+    "options": [
+      "节流，拖动过程中要持续更新",
+      "防抖，等松手再更新",
+      "都不用，每次移动都算"
+    ],
+    "answer": 0,
+    "explain": "拖拽时需要跟着手持续更新，节流保证每 100 毫秒左右给一次反馈；防抖在拖动过程中完全不更新，界面会僵在起始位置，松手才跳到位，看起来像卡死。"
+  },
+  "further": [
+    {
+      "label": "MDN · requestAnimationFrame",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+    },
+    {
+      "label": "web.dev · 用被动监听改善滚动性能",
+      "url": "https://web.dev/articles/dom-event-listeners"
+    }
+  ],
+  "summary": "节流管频率、防抖管静止：间隔按帧取 100 毫秒左右，首末两次一定要补上。"
+}

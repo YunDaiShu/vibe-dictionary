@@ -1,0 +1,165 @@
+{
+  "slug": "generative-ui",
+  "zh": "生成式 UI",
+  "en": "Generative UI",
+  "tier": "b",
+  "category": "ai",
+  "aliases": [
+    "生成界面"
+  ],
+  "aliasNotes": {
+    "生成界面": "同义，强调界面由模型生成"
+  },
+  "canonical": "function-calling",
+  "updated": "2026-11-28",
+  "question": "让模型直接画出界面，用户看到的还是我们能控制的那个产品吗？",
+  "definition": "生成式 UI 由模型按任务实时产出界面结构，而不是从固定模板里挑一个。",
+  "example": "用户说「比较这三款耳机」，模型返回一张对比表的结构描述，前端用站内组件渲染成三列表格；模型只能选组件与填参数，颜色、间距、圆角仍由设计系统决定。",
+  "prerequisites": [
+    "function-calling",
+    "component-library"
+  ],
+  "prompts": {
+    "vague": "让模型直接吐 HTML，界面想怎么变就怎么变多灵活？",
+    "precise": "目标：为对比类问答实现生成式 UI。边界：模型只能从站内组件清单里选并填参数，不输出 HTML 与样式；单次生成不超过三个组件。验收：渲染结果符合设计系统；组件参数有类型校验；生成失败时退回纯文本回答；键盘与读屏可用。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "生成式 UI 的四道约束",
+    "steps": [
+      {
+        "label": "限定组件清单",
+        "caption": "模型只能从白名单里挑",
+        "target": "白名单",
+        "highlight": [
+          "allow"
+        ]
+      },
+      {
+        "label": "参数要有类型",
+        "caption": "表头是数组不是字符串",
+        "target": "结构",
+        "highlight": [
+          "schema"
+        ]
+      },
+      {
+        "label": "渲染交给设计系统",
+        "caption": "样式一律由组件决定",
+        "target": "渲染",
+        "highlight": [
+          "render"
+        ]
+      },
+      {
+        "label": "失败退回文本",
+        "caption": "生成不出来也要能用",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次生成的三个环节",
+      "panes": [
+        {
+          "title": "模型输出",
+          "status": "结构化",
+          "lines": [
+            "组件：对比表",
+            "列：三列",
+            "行：三行"
+          ]
+        },
+        {
+          "title": "校验",
+          "status": "通过",
+          "lines": [
+            "列数 3，未超上限 4",
+            "每格文本不超过 40 字"
+          ]
+        },
+        {
+          "title": "渲染结果",
+          "status": "站内组件",
+          "lines": [
+            "对比表：三款耳机",
+            "样式来自设计系统"
+          ]
+        },
+        {
+          "title": "失败兜底",
+          "status": "纯文本",
+          "lines": [
+            "改为条目式回答",
+            "提示可以重试"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "模型选组件，不写样式",
+      "body": "让模型输出 HTML 或 CSS，界面会随每次生成漂移，颜色、间距、圆角全都不受控。把它的自由度限制在「选哪个组件、填什么参数」，视觉一致性才可能保住。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "组件白名单",
+          "参数填值",
+          "样式不由模型定"
+        ]
+      }
+    },
+    {
+      "title": "参数必须过校验",
+      "body": "模型可能给出五个表头却只有三行数据，也可能在数值字段里塞进一整句话。用结构校验挡住不合格输出，不合格就退回文本，比让畸形界面直接上屏安全得多。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "结构校验通过",
+            "width": "100%",
+            "value": "可渲染"
+          },
+          {
+            "label": "不校验直接上屏",
+            "width": "30%",
+            "value": "畸形界面"
+          }
+        ]
+      }
+    },
+    {
+      "title": "兜底是必需品",
+      "body": "生成式界面的失败概率比固定模板高一个量级，必须有纯文本的退路。用户至少能拿到答案，而不是一个加载圈或一块空白，这条决定了功能能不能上线。",
+      "demo": {
+        "kind": "code",
+        "text": "校验失败就改用纯文本条目，并给一个重试入口"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "生成式 UI 里，模型最合适的权限边界是什么？",
+    "options": [
+      "从白名单里选组件并填参数，样式由设计系统决定",
+      "直接输出完整 HTML 与内联样式",
+      "调用任意前端脚本"
+    ],
+    "answer": 0,
+    "explain": "模型擅长决定结构、不擅长稳定维持视觉规范。把自由度收在组件选择与参数填写上，界面既灵活又不会每次生成都变形，安全性与一致性同时成立。"
+  },
+  "further": [
+    {
+      "label": "MDN · Web Components 与自定义元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_components"
+    },
+    {
+      "label": "MDN · JSON 结构与解析",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON"
+    }
+  ],
+  "summary": "生成式 UI 让模型只选组件与填参数，样式交回设计系统，参数必须校验，失败退回文本。"
+}

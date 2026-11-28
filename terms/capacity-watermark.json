@@ -1,0 +1,156 @@
+{
+  "slug": "capacity-watermark",
+  "zh": "容量水位",
+  "en": "Capacity Watermark",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "水位"
+  ],
+  "aliasNotes": {},
+  "canonical": "capacity-planning",
+  "updated": "2026-11-23",
+  "question": "监控显示 CPU 才 40%，为什么还是说要扩容？",
+  "definition": "容量水位是当前负载相对可承载能力的比例，用于判断何时扩容。",
+  "example": "内存水位 85% 就该扩容，而不是等到 100%。 实现「容量水位」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "capacity-planning",
+    "alert-fatigue"
+  ],
+  "prompts": {
+    "vague": "CPU 只有四成，但服务已经开始变慢，扩容到底看哪个指标？",
+    "precise": "目标：选出真正反映瓶颈的水位指标。边界：只评估一个服务；不改架构；先量一天数据。验收：说明为什么单一指标不够；给出三条判断依据；指出扩容后的验证方式。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从水位到扩容决策",
+    "steps": [
+      {
+        "label": "看真实瓶颈",
+        "caption": "CPU、内存、连接数、队列长度",
+        "target": "瓶颈",
+        "highlight": [
+          "bottle"
+        ]
+      },
+      {
+        "label": "看趋势不看瞬时",
+        "caption": "按小时看增长，而不是此刻",
+        "target": "趋势",
+        "highlight": [
+          "trend"
+        ]
+      },
+      {
+        "label": "留出余量",
+        "caption": "峰值前扩，不是峰值中扩",
+        "target": "余量",
+        "highlight": [
+          "margin"
+        ]
+      },
+      {
+        "label": "扩完再验证",
+        "caption": "延迟与错误率是否回落",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一服务的两种水位",
+      "panes": [
+        {
+          "title": "CPU 40%",
+          "tone": "good",
+          "head": [
+            "真实瓶颈",
+            "结论"
+          ],
+          "rows": [
+            [
+              "不在 CPU",
+              "看别的"
+            ]
+          ],
+          "note": "可能卡在连接池或磁盘"
+        },
+        {
+          "title": "连接池 95%",
+          "tone": "bad",
+          "head": [
+            "真实瓶颈",
+            "结论"
+          ],
+          "rows": [
+            [
+              "在这里",
+              "该扩或调池"
+            ]
+          ],
+          "note": "CPU 低也会排队"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "CPU 低也可能过载",
+      "body": "请求可能全卡在连接池、线程池或磁盘上，CPU 闲着不代表服务还有余量。 这一条的验收标准：把「CPU 低也可能过载」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "看队列",
+          "看等待时间",
+          "看错误率"
+        ]
+      }
+    },
+    {
+      "title": "扩在峰值之前",
+      "body": "等打满再扩，扩容本身要几分钟，这几分钟就是用户看到的故障。 这一条的验收标准：把「扩在峰值之前」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "留 30% 余量",
+            "width": "25%",
+            "value": "从容"
+          },
+          {
+            "label": "打满再扩",
+            "width": "100%",
+            "value": "边扩边挂"
+          }
+        ]
+      }
+    },
+    {
+      "title": "扩容不是唯一解",
+      "body": "慢查询、锁竞争、串行调用都会让扩容无效。 这一条的验收标准：把「扩容不是唯一解」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "先确认瓶颈是否随实例数线性改善"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "CPU 使用率不高但服务变慢，最该先看什么？",
+    "options": [
+      "连接池、线程池与队列的等待情况",
+      "CPU 温度",
+      "磁盘容量"
+    ],
+    "answer": 0,
+    "explain": "瓶颈未必在 CPU。连接池耗尽、线程池排队、磁盘 IO 饱和都会让请求等在外面，此时加 CPU 毫无意义，应先找到真正排队的位置。 回到「容量水位」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "Google SRE · 容量规划",
+      "url": "https://sre.google/sre-book/handling-overload/"
+    }
+  ],
+  "summary": "CPU 才四成但已经卡了，说明瓶颈根本不在 CPU。 用「容量水位」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

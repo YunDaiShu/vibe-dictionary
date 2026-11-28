@@ -1,0 +1,149 @@
+{
+  "slug": "centering",
+  "zh": "居中",
+  "en": "Centering",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "水平垂直居中",
+    "两轴居中"
+  ],
+  "aliasNotes": {
+    "水平垂直居中": "让元素在容器中居中的布局技巧",
+    "两轴居中": "水平与垂直同时居中的对齐方式，弹窗与空态的标配"
+  },
+  "canonical": "flexbox",
+  "question": "一个弹窗想水平垂直居中，为什么写了半天还是歪的？",
+  "definition": "居中是把元素放在容器水平与垂直中心的对齐。",
+  "example": "弹窗用 flex 容器两轴居中；行内文字用 text-align 居中；块级用 margin auto。 空态提示、加载占位、弹窗内容都用同一套居中方案。 弹窗容器最大高度设限，内容超长内部滚动，顶部不裁。 加载占位同样居中，状态切换不跳动。",
+  "prerequisites": [
+    "flexbox"
+  ],
+  "prompts": {
+    "vague": "帮我居中一个弹窗。",
+    "precise": "目标：实现一个居中弹窗。边界：只做两轴居中；不引入库。验收：水平垂直都居中；内容超长时可滚动；窄屏不溢出；定位不依赖魔法数；缩放后仍居中。 实现时居中容器设最大宽度，超宽内容内部滚动。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次居中的实现",
+    "steps": [
+      {
+        "label": "选方法",
+        "caption": "按场景选居中方式",
+        "target": "选方法",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "两轴",
+        "caption": "水平与垂直都对齐",
+        "target": "两轴",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "兜底",
+        "caption": "超长内容可滚动",
+        "target": "兜底",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "验证",
+        "caption": "缩放窄屏仍居中",
+        "target": "验证",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "flex 居中",
+          "status": "两轴",
+          "lines": [
+            "弹窗与卡片"
+          ]
+        },
+        {
+          "title": "margin auto",
+          "status": "水平",
+          "lines": [
+            "块级元素"
+          ]
+        },
+        {
+          "title": "text-align",
+          "status": "行内",
+          "lines": [
+            "文字与按钮"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "flex 两轴最通用",
+      "body": "容器 display: flex 加两轴居中，弹窗、卡片、空态一把梭；不用算宽高，内容变长也不偏，这是最通用的居中。",
+      "demo": {
+        "kind": "code",
+        "text": "display:flex + 两轴 center"
+      }
+    },
+    {
+      "title": "块级水平用 auto",
+      "body": "固定宽度块级元素 margin 左右 auto 水平居中；文字与行内元素用 text-align，三种方法按场景选。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "margin auto",
+          "text-align"
+        ]
+      }
+    },
+    {
+      "title": "内容超长要兜底",
+      "body": "居中容器内容超过视口时要能滚动，顶部别被裁掉；居中不等于把内容锁死在屏幕里，超长内容给内部滚动。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "可滚动兜底",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "裁掉顶部",
+            "width": "100%",
+            "value": "事故"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "弹窗两轴居中最稳的实现方法是什么？",
+    "options": [
+      "flex 容器两轴对齐",
+      "手动计算 margin",
+      "绝对定位加魔法数"
+    ],
+    "answer": 0,
+    "explain": "flex 两轴对齐不依赖尺寸计算，内容变化自动保持居中；手动 margin 与魔法数在内容变化时全部失效。"
+  },
+  "further": [
+    {
+      "label": "MDN · 居中指南",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/Layout_cookbook/Center_an_element"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "flex 两轴最通用，块级水平用 auto，内容超长要兜底；居中不靠魔法数，靠布局模型，是自然结果。 空态、弹窗、卡片共用一套居中方案，全站对齐不散。"
+}

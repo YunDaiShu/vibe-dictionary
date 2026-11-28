@@ -1,0 +1,145 @@
+{
+  "slug": "context-engineering",
+  "zh": "上下文工程",
+  "en": "Context Engineering",
+  "tier": "a",
+  "category": "ai",
+  "aliases": [],
+  "aliasNotes": {},
+  "canonical": "prompt",
+  "question": "提示词写得再好，上下文一乱模型还是答非所问，到底该管什么？",
+  "definition": "上下文工程指系统性地设计每次请求携带的全部内容：指令、示例、工具、历史与结果。",
+  "example": "把工具输出的两百行日志压成三条：状态失败、错误码 502、已重试两次，再放回上下文，模型判断立刻变准。",
+  "prerequisites": [
+    "prompt",
+    "context-window"
+  ],
+  "prompts": {
+    "vague": "模型总是抓不住重点，答非所问，帮我修修提示词，写长一点行不行？",
+    "precise": "目标：重构一次调用的上下文。边界：只调整组装顺序与裁剪；不换模型；指令本身不动。验收：列出上下文各组成部分；说明每部分放哪、占多少；演示裁剪后输出不降级。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "上下文里都装了什么",
+    "steps": [
+      {
+        "label": "系统指令",
+        "caption": "角色与规则放最前",
+        "target": "指令",
+        "highlight": [
+          "sys"
+        ]
+      },
+      {
+        "label": "工具说明",
+        "caption": "可用工具与参数格式",
+        "target": "工具",
+        "highlight": [
+          "tool"
+        ]
+      },
+      {
+        "label": "任务与示例",
+        "caption": "本次目标加一两个例子",
+        "target": "任务",
+        "highlight": [
+          "task"
+        ]
+      },
+      {
+        "label": "历史与结果",
+        "caption": "压缩后的对话与工具输出",
+        "target": "历史",
+        "highlight": [
+          "hist"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "系统指令",
+          "status": "最前",
+          "lines": [
+            "角色与硬规则"
+          ]
+        },
+        {
+          "title": "任务",
+          "status": "中段",
+          "lines": [
+            "目标、边界、验收"
+          ]
+        },
+        {
+          "title": "历史",
+          "status": "最后",
+          "lines": [
+            "压缩要点",
+            "最近几轮"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "顺序就是权重",
+      "body": "越靠后的内容模型越重视。硬规则放前面防漂移，本次任务放后面求执行；把最重要的约束放在离问题最近的位置。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "规则在前",
+          "任务在后"
+        ]
+      }
+    },
+    {
+      "title": "工具输出要加工",
+      "body": "工具返回的原文又长又吵，几百行日志里只有三行有用。提取状态、数值、错误三类信息回填，模型判断更准，窗口也省。",
+      "demo": {
+        "kind": "code",
+        "text": "回填：状态失败 + 错误码 502 + 重试 2 次"
+      }
+    },
+    {
+      "title": "清点每一条内容",
+      "body": "加东西之前先问：它帮模型做对决定吗？无关示例、过期历史、冗余说明都是噪音，每一条噪音都在稀释真正重要的信息。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "精简上下文",
+            "width": "30%",
+            "value": "稳"
+          },
+          {
+            "label": "什么都塞",
+            "width": "100%",
+            "value": "乱"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "工具输出回填上下文的正确做法是？",
+    "options": [
+      "提取状态与关键数值",
+      "原文全部贴回",
+      "完全丢弃"
+    ],
+    "answer": 0,
+    "explain": "全文回贴浪费窗口且淹没重点，完全丢弃会让模型看不到行动结果；提取状态、数值、错误三类信息，既保留决策所需又保持上下文精简。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 上下文工程",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/context-management"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "提示词只是上下文里的一小段，真正的工作是管好每次请求装进去的所有内容；顺序定权重，回填要加工。"
+}

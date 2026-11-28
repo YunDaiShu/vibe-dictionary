@@ -1,0 +1,144 @@
+{
+  "slug": "strict-mode",
+  "zh": "严格模式",
+  "en": "Strict Mode",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "use strict"
+  ],
+  "aliasNotes": {},
+  "canonical": "hoisting",
+  "updated": "2026-11-22",
+  "question": "为什么同一段代码，加了 'use strict' 就报错了？",
+  "definition": "严格模式把一部分静默失败改成显式报错，减少隐蔽问题。",
+  "example": "给未声明的变量赋值，非严格模式静默创建全局变量。 实现「严格模式」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "hoisting",
+    "closure"
+  ],
+  "prompts": {
+    "vague": "我这段代码在别的项目能跑，加到这里就报错了。是不是严格模式搞的？",
+    "precise": "目标：说清严格模式改变了哪些行为。边界：只讨论语言行为；不改构建配置；不逐一列举规范。验收：列出至少三条行为差异；说明模块默认就是严格模式；给出最常见的报错原因。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "严格模式把哪些静默改成报错",
+    "steps": [
+      {
+        "label": "未声明变量",
+        "caption": "非严格会悄悄建全局变量，严格直接报错",
+        "target": "报错",
+        "highlight": [
+          "undeclared"
+        ]
+      },
+      {
+        "label": "this 为 undefined",
+        "caption": "普通函数里不再自动指向全局对象",
+        "target": "this",
+        "highlight": [
+          "this"
+        ]
+      },
+      {
+        "label": "重复参数名",
+        "caption": "同名参数直接语法错误",
+        "target": "重复",
+        "highlight": [
+          "dup"
+        ]
+      },
+      {
+        "label": "删除变量",
+        "caption": "delete 变量名会报错",
+        "target": "删除",
+        "highlight": [
+          "delete"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种模式下的表现",
+      "panes": [
+        {
+          "title": "非严格",
+          "tone": "bad",
+          "lines": [
+            "未声明变量自动挂到全局",
+            "静默失败不报错"
+          ],
+          "note": ""
+        },
+        {
+          "title": "严格模式",
+          "tone": "good",
+          "lines": [
+            "未声明变量直接报错",
+            "this 不再指向全局"
+          ],
+          "note": "问题更早暴露"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "模块默认严格",
+      "body": "ES 模块与 class 内部天然是严格模式，不需要手动加。 这一条的验收标准：把「模块默认严格」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "ES 模块：严格",
+          "class 内部：严格",
+          "普通脚本：需手动"
+        ]
+      }
+    },
+    {
+      "title": "报错早于上线",
+      "body": "把隐蔽的赋值错误变成显式异常，是最实际的价值。 这一条的验收标准：把「报错早于上线」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "严格模式",
+            "width": "20%",
+            "value": "当场发现"
+          },
+          {
+            "label": "非严格",
+            "width": "100%",
+            "value": "线上才发现"
+          }
+        ]
+      }
+    },
+    {
+      "title": "this 变化最易踩",
+      "body": "普通函数调用时 this 变成 undefined，不再是全局对象。 这一条的验收标准：把「this 变化最易踩」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "function f() { return this }  // 严格模式下是 undefined"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "严格模式下给未声明变量赋值会怎样？",
+    "options": [
+      "抛出 ReferenceError",
+      "静默创建全局变量",
+      "变成 undefined"
+    ],
+    "answer": 0,
+    "explain": "非严格模式会悄悄创建全局变量、静默忽略无效赋值，问题在很久以后以奇怪的方式出现。严格模式把这些行为变成显式报错，让错误在开发阶段、在写代码的人眼前暴露出来。 回到「严格模式」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 严格模式",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Strict_mode"
+    }
+  ],
+  "summary": "把一些「悄悄失败」的写法改成直接报错，问题暴露得更早。 用「严格模式」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

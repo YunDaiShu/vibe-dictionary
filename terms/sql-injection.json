@@ -1,0 +1,135 @@
+{
+  "slug": "sql-injection",
+  "zh": "SQL 注入",
+  "en": "SQL Injection",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "注入攻击",
+    "SQLi"
+  ],
+  "aliasNotes": {
+    "SQLi": "SQL Injection 的缩写"
+  },
+  "canonical": "xss",
+  "question": "搜索框里输入一串奇怪符号，为什么能把整张用户表都读出来？",
+  "definition": "SQL 注入是把用户输入拼进查询语句，导致语义被改写。",
+  "example": "把 ' OR 1=1 -- 拼进条件，条件永远为真。 实现「SQL 注入」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "xss",
+    "orm"
+  ],
+  "prompts": {
+    "vague": "安全扫描报了 SQL 注入，我们用的明明是框架的查询方法。哪里还会出问题？",
+    "precise": "目标：找出仍然手工拼接 SQL 的位置并改成参数化。边界：只改查询写法；不改表结构；保持返回结果不变。验收：说明参数化为什么能挡住注入；给出改前改后的对照；演示注入串被当成普通值处理。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "同一句查询，两种拼法",
+    "steps": [
+      {
+        "label": "手工拼接",
+        "caption": "输入直接粘进语句，语义被改写",
+        "target": "危险",
+        "highlight": [
+          "concat"
+        ]
+      },
+      {
+        "label": "参数化查询",
+        "caption": "结构先定，值后传，永远当数据",
+        "target": "安全",
+        "highlight": [
+          "param"
+        ]
+      },
+      {
+        "label": "白名单排序字段",
+        "caption": "列名不能参数化，只能限定可选值",
+        "target": "例外",
+        "highlight": [
+          "whitelist"
+        ]
+      },
+      {
+        "label": "最小权限",
+        "caption": "应用账号不该有删表权限",
+        "target": "兜底",
+        "highlight": [
+          "perm"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种拼 SQL 的方式",
+      "panes": [
+        {
+          "title": "字符串拼接",
+          "tone": "bad",
+          "lines": [
+            "`WHERE name = '${input}'`",
+            "输入 ' OR 1=1 -- 即绕过"
+          ],
+          "note": ""
+        },
+        {
+          "title": "参数化查询",
+          "tone": "good",
+          "lines": [
+            "WHERE name = ?",
+            "值作为参数传入"
+          ],
+          "note": "结构与数据分离"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "值能参数化，结构不能",
+      "body": "表名、列名、排序方向无法用占位符。这类只能从白名单里选。 这一条的验收标准：把「值能参数化，结构不能」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "表名 / 列名 / 排序方向",
+          "只能白名单"
+        ]
+      }
+    },
+    {
+      "title": "框架也挡不住手写拼接",
+      "body": "用了 ORM 仍然可以用原生查询。审查时重点看这些地方。 这一条的验收标准：把「框架也挡不住手写拼接」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "db.query(sql, [input])   // 用了 ORM 也可能有原生查询"
+      }
+    },
+    {
+      "title": "权限是最後一道",
+      "body": "即使被注入，只读账号也删不掉表。最小权限能显著缩小损失。 这一条的验收标准：把「权限是最後一道」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "GRANT SELECT ON orders TO app_user;  // 只读账号删不掉表"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种写法能挡住 SQL 注入？",
+    "options": [
+      "用参数化查询把输入当值传入",
+      "把单引号转义后拼接",
+      "把输入转成大写"
+    ],
+    "answer": 0,
+    "explain": "参数化让语句结构在传值之前就已确定，输入只能被当作值，无法改写语义。手工转义容易漏掉边界情况，把关键字转成大写就能绕过，所以正确做法永远是参数化，而不是过滤字符。 回到「SQL 注入」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "OWASP · SQL 注入",
+      "url": "https://owasp.org/www-community/attacks/SQL_Injection"
+    }
+  ],
+  "updated": "2026-11-22",
+  "summary": "用户输入被直接拼进 SQL，一句 OR 1=1 就把整张表读走。 用「SQL 注入」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

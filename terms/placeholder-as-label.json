@@ -1,0 +1,157 @@
+{
+  "slug": "placeholder-as-label",
+  "zh": "占位符充当标签",
+  "en": "Placeholder as label",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "只写占位符"
+  ],
+  "aliasNotes": {
+    "只写占位符": "描述做法，反模式在于拿它替代标签"
+  },
+  "canonical": "label",
+  "updated": "2026-11-28",
+  "question": "输入框里写着「请输入手机号」，一开始打字这行字就没了，凭什么靠它当标签？",
+  "definition": "占位符充当标签指用灰字提示代替真实标签，输入后提示消失且对比度不足。",
+  "example": "表单里只写占位符的密码框，用户输到一半去接电话，回来看到四个一模一样的灰底空框，完全分不清哪个是密码；给每个框加上常驻标签「登录密码」后，填到一半也能对得上。",
+  "prerequisites": [
+    "label",
+    "form-usability"
+  ],
+  "prompts": {
+    "vague": "输入框里写句提示就够了吧，再加标签太占地方？",
+    "precise": "目标：修正一张只靠占位符的表单。边界：只加标签与关联，不改字段顺序与校验规则；保持一屏内可看。验收：每个字段有常驻可见标签；标签与输入框通过 for 或包裹关联；占位符只放格式示例；输入后仍能知道这是哪个字段。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "占位符的四种误用",
+    "steps": [
+      {
+        "label": "打字即消失",
+        "caption": "标签没了就没人知道填的啥",
+        "target": "消失",
+        "highlight": [
+          "vanish"
+        ]
+      },
+      {
+        "label": "对比度不够",
+        "caption": "浅灰字撑不住 4.5 比 1",
+        "target": "对比",
+        "highlight": [
+          "contrast"
+        ]
+      },
+      {
+        "label": "自动填充会读错",
+        "caption": "浏览器把占位符当标签",
+        "target": "填充",
+        "highlight": [
+          "autofill"
+        ]
+      },
+      {
+        "label": "标签常驻才对",
+        "caption": "上方或浮动，始终可见",
+        "target": "常驻",
+        "highlight": [
+          "label"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "谁在充当标签",
+      "rules": [
+        {
+          "selector": "placeholder=\"请输入手机号\"",
+          "prop": "占用标签位",
+          "value": "输入后消失",
+          "winner": false
+        },
+        {
+          "selector": "label for=\"phone\"",
+          "prop": "常驻可见标签",
+          "value": "手机号",
+          "winner": true
+        },
+        {
+          "selector": "placeholder",
+          "prop": "改为格式示例",
+          "value": "11 位数字",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "标签常驻，占位符只当格式示例"
+    }
+  },
+  "points": [
+    {
+      "title": "输入后不能失忆",
+      "body": "占位符的寿命只到第一个字符为止。用户填到第三行回头看第一行，只剩一串数字，还要靠猜是手机号还是身份证。常驻标签把这条信息留到最后一次核对，表单的可回读性由此成立。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "标签常驻上方",
+          "占位符只放示例",
+          "出错仍可见字段名"
+        ]
+      }
+    },
+    {
+      "title": "浅灰字过不了对比度",
+      "body": "占位符常用的浅灰在多数设计稿里只有 2.5 比 1 到 3 比 1，低于 AA 的 4.5 比 1。把它当标签就相当于把唯一说明做成了看不清的样子，视力稍差或屏幕反光下基本读不出来。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "4.5 比 1 的正文灰",
+            "width": "100%",
+            "value": "可读"
+          },
+          {
+            "label": "2.6 比 1 的占位灰",
+            "width": "58%",
+            "value": "读不出"
+          }
+        ]
+      }
+    },
+    {
+      "title": "自动填充会跟着出错",
+      "body": "浏览器按字段附近的文本来判断该填什么，没有标签时它只能读占位符，于是把邮箱填进姓名框这类事故就来了。真实标签加上正确的 autocomplete，自动填充才靠得住。",
+      "demo": {
+        "kind": "code",
+        "text": "label + autocomplete=\"tel\"，不要靠 placeholder 传达字段含义"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "输入框只有占位符没有标签，最直接的用户影响是什么？",
+    "options": [
+      "输入后忘记这一格该填什么",
+      "页面加载变慢",
+      "无法使用浏览器"
+    ],
+    "answer": 0,
+    "explain": "占位符随输入消失，标签本该在填完后继续回答「这一格是什么」。把说明全押在占位符上，用户回头核对时只能靠记忆，填长表单时几乎必然会填错行。"
+  },
+  "further": [
+    {
+      "label": "MDN · label 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/label"
+    },
+    {
+      "label": "WCAG 2.2 · 标签或说明 3.3.2",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"
+    }
+  ],
+  "summary": "占位符只能当格式示例，标签必须常驻可见并与输入框关联，输入后仍要认得这一格。"
+}

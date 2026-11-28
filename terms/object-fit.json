@@ -1,0 +1,170 @@
+{
+  "slug": "object-fit",
+  "zh": "对象适配",
+  "en": "Object fit",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "图片填充方式"
+  ],
+  "aliasNotes": {
+    "图片填充方式": "口语说法，规范里叫对象适配"
+  },
+  "canonical": "image-ratio",
+  "updated": "2026-11-28",
+  "question": "固定尺寸的图片框里，图被拉扁了，到底该裁还是该留白？",
+  "definition": "对象适配决定图片在固定框内如何缩放与裁剪，可选铺满、完整显示或拉伸。",
+  "example": "词条封面固定 16 比 9，用 cover 铺满并居中裁切，人脸不会被裁掉；商品主图用 contain 完整显示，两侧留底色，保证看得见全貌；fill 拉伸几乎总是错的，比例一变形图就失真。",
+  "prerequisites": [
+    "image-ratio",
+    "image-crop"
+  ],
+  "prompts": {
+    "vague": "图片塞进框里不就自动缩放了吗，为什么会被拉扁？",
+    "precise": "目标：统一封面与商品图的适配方式。边界：只改图片适配与定位，不改框尺寸；封面比例固定 16 比 9。验收：封面用 cover 且关键区域不被裁；商品图用 contain 且留底色；不出现拉伸变形；未加载时占位高度不跳。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三种适配的选择",
+    "steps": [
+      {
+        "label": "cover 铺满",
+        "caption": "裁切保比例，适合封面",
+        "target": "铺满",
+        "highlight": [
+          "cover"
+        ]
+      },
+      {
+        "label": "contain 完整",
+        "caption": "留白保全貌，适合商品",
+        "target": "完整",
+        "highlight": [
+          "contain"
+        ]
+      },
+      {
+        "label": "fill 拉伸",
+        "caption": "几乎总是错的",
+        "target": "拉伸",
+        "highlight": [
+          "fill"
+        ]
+      },
+      {
+        "label": "定位与占位",
+        "caption": "裁哪一侧要定，占位要留",
+        "target": "细节",
+        "highlight": [
+          "position"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一张图在方框里的三种结果",
+      "body": "box",
+      "columns": [
+        {
+          "label": "cover",
+          "style": {
+            "width": "96px",
+            "height": "54px",
+            "borderRadius": "8px",
+            "background": "#c9d7ea"
+          },
+          "note": "铺满裁切，比例不变"
+        },
+        {
+          "label": "contain",
+          "style": {
+            "width": "96px",
+            "height": "54px",
+            "borderRadius": "8px",
+            "background": "#eef2f7",
+            "border": "1px solid #dbe2ea"
+          },
+          "note": "完整显示，两侧留底"
+        },
+        {
+          "label": "fill",
+          "style": {
+            "width": "96px",
+            "height": "54px",
+            "borderRadius": "8px",
+            "background": "#c9d7ea"
+          },
+          "note": "被拉伸，比例失真"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "封面用 cover，商品用 contain",
+      "body": "封面要的是氛围，裁掉边缘没关系，铺满更重要；商品要的是全貌，缺一只角都会被追问。按用途选，而不是全局统一设置，两类图的需求本来就不一样。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "封面 cover",
+          "商品 contain",
+          "fill 不用"
+        ]
+      }
+    },
+    {
+      "title": "裁切方向要定",
+      "body": "默认居中裁切，人脸偏左侧时可能被切掉半张脸。给人像类图片设定位到顶部或指定焦点，或者按内容选图，这一行定位属性比任何算法都可靠。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "指定焦点",
+            "width": "100%",
+            "value": "关键区域在"
+          },
+          {
+            "label": "默认居中",
+            "width": "45%",
+            "value": "可能裁掉"
+          }
+        ]
+      }
+    },
+    {
+      "title": "占位高度不能少",
+      "body": "固定宽高比后，图片未加载时框就有高度，加载完不会推动正文。把宽高比写在容器上，再加一层浅色骨架，布局偏移几乎为零。",
+      "demo": {
+        "kind": "code",
+        "text": ".thumb { aspect-ratio: 16/9 } img { object-fit: cover }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "商品主图最适合用哪种对象适配？",
+    "options": [
+      "contain，保证完整可见",
+      "cover，保证铺满不留白",
+      "fill，保证填满每个像素"
+    ],
+    "answer": 0,
+    "explain": "商品图的价值在于让人看清全貌，缺角会直接影响判断，所以宁可留底色也要完整显示。cover 会裁掉边缘，fill 则把比例拉坏，两者都会误导对商品的认知。"
+  },
+  "further": [
+    {
+      "label": "MDN · object-fit",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit"
+    },
+    {
+      "label": "MDN · aspect-ratio",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/aspect-ratio"
+    }
+  ],
+  "summary": "封面铺满裁切、商品完整留白、fill 基本不用；裁切方向按内容定，占位高度提前留。"
+}

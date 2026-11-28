@@ -1,0 +1,160 @@
+{
+  "slug": "top-layer",
+  "zh": "顶层",
+  "en": "Top layer",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "顶层渲染层"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "顶层渲染层": "同义，指脱离文档流顺序的最上层"
+  },
+  "canonical": "z-index",
+  "updated": "2026-11-28",
+  "question": "弹窗为什么能压过所有 z-index，它到底待在哪一层？",
+  "definition": "顶层是浏览器维护的特殊渲染层，打开的浮层排在其上，无视文档里的层级。",
+  "example": "对话框、气泡、全屏提示打开后进入顶层，不需要写任何 z-index 就压过页面上所有元素；遮罩与浮层同在顶层，按打开顺序叠放，后打开的在上面，关掉后自动退出。",
+  "prerequisites": [
+    "z-index",
+    "modal"
+  ],
+  "prompts": {
+    "vague": "弹窗被盖住就加 z-index，加到 99999 总能压过吧？",
+    "precise": "目标：用顶层替代魔法数字。边界：只改浮层的挂载方式，不改视觉；保留少量必要的层级变量。验收：浮层无需 z-index 即压过全部内容；多个浮层按打开顺序叠放；关闭后不残留遮罩；浮层内元素正常受滚动与焦点管理。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "顶层的四个特点",
+    "steps": [
+      {
+        "label": "无视层级",
+        "caption": "不需要 z-index",
+        "target": "层级",
+        "highlight": [
+          "z"
+        ]
+      },
+      {
+        "label": "按序叠放",
+        "caption": "后打开的在最上",
+        "target": "顺序",
+        "highlight": [
+          "order"
+        ]
+      },
+      {
+        "label": "不受父级裁剪",
+        "caption": "溢出隐藏也挡不住",
+        "target": "裁剪",
+        "highlight": [
+          "clip"
+        ]
+      },
+      {
+        "label": "关闭即退出",
+        "caption": "自动清掉，不残留",
+        "target": "退出",
+        "highlight": [
+          "exit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一个弹窗的三处视角",
+      "panes": [
+        {
+          "title": "文档顺序",
+          "status": "z-index 1",
+          "lines": [
+            "列表 z-index 1",
+            "侧栏 z-index 2",
+            "页脚 z-index 0"
+          ]
+        },
+        {
+          "title": "顶层",
+          "status": "在一切之上",
+          "lines": [
+            "对话框：最近打开",
+            "气泡卡片",
+            "遮罩层"
+          ],
+          "note": ""
+        },
+        {
+          "title": "关闭之后",
+          "status": "自动退出",
+          "lines": [
+            "遮罩移除",
+            "焦点回到触发按钮"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "层级交给浏览器管",
+      "body": "顶层里的元素排在整个文档之上，父级设了溢出隐藏或层叠上下文也挡不住。用 dialog 或 popover 打开浮层，就不用再和一堆 z-index 数字搏斗。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "dialog",
+          "popover",
+          "无需 z-index"
+        ]
+      }
+    },
+    {
+      "title": "叠放按打开顺序",
+      "body": "两个气泡同时打开时，后打开的在上面，符合直觉。需要固定层级时用少量语义变量，别回到 9999 的老路，顶层已经解决了绝大部分遮挡问题。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按打开顺序",
+            "width": "100%",
+            "value": "符合直觉"
+          },
+          {
+            "label": "魔法数字",
+            "width": "35%",
+            "value": "越加越乱"
+          }
+        ]
+      }
+    },
+    {
+      "title": "关闭要退干净",
+      "body": "浮层退出顶层时，遮罩、滚动锁与焦点都要一并收尾。留一个遮罩没清，页面就永远暗着；焦点没还回去，键盘用户就卡在原地。",
+      "demo": {
+        "kind": "code",
+        "text": "关闭流程：清遮罩 + 解锁滚动 + 焦点归位"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "元素进入顶层后，还需要 z-index 才能压过页面内容吗？",
+    "options": [
+      "不需要，顶层本来就渲染在最上面",
+      "需要，至少写 9999",
+      "需要，但可以用负值"
+    ],
+    "answer": 0,
+    "explain": "顶层由浏览器维护，渲染顺序独立于文档的层叠上下文，打开即在最上方。继续堆 z-index 不但没用，还会掩盖真正的问题：是不是浮层挂错了父级。"
+  },
+  "further": [
+    {
+      "label": "MDN · dialog 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/dialog"
+    },
+    {
+      "label": "MDN · Popover API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Popover_API"
+    }
+  ],
+  "summary": "顶层由浏览器维护，浮层打开即在最上方、不受父级裁剪，关闭时遮罩与焦点都要退干净。"
+}

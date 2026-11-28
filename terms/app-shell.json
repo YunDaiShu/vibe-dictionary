@@ -1,0 +1,182 @@
+{
+  "slug": "app-shell",
+  "zh": "应用外壳",
+  "en": "App shell",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "外壳架构"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "外壳架构": "同义，指先渲染固定框架再填内容"
+  },
+  "canonical": "prerender",
+  "updated": "2026-11-28",
+  "question": "打开应用先看到框架再慢慢填内容，这样做到底快在哪儿？",
+  "definition": "应用外壳是导航与布局的固定骨架，先于内容渲染，让首屏立刻有结构。",
+  "example": "打开词条应用时，顶栏、侧栏与主内容区的骨架在 300 毫秒内出现，内容随后填入；用户看到的是完整界面加占位，而不是一片白屏，从点击到有反应的主观时间明显缩短。",
+  "prerequisites": [
+    "prerender",
+    "skeleton-screen"
+  ],
+  "prompts": {
+    "vague": "反正是单页应用，等数据来了再一起渲染也行吧？",
+    "precise": "目标：为首屏加应用外壳。边界：只渲染导航与布局骨架，不预取全部数据；外壳不超过 20 千字节。验收：外壳 500 毫秒内可见；内容区有骨架占位；填充时布局不跳动；弱网与离线时外壳仍能显示。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "外壳的四个部分",
+    "steps": [
+      {
+        "label": "固定框架",
+        "caption": "顶栏与侧栏先立住",
+        "target": "框架",
+        "highlight": [
+          "frame"
+        ]
+      },
+      {
+        "label": "占位区",
+        "caption": "内容区先给骨架",
+        "target": "占位",
+        "highlight": [
+          "skeleton"
+        ]
+      },
+      {
+        "label": "填充内容",
+        "caption": "数据到了原地替换",
+        "target": "填充",
+        "highlight": [
+          "fill"
+        ]
+      },
+      {
+        "label": "弱网也可见",
+        "caption": "外壳不依赖接口",
+        "target": "离线",
+        "highlight": [
+          "offline"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "应用外壳加载",
+      "url": "app.example.com/terms",
+      "title2": "词条库",
+      "field": {
+        "label": "搜索词条",
+        "value": "乐观更新"
+      },
+      "head": [
+        "词条",
+        "分类"
+      ],
+      "rows": [
+        [
+          "乐观更新",
+          "前端"
+        ],
+        [
+          "占位中…",
+          "—"
+        ],
+        [
+          "占位中…",
+          "—"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "actions": [
+        {
+          "label": "新建词条",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "外壳 300 毫秒内出现"
+        },
+        {
+          "hint": "内容区显示三行骨架"
+        },
+        {
+          "hint": "数据到达后原地替换"
+        },
+        {
+          "hint": "断网时外壳与提示仍可见"
+        }
+      ],
+      "hint": "外壳先到，内容随后填"
+    }
+  },
+  "points": [
+    {
+      "title": "先给结构，再给内容",
+      "body": "白屏是体验里最糟的一屏，用户不知道页面有没有在加载。外壳把导航与布局先画好，用户立刻知道自己在哪个应用里，等待被结构填满。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "顶栏",
+          "侧栏",
+          "内容骨架"
+        ]
+      }
+    },
+    {
+      "title": "外壳必须能离线显示",
+      "body": "外壳的价值在于不依赖接口，断网时仍然能看到界面与错误提示。把外壳做成静态资源并缓存，弱网与离线时至少能给出可操作的出口。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "外壳静态可用",
+            "width": "100%",
+            "value": "弱网也有界面"
+          },
+          {
+            "label": "等接口才能渲染",
+            "width": "25%",
+            "value": "全白"
+          }
+        ]
+      }
+    },
+    {
+      "title": "填充不许改变布局",
+      "body": "骨架与真实内容的宽高、行高一致，替换那一刻位置不动。差一点点，用户已经在看的文字就会跳一下，前面的等待也就白费了。",
+      "demo": {
+        "kind": "code",
+        "text": "骨架行高与真实行高一致，替换时不改变布局"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "应用外壳最重要的价值是什么？",
+    "options": [
+      "让首屏立刻有结构与可操作性",
+      "减少服务器请求次数",
+      "让页面更小"
+    ],
+    "answer": 0,
+    "explain": "外壳是体验层的手段：先给用户一个立得住的界面，再慢慢填内容，白屏与焦虑都被消掉。它与请求次数、包体积优化有关但都不是主要目的。"
+  },
+  "further": [
+    {
+      "label": "MDN · Service Worker 与离线缓存",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API"
+    },
+    {
+      "label": "web.dev · 应用外壳模型",
+      "url": "https://web.dev/articles/app-shell"
+    }
+  ],
+  "summary": "应用外壳先渲染导航与布局骨架并提供离线能力，内容原地填充且不改变布局。"
+}

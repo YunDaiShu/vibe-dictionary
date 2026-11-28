@@ -1,0 +1,178 @@
+{
+  "slug": "scroll-lock",
+  "zh": "滚动锁定",
+  "en": "Scroll lock",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "背景锁定"
+  ],
+  "aliasNotes": {
+    "背景锁定": "强调锁的是弹窗背后的页面"
+  },
+  "canonical": "modal",
+  "updated": "2026-11-28",
+  "question": "弹窗打开后还能滚到背后的列表，这种体验到底该怎么修？",
+  "definition": "滚动锁定在浮层打开时冻结背后页面的滚动，关闭时恢复原位。",
+  "example": "点开大图预览，背后列表纹丝不动；关闭后回到原来滚动的位置而不是跳回顶部。移动端用 position 固定方案时，要记下 scrollY 并在解锁时还原，否则一关弹窗页面就跳到开头。",
+  "prerequisites": [
+    "modal",
+    "drawer"
+  ],
+  "prompts": {
+    "vague": "弹窗打开时把 body 的 overflow 设成 hidden 不就锁住了？",
+    "precise": "目标：为图片预览与抽屉加滚动锁定。边界：只锁背景滚动，浮层内部仍可滚；锁定时不能引起页面横向跳动。验收：打开浮层背后列表不动；关闭后回到原滚动位置；多次开关不累积位移；iOS 上不出现滚动穿透。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "锁滚动的四个陷阱",
+    "steps": [
+      {
+        "label": "锁住背景",
+        "caption": "浮层内仍可滚",
+        "target": "背景",
+        "highlight": [
+          "body"
+        ]
+      },
+      {
+        "label": "补滚动条宽度",
+        "caption": "否则页面横向跳一下",
+        "target": "补偿",
+        "highlight": [
+          "gap"
+        ]
+      },
+      {
+        "label": "记住原位置",
+        "caption": "还原而不是回到顶部",
+        "target": "位置",
+        "highlight": [
+          "restore"
+        ]
+      },
+      {
+        "label": "防滚动穿透",
+        "caption": "触摸滑动不传到背后",
+        "target": "穿透",
+        "highlight": [
+          "passthrough"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一次打开大图的三个位置",
+      "columns": [
+        {
+          "title": "背景列表",
+          "note": "锁定时",
+          "items": [
+            {
+              "text": "overflow hidden，滚动冻结",
+              "step": 1
+            },
+            {
+              "text": "右侧补 17 像素滚动条宽度",
+              "step": 2
+            },
+            {
+              "text": "滚动位置 1240 保持不变",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "浮层内部",
+          "note": "仍可滚动",
+          "items": [
+            {
+              "text": "长图可以上下滑",
+              "step": 1
+            },
+            {
+              "text": "滑到底不穿透到背景",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "关闭之后",
+          "note": "还原现场",
+          "items": [
+            {
+              "text": "回到 scrollY 1240",
+              "step": 3
+            },
+            {
+              "text": "滚动条宽度移除，不跳动",
+              "step": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "锁的是背景，不是浮层",
+      "body": "把 body 与浮层一起锁死，用户就没法看长图了。锁定要作用在背景容器上，浮层自己的滚动容器保持可用，这需要在结构上把浮层挂在 body 直属层级，而不是藏在滚动容器里。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "背景冻结",
+          "浮层可滚",
+          "浮层挂 body 直属"
+        ]
+      }
+    },
+    {
+      "title": "补偿滚动条宽度",
+      "body": "桌面上滚动条通常占 15 到 17 像素，一隐藏页面内容就整块右移，看起来像跳了一下。锁定时给 body 补同宽的 padding，关闭时移除，页面才会纹丝不动。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "补 17px 内边距",
+            "width": "100%",
+            "value": "不跳动"
+          },
+          {
+            "label": "直接隐藏",
+            "width": "45%",
+            "value": "右移一下"
+          }
+        ]
+      }
+    },
+    {
+      "title": "关闭必须还原位置",
+      "body": "移动端常用 position fixed 加 top 负值来锁滚动，解锁时忘了设回 scrollY，页面就跳回顶部。把原滚动位置存进变量，解锁时一并还原，用户才会觉得「刚才看到哪，现在还看到哪」。",
+      "demo": {
+        "kind": "code",
+        "text": "const y = scrollY；解锁后 scrollTo(0, y)"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "锁定页面滚动时最容易忽略的副作用是什么？",
+    "options": [
+      "滚动条消失导致页面横向跳一下",
+      "字体变小",
+      "图片加载失败"
+    ],
+    "answer": 0,
+    "explain": "桌面滚动条占十几像素，一隐藏内容宽度就变化，整页向右跳。锁定时补上等宽内边距，关闭时再移除，视觉上才完全无感，用户也不会以为自己点错了什么。"
+  },
+  "further": [
+    {
+      "label": "MDN · overflow 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/overflow"
+    },
+    {
+      "label": "MDN · 滚动与 scrollTo",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollTo"
+    }
+  ],
+  "summary": "滚动锁定只锁背景、补上滚动条宽度、记住并还原位置、防住触摸穿透。"
+}

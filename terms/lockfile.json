@@ -1,0 +1,156 @@
+{
+  "slug": "lockfile",
+  "zh": "依赖锁定",
+  "en": "Lockfile",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "lock 文件"
+  ],
+  "aliasNotes": {},
+  "canonical": "semver",
+  "updated": "2026-11-23",
+  "question": "我本地能跑，同事装完就报错，为什么装出来的版本不一样？",
+  "definition": "依赖锁定文件固定整棵依赖树的精确版本，保证安装可复现。",
+  "example": "提交 package-lock.json，用 npm ci 按锁定版本安装。 实现「依赖锁定」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "semver",
+    "dependency-vuln"
+  ],
+  "prompts": {
+    "vague": "同一个仓库，我和同事装出来的版本不一样，各种诡异报错。",
+    "precise": "目标：让安装结果可复现并说明锁定文件的作用。边界：只处理一个仓库；不改依赖；先比对差异。验收：说明声明版本与锁定版本的区别；给出两种安装命令的差异；指出锁文件该不该进版本库。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从声明到实际安装",
+    "steps": [
+      {
+        "label": "声明版本范围",
+        "caption": "package.json 里写的是区间",
+        "target": "范围",
+        "highlight": [
+          "range"
+        ]
+      },
+      {
+        "label": "锁定文件定值",
+        "caption": "整棵树每个包都固定到某个版本",
+        "target": "定值",
+        "highlight": [
+          "lock"
+        ]
+      },
+      {
+        "label": "按锁定安装",
+        "caption": "ci 命令严格照锁定结果装",
+        "target": "复现",
+        "highlight": [
+          "ci"
+        ]
+      },
+      {
+        "label": "锁文件进版本库",
+        "caption": "否则每台机器各装各的",
+        "target": "入库",
+        "highlight": [
+          "commit"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种安装方式",
+      "panes": [
+        {
+          "title": "只按区间装",
+          "tone": "bad",
+          "head": [
+            "结果",
+            "风险"
+          ],
+          "rows": [
+            [
+              "每次可能不同",
+              "本地能跑机器挂"
+            ]
+          ],
+          "note": "范围是可能而非确定"
+        },
+        {
+          "title": "按锁定装",
+          "tone": "good",
+          "head": [
+            "结果",
+            "风险"
+          ],
+          "rows": [
+            [
+              "每次完全一致",
+              "可复现"
+            ]
+          ],
+          "note": "ci 命令更严格"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "声明是范围，锁定是事实",
+      "body": "写的是允许区间，装的时候才确定具体版本。 这一条的验收标准：把「声明是范围，锁定是事实」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "范围",
+          "锁定",
+          "复现"
+        ]
+      }
+    },
+    {
+      "title": "两种安装命令不同",
+      "body": "一条可能顺手更新锁定文件，另一条严格按锁定安装，CI 必须用后者。 这一条的验收标准：把「两种安装命令不同」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "npm ci",
+            "width": "20%",
+            "value": "严格复现"
+          },
+          {
+            "label": "npm install",
+            "width": "100%",
+            "value": "可能改动锁定"
+          }
+        ]
+      }
+    },
+    {
+      "title": "锁文件冲突要重装",
+      "body": "手工合并锁文件极易产生不一致，删掉与 node_modules 一起重装最稳。 这一条的验收标准：把「锁文件冲突要重装」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "冲突时：删 lock 与 node_modules 后重装"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "为什么锁文件必须提交到版本库？",
+    "options": [
+      "它固定了整棵依赖树的精确版本，缺了它每台机器装出来的结果都可能不同",
+      "为了减少仓库体积",
+      "为了让安装更快"
+    ],
+    "answer": 0,
+    "explain": "声明文件只写允许的版本范围，实际安装结果由锁定文件决定。不提交锁定文件，不同机器与流水线会各自解析出不同版本，导致无法复现的问题。 回到「依赖锁定」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "npm · package-lock",
+      "url": "https://docs.npmjs.com/cli/v10/configuring-npm/package-lock-json"
+    }
+  ],
+  "summary": "我这儿能跑同事装完就报错，多半是装的版本不一样。 用「依赖锁定」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

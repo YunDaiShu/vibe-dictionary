@@ -1,0 +1,154 @@
+{
+  "slug": "infinite-scroll",
+  "zh": "无限滚动",
+  "en": "Infinite scroll",
+  "tier": "b",
+  "category": "product",
+  "aliases": [
+    "无限加载"
+  ],
+  "annotations": null,
+  "aliasNotes": {
+    "无限加载": "强调加载动作，无限滚动还包括回看与定位"
+  },
+  "canonical": "pagination",
+  "updated": "2026-11-28",
+  "question": "一直往下刷不到底，用户想回到刚才那条内容怎么办？",
+  "definition": "无限滚动在接近列表底部时自动加载更多，用连续滚动替代分页。",
+  "example": "信息流滚到距底部 600 像素时预取下一页，加载中插入与真实条目等高的骨架；用户点进详情再返回，滚动位置保持原样，已加载的条目不会被清空重来。",
+  "prerequisites": [
+    "pagination",
+    "lazy-load"
+  ],
+  "prompts": {
+    "vague": "列表往下滚就一直加载，用户刷得停不下来多好？",
+    "precise": "目标：为信息流实现无限滚动。边界：只做向下加载，不做双向；首屏不预取超过两页。验收：距底部 600 像素开始预取；返回列表时位置与内容保持；到底给出明确提示；键盘与读屏能触达新加载的内容。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "无限滚动的四条底线",
+    "steps": [
+      {
+        "label": "提前预取",
+        "caption": "离底部还有 600 像素",
+        "target": "预取",
+        "highlight": [
+          "prefetch"
+        ]
+      },
+      {
+        "label": "骨架等高",
+        "caption": "加载不推动已有内容",
+        "target": "占位",
+        "highlight": [
+          "skeleton"
+        ]
+      },
+      {
+        "label": "返回要还原",
+        "caption": "位置与条目都保留",
+        "target": "还原",
+        "highlight": [
+          "restore"
+        ]
+      },
+      {
+        "label": "到底要说清",
+        "caption": "别让它无限加载",
+        "target": "结尾",
+        "highlight": [
+          "end"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次滚动的加载链路",
+      "panelTitle": "加载日志",
+      "stages": [
+        {
+          "label": "接近底部",
+          "detail": "剩余 600px"
+        },
+        {
+          "label": "预取下一页",
+          "detail": "20 条"
+        },
+        {
+          "label": "插入",
+          "detail": "骨架等高替换"
+        }
+      ],
+      "log": [
+        "滚动到距底部 600 像素",
+        "预取第 3 页，返回 20 条",
+        "插入 20 条与真实行等高的骨架，位置未变动",
+        "用户点进详情后返回：滚动位置 3240 保持",
+        "最后一页：显示「已经到底了」"
+      ],
+      "result": "可以一直刷，也可以随时回来"
+    }
+  },
+  "points": [
+    {
+      "title": "返回必须保住现场",
+      "body": "点进详情再返回，列表回到顶部、已加载的三十条全没了，用户要重新滚一次。把滚动位置与已加载数据缓存起来，返回时原样恢复，这是无限滚动最容易漏掉的一环。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "记住滚动位置",
+          "保留已加载条目",
+          "返回不重来"
+        ]
+      }
+    },
+    {
+      "title": "加载不能推动内容",
+      "body": "加载中的提示横幅插进去就把已有内容推下去。用与真实条目等高的骨架占位，加载完成后原地替换，阅读位置稳定，用户不会在加载时丢掉正在看的那一条。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "等高骨架",
+            "width": "100%",
+            "value": "不跳动"
+          },
+          {
+            "label": "先插加载横幅",
+            "width": "40%",
+            "value": "内容被推走"
+          }
+        ]
+      }
+    },
+    {
+      "title": "底部要有终点",
+      "body": "永远加载不完的列表让人怀疑是不是坏了，也会让人无意识地一直刷下去。加载完最后一页就明确写「已经到底了」，给出可停留的终点，这也是对时间的尊重。",
+      "demo": {
+        "kind": "code",
+        "text": "最后一页渲染「已经到底了」，不再监听滚动"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "无限滚动里最容易被忽略、又最伤体验的问题是什么？",
+    "options": [
+      "用户返回列表时位置与内容丢失",
+      "加载动画不够顺滑",
+      "每页条数太少"
+    ],
+    "answer": 0,
+    "explain": "无限滚动把「位置」换成了一种隐含状态，返回时一旦重置，用户就要重新滚很久找回刚才那条。保住位置与已加载数据，比动画与条数重要得多。"
+  },
+  "further": [
+    {
+      "label": "MDN · Intersection Observer",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    },
+    {
+      "label": "MDN · 滚动位置与 scrollTo",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollTo"
+    }
+  ],
+  "summary": "无限滚动要提前预取、等高骨架、返回时还原位置与条目，到底给出明确终点。"
+}

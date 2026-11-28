@@ -1,0 +1,156 @@
+{
+  "tier": "b",
+  "aliases": [
+    "最终一致性"
+  ],
+  "aliasNotes": {
+    "最终一致性": "短时间不一致，最终会一致"
+  },
+  "canonical": "transaction",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "分清强弱一致",
+      "body": "支付扣款必须强一致，商品浏览数可以最终一致。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "扣款：强一致",
+          "浏览数：最终一致",
+          "搜索结果：可延迟"
+        ]
+      }
+    },
+    {
+      "title": "窗口期要说清楚",
+      "body": "用户看到的「不存在」不是错误，界面要表达「正在处理」。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "订单处理中…",
+          "稍后刷新",
+          "已下单，正在生成"
+        ]
+      }
+    },
+    {
+      "title": "别把异步当同步用",
+      "body": "在异步链路上做同步判断，就会出现偶发「数据消失」。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "同步写主库",
+            "width": "20%",
+            "value": "立即可见"
+          },
+          {
+            "label": "异步同步",
+            "width": "100%",
+            "value": "几百毫秒后才可见"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下单后立刻查不到，最合理的处理是？",
+    "options": [
+      "读主库或提示处理中",
+      "加更多从库",
+      "把缓存全清掉"
+    ],
+    "answer": 0,
+    "explain": "不一致来自异步同步的那个窗口：主库已写，从库还没重放。要么让这类读取回主库保证强一致，要么在界面上明确告知「处理中」，而不是靠清缓存或让用户多刷几次来碰运气。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · 最终一致性",
+      "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/"
+    }
+  ],
+  "slug": "data-consistency",
+  "zh": "最终一致",
+  "en": "Eventual Consistency",
+  "category": "backend",
+  "question": "下单后马上查订单说没有，过两秒又有了，这是 bug 吗？",
+  "definition": "最终一致允许短暂不一致，但保证一段时间后各方数据收敛。",
+  "example": "订单写入后异步同步到查询库，几百毫秒后可见。",
+  "prerequisites": [
+    "read-write-split",
+    "cache"
+  ],
+  "prompts": {
+    "vague": "用户下单后立刻查订单显示不存在，两秒后再查就有了。这是 bug 还是正常？",
+    "precise": "目标：说清什么场景允许最终一致、什么场景必须强一致。边界：只讨论订单这一条链路；不改存储；降级要有提示。验收：说明当前链路哪一步是异步的；给出用户可见的补偿方式；列出必须强一致的三处。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次下单后的两条路径",
+    "steps": [
+      {
+        "label": "写主库",
+        "caption": "订单立刻落库，这是强一致的",
+        "target": "写入",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "异步同步",
+        "caption": "查询库、缓存、搜索索引稍后更新",
+        "target": "异步",
+        "highlight": [
+          "async"
+        ]
+      },
+      {
+        "label": "用户立刻查",
+        "caption": "读到旧数据，看起来像「没下单」",
+        "target": "窗口期",
+        "highlight": [
+          "window"
+        ]
+      },
+      {
+        "label": "补偿或等待",
+        "caption": "回主库读，或提示正在处理中",
+        "target": "处理",
+        "highlight": [
+          "fix"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次下单后的三个落点",
+      "panes": [
+        {
+          "title": "订单主库",
+          "status": "强一致",
+          "lines": [
+            "INSERT 订单",
+            "立刻可查"
+          ]
+        },
+        {
+          "title": "查询库/缓存",
+          "status": "异步同步",
+          "lines": [
+            "订阅变更事件",
+            "几百毫秒后更新"
+          ]
+        },
+        {
+          "title": "用户",
+          "status": "感知",
+          "lines": [
+            "立刻查订单",
+            "看到处理中或回主库读"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": "刚写完的那一刻可能还没同步，但过一会儿各处数据会对齐。"
+}

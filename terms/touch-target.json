@@ -1,0 +1,142 @@
+{
+  "slug": "touch-target",
+  "zh": "触控目标",
+  "en": "Touch Target",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "点击区域",
+    "Tap Target"
+  ],
+  "aliasNotes": {
+    "点击区域": "口语，指手指能按到的范围"
+  },
+  "canonical": null,
+  "updated": "2026-11-22",
+  "question": "手机上那个小按钮老是点不中，是不是我手太笨？",
+  "definition": "触控目标是按钮可点击的实际范围，最小应有 40 到 44px。",
+  "example": "24px 的图标按钮，外围留白扩到 44px 才好点。 实现「触控目标」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "我手机上点关闭按钮经常点到旁边，用户也反馈难按。是按钮太小吗？多大才合适？",
+    "precise": "目标：把关键按钮的可点范围扩大到 44px 以上。边界：只改可点区域，不改图标视觉大小；不影响相邻元素间距；保持视觉对齐。验收：用 DevTools 量出改前改后的可点尺寸；说明在不放大图标的前提下怎么扩大；在 375px 宽度下点十次验证。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "三种可点范围",
+    "steps": [
+      {
+        "label": "24px",
+        "caption": "图标多大就多大，手指几乎必点错",
+        "target": "24px",
+        "highlight": [
+          "s24"
+        ]
+      },
+      {
+        "label": "40px",
+        "caption": "勉强可用，仍偏紧",
+        "target": "40px",
+        "highlight": [
+          "s40"
+        ]
+      },
+      {
+        "label": "44px",
+        "caption": "图标不变，外围内边距撑开可点范围",
+        "target": "44px",
+        "highlight": [
+          "s44"
+        ]
+      },
+      {
+        "label": "间距也要留",
+        "caption": "相邻按钮太近，扩大后仍会点错",
+        "target": "间隙",
+        "highlight": [
+          "gap"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "移动端按钮",
+      "url": "m.example.com/settings",
+      "title2": "设置",
+      "field": {
+        "label": "字号",
+        "value": "默认"
+      },
+      "actions": [
+        {
+          "label": "关闭（44px）",
+          "primary": true
+        },
+        {
+          "label": "取消"
+        }
+      ],
+      "hint": "可点范围至少 44×44；图标可以小，热区不能小"
+    }
+  },
+  "points": [
+    {
+      "title": "热区可以大于图标",
+      "body": "用内边距把可点范围撑开，图标视觉大小不变，这是最常见的做法。 这一条的验收标准：把「热区可以大于图标」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "24px 图标",
+          "40px 热区",
+          "44px 热区"
+        ]
+      }
+    },
+    {
+      "title": "相邻要有间隙",
+      "body": "两个 44px 按钮紧贴在一起，边界处的点击仍然模糊。中间至少留 8px。 这一条的验收标准：把「相邻要有间隙」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "padding: 10px  /* 图标 24px + 内边距 = 热区 44px */"
+      }
+    },
+    {
+      "title": "桌面也要考虑",
+      "body": "触屏笔记本越来越多。按 40px 做，鼠标用户也不会觉得笨重。 这一条的验收标准：把「桌面也要考虑」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "热区间隙 ≥ 8px",
+          "拇指落点",
+          "误触"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "图标只有 24px，怎么让按钮好点又不变大？",
+    "options": [
+      "加内边距把可点范围扩到 44px",
+      "把图标放大到 44px",
+      "调低不透明度"
+    ],
+    "answer": 0,
+    "explain": "视觉大小与可点范围是两件事，可以分开处理。用内边距把热区撑到 44px，图标仍然保持 24px，看起来不变，手指却更容易命中。真机上点不中，多数不是图标太小，而是热区只有图标那么大。 回到「触控目标」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "W3C · 目标尺寸标准",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html"
+    }
+  ],
+  "subcategory": "表单与交互",
+  "relatedStyles": [
+    "apple-hig",
+    "material"
+  ],
+  "summary": "手指比鼠标粗，按钮的可点范围至少 40 像素以上。 用「触控目标」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "motion": {
+    "id": "ripple",
+    "label": "点击涟漪：点哪里、有没有点中，一眼看得出来"
+  }
+}

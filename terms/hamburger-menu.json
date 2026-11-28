@@ -1,0 +1,147 @@
+{
+  "slug": "hamburger-menu",
+  "zh": "汉堡菜单",
+  "en": "Hamburger menu",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "三条线菜单"
+  ],
+  "aliasNotes": {
+    "三条线菜单": "按样子取名，汉堡菜单是通称"
+  },
+  "canonical": "menu",
+  "updated": "2026-11-28",
+  "question": "手机网站左上角放三条横线，这算好设计还是在偷懒？",
+  "definition": "汉堡菜单把导航折成一个图标，省下空间但降低功能的可发现性。",
+  "example": "电商首页底部常驻「首页、分类、购物车、我的」四个入口，其余设置项收进汉堡菜单；如果把分类也一起藏进去，用户平均要多点一次才看到商品类目，首屏找货的路径就长了。",
+  "prerequisites": [
+    "menu",
+    "icon"
+  ],
+  "prompts": {
+    "vague": "手机上导航塞不下就折成三条线呗，大家不都这么做？",
+    "precise": "目标：重排移动端导航。边界：只动导航结构，不改页面内容；最多五个常驻入口。验收：高频四个入口常驻可见；收起项不超过十二个且分组；图标有可读名称；展开后可点遮罩或 Esc 关闭。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "藏什么、留什么",
+    "steps": [
+      {
+        "label": "先数功能",
+        "caption": "把入口按使用频率排一遍",
+        "target": "盘点",
+        "highlight": [
+          "audit"
+        ]
+      },
+      {
+        "label": "高频留外面",
+        "caption": "四个以内常驻可见",
+        "target": "常驻",
+        "highlight": [
+          "keep"
+        ]
+      },
+      {
+        "label": "低频收进去",
+        "caption": "分组，别堆成长列表",
+        "target": "收纳",
+        "highlight": [
+          "fold"
+        ]
+      },
+      {
+        "label": "展开与关闭",
+        "caption": "遮罩、Esc、焦点都要管",
+        "target": "交互",
+        "highlight": [
+          "toggle"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种移动端导航",
+      "panes": [
+        {
+          "title": "全部收进汉堡",
+          "lines": [
+            "分类（藏）",
+            "购物车（藏）",
+            "我的（藏）",
+            "首屏只剩 banner"
+          ],
+          "note": "省空间，但找不到入口"
+        },
+        {
+          "title": "底部常驻四个",
+          "tone": "good",
+          "lines": [
+            "首页 · 分类 · 购物车 · 我的",
+            "剩余设置项进汉堡"
+          ],
+          "note": "高频一步可达"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "高频功能不许藏",
+      "body": "被藏起来的入口使用率会掉得比想象中狠，尤其是分类这种「不知道有什么所以不会主动去找」的功能。把四个以内的高频入口常驻，剩下的才收进去，这才是汉堡菜单的正确定位。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "常驻四入口",
+          "其余收纳",
+          "按频率排序"
+        ]
+      }
+    },
+    {
+      "title": "图标必须有名字",
+      "body": "三条横线对读屏只是一个「按钮」，念出来毫无意义。给触发元素 aria-label「打开主菜单」和 aria-expanded 状态，屏幕阅读器用户才知道按下去会发生什么、现在是开还是关。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有名称与展开状态",
+            "width": "100%",
+            "value": "可理解"
+          },
+          {
+            "label": "只有图标",
+            "width": "15%",
+            "value": "念「按钮」"
+          }
+        ]
+      }
+    },
+    {
+      "title": "展开后要能关",
+      "body": "抽屉从左侧滑出却只能点那个小叉关闭，是移动端最常见的死路。遮罩点击、Esc、返回手势三条路至少给两条，打开时把焦点移进抽屉，关闭时送回汉堡图标。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-expanded 跟随状态；遮罩与 Esc 都能关"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "移动端导航里，哪类入口最不该收进汉堡菜单？",
+    "options": [
+      "首页、分类这类高频入口",
+      "隐私政策与版本说明",
+      "账号注销"
+    ],
+    "answer": 0,
+    "explain": "高频入口藏起来意味着每次都要多点一次，长期占据用户的操作成本。低频的说明、注销等放进汉堡菜单反而合适，因为它们需要时能被找到，平时也不占首屏。"
+  },
+  "further": [
+    {
+      "label": "MDN · aria-expanded 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Attributes/aria-expanded"
+    }
+  ],
+  "summary": "汉堡菜单只收低频项，四个以内的高频入口必须常驻，图标要有名字和展开状态。"
+}

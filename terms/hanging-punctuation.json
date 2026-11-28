@@ -1,0 +1,166 @@
+{
+  "slug": "hanging-punctuation",
+  "zh": "标点悬挂",
+  "en": "Hanging punctuation",
+  "tier": "c",
+  "category": "design",
+  "aliases": [
+    "标点外挂"
+  ],
+  "aliasNotes": {
+    "标点外挂": "口语说法，指标点挂在版心外侧"
+  },
+  "canonical": "optical-alignment",
+  "updated": "2026-11-28",
+  "question": "引号开头的段落，为什么看起来总是比下面的段落往里缩了一点？",
+  "definition": "标点悬挂让行首的行首标点挂到版心外侧，使文字边缘保持视觉对齐。",
+  "example": "一段以「开口引号起头的引文，引号左半边探出版心 6 像素，正文首字与其他段落严丝合缝；行尾的句号与逗号同样可以外挂，右侧边缘那条线就不再被标点挤得参差。",
+  "prerequisites": [
+    "optical-alignment",
+    "letter-spacing"
+  ],
+  "prompts": {
+    "vague": "引号有点凸出来就凸出来吧，谁看得出来？",
+    "precise": "目标：让引文段落的左边缘视觉对齐。边界：只处理行首行尾标点，不改字号与行高；仅对中文引号与句号生效。验收：引号行首字与相邻段落对齐；行尾标点不产生参差；不支持的环境下不影响正常排版；导出打印效果一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "四个悬挂位置",
+    "steps": [
+      {
+        "label": "行首引号",
+        "caption": "左半边探出版心",
+        "target": "行首",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "行尾句号",
+        "caption": "右侧也留一口气",
+        "target": "行尾",
+        "highlight": [
+          "close"
+        ]
+      },
+      {
+        "label": "度量再调",
+        "caption": "字偶间距要跟着微调",
+        "target": "微调",
+        "highlight": [
+          "kerning"
+        ]
+      },
+      {
+        "label": "不支持就退",
+        "caption": "保持原样也算及格",
+        "target": "降级",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "悬挂与不悬挂的边缘",
+      "body": "text",
+      "text": [
+        "「标点悬挂让文字边缘看起来是一条直线。」"
+      ],
+      "columns": [
+        {
+          "label": "启用标点悬挂",
+          "style": {
+            "paddingLeft": "0",
+            "textIndent": "-6px",
+            "fontSize": "14px"
+          },
+          "note": "引号外挂，首字与下段对齐"
+        },
+        {
+          "label": "不悬挂",
+          "style": {
+            "fontSize": "14px"
+          },
+          "note": "引号占位，整段右移半字"
+        },
+        {
+          "label": "用负字距硬调",
+          "style": {
+            "fontSize": "14px",
+            "letterSpacing": "-0.08em"
+          },
+          "note": "字距被压，正文变挤"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "视觉对齐不是数学对齐",
+      "body": "排版软件按字形宽度对齐，中文引号一侧是空白，于是文字看着往里缩了半格。人眼判断的是墨迹边缘，把标点挂出去，边缘才真正对齐，这是印刷排版传下来的老规矩。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按墨迹对齐",
+          "引号外挂 6px",
+          "视觉边缘成直线"
+        ]
+      }
+    },
+    {
+      "title": "只挂行首行尾的少数标点",
+      "body": "引号、句号、逗号、顿号这类标点带有一侧空白，适合悬挂；破折号与省略号宽度接近满格，悬挂反而会让行尾塌陷。只对少数标点生效，是这件事能成立的前提。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "引号句号可挂",
+            "width": "100%",
+            "value": "成立"
+          },
+          {
+            "label": "全部标点都挂",
+            "width": "35%",
+            "value": "行尾塌陷"
+          }
+        ]
+      }
+    },
+    {
+      "title": "不支持就保持原样",
+      "body": "支持标点悬挂的环境不多，用特性查询或直接靠 text-indent 负值近似，效果差一点但不影响阅读。为了悬挂去手写逐行定位，维护成本远高于收益。",
+      "demo": {
+        "kind": "code",
+        "text": "支持时：hanging-punctuation: first last；否则保持默认"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "标点悬挂要解决的是什么问题？",
+    "options": [
+      "行首行尾标点造成的视觉边缘参差",
+      "标点符号打错",
+      "行高过小"
+    ],
+    "answer": 0,
+    "explain": "标点本身带一侧空白，按字形宽度对齐时墨迹边缘就会参差半格。把标点挂到版心外，视觉边缘重新成一条直线，这是光学对齐的典型应用。"
+  },
+  "further": [
+    {
+      "label": "MDN · hanging-punctuation",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/hanging-punctuation"
+    },
+    {
+      "label": "MDN · text-indent",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/text-indent"
+    }
+  ],
+  "summary": "标点悬挂把行首行尾带空白的标点挂出版心，让墨迹边缘真正对齐，不支持时保持原样。"
+}

@@ -1,0 +1,152 @@
+{
+  "slug": "font-subsetting",
+  "zh": "字体子集化",
+  "en": "Font subsetting",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "字体裁剪"
+  ],
+  "aliasNotes": {
+    "字体裁剪": "口语说法，子集化是保留所需字符后重新打包"
+  },
+  "canonical": "font-loading",
+  "updated": "2026-11-28",
+  "question": "中文字体动辄几兆，真需要把整本字库都下载下来吗？",
+  "definition": "字体子集化只保留页面实际用到的字符，把几兆的字库裁成几十千字节。",
+  "example": "站点标题只用到「词条」「术语」等 68 个字符，把 3.2 兆的思源宋体裁成 12 千字节的子集；正文用系统字体不下载，首屏渲染从 2.4 秒降到 0.6 秒，标题笔锋一点没丢。",
+  "prerequisites": [
+    "font-loading",
+    "bundle-size"
+  ],
+  "prompts": {
+    "vague": "中文字体都一样吧，直接引一整套字库不行吗？",
+    "precise": "目标：把标题字体裁到够用的大小。边界：只裁标题字体，正文用系统字体；子集不超过 300 个字符。验收：子集覆盖页面所有标题字符；滚动全站无缺字方框；单文件不超过 60 千字节；字体就绪前有回退字体。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从字库到子集的四步",
+    "steps": [
+      {
+        "label": "收集字符",
+        "caption": "扫出页面真正用到的字",
+        "target": "收集",
+        "highlight": [
+          "collect"
+        ]
+      },
+      {
+        "label": "生成子集",
+        "caption": "只留需要的字形",
+        "target": "裁剪",
+        "highlight": [
+          "subset"
+        ]
+      },
+      {
+        "label": "验证缺字",
+        "caption": "全站扫一遍方框",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      },
+      {
+        "label": "预加载",
+        "caption": "首屏那一支提前下",
+        "target": "加载",
+        "highlight": [
+          "preload"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "标题字体的一次瘦身",
+      "panelTitle": "构建日志",
+      "stages": [
+        {
+          "label": "扫描",
+          "detail": "68 个字符"
+        },
+        {
+          "label": "子集化",
+          "detail": "3.2MB → 12KB"
+        },
+        {
+          "label": "验证",
+          "detail": "0 处缺字"
+        }
+      ],
+      "log": [
+        "扫描全站标题：68 个不同字符",
+        "原始字库 3.2 兆，子集 12 千字节",
+        "全站渲染巡检：无缺字方框",
+        "首屏标题字体预加载，正文用系统字体"
+      ],
+      "result": "下载量降到约千分之四，标题笔锋保留"
+    }
+  },
+  "points": [
+    {
+      "title": "按字符裁，不按文件裁",
+      "body": "中文字库收录几万个汉字，页面真正用到的往往只有几十到几百个。按实际字符生成子集，体积能小到原来的百分之一，字形完全相同，没有任何视觉损失。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "68 个字符",
+          "12KB 子集",
+          "字形不变"
+        ]
+      }
+    },
+    {
+      "title": "验证缺字要自动化",
+      "body": "子集漏一个字符，页面上就出现一个方框，而它可能只在某个词条的标题里。构建后自动扫一遍全站标题，比对字符集合，缺字在发布前就报出来，而不是等用户发现。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "构建期校验字符覆盖",
+            "width": "100%",
+            "value": "发布前拦住"
+          },
+          {
+            "label": "靠肉眼巡检",
+            "width": "20%",
+            "value": "必漏"
+          }
+        ]
+      }
+    },
+    {
+      "title": "缺字要有兜底字体",
+      "body": "用户搜索词里出现子集未收录的生僻字，标题就会掉方框。给字体栈补一支覆盖较全的兜底字体，缺字时退回它，笔画风格略变但内容可读。",
+      "demo": {
+        "kind": "code",
+        "text": "font-family: 子集字体, system-ui, sans-serif"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "中文字体子集化后体积大幅下降，主要靠什么？",
+    "options": [
+      "只保留页面实际用到的字符",
+      "降低字形精度",
+      "去掉字体的字重"
+    ],
+    "answer": 0,
+    "explain": "体积主要来自收录的字符数量，裁掉用不到的字形能省下绝大部分空间，字形质量一次也没降。降精度会糊边，去字重则直接改变设计，都不是无损方案。"
+  },
+  "further": [
+    {
+      "label": "MDN · @font-face",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face"
+    },
+    {
+      "label": "web.dev · 字体最佳实践",
+      "url": "https://web.dev/articles/font-best-practices"
+    }
+  ],
+  "summary": "字体子集化按实际字符裁剪，能从几兆降到几十千字节，配套做好缺字校验与兜底字体。"
+}

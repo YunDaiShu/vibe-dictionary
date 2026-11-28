@@ -1,0 +1,150 @@
+{
+  "slug": "http3",
+  "zh": "HTTP/3",
+  "en": "HTTP/3",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "QUIC"
+  ],
+  "aliasNotes": {},
+  "canonical": "http2",
+  "updated": "2026-11-22",
+  "question": "换 Wi-Fi 的时候下载会卡一下，换个协议能解决吗？",
+  "definition": "HTTP/3 基于 QUIC，用 UDP 传输并在连接迁移时不中断。",
+  "example": "手机从 Wi-Fi 切到 4G，连接继续可用。 实现「HTTP/3」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "http2",
+    "dns"
+  ],
+  "prompts": {
+    "vague": "用户在移动网络下切换网络就断，必须重连。HTTP/3 能改善吗？",
+    "precise": "目标：说清 HTTP/3 相对 HTTP/2 改进的两点。边界：只讲协议差异；不改业务逻辑；说明升级的现实成本。验收：说明为什么它不阻塞队头；解释连接迁移怎么做到；指出当前部署的现实约束。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "QUIC 改了什么",
+    "steps": [
+      {
+        "label": "基于 UDP",
+        "caption": "不再依赖 TCP 的串行确认",
+        "target": "传输",
+        "highlight": [
+          "udp"
+        ]
+      },
+      {
+        "label": "流级独立",
+        "caption": "一个流丢包不阻塞其他流",
+        "target": "无队头阻塞",
+        "highlight": [
+          "stream"
+        ]
+      },
+      {
+        "label": "连接标识",
+        "caption": "用连接 ID 而非四元组识别",
+        "target": "连接迁移",
+        "highlight": [
+          "migrate"
+        ]
+      },
+      {
+        "label": "握手更快",
+        "caption": "TLS 与传输握手合并",
+        "target": "握手",
+        "highlight": [
+          "handshake"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "网络切换时两种协议的表现",
+      "panes": [
+        {
+          "title": "HTTP/2（TCP）",
+          "status": "断了重连",
+          "lines": [
+            "IP 变化 → 连接失效",
+            "重新握手"
+          ]
+        },
+        {
+          "title": "HTTP/3（QUIC）",
+          "status": "连接迁移",
+          "lines": [
+            "按连接 ID 识别",
+            "下载不中断"
+          ]
+        },
+        {
+          "title": "代价",
+          "status": "部署约束",
+          "lines": [
+            "部分网络拦 UDP",
+            "需保留 h2 回退"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "解决的是队头阻塞",
+      "body": "TCP 上一个包丢了，后面全等；QUIC 只影响那一条流。 这一条的验收标准：把「解决的是队头阻塞」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "TCP 丢包",
+            "width": "100%",
+            "value": "全都等"
+          },
+          {
+            "label": "QUIC 丢包",
+            "width": "20%",
+            "value": "只影响该流"
+          }
+        ]
+      }
+    },
+    {
+      "title": "连接可迁移",
+      "body": "换网络不用重新握手，移动端体验改善明显。 这一条的验收标准：把「连接可迁移」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "连接 ID",
+          "换网不断",
+          "移动端受益"
+        ]
+      }
+    },
+    {
+      "title": "现实部署有约束",
+      "body": "部分网络限制 UDP，必须保留 HTTP/2 回退。 这一条的验收标准：把「现实部署有约束」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Alt-Svc: h3=\":443\"; ma=86400  # 同时保留 h2"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "HTTP/3 相比 HTTP/2 解决的关键问题之一是？",
+    "options": [
+      "单个包丢失不再阻塞其他流",
+      "让服务器更省内存",
+      "消除 DNS 查询"
+    ],
+    "answer": 0,
+    "explain": "HTTP/2 仍然跑在 TCP 上，一个包丢了会让这条连接上所有流一起排队重传。QUIC 把流彼此独立，丢包只影响对应的那一条流，另外几条照常前进，弱网下体验差别非常明显。 回到「HTTP/3」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP/3",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Glossary/HTTP_3"
+    }
+  ],
+  "summary": "换 WiFi 时下载不中断，因为它不靠 IP 认连接。 用「HTTP/3」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

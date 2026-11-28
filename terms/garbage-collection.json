@@ -1,0 +1,151 @@
+{
+  "slug": "garbage-collection",
+  "zh": "垃圾回收",
+  "en": "Garbage Collection",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "GC"
+  ],
+  "aliasNotes": {},
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "为什么我明明没保存那个大对象，内存还是一直涨？",
+  "definition": "垃圾回收自动释放不再被引用的内存，回收时机由引擎决定。",
+  "example": "闭包一直持有大数组，就永远不会被回收。 实现「垃圾回收」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure",
+    "prototype-chain"
+  ],
+  "prompts": {
+    "vague": "页面用久了越来越卡，内存只涨不降。是不是有对象没被释放？",
+    "precise": "目标：找出仍被引用的对象并解除引用。边界：只查这一处泄漏；不改业务逻辑；用浏览器工具取证。验收：说明内存面板怎么看；列出三种常见泄漏写法；演示修正后内存能回落。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "内存为什么没被回收",
+    "steps": [
+      {
+        "label": "对象创建",
+        "caption": "从内存里分配一块空间",
+        "target": "分配",
+        "highlight": [
+          "alloc"
+        ]
+      },
+      {
+        "label": "仍被引用",
+        "caption": "只要还有变量指向它，就不算垃圾",
+        "target": "可达",
+        "highlight": [
+          "reach"
+        ]
+      },
+      {
+        "label": "引用解除",
+        "caption": "变量置空或作用域结束",
+        "target": "不可达",
+        "highlight": [
+          "unreach"
+        ]
+      },
+      {
+        "label": "引擎回收",
+        "caption": "时机不确定，不能依赖",
+        "target": "回收",
+        "highlight": [
+          "collect"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "对象从创建到被回收",
+      "panes": [
+        {
+          "title": "业务代码",
+          "status": "持有引用",
+          "lines": [
+            "const cache = []",
+            "cache.push(大对象)",
+            "忘记清空"
+          ]
+        },
+        {
+          "title": "引擎",
+          "status": "判断可达",
+          "lines": [
+            "从根对象遍历",
+            "仍可达则不回收"
+          ]
+        },
+        {
+          "title": "内存面板",
+          "status": "取证",
+          "lines": [
+            "快照对比",
+            "看谁还引用它"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "闭包会延长寿命",
+      "body": "被闭包引用的大对象，只要闭包还在就回收不了。 这一条的验收标准：把「闭包会延长寿命」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "function make() { const big = new Array(1e6); return () => big.length }"
+      }
+    },
+    {
+      "title": "监听器不摘会泄漏",
+      "body": "给全局对象绑监听却不解绑，组件销毁后仍被引用。 这一条的验收标准：把「监听器不摘会泄漏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "addEventListener",
+          "记得 removeEventListener",
+          "组件卸载时清理"
+        ]
+      }
+    },
+    {
+      "title": "回收时机不可控",
+      "body": "不能靠手动触发回收，只能确保不再引用。 这一条的验收标准：把「回收时机不可控」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "解除引用",
+            "width": "20%",
+            "value": "确定可回收"
+          },
+          {
+            "label": "等待自动回收",
+            "width": "100%",
+            "value": "时机不定"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种情况对象一定不会被回收？",
+    "options": [
+      "它仍被一个存活的闭包引用",
+      "它的变量被设为 null",
+      "它所在的函数已执行结束"
+    ],
+    "answer": 0,
+    "explain": "回收的判断依据是「可达性」而不是「有没有用」。只要还有存活引用指向它——闭包捕获、全局变量、未解绑的监听器——这个对象就不会被回收，哪怕业务上早就用不到了。 回到「垃圾回收」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 内存管理",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Memory_management"
+    }
+  ],
+  "summary": "没人再引用它，引擎就会把这块内存收回去。 用「垃圾回收」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

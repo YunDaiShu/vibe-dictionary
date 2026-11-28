@@ -1,0 +1,156 @@
+{
+  "slug": "promise-all",
+  "zh": "并行等待",
+  "en": "Promise.all",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "Promise.all"
+  ],
+  "aliasNotes": {},
+  "canonical": "async-await",
+  "updated": "2026-11-23",
+  "question": "三个互不依赖的请求，为什么要串着等完一个再发下一个？",
+  "definition": "并行等待把多个异步任务同时启动，再统一等它们全部结束。",
+  "example": "Promise.all 同时发三个请求，总耗时取最慢的那个。 实现「并行等待」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "async-await",
+    "retry"
+  ],
+  "prompts": {
+    "vague": "我依次 await 了三个请求，页面要等三倍时间，能同时发吗？",
+    "precise": "目标：把串行请求改成并行并处理部分失败。边界：只改这一处请求；不改接口；失败要有兜底。验收：说明串行与并行的耗时差异；给出并行写法；指出一个失败会带来什么结果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "串行与并行的耗时对比",
+    "steps": [
+      {
+        "label": "串行等待",
+        "caption": "一个完成才发下一个",
+        "target": "累加",
+        "highlight": [
+          "serial"
+        ]
+      },
+      {
+        "label": "同时启动",
+        "caption": "三个请求一起发出去",
+        "target": "并行",
+        "highlight": [
+          "par"
+        ]
+      },
+      {
+        "label": "统一等结果",
+        "caption": "总耗时等于最慢的那个",
+        "target": "取最慢",
+        "highlight": [
+          "max"
+        ]
+      },
+      {
+        "label": "处理失败",
+        "caption": "任一失败整体失败，要么单独兜底",
+        "target": "失败",
+        "highlight": [
+          "fail"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "三个各 400ms 的请求",
+      "panes": [
+        {
+          "title": "串行 await",
+          "tone": "bad",
+          "head": [
+            "总耗时",
+            "原因"
+          ],
+          "rows": [
+            [
+              "1.2s",
+              "三段相加"
+            ]
+          ],
+          "note": "白白等待"
+        },
+        {
+          "title": "并行等待",
+          "tone": "good",
+          "head": [
+            "总耗时",
+            "原因"
+          ],
+          "rows": [
+            [
+              "0.4s",
+              "取最慢的"
+            ]
+          ],
+          "note": "互不依赖就该并行"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只有互不依赖才能并行",
+      "body": "后一个要用前一个的结果，就只能串行。 这一条的验收标准：把「只有互不依赖才能并行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "无依赖",
+          "同时发",
+          "取最慢"
+        ]
+      }
+    },
+    {
+      "title": "一个失败全失败",
+      "body": "Promise.all 是快速失败语义。 这一条的验收标准：把「一个失败全失败」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "Promise.allSettled  // 需要逐项结果时用它"
+      }
+    },
+    {
+      "title": "并发要有上限",
+      "body": "几百个请求同时发出去会把下游打满，必须限制并发数，其余排队等待。 这一条的验收标准：把「并发要有上限」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "并发 5",
+            "width": "25%",
+            "value": "稳定"
+          },
+          {
+            "label": "并发 500",
+            "width": "100%",
+            "value": "打满下游"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "Promise.all 中有一个任务失败会发生什么？",
+    "options": [
+      "整个 Promise 立刻以该错误拒绝，其他任务仍在后台跑",
+      "所有任务被取消",
+      "失败的被忽略"
+    ],
+    "answer": 0,
+    "explain": "Promise.all 采用快速失败语义：任一任务拒绝，整体立即拒绝，但已启动的其他任务不会自动取消。需要逐项结果时应使用 allSettled。 回到「并行等待」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · Promise.all",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+    }
+  ],
+  "summary": "三个互不依赖的请求，同时发出去，等最慢的那个。 用「并行等待」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

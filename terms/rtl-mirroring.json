@@ -1,0 +1,151 @@
+{
+  "slug": "rtl-mirroring",
+  "zh": "RTL 镜像",
+  "en": "RTL mirroring",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "从右往左布局"
+  ],
+  "aliasNotes": {
+    "从右往左布局": "描述方向，镜像强调整个界面的水平翻转"
+  },
+  "canonical": "logical-properties",
+  "updated": "2026-11-28",
+  "question": "阿拉伯语版把界面左右翻过来，为什么有些图标翻了有些没翻？",
+  "definition": "RTL 镜像让整个界面按从右往左的书写方向水平翻转，但并非所有元素都该翻。",
+  "example": "导航在右、进度条从右往左填充、返回箭头指向右；时钟表盘、播放三角、品牌标识保持原方向。判断标准很简单：表示方向与阅读顺序的元素镜像，表示真实物体与通用符号的不动。",
+  "prerequisites": [
+    "logical-properties",
+    "icon-system"
+  ],
+  "prompts": {
+    "vague": "右左排版就把整个页面镜像一下不就完了？",
+    "precise": "目标：让阿拉伯语版界面正确镜像。边界：只做布局与方向性图标，不翻品牌与媒体控件；不复制第二套样式。验收：文字与导航从右往左；进度与步骤条方向正确；播放、时钟类图标不翻；数字与代码块保持左起。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "翻与不翻的清单",
+    "steps": [
+      {
+        "label": "布局整体镜像",
+        "caption": "dir 一设，间距跟着变",
+        "target": "布局",
+        "highlight": [
+          "layout"
+        ]
+      },
+      {
+        "label": "方向图标镜像",
+        "caption": "箭头、返回、进度",
+        "target": "图标",
+        "highlight": [
+          "icon"
+        ]
+      },
+      {
+        "label": "内容不翻",
+        "caption": "时钟、播放、品牌",
+        "target": "例外",
+        "highlight": [
+          "keep"
+        ]
+      },
+      {
+        "label": "数字与代码",
+        "caption": "仍从左起读",
+        "target": "数字",
+        "highlight": [
+          "number"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一界面在两种方向下",
+      "panes": [
+        {
+          "title": "左到右",
+          "lines": [
+            "导航在左，正文在右",
+            "进度从 0 填到 60%",
+            "返回箭头朝左"
+          ],
+          "note": "默认方向"
+        },
+        {
+          "title": "右到左镜像",
+          "tone": "good",
+          "lines": [
+            "导航在右，正文在左",
+            "进度从右往左填充",
+            "返回箭头朝右"
+          ],
+          "note": "方向语义同步翻转"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先设方向，再改样式",
+      "body": "根元素写 dir 为 rtl，再配合逻辑属性，绝大多数布局会自动镜像，不需要第二套样式表。手动把每个 margin-left 都复制一份，维护成本高且必然漏掉新增的规则。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "dir 属性",
+          "逻辑属性",
+          "一套样式两方向"
+        ]
+      }
+    },
+    {
+      "title": "图标要分类处理",
+      "body": "箭头、返回、下一步这类图标表达方向，必须镜像；时钟、播放三角、相机这类表达真实物体或通用符号，镜像后反而错。给方向性图标单独加镜像规则，其余一律不动。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "方向图标镜像",
+            "width": "45%",
+            "value": "该翻"
+          },
+          {
+            "label": "品牌与媒体不动",
+            "width": "55%",
+            "value": "不该翻"
+          }
+        ]
+      }
+    },
+    {
+      "title": "数字与代码不跟着翻",
+      "body": "电话号码、日期、代码块在右左排版里仍从左往右读，整块用方向覆盖属性保持左起。否则一串数字会以怪异的顺序排列，代码更是完全读不通。",
+      "demo": {
+        "kind": "code",
+        "text": "code, .number { direction: ltr; unicode-bidi: isolate }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪一类内容在 RTL 镜像时应该保持原方向？",
+    "options": [
+      "时钟、播放按钮这类通用符号",
+      "返回箭头",
+      "步骤条顺序"
+    ],
+    "answer": 0,
+    "explain": "通用符号与真实物体不承载书写方向，镜像后会让播放键朝后、时钟逆时针，反而造成误解。箭头与步骤顺序表达的是阅读方向，才需要跟着翻。"
+  },
+  "further": [
+    {
+      "label": "MDN · dir 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/dir"
+    },
+    {
+      "label": "MDN · 双向文本与 unicode-bidi",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/unicode-bidi"
+    }
+  ],
+  "summary": "RTL 镜像先设 dir 再用逻辑属性，方向性图标跟着翻，时钟、播放、数字与代码保持左起。"
+}

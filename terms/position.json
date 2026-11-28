@@ -1,0 +1,147 @@
+{
+  "slug": "position",
+  "zh": "定位",
+  "en": "Position",
+  "tier": "a",
+  "category": "design",
+  "aliases": [
+    "CSS 定位",
+    "定位方式"
+  ],
+  "aliasNotes": {
+    "CSS 定位": "元素在文档流中的定位方式",
+    "定位方式": "元素相对参照物放置的方式，五种取值覆盖静态到固定"
+  },
+  "canonical": "z-index",
+  "question": "一个元素想放到页面右上角，为什么 relative、absolute 傻傻分不清？",
+  "definition": "定位是元素在文档流中的放置方式，五种取值各有用途。",
+  "example": "卡片 relative 建立参照，角标 absolute 定在右上角，顶栏 fixed 固定，吸顶用 sticky。 移动端 fixed 元素在键盘弹出时会位移，输入场景避免使用。 角标定位用父级 relative 加子级 absolute，窄屏缩放不错位。",
+  "prerequisites": [],
+  "prompts": {
+    "vague": "帮我把一个元素放到角落。",
+    "precise": "目标：实现一个角标定位。边界：只做绝对定位角标；不引入库。验收：参照父级明确；角标定位准确；不脱离文档流预期；窄屏不错位；层级清楚。 实现时定位元素加 z-index 前先确认层叠上下文。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次元素定位",
+    "steps": [
+      {
+        "label": "选模式",
+        "caption": "按需求选定位方式",
+        "target": "选模式",
+        "highlight": [
+          "0"
+        ]
+      },
+      {
+        "label": "找参照",
+        "caption": "确定定位参照物",
+        "target": "找参照",
+        "highlight": [
+          "1"
+        ]
+      },
+      {
+        "label": "定位",
+        "caption": "设偏移量到位",
+        "target": "定位",
+        "highlight": [
+          "2"
+        ]
+      },
+      {
+        "label": "检查",
+        "caption": "滚动缩放不错位",
+        "target": "检查",
+        "highlight": [
+          "3"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一次流程经过的几层",
+      "panes": [
+        {
+          "title": "relative",
+          "status": "相对",
+          "lines": [
+            "相对原位偏移"
+          ]
+        },
+        {
+          "title": "absolute",
+          "status": "绝对",
+          "lines": [
+            "相对定位祖先"
+          ]
+        },
+        {
+          "title": "fixed",
+          "status": "固定",
+          "lines": [
+            "相对视口"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "absolute 找定位祖先",
+      "body": "absolute 相对最近的定位祖先定位，找不到就一路找到页面；先给父级设 relative，参照才可控，这是角标的标准做法。",
+      "demo": {
+        "kind": "code",
+        "text": "父级 relative + 子级 absolute"
+      }
+    },
+    {
+      "title": "fixed 相对视口",
+      "body": "fixed 永远相对视口，滚动也不动；顶部导航与回到顶部按钮用它，但移动端键盘弹出会挤压视口，输入场景慎用。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "fixed 视口",
+          "sticky 区间"
+        ]
+      }
+    },
+    {
+      "title": "定位元素脱离流",
+      "body": "absolute 与 fixed 脱离文档流，不占空间；周边元素会补位，布局要预留空间，脱离流的元素高度塌陷要提前处理。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "预留空间",
+            "width": "25%",
+            "value": "稳"
+          },
+          {
+            "label": "直接脱离",
+            "width": "100%",
+            "value": "塌陷"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "absolute 定位的参照物是什么？",
+    "options": [
+      "最近的定位祖先元素",
+      "浏览器视口",
+      "文档流里的原位"
+    ],
+    "answer": 0,
+    "explain": "absolute 沿祖先链找第一个有定位的元素做参照；找不到才落到初始包含块，所以父级设 relative 是常规操作。"
+  },
+  "further": [
+    {
+      "label": "MDN · position",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/position"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "absolute 找定位祖先，fixed 相对视口，定位元素脱离流要预留空间；五种定位方式各有用途，模式选对布局才稳。 角标、顶栏、弹窗遮罩三类场景各自选对模式，布局不用补丁。"
+}

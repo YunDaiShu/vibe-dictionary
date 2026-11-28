@@ -1,0 +1,156 @@
+{
+  "slug": "query-plan",
+  "zh": "查询计划",
+  "en": "Query Plan",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "执行计划"
+  ],
+  "aliasNotes": {},
+  "canonical": "slow-query",
+  "updated": "2026-11-23",
+  "question": "同一条 SQL，昨天很快今天很慢，怎么知道数据库打算怎么跑它？",
+  "definition": "查询计划是数据库执行 SQL 前选定的访问路径与顺序。",
+  "example": "EXPLAIN 显示走了索引还是全表扫描。 实现「查询计划」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "slow-query",
+    "index-db"
+  ],
+  "prompts": {
+    "vague": "SQL 没改过，但突然变慢了。我该看什么才能知道原因？",
+    "precise": "目标：读懂查询计划里的三个关键字段。边界：只分析这一条语句；不改表结构；先在测试库跑计划。验收：说明三个关键字段的含义；给出全表扫描与索引查找的对比；指出统计信息为何会影响计划。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "数据库决定怎么跑这条 SQL",
+    "steps": [
+      {
+        "label": "解析语句",
+        "caption": "先确认语法与涉及的表",
+        "target": "解析",
+        "highlight": [
+          "parse"
+        ]
+      },
+      {
+        "label": "选访问路径",
+        "caption": "全表扫还是走索引，按成本估算",
+        "target": "选择",
+        "highlight": [
+          "choose"
+        ]
+      },
+      {
+        "label": "执行并取数",
+        "caption": "按计划读行、连接、排序",
+        "target": "执行",
+        "highlight": [
+          "run"
+        ]
+      },
+      {
+        "label": "统计信息变化",
+        "caption": "数据分布变了，计划可能翻转",
+        "target": "漂移",
+        "highlight": [
+          "drift"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两种计划的实际代价",
+      "panes": [
+        {
+          "title": "全表扫描",
+          "tone": "bad",
+          "head": [
+            "扫描行数",
+            "耗时"
+          ],
+          "rows": [
+            [
+              "120000",
+              "1.4s"
+            ]
+          ],
+          "note": "统计信息过期时会误选"
+        },
+        {
+          "title": "走索引",
+          "tone": "good",
+          "head": [
+            "扫描行数",
+            "耗时"
+          ],
+          "rows": [
+            [
+              "380",
+              "6ms"
+            ]
+          ],
+          "note": "同样的 SQL，计划不同"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "看行数比看耗时准",
+      "body": "扫描行数反映工作量，耗时受机器状态影响。 这一条的验收标准：把「看行数比看耗时准」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "type",
+          "rows",
+          "key"
+        ]
+      }
+    },
+    {
+      "title": "统计信息会过期",
+      "body": "数据分布变化后，旧的估算会让计划翻转。 这一条的验收标准：把「统计信息会过期」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "统计新鲜",
+            "width": "25%",
+            "value": "计划合理"
+          },
+          {
+            "label": "统计过期",
+            "width": "100%",
+            "value": "突然变慢"
+          }
+        ]
+      }
+    },
+    {
+      "title": "计划不是承诺",
+      "body": "加了索引也可能不被选中，因为估算认为全表更便宜。 这一条的验收标准：把「计划不是承诺」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "EXPLAIN SELECT …  →  看 key 是否为空"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "SQL 没改却突然变慢，最可能的原因之一是？",
+    "options": [
+      "统计信息变化导致数据库选了另一条执行计划",
+      "硬盘老化",
+      "SQL 语法过期"
+    ],
+    "answer": 0,
+    "explain": "数据库按统计信息估算成本来选择访问路径。数据分布或索引状态变化后，同一条语句可能从索引查找退化为全表扫描，表现为突然变慢。 回到「查询计划」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · EXPLAIN",
+      "url": "https://www.postgresql.org/docs/current/using-explain.html"
+    }
+  ],
+  "summary": "数据库打算怎么跑这条 SQL，全表扫还是走索引，一眼看出。 用「查询计划」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

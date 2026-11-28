@@ -1,0 +1,150 @@
+{
+  "tier": "b",
+  "aliases": [
+    "结构化解析"
+  ],
+  "aliasNotes": {},
+  "canonical": "prompt-injection",
+  "updated": "2026-11-22",
+  "slug": "output-parsing",
+  "zh": "输出解析",
+  "en": "Output Parsing",
+  "category": "ai",
+  "question": "AI 返回的 JSON 偶尔多一句话，程序就崩了，怎么让它稳定？",
+  "definition": "输出解析把模型的自然语言结果转成程序可用的结构，需容错。",
+  "example": "要求只返回 JSON，解析失败时重试一次再降级。 实现「输出解析」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "prompt",
+    "output-schema"
+  ],
+  "prompts": {
+    "vague": "我让 AI 返回 JSON，它有时会在前面加一句「好的」，解析就挂了。怎么处理才稳？",
+    "precise": "目标：让解析在模型输出不规范时仍能工作。边界：不改业务逻辑；只加解析与重试；失败要有兜底值。验收：说明三种常见不规范形态；给出提取与校验步骤；演示不规范输出也能拿到结果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从模型输出到可用数据",
+    "steps": [
+      {
+        "label": "要求固定格式",
+        "caption": "只要 JSON，不要解释文字",
+        "target": "约束",
+        "highlight": [
+          "ask"
+        ]
+      },
+      {
+        "label": "截取 JSON 片段",
+        "caption": "前后多余的话先裁掉",
+        "target": "截取",
+        "highlight": [
+          "slice"
+        ]
+      },
+      {
+        "label": "解析并校验字段",
+        "caption": "缺字段或类型不对都算失败",
+        "target": "校验",
+        "highlight": [
+          "validate"
+        ]
+      },
+      {
+        "label": "失败重试一次",
+        "caption": "仍失败就用默认值并记录",
+        "target": "兜底",
+        "highlight": [
+          "retry"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "解析模型输出的两种做法",
+      "panes": [
+        {
+          "title": "直接 JSON.parse",
+          "tone": "bad",
+          "lines": [
+            "JSON.parse(text)",
+            "模型加了「这是结果」前缀",
+            "抛错"
+          ],
+          "note": ""
+        },
+        {
+          "title": "先提取再校验",
+          "tone": "good",
+          "lines": [
+            "截取第一个 { 到最后一个 }",
+            "再 parse 并校验字段"
+          ],
+          "note": "失败可重试"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先截取再解析",
+      "body": "模型常加前后缀，从第一个左括号到最后一个右括号截出来。 这一条的验收标准：把「先截取再解析」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)"
+      }
+    },
+    {
+      "title": "字段要校验",
+      "body": "解析成功不代表内容对，缺字段与类型错都要拦。 这一条的验收标准：把「字段要校验」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "必填字段",
+          "类型检查",
+          "范围检查"
+        ]
+      }
+    },
+    {
+      "title": "失败要能兜底",
+      "body": "重试一次仍失败就用默认值，并记录原始输出供排查。 这一条的验收标准：把「失败要能兜底」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次解析",
+            "width": "85%",
+            "value": "成功"
+          },
+          {
+            "label": "重试一次",
+            "width": "98%",
+            "value": "成功"
+          },
+          {
+            "label": "兜底",
+            "width": "100%",
+            "value": "不阻断"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "模型输出常带前后缀时，第一步该做什么？",
+    "options": [
+      "从第一个 { 到最后一个 } 截取",
+      "直接 JSON.parse",
+      "把温度调到 0"
+    ],
+    "answer": 0,
+    "explain": "模型常在 JSON 前后加一句说明，直接解析必然抛错。先截取第一个左括号到最后一个右括号，再做字段校验，失败就带着错误原因重试一次，能覆盖绝大多数不规范输出。 回到「输出解析」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "JSON Schema",
+      "url": "https://json-schema.org/"
+    }
+  ],
+  "summary": "模型返回的是一段人话，得从里面把 JSON 抠出来变成程序能用的数据。 用「输出解析」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

@@ -1,0 +1,157 @@
+{
+  "tier": "b",
+  "aliases": [
+    "水平拆分"
+  ],
+  "aliasNotes": {
+    "水平拆分": "按行把一张表切开"
+  },
+  "canonical": "read-write-split",
+  "updated": "2026-11-22",
+  "points": [
+    {
+      "title": "分片键决定一切",
+      "body": "选错键，大部分查询都会变成跨片广播，比不拆更慢。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "按用户 ID",
+          "同一用户落一片",
+          "按时间反而易热点"
+        ]
+      }
+    },
+    {
+      "title": "跨片查询是硬伤",
+      "body": "分页、排序、聚合一旦跨片，实现复杂度和耗时都上一个台阶。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按分片键查",
+            "width": "10%",
+            "value": "1 片"
+          },
+          {
+            "label": "按时间查",
+            "width": "100%",
+            "value": "全部片"
+          }
+        ]
+      }
+    },
+    {
+      "title": "先穷尽便宜的方案",
+      "body": "加索引、归档冷数据、读写分离都便宜得多，撑不住才轮到拆。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "加索引",
+          "归档冷数据",
+          "读写分离",
+          "最后才拆分"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "分表之后最麻烦的是？",
+    "options": [
+      "不带分片键的查询要扫所有片",
+      "数据会丢",
+      "索引失效"
+    ],
+    "answer": 0,
+    "explain": "分片把一张表变成多张，不带分片键的查询只能逐片问再合并，分页与排序尤其昂贵。分片键的选择直接决定这种代价出现的频率，选错之后几乎无法回头，只能重建数据。"
+  },
+  "further": [
+    {
+      "label": "MySQL · 分区与分表",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/partitioning.html"
+    }
+  ],
+  "slug": "sharding",
+  "zh": "分库分表",
+  "en": "Sharding",
+  "category": "backend",
+  "question": "单表数据涨到两亿行了，查询越来越慢，是不是该拆表了？",
+  "definition": "分库分表按某个键把数据切到多个库或表，突破单表容量上限。",
+  "example": "按用户 ID 取模，把订单分到 8 张表。",
+  "prerequisites": [
+    "read-write-split",
+    "index-db"
+  ],
+  "prompts": {
+    "vague": "我们订单表快两亿行了，加索引也不太管用。要不要分表？分完会不会很难查？",
+    "precise": "目标：判断是否必须拆分，并选出分片键。边界：先不动业务代码；只拆一张表；保留跨片查询方案。验收：说明单表到什么量级该考虑拆；给出分片键选择理由；列出拆完之后不能直接做的事。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "拆分之后查询怎么走",
+    "steps": [
+      {
+        "label": "选分片键",
+        "caption": "按用户 ID 最常用，同一用户的订单落同一片",
+        "target": "分片键",
+        "highlight": [
+          "key"
+        ]
+      },
+      {
+        "label": "路由到某一片",
+        "caption": "应用先算落在哪张表，再发查询",
+        "target": "路由",
+        "highlight": [
+          "route"
+        ]
+      },
+      {
+        "label": "跨片查询变贵",
+        "caption": "不按分片键查就要问所有片再合并",
+        "target": "广播",
+        "highlight": [
+          "broadcast"
+        ]
+      },
+      {
+        "label": "聚合要单独做",
+        "caption": "统计与排序需要汇总层或数仓",
+        "target": "聚合",
+        "highlight": [
+          "agg"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "一条查询怎么落到某张表",
+      "panes": [
+        {
+          "title": "应用",
+          "status": "先算再查",
+          "lines": [
+            "取 userId 哈希",
+            "算出分片 3"
+          ]
+        },
+        {
+          "title": "路由层",
+          "status": "决定去哪片",
+          "lines": [
+            "按分片键定位",
+            "不带键则广播全部片"
+          ]
+        },
+        {
+          "title": "8 张分表",
+          "status": "各自独立",
+          "lines": [
+            "order_0 … order_7",
+            "跨片需合并结果"
+          ]
+        }
+      ]
+    }
+  },
+  "summary": "单表装不下了，按用户 ID 把数据切到八个库或表里。"
+}

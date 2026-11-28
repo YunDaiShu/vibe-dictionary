@@ -1,0 +1,176 @@
+{
+  "slug": "xss",
+  "zh": "跨站脚本",
+  "en": "XSS",
+  "tier": "b",
+  "category": "backend",
+  "aliases": [
+    "XSS",
+    "脚本注入"
+  ],
+  "aliasNotes": {
+    "脚本注入": "强调把脚本塞进页面"
+  },
+  "canonical": "token",
+  "updated": "2026-11-22",
+  "question": "用户评论里被人塞了一段 script，别人一打开就弹窗，这是怎么做到的？",
+  "definition": "XSS 是把可执行脚本注入页面，让它在别人浏览器里运行。",
+  "example": "评论区直接 innerHTML 渲染用户输入，就会被注入脚本。",
+  "prerequisites": [
+    "dom"
+  ],
+  "prompts": {
+    "vague": "我们评论区被人贴了一段代码，打开页面就弹窗。现在该怎么补？",
+    "precise": "目标：堵住用户输入被当代码执行的路。边界：只处理这一个输入点；不改整体架构；不能把正常格式全禁掉。验收：说明用 textContent 与转义分别解决什么；演示注入 payload 被当纯文本显示；给出三个常见注入位置的自查清单。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一段评论怎么变成脚本",
+    "steps": [
+      {
+        "label": "攻击者提交内容",
+        "caption": "评论里带 <script> 或 onerror",
+        "target": "注入",
+        "highlight": [
+          "input"
+        ]
+      },
+      {
+        "label": "存进数据库",
+        "caption": "服务端不检查，原样保存",
+        "target": "存储",
+        "highlight": [
+          "store"
+        ]
+      },
+      {
+        "label": "页面用 innerHTML 渲染",
+        "caption": "浏览器把字符串当成 HTML 解析",
+        "target": "执行",
+        "highlight": [
+          "render"
+        ]
+      },
+      {
+        "label": "脚本在别人浏览器里跑",
+        "caption": "可以读 cookie、伪造请求",
+        "target": "后果",
+        "highlight": [
+          "impact"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "XSS 经过的三个位置",
+      "panes": [
+        {
+          "title": "攻击者",
+          "status": "提交",
+          "lines": [
+            "评论里塞 script",
+            "或 <img onerror>"
+          ]
+        },
+        {
+          "title": "服务与页面",
+          "status": "易错处",
+          "lines": [
+            "原样存库",
+            "innerHTML 渲染",
+            "脚本执行"
+          ]
+        },
+        {
+          "title": "受害者",
+          "status": "打开即中招",
+          "lines": [
+            "cookie 被读走",
+            "以他身份发请求"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "渲染成文本，不是 HTML",
+      "body": "用 textContent 而不是 innerHTML。需要富文本时用白名单过滤，别自己写正则。",
+      "demo": {
+        "kind": "workspace",
+        "title": "XSS 经过的三个位置",
+        "panes": [
+          {
+            "title": "攻击者",
+            "status": "提交",
+            "lines": [
+              "评论里塞脚本",
+              "或图片 onerror"
+            ]
+          },
+          {
+            "title": "页面",
+            "status": "易错处",
+            "lines": [
+              "原样存库",
+              "直接插入 HTML",
+              "脚本执行"
+            ]
+          },
+          {
+            "title": "受害者",
+            "status": "打开即中招",
+            "lines": [
+              "cookie 被读走",
+              "以他身份发请求"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "存储型最危险",
+      "body": "内容存进库后，每个打开页面的人都会中招，而不是只有提交者自己。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "转义后输出",
+            "width": "20%",
+            "value": "安全"
+          },
+          {
+            "label": "直接插入 HTML",
+            "width": "100%",
+            "value": "可执行"
+          }
+        ]
+      }
+    },
+    {
+      "title": "前端转义不等于安全",
+      "body": "服务端也要过滤。只在模板里转义，接口被直接调用时仍然会漏。",
+      "demo": {
+        "kind": "code",
+        "text": "输出到 HTML 时转义，必要时用 textContent"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "把用户输入渲染到页面上，最安全的做法是？",
+    "options": [
+      "用 textContent 当纯文本插入",
+      "把 < 替换成 &lt; 就算安全",
+      "用 innerHTML 但加 try/catch"
+    ],
+    "answer": 0,
+    "explain": "textContent 让浏览器永远把它当文字，不解析成标签。手工替换尖括号容易漏掉属性与事件处理器，try/catch 也拦不住已执行的脚本。"
+  },
+  "further": [
+    {
+      "label": "OWASP · XSS 防护",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+    }
+  ],
+  "summary": "评论里塞一段脚本，别人打开页面就在他浏览器里跑起来了。"
+}

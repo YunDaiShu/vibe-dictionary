@@ -1,0 +1,144 @@
+{
+  "slug": "currying",
+  "zh": "柯里化",
+  "en": "Currying",
+  "tier": "b",
+  "category": "tooling",
+  "aliases": [
+    "部分应用"
+  ],
+  "aliasNotes": {},
+  "canonical": "closure",
+  "updated": "2026-11-22",
+  "question": "为什么有些库的函数要写成 f(a)(b) 这种连着调用的样子？",
+  "definition": "柯里化把多参数函数拆成每次只收一个参数的函数链。",
+  "example": "add(a)(b) 而不是 add(a, b)。 实现「柯里化」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "prerequisites": [
+    "closure"
+  ],
+  "prompts": {
+    "vague": "我看到 f(a)(b) 这种写法，为什么不直接 f(a, b)？这样有什么好处？",
+    "precise": "目标：说清柯里化的用途与代价。边界：只讨论函数改写；不改业务逻辑；不引入函数式库。验收：给出一个两参数函数改写成柯里化的例子；说明它在什么场景下有用；指出滥用会让代码更难读。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "参数一个一个给",
+    "steps": [
+      {
+        "label": "原始函数",
+        "caption": "一次收两个参数",
+        "target": "f(a, b)",
+        "highlight": [
+          "origin"
+        ]
+      },
+      {
+        "label": "拆成第一层",
+        "caption": "先收 a，返回等待 b 的函数",
+        "target": "f(a)",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "第二层收尾",
+        "caption": "真正执行发生在最后一层",
+        "target": "f(a)(b)",
+        "highlight": [
+          "second"
+        ]
+      },
+      {
+        "label": "便于复用",
+        "caption": "固定第一个参数就得到新函数",
+        "target": "复用",
+        "highlight": [
+          "reuse"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一个函数的两种调用",
+      "panes": [
+        {
+          "title": "一次给全部参数",
+          "tone": "bad",
+          "lines": [
+            "add(1, 2)",
+            "想复用第一参数要再写一遍"
+          ],
+          "note": ""
+        },
+        {
+          "title": "柯里化",
+          "tone": "good",
+          "lines": [
+            "const add1 = add(1)",
+            "add1(2) // 3",
+            "add1(10) // 11"
+          ],
+          "note": "固定参数后复用"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "价值在复用",
+      "body": "固定前几个参数得到专用函数，比自己再包一层更直观。 这一条的验收标准：把「价值在复用」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "code",
+        "text": "const logError = log('ERROR')   // 预先绑定级别"
+      }
+    },
+    {
+      "title": "过度使用会难读",
+      "body": "三层以上的函数链会让调用顺序变得难以追踪。 这一条的验收标准：把「过度使用会难读」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "两层",
+            "width": "30%",
+            "value": "清楚"
+          },
+          {
+            "label": "四层",
+            "width": "100%",
+            "value": "难追踪"
+          }
+        ]
+      }
+    },
+    {
+      "title": "它是语法糖不是魔法",
+      "body": "底层仍是闭包保存参数，理解闭包就够了。 这一条的验收标准：把「它是语法糖不是魔法」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "底层是闭包",
+          "参数被记住",
+          "最后一层才执行"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "柯里化最直接的实用价值是？",
+    "options": [
+      "固定部分参数得到可复用的专用函数",
+      "让代码运行更快",
+      "减少内存占用"
+    ],
+    "answer": 0,
+    "explain": "柯里化把参数拆层，能让调用方预先绑定一部分参数，得到更专用的函数。它不改变性能，也不是必需写法，只在参数复用频繁时才有价值。 回到「柯里化」的定义再读一遍，三个选项的差别会更清楚。"
+  },
+  "further": [
+    {
+      "label": "MDN · 闭包",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Closures"
+    }
+  ],
+  "summary": "把 add(a, b) 拆成 add(a)(b)，先固定一个参数慢慢复用。 用「柯里化」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+}

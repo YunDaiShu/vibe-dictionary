@@ -1,0 +1,133 @@
+{
+  "slug": "dropdown",
+  "zh": "下拉菜单",
+  "en": "Dropdown",
+  "tier": "b",
+  "category": "frontend",
+  "aliases": [
+    "下拉选择"
+  ],
+  "aliasNotes": {
+    "下拉选择": "由触发器展开的一组操作项"
+  },
+  "canonical": "menu",
+  "question": "下拉菜单和选择框、右键菜单到底有什么不一样？",
+  "definition": "下拉菜单由触发器展开一组操作项，选中执行后收起，常用于收纳次要操作。",
+  "example": "表格工具栏的「导出」下拉：CSV、Excel、PDF 三个选项；触发器 aria-expanded 如实切换，回车执行后收起并播报「已导出 CSV」。菜单面板的定位要避开视口边缘，靠近底部时向上展开；面板宽度与触发器对齐，选项文字溢出用省略号。",
+  "prerequisites": [
+    "menu",
+    "component"
+  ],
+  "prompts": {
+    "vague": "帮我加个下拉，点一下展开几个选项，选完自己收起来。",
+    "precise": "目标：实现一个导出下拉菜单。边界：只做三个格式选项；方向键可导航；点击外部关闭。验收：触发器有展开状态；菜单项可键盘选择；选中后收起并播报；Esc 关闭还焦。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次下拉交互",
+    "steps": [
+      {
+        "label": "展开",
+        "caption": "点击触发器展开面板",
+        "target": "展开"
+      },
+      {
+        "label": "导航",
+        "caption": "方向键在选项间移动",
+        "target": "导航"
+      },
+      {
+        "label": "执行",
+        "caption": "回车执行并收起",
+        "target": "执行"
+      },
+      {
+        "label": "收起",
+        "caption": "Esc 或外部点击关闭",
+        "target": "收起"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "导出格式菜单",
+      "panes": [
+        {
+          "title": "CSV",
+          "lines": [
+            "通用表格格式"
+          ]
+        },
+        {
+          "title": "Excel",
+          "lines": [
+            "带样式与公式"
+          ]
+        },
+        {
+          "title": "PDF",
+          "lines": [
+            "只读分享"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "触发器要有状态",
+      "body": "菜单是开着还是关着，aria-expanded 要如实播报，图标方向跟着变；触发器状态与视觉一致，读屏用户才知道点下去会发生什么。",
+      "demo": {
+        "kind": "code",
+        "text": "aria-expanded=\"true\" + 箭头翻转"
+      }
+    },
+    {
+      "title": "与选择框分清",
+      "body": "选值用 select 或组合框，执行操作用下拉菜单。别让「选个值」和「做个动作」共用一套交互，两者的键盘行为与表单语义都不一样。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "选值 → 选择框",
+          "动作 → 菜单"
+        ]
+      }
+    },
+    {
+      "title": "选中要播报",
+      "body": "执行后收起菜单，把结果播报出来：「已导出 CSV」，读屏用户才知道发生了什么；静默收起等于什么也没发生。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "执行+播报",
+            "width": "30%",
+            "value": "清楚"
+          },
+          {
+            "label": "静默收起",
+            "width": "100%",
+            "value": "困惑"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下拉菜单与选择框的本质区别是什么？",
+    "options": [
+      "菜单执行动作，选择框选值",
+      "菜单只能有两个选项",
+      "两者没有区别"
+    ],
+    "answer": 0,
+    "explain": "菜单项是命令，点击即执行；选择框是表单字段，选中值进入表单状态，两者的语义与键盘交互都不同，混用会破坏可访问性。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA menu button",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Accessibility/ARIA/Roles/combobox_role"
+    }
+  ],
+  "updated": "2026-11-27",
+  "summary": "动作归菜单，选值归选择框；触发器要能说出自己开着还是关着，选中之后要把结果播报出来。"
+}

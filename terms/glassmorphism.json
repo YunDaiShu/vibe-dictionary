@@ -1,0 +1,171 @@
+{
+  "slug": "glassmorphism",
+  "zh": "玻璃拟态",
+  "en": "Glassmorphism",
+  "tier": "b",
+  "category": "design",
+  "aliases": [
+    "毛玻璃风格"
+  ],
+  "aliasNotes": {
+    "毛玻璃风格": "口语常见，玻璃拟态是风格名"
+  },
+  "canonical": "opacity",
+  "updated": "2026-11-28",
+  "question": "那种半透明模糊的玻璃面板，为什么有的高级有的像糊了一层脏东西？",
+  "definition": "玻璃拟态用半透明底色加背景模糊，让面板像一片磨砂玻璃浮在内容上。",
+  "example": "顶部工具栏用 0.62 不透明度的浅底、18 像素背景模糊、1 像素白色内描边，滚动时底下的内容若隐若现但文字始终清晰；背景是全白页面时它几乎看不见，所以背后需要有色彩或图像。",
+  "prerequisites": [
+    "opacity",
+    "compositing-layer"
+  ],
+  "prompts": {
+    "vague": "加个 backdrop blur 就有毛玻璃的高级感了吧？",
+    "precise": "目标：为吸顶工具栏实现玻璃拟态。边界：只做工具栏与弹层两处，不用在正文卡片上；模糊不超过 20 像素。验收：文字与背景对比度不低于 4.5 比 1；背景全白时仍看得出层级；不支持模糊的环境下有实色兜底；滚动时不掉帧。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "玻璃的四层配方",
+    "steps": [
+      {
+        "label": "半透明底",
+        "caption": "0.6 左右，太透就看不清字",
+        "target": "底色",
+        "highlight": [
+          "bg"
+        ]
+      },
+      {
+        "label": "背景模糊",
+        "caption": "12 到 20 像素之间",
+        "target": "模糊",
+        "highlight": [
+          "blur"
+        ]
+      },
+      {
+        "label": "细描边与投影",
+        "caption": "留住边界，别糊成一团",
+        "target": "边界",
+        "highlight": [
+          "edge"
+        ]
+      },
+      {
+        "label": "兜底与对比度",
+        "caption": "不支持就实色，字必须够黑",
+        "target": "兜底",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种面板的观感",
+      "body": "text",
+      "text": [
+        "吸顶工具栏：词条详情"
+      ],
+      "columns": [
+        {
+          "label": "玻璃：0.62 底 + 18px 模糊",
+          "style": {
+            "background": "rgba(255,255,255,0.62)",
+            "backdropFilter": "blur(18px)",
+            "border": "1px solid rgba(255,255,255,0.7)",
+            "borderRadius": "14px",
+            "padding": "10px"
+          },
+          "note": "有层级，文字仍清晰"
+        },
+        {
+          "label": "纯半透明 0.3",
+          "style": {
+            "background": "rgba(255,255,255,0.3)",
+            "borderRadius": "14px",
+            "padding": "10px"
+          },
+          "note": "背景字透上来，读不清"
+        },
+        {
+          "label": "实色白",
+          "style": {
+            "background": "#ffffff",
+            "borderRadius": "14px",
+            "padding": "10px"
+          },
+          "note": "清晰但失去浮起感"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "背后要有内容才成立",
+      "body": "玻璃拟态靠模糊背后的东西表达层级，背后是一片纯白时它什么也糊不出来。用在大图、彩色封面、滚动内容之上才有效果，铺在空背景上只会得到一块略灰的圆角矩形。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "背后有图像",
+          "背后有滚动内容",
+          "纯白背景无效"
+        ]
+      }
+    },
+    {
+      "title": "对比度不给风格让路",
+      "body": "半透明底一压，深色文字可能掉到 3 比 1。提高底的不透明度、加深文字色、或用一层轻微暗化保证正文 4.5 比 1，风格可以退一步，可读性不能。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "0.62 底 + 深字",
+            "width": "100%",
+            "value": "4.5 比 1"
+          },
+          {
+            "label": "0.3 底 + 中灰字",
+            "width": "45%",
+            "value": "2.6 比 1"
+          }
+        ]
+      }
+    },
+    {
+      "title": "不支持模糊要有实色兜底",
+      "body": "部分环境不支持背景模糊，或用户关闭了特效，半透明底会直接露出背后的文字，叠成一团。用特性查询给一个 0.94 不透明度的实色底，视觉退化但不影响阅读。",
+      "demo": {
+        "kind": "code",
+        "text": "@supports not (backdrop-filter: blur(1px)) { 用实色底 }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "玻璃拟态放在纯白背景上最可能出什么问题？",
+    "options": [
+      "看起来只是一块浅灰圆角，没有浮起感",
+      "背景模糊会失效导致报错",
+      "文字会变成白色"
+    ],
+    "answer": 0,
+    "explain": "模糊需要背后有可糊的内容，纯白背景糊完还是白，层级提示消失，风格也就无从体现。玻璃面板要放在图像或滚动内容之上，效果与可读性才同时成立。"
+  },
+  "further": [
+    {
+      "label": "MDN · backdrop-filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+    },
+    {
+      "label": "MDN · @supports",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@supports"
+    }
+  ],
+  "summary": "玻璃拟态靠半透明底加背景模糊，背后要有内容、正文守住 4.5 比 1、不支持时给实色兜底。"
+}
