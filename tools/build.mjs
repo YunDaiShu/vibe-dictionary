@@ -143,7 +143,7 @@ function layoutHead(opts, t, locale, langAttr) {
 function layoutNav(opts, t, locale) {
   // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav
   const p = String(opts.path || '/');
-  const cur = p === '/favorites.html' ? 'fav' : (p.indexOf('/styles/') === 0 ? 'styles' : (p.indexOf('/motion/') === 0 ? 'motion' : 'home'));
+  const cur = p === '/changelog.html' ? 'log' : p === '/favorites.html' ? 'fav' : (p.indexOf('/styles/') === 0 ? 'styles' : (p.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
@@ -155,6 +155,7 @@ function layoutNav(opts, t, locale) {
     
     + '<a class="nav-primary-item' + (cur === 'styles' ? ' is-current' : '') + '" href="' + opts.base + 'styles/index.html"' + (cur === 'styles' ? ' aria-current="page"' : '') + '>风格库</a>'
     + '<a class="nav-primary-item' + (cur === 'motion' ? ' is-current' : '') + '" href="' + opts.base + 'motion/index.html"' + (cur === 'motion' ? ' aria-current="page"' : '') + '>动效</a>'
+    + '<a class="nav-primary-item' + (cur === 'log' ? ' is-current' : '') + '" href="' + opts.base + 'changelog.html"' + (cur === 'log' ? ' aria-current="page"' : '') + '>更新日志</a>'
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -189,6 +190,7 @@ function footHtml(base) {
     ['风格库', base + 'styles/index.html', String(STYLE_COUNT)],
     ['动效', base + 'motion/index.html', String(MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0))],
     ['关于本站', base + 'about.html', ''],
+    ['更新日志', base + 'changelog.html', ''],
     ['RSS 订阅', base + 'rss.xml', ''],
     ['站点地图', base + 'sitemap.xml', ''],
   ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
@@ -1871,6 +1873,41 @@ function favoritesPage(terms, base) {
   return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
 }
 
+/* 更新日志：手写里程碑 + 按日期自动聚合的词条更新清单，数据只来自 terms 的 updated */
+const LOG_MILESTONES = [
+  ['2026-11-28', ['全站卡片统一为 4:3 比例，词条、风格、动效三处尺寸一致', '收藏页改为词条、风格、动效三段分组', '顶部导航开始显示当前页', '新增关于本站页与这份更新日志']],
+  ['2026-11-27', ['新增 139 条 AI 与设计方向术语，全站达到 632 条', '词条页加入页内目录，风格页补上收藏、相关术语与前后导航', '首页加筛选与排序，条件写进网址']],
+  ['2026-11-26', ['补齐 292 条早期词条的正文，全部不少于 600 汉字', '骨架屏、边界样式统一到三档圆角']],
+];
+
+function changelogPage(terms, base) {
+  const byDate = new Map();
+  for (const t of terms) {
+    if (!byDate.has(t.updated)) byDate.set(t.updated, []);
+    byDate.get(t.updated).push(t);
+  }
+  const dates = [...byDate.keys()].sort((a, b) => (a < b ? 1 : -1));
+  const milestones = LOG_MILESTONES.map(([date, list]) =>
+    '<li class="log__milestone"><p class="log__date">' + esc(date) + '</p><ul class="log__notes">'
+    + list.map((n) => '<li>' + esc(n) + '</li>').join('') + '</ul></li>').join('');
+  const days = dates.map((d) => {
+    const list = byDate.get(d).slice().sort((a, b) => (a.slug < b.slug ? -1 : 1));
+    const shown = list.slice(0, 24);
+    const rest = list.length - shown.length;
+    const chips = shown.map((t) => '<li><a href="' + base + 't/' + t.slug + '.html">' + esc(t.zh) + '</a></li>').join('')
+      + (rest > 0 ? '<li class="log__more"><a href="' + base + 'all.html">还有 ' + rest + ' 条</a></li>' : '');
+    return '<section class="log__day"><h2>' + esc(d) + '<span>更新 ' + list.length + ' 条</span></h2>'
+      + '<ul class="log__terms">' + chips + '</ul></section>';
+  }).join('');
+  const body = '<article class="log">'
+    + '<header class="page-head"><p class="page-head__eyebrow">更新日志</p><h1>这个站在改什么</h1>'
+    + '<p class="page-head__lede">下面按时间列出做过的事。词条部分由数据自动生成，来自每条词条的最后更新日期，所以不会漏记。</p></header>'
+    + '<section class="log__block"><h2>里程碑</h2><ul class="log__milestones">' + milestones + '</ul></section>'
+    + '<section class="log__block"><h2>按日期看词条更新</h2>' + days + '</section>'
+    + '</article>';
+  return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按日期列出新增与改动的词条，以及站点层面的改动。', path: '/changelog.html', base, body, wide: false, side: false, page: 'home' });
+}
+
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
 function feed(terms) {
   const recent = [...terms].sort((x, y) => String(y.updated).localeCompare(String(x.updated))).slice(0, 50);
@@ -1897,7 +1934,7 @@ function feed(terms) {
 
 function sitemap(terms, groups) {
   // 兜底页不进 sitemap（导航与全站入口已移除其链接）
-  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html'];
+  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/changelog.html'];
   for (const cat of groups.keys()) urls.push(SITE + '/' + cat + '/');
   if (fs.existsSync(path.join(ROOT, 'terms-en'))) {
     const enSlugs = fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json'));
@@ -1967,6 +2004,7 @@ export function build() {
   fs.writeFileSync(path.join(ROOT, 'search.html'), searchPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'favorites.html'), favoritesPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'about.html'), aboutPage(terms, groups, ''));
+  fs.writeFileSync(path.join(ROOT, 'changelog.html'), changelogPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));

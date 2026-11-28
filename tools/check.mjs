@@ -117,8 +117,8 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   const enCount = fs.existsSync(path.join(ROOT, 'terms-en')) ? fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json')).length : 0;
   // 兜底页不进 sitemap，固定页由 5 减为 4：/ + search + favorites + motion + topics
   // ⑳ topics 已删除：原公式去掉分类专题页部分（8 个 topic 页 + 1 个 index）
-  // 4 个固定页演进为 5 个：/、search、favorites、about、motion
-  const expectedSitemap = terms.length + cats.length + 5 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
+  // 固定页演进：/、search、favorites、about、changelog、motion（共 6 个）
+  const expectedSitemap = terms.length + cats.length + 6 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
 if (smCount !== expectedSitemap) problems.push('sitemap 条数不符');
