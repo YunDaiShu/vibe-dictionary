@@ -1,0 +1,141 @@
+
+/* 自托管思源宋体：标题用 600，正文仍用系统黑体。font-display: swap 避免白屏等字体。 */
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("fonts/noto-serif-sc-chinese-simplified-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("fonts/noto-serif-sc-chinese-simplified-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-16);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--accent); }
+
+/* 标题用宋体：这是整套视觉里最有辨识度的一处 */
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.3;
+  margin: 0;
+  letter-spacing: .01em;
+}
+h1 { font-size: var(--fs-30); font-weight: 700; letter-spacing: -.3px; }
+h2 { font-size: var(--fs-24); }
+h3 { font-size: var(--fs-18); }
+p { margin: 0 0 var(--sp-3); }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+button { font: inherit; color: inherit; }
+
+/* 无障碍：跳到正文的链接平时视觉隐藏，聚焦时出现 */
+.skip {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip:focus {
+  position: fixed; left: var(--sp-3); top: var(--sp-3);
+  width: auto; height: auto; clip-path: none;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  padding: var(--sp-2) var(--sp-3); border-radius: var(--r-1); z-index: 20;
+}
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 顶部导航：吸顶、白底、一条发丝线 */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: var(--sp-5);
+  padding: 0 32px; height: 60px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: var(--sp-2); font-weight: 600; font-size: var(--fs-16); }
+.brand__mark {
+  width: 26px; height: 26px; border-radius: var(--r-1);
+  background: var(--text); color: var(--bg);
+  display: grid; place-items: center; font-family: var(--font-display); font-size: var(--fs-14);
+}
+.topnav { display: flex; align-items: center; gap: var(--sp-4); font-size: var(--fs-14); color: var(--text-2); }
+.topnav a[aria-current="page"] { color: var(--text); font-weight: 600; }
+
+/* 搜索框：胶囊形，和截图一致 */
+.navsearch {
+  display: flex; align-items: center; gap: var(--sp-2);
+  margin-left: auto; padding: 6px var(--sp-4);
+  border: 1px solid var(--line); border-radius: 999px;
+  font-size: var(--fs-13); color: var(--text-3);
+  min-width: 240px;
+}
+.navsearch:hover { border-color: var(--line-strong); color: var(--text-2); }
+
+/* 主容器：词条页窄，列表页宽 */
+main { max-width: 916px; margin: 0 auto; padding: var(--sp-5) 32px var(--sp-8); }
+main.wide { max-width: 1580px; }
+
+/* 分类页：左侧粘性栏 + 右侧卡片网格 */
+.cat-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.catside { position: sticky; top: 88px; display: grid; gap: var(--sp-1); font-size: var(--fs-13); }
+.catside a { padding: 5px 10px; border-radius: var(--r-1); color: var(--text-2); }
+.catside a:hover { background: var(--surface-2); color: var(--text); }
+.catside a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
+
+.foot {
+  border-top: 1px solid var(--line); padding: var(--sp-5);
+  color: var(--text-3); font-size: var(--fs-12); text-align: center;
+}
+
+@media (max-width: 900px) {
+  .topbar { height: auto; padding: var(--sp-3) var(--sp-4); flex-wrap: wrap; gap: var(--sp-3); }
+  .navsearch { margin-left: 0; min-width: 0; flex: 1 1 100%; }
+  main { padding: var(--sp-4) var(--sp-4) var(--sp-6); }
+  h1 { font-size: var(--fs-30); }
+  .cat-layout { grid-template-columns: 1fr; }
+  .catside { position: static; display: flex; flex-wrap: wrap; }
+}
+/* 连续曲率圆角：支持 corner-shape 的浏览器用 squircle，不支持的自动回落普通圆角。
+   这里对全部元素生效，只影响本来就有 border-radius 的元素。 */
+@supports (corner-shape: squircle) {
+  *, *::before, *::after { corner-shape: squircle; }
+  /* 光标与圆点是正圆，连续曲率会把它们压成方里带圆，必须排除 */
+  /* 圆点、圆环、徽标、胶囊这些「本来就是圆或半圆」的元素，一律用正圆，不套连续曲率 */
+  :where(.cursor-fx, .cursor-fx *, .cf-ring, .cf-arrow, .cf-text, .dot,
+    .mock__dot, .tl__dot, .pipe__dot, .thumb__dot, .app__dots i, .duo__bar i,
+    .step__no, .quiz__letter, .card__fav, .speak,
+    .catstrip a, .promptbox__label, .quizcard__label, .srch__input, .navsearch, .themebtn,
+    .secnav a, .tierchip, .flowtab, .ws__pill, .topicbar__item, .scard__tag,
+    .sideprev, .sidenext) { corner-shape: round !important; }
+}
+
+/* ── 页面转场：同源跳转时旧页滑出、新页滑入（支持时自动生效） ── */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vtOut .16s var(--ease-soft) both; }
+::view-transition-new(root) { animation: vtIn .24s var(--ease) both; }
+@keyframes vtOut { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes vtIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
+
+/* 不支持 View Transition 时，至少让新页面淡入 */
+main, .shell { animation: pageIn .24s var(--ease); }
+@keyframes pageIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  main, .shell { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}
