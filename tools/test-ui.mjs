@@ -42,7 +42,9 @@ const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: t
 const S = (m, p) => send(m, p, sessionId);
 await S('Page.enable'); await S('Runtime.enable');
 const ev = async (expr) => { const r = await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) return null; return r.result && r.result.value; };
-const shot = async (name) => { const s = await S('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.join(ROOT, 'docs'), { recursive: true }); fs.writeFileSync(path.join(ROOT, 'docs', name), Buffer.from(s.data, 'base64')); };
+// 截图写到系统临时目录：不污染仓库，也不会因为动效中间态让 git status 出现假改动
+const SHOT_DIR = path.join(os.tmpdir(), 'vibe-dictionary-shots');
+const shot = async (name) => { const s = await S('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOT_DIR, { recursive: true }); fs.writeFileSync(path.join(SHOT_DIR, name), Buffer.from(s.data, 'base64')); };
 
 const problems = [];
 const viewports = [{ w: 1440, h: 900, name: 'desktop' }, { w: 375, h: 812, name: 'mobile' }];
