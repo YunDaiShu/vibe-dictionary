@@ -111,7 +111,7 @@ CI 只跑 ubuntu 上不需要浏览器的部分，也就是构建、`check.mjs`�
 
 先把仓库推到 GitHub，主分支用 `main`。仓库 Settings 里找 Pages，Source 选 Deploy from a branch，分支选 `main`，目录选 `/ (root)`，保存。等 `https://yundaishu.github.io/vibe-dictionary/` 能打开，站点里 canonical、RSS 和 sitemap 用的就是 `tools/build.mjs` 顶部的 `SITE` 常量。
 
-接下来验证 Bing 站点所有权，两种方式挑一种。用文件的话，把根目录的 `BingSiteAuth.xml.example` 复制成 `BingSiteAuth.xml`，把 `<user>` 里的占位文字换成控制台给出的 code，推送后确认 `https://yundaishu.github.io/vibe-dictionary/BingSiteAuth.xml` 能打开。这个文件带私密 code，已经写进 `.gitignore`，只提交 example。用 meta 标签的话，把控制台给出的 content 值填进 `tools/build.mjs` 顶部的 `BING_VERIFY` 常量，跑一次构建，全站 `<head>` 会带上 `<meta name="msvalidate.01" content="…">`。
+接下来验证 Bing 站点所有权，两种方式挑一种。用文件的话，把根目录的 `BingSiteAuth.xml.example` 复制成 `BingSiteAuth.xml`，把 `<user>` 里的占位文字换成控制台给出的 code。这个文件必须公开提交，Bing 要能抓到它才能验证，里面的 code 本身不是密码。推送后确认 `https://yundaishu.github.io/vibe-dictionary/BingSiteAuth.xml` 能打开，再回 Bing 点 Verify。用 meta 标签的话，把控制台给出的 content 值填进 `tools/build.mjs` 顶部的 `BING_VERIFY` 常量，跑一次构建，全站 `<head>` 会带上 `<meta name="msvalidate.01" content="…">`。
 
 验证过后提交 sitemap。Bing 控制台里找 Sitemaps，添加 `https://yundaishu.github.io/vibe-dictionary/sitemap.xml`。`robots.txt` 里已经写了同一行 `Sitemap:`，多数情况下会被自动发现。
 
