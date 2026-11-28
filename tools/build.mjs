@@ -940,24 +940,7 @@ function termPage(t, all, base) {
   const d = Object.assign(termPageMeta(t, all, base), termPageFlow(t, base), termPageExtras(t, all, base));
   const scripts = termPageScriptsS(t, d.prev, d.next, base);
   const body = termPageSections(t, base, d);
-  return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="term">\n<head>\n'
-    + '<meta charset="utf-8">\n'
-    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-    + '<title>' + esc(d.title) + '</title>\n'
-    + '<meta name="description" content="' + esc(d.desc) + '">\n'
-    + '<link rel="canonical" href="' + SITE + '/t/' + t.slug + '.html">\n'
-    + seoHeadMeta({ path: '/t/' + t.slug + '.html', title: d.title, desc: d.desc, locale: 'zh', ogType: 'article', altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '' })
-    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
-    + '<link rel="icon" href="' + base + 'assets/favicon.svg" type="image/svg+xml">\n'
-    + '<link rel="icon" href="' + base + 'assets/icon-192.png" sizes="192x192" type="image/png">\n'
-    + '<link rel="apple-touch-icon" href="' + base + 'assets/apple-touch-icon.png">\n'
-    + '<link rel="manifest" href="' + base + 'site.webmanifest">\n'
-    + '<meta name="theme-color" content="#b34700">\n'
-    + '<link rel="stylesheet" href="' + base + 'assets/tokens.css">\n'
-    + '<link rel="stylesheet" href="' + base + 'assets/base.css">\n'
-    + '<link rel="stylesheet" href="' + base + 'assets/components.css">\n'
-    + '<script type="application/ld+json">' + JSON.stringify(d.ld) + '</script>\n'
-    + '</head>\n<body>\n'
+  return layoutHead({ title: d.title, desc: d.desc, path: '/t/' + t.slug + '.html', base, page: 'term', ogType: 'article', ld: d.ld, altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '' }, ui('zh'), 'zh', 'zh-CN')
     + termPagePart1(t, all, base)
     + termPagePart2(t, all, base, body, scripts);
 }
@@ -1721,25 +1704,7 @@ function homePageLd(terms) {
 function homeShellHead(terms, groups, ld) {
   const title = 'Vibe 术语词典｜用大白话讲清前端、后端、AI 术语';
   const desc = 'Vibe 术语词典，把 AI 口中的术语翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。';
-  return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="home">\n<head>\n'
-    + '<meta charset="utf-8">\n'
-    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
-    + bingVerifyTag()
-    + '<title>' + esc(title) + '</title>\n'
-    + '<meta name="description" content="' + esc(desc) + '">\n'
-    + '<link rel="canonical" href="' + SITE + '/">\n'
-    + seoHeadMeta({ path: '/', title, desc, locale: 'zh', ogType: 'website', altPath: EN_COUNT ? '/en/index.html' : '' })
-    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
-    + '<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">\n'
-    + '<link rel="icon" href="assets/icon-192.png" sizes="192x192" type="image/png">\n'
-    + '<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">\n'
-    + '<link rel="manifest" href="site.webmanifest">\n'
-    + '<meta name="theme-color" content="#b34700">\n'
-    + '<link rel="stylesheet" href="assets/tokens.css">\n'
-    + '<link rel="stylesheet" href="assets/base.css">\n'
-    + '<link rel="stylesheet" href="assets/components.css">\n'
-    + '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>\n'
-    + '</head>\n<body>\n'
+  return layoutHead({ title, desc, path: '/', base: '', page: 'home', ogType: 'website', ld, altPath: EN_COUNT ? '/en/index.html' : '' }, ui('zh'), 'zh', 'zh-CN')
     + '<a class="skip" href="#main">跳到正文</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
