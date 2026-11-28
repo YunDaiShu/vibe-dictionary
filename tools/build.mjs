@@ -144,6 +144,16 @@ function layoutHead(opts, t, locale, langAttr) {
     + '</head>\n<body>\n';
 }
 
+/* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
+function navPrimaryInner(base, cur, termsLabel) {
+  const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
+  return item('index.html', termsLabel, 'home')
+    + item('favorites.html', '收藏', 'fav')
+    + item('styles/index.html', '风格库', 'styles')
+    + item('motion/index.html', '动效', 'motion')
+    + item('changelog.html', '更新日志', 'log');
+}
+
 function layoutNav(opts, t, locale) {
   // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav
   const p = String(opts.path || '/');
@@ -154,12 +164,7 @@ function layoutNav(opts, t, locale) {
     + '<a class="vh-logo" href="' + opts.base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item' + (cur === 'home' ? ' is-current' : '') + '" href="' + opts.base + 'index.html"' + (cur === 'home' ? ' aria-current="page"' : '') + '>' + t.navTerms + '</a>'
-    + '<a class="nav-primary-item' + (cur === 'fav' ? ' is-current' : '') + '" href="' + opts.base + 'favorites.html"' + (cur === 'fav' ? ' aria-current="page"' : '') + '>收藏</a>'
-    
-    + '<a class="nav-primary-item' + (cur === 'styles' ? ' is-current' : '') + '" href="' + opts.base + 'styles/index.html"' + (cur === 'styles' ? ' aria-current="page"' : '') + '>风格库</a>'
-    + '<a class="nav-primary-item' + (cur === 'motion' ? ' is-current' : '') + '" href="' + opts.base + 'motion/index.html"' + (cur === 'motion' ? ' aria-current="page"' : '') + '>动效</a>'
-    + '<a class="nav-primary-item' + (cur === 'log' ? ' is-current' : '') + '" href="' + opts.base + 'changelog.html"' + (cur === 'log' ? ' aria-current="page"' : '') + '>更新日志</a>'
+    + navPrimaryInner(opts.base, cur, t.navTerms)
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -964,12 +969,7 @@ function termPagePart1(t, all, base) {
     + '<a class="vh-logo" href="' + base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item is-current" aria-current="page" href="' + base + 'index.html">全部词条</a>'
-    + '<a class="nav-primary-item" href="' + base + 'favorites.html">收藏</a>'
-    
-    + '<a class="nav-primary-item" href="' + base + 'styles/index.html">风格库</a>'
-    + '<a class="nav-primary-item" href="' + base + 'motion/index.html">动效</a>'
-    + '<a class="nav-primary-item" href="' + base + 'changelog.html">更新日志</a>'
+    + navPrimaryInner(base, 'home', '全部词条')
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -1746,12 +1746,7 @@ function homeShellHead(terms, groups, ld) {
     + '<a class="vh-logo" href="index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item is-current" aria-current="page" href="index.html">全部词条</a>'
-    + '<a class="nav-primary-item" href="favorites.html">收藏</a>'
-    
-    + '<a class="nav-primary-item" href="styles/index.html">风格库</a>'
-    + '<a class="nav-primary-item" href="motion/index.html">动效</a>'
-    + '<a class="nav-primary-item" href="changelog.html">更新日志</a>'
+    + navPrimaryInner('', 'home', '全部词条')
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
