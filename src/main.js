@@ -267,6 +267,52 @@ function initSearch() {
   });
 }
 
+const STAR_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg>';
+
+/* 收藏页三段（词条 / 风格 / 动效）共用的取消收藏星标：右上角一颗，点完整张卡跳详情 */
+function mkFavRemove(key, label, card) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'favorite-button';
+  btn.setAttribute('data-fav-remove', key);
+  btn.setAttribute('aria-pressed', 'true');
+  btn.setAttribute('aria-label', '取消收藏 ' + label);
+  btn.innerHTML = STAR_SVG;
+  btn.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    removeFav(key, card);
+  });
+  return btn;
+}
+
+/* 取消收藏：写回存储 → 摘掉这张卡 → 段标题计数与空态一起同步 */
+function removeFav(key, card) {
+  const favs = readSet(KEY_FAV);
+  favs.delete(key);
+  writeSet(KEY_FAV, favs);
+  if (card && card.parentNode) card.parentNode.removeChild(card);
+  syncFavSections();
+  toast('已取消收藏');
+}
+
+/* 段标题「词条 N / 风格 N / 动效 N」与空态：计数只认各段网格里的真实卡片数，为 0 的段整段隐藏 */
+function syncFavSections() {
+  let total = 0;
+  [['favSecTerm', 'favGrid'], ['favSecStyle', 'favStyleGrid'], ['favSecFx', 'favFxGrid']].forEach((pair) => {
+    const sec = document.getElementById(pair[0]);
+    const grid = document.getElementById(pair[1]);
+    if (!sec || !grid) return;
+    const n = grid.children.length;
+    total += n;
+    const badge = sec.querySelector('[data-fav-count]');
+    if (badge) badge.textContent = String(n);
+    sec.hidden = n === 0;
+  });
+  const empty = document.getElementById('favEmpty');
+  if (empty) empty.hidden = total > 0;
+}
+
 function mkFavCardHead(t, withRemove, card) {
   const head = document.createElement('div');
   head.className = 'card-head';
@@ -280,31 +326,67 @@ function mkFavCardHead(t, withRemove, card) {
   h3.appendChild(span);
   link.appendChild(h3);
   head.appendChild(link);
-  if (withRemove) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'favorite-button';
-    btn.setAttribute('data-fav-remove', t.s);
-    btn.setAttribute('aria-pressed', 'true');
-    btn.setAttribute('aria-label', '取消收藏 ' + t.z);
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg>';
-    btn.addEventListener('click', () => {
-      const favs = readSet(KEY_FAV);
-      favs.delete(t.s);
-      writeSet(KEY_FAV, favs);
-      card.remove();
-      const grid = document.getElementById('favGrid');
-      if (grid) {
-        const left = grid.querySelectorAll('.card').length;
-        const empty = document.getElementById('favEmpty');
-        const browseBtn = document.getElementById('favBrowseBtn');
-        if (empty) empty.hidden = left > 0;
-        if (browseBtn) browseBtn.hidden = left > 0;
-      }
-    });
-    head.appendChild(btn);
-  }
+  if (withRemove) head.appendChild(mkFavRemove(t.s, t.z, card));
   return head;
+}
+
+function mkFavMore(text) {
+  const span = document.createElement('span');
+  span.className = 'fav-more';
+  span.textContent = text + ' →';
+  return span;
+}
+
+/* 风格收藏卡：字段全部来自 build 产出的 favorites-data.json，前端不硬编码任何风格信息 */
+function mkFavStyleCard(s) {
+  const li = document.createElement('li');
+  li.className = 'scard';
+  const a = document.createElement('a');
+  a.className = 'scard__link';
+  a.href = s.url;
+  const head = document.createElement('span');
+  head.className = 'scard__head';
+  const h2 = document.createElement('h2');
+  h2.textContent = s.zh;
+  const en = document.createElement('i');
+  en.textContent = s.en;
+  const tag = document.createElement('em');
+  tag.className = 'scard__tag';
+  tag.textContent = s.tag || '设计风格';
+  head.append(h2, en, tag);
+  const desc = document.createElement('span');
+  desc.className = 'scard__desc';
+  desc.textContent = s.summary || '';
+  a.append(head, desc);
+  // 迷你预览的 HTML 由 build 生成（与风格库同一份），这里只贴进去，前端不重复实现一遍
+  if (s.sp) a.insertAdjacentHTML('beforeend', s.sp);
+  li.append(a, mkFavRemove('style:' + s.slug, '风格 ' + s.zh, li));
+  return li;
+}
+
+/* 动效收藏卡：分组名、说明、序号 N/50 与锚点 URL 同样来自 favorites-data.json */
+function mkFavFxCard(f) {
+  const li = document.createElement('li');
+  li.className = 'md-card';
+  const a = document.createElement('a');
+  a.className = 'md-card__link';
+  a.href = f.url;
+  const head = document.createElement('span');
+  head.className = 'md-card__head';
+  const b = document.createElement('b');
+  b.textContent = f.name;
+  const num = document.createElement('em');
+  num.textContent = f.n + ' / ' + f.total;
+  head.append(b, num);
+  const group = document.createElement('span');
+  group.className = 'md-card__group';
+  group.textContent = f.group;
+  const note = document.createElement('span');
+  note.className = 'md-card__note';
+  note.textContent = f.note;
+  a.append(head, group, note, mkFavMore('在动效页查看'));
+  li.append(a, mkFavRemove('fx:' + f.id, '动效 ' + f.name, li));
+  return li;
 }
 
 function mkFavCardMeta(t, card) {
@@ -350,21 +432,51 @@ function fillReadRows(el, byslug, slugs) {
   el.hidden = !has;
 }
 
+/* 收藏页要用的风格 / 动效展示数据，由 tools/build.mjs 生成为 favorites-data.json */
+let favDataCache = null;
+async function loadFavData() {
+  if (favDataCache) return favDataCache;
+  const main = document.querySelector('main');
+  const base = (main && main.getAttribute('data-base')) || '';
+  for (const url of [base + 'favorites-data.json', 'favorites-data.json']) {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) continue;
+      favDataCache = await res.json();
+      return favDataCache;
+    } catch (e) { /* 换下一个候选路径 */ }
+  }
+  favDataCache = { styles: [], fx: [] };
+  return favDataCache;
+}
+
 function initFavoritesPage() {
   const favGrid = document.getElementById('favGrid');
   if (!favGrid) return;
+  const styleGrid = document.getElementById('favStyleGrid');
+  const fxGrid = document.getElementById('favFxGrid');
   const readList = document.getElementById('readList');
-  const empty = document.getElementById('favEmpty');
-  const browseBtn = document.getElementById('favBrowseBtn');
-  loadIndex().then((idx) => {
+  Promise.all([loadIndex(), loadFavData()]).then((results) => {
+    const idx = results[0];
+    const data = results[1];
     const byslug = new Map(idx.map((t) => [t.s, t]));
-    const favs = [...readSet(KEY_FAV)];
-    favs.forEach((s) => {
-      const t = byslug.get(s);
+    const styleMap = new Map((data.styles || []).map((s) => [s.slug, s]));
+    const fxMap = new Map((data.fx || []).map((f) => [f.id, f]));
+    [...readSet(KEY_FAV)].forEach((key) => {
+      if (key.indexOf('style:') === 0) {
+        const s = styleMap.get(key.slice(6));
+        if (s && styleGrid) styleGrid.appendChild(mkFavStyleCard(s));
+        return;
+      }
+      if (key.indexOf('fx:') === 0) {
+        const f = fxMap.get(key.slice(3));
+        if (f && fxGrid) fxGrid.appendChild(mkFavFxCard(f));
+        return;
+      }
+      const t = byslug.get(key);
       if (t) favGrid.appendChild(mkFavCard(t, true));
     });
-    if (empty) empty.hidden = favs.length > 0;
-    if (browseBtn) browseBtn.hidden = favs.length > 0;
+    syncFavSections();
     if (readList) fillReadRows(readList, byslug, [...readSet(KEY_READ)].reverse().slice(0, 20));
   }).catch(() => {});
 }

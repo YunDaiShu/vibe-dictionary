@@ -1159,77 +1159,83 @@ function catSide(current, base) {
   return links.join('');
 }
 
-/* ── 动效示范页：26 个可真实交互的微动效 ── */
+/* ── 动效示范页：50 个可真实交互的微动效，按语义分组 ──
+   每组卡片数按 4 列网格排布（50 % 4 = 2，故 11 组各 4 张，末组 6 张：
+   第 2 行 2 张卡片各跨 2 列铺满，不留空洞）。 */
 const MOTION_GROUPS = [
-  { key: 'hover', title: '鼠标一碰 · 卡片悬停', items: [
+  { key: 'hover', title: '鼠标一碰 · 悬停与抬起', items: [
     { id: 'hover', name: '悬停', note: '鼠标移上去，元素抬起 2px 并加深边框，表示它可点。' },
-    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起，展开时高度与透明度一起过渡。' },
     { id: 'magnetic', name: '磁吸按钮', note: '指针靠近时按钮朝光标方向偏移几个像素，离开后弹回。' },
     { id: 'tilt', name: '跟随鼠标转动', note: '指针在卡片内移动时按位置计算倾斜角度，产生立体感。' },
+    { id: 'hover-lift', name: '悬停浮起', note: '卡片悬停时上浮并加深阴影，示意可点击。' },
   ]},
-  { key: 'cursor', title: '指针 · 自定义光标', items: [
+  { key: 'cursor', title: '指针 · 自定义光标与聚光灯', items: [
     { id: 'cursor', name: '自定义光标', note: '全站已启用：系统光标隐藏，由圆形元素跟随；悬停链接变圆环，输入框变竖线。' },
     { id: 'pointer-bg', name: '指针响应背景', note: '一层径向渐变跟着指针移动，形成局部提亮。' },
     { id: 'trail', name: '光标拖尾', note: '移动时留下几个逐渐缩小、淡出的圆点，形成拖影。' },
-  ]},
-  { key: 'card', title: '卖点卡片 · 特性栅格', items: [
-    { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
-    { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
-    { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
-  ]},
-  { key: 'version', title: '挑版本 · 分段选择', items: [
     { id: 'spotlight', name: '光标聚光灯', note: '遮罩层中间挖一个洞跟着指针走，只照亮局部。' },
-    { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
   ]},
-  { key: 'detail', title: '看详情 · 抽屉与弹窗', items: [
-    { id: 'carousel', name: '轮播', note: '左右按钮切换幻灯片，位移用 transform，不触发重排。' },
+  { key: 'pop', title: '点开之前 · 下拉、气泡与悬停显现', items: [
+    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起，展开时高度与透明度一起过渡。' },
+    { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
+    { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
+    { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
+  ]},
+  { key: 'switch', title: '切换 · 标签、转场与形变', items: [
     { id: 'tabs', name: '标签切换', note: '点标签换内容，内容淡入，指示条滑动到对应位置。' },
+    { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
+    { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
     { id: 'morph', name: '图标形变', note: '汉堡图标的三条线旋转并合并成叉号，一个元素完成形变。' },
   ]},
-  { key: 'cart', title: '加购物袋 · 数量步进', items: [
-    { id: 'ripple', name: '点击涟漪', note: '点击位置扩散出一个圆，告诉用户「点到这里了」。' },
-    { id: 'success', name: '成功反馈', note: '按钮变成对勾并短暂变绿，再恢复，避免重复提交。' },
-    { id: 'counter', name: '数字滚动', note: '数字从 0 递增到目标值，变化过程可见，比直接跳到结果更有反馈。' },
-    { id: 'toast', name: '轻提示', note: '底部弹出一条短提示，两秒后自动消失，不打断操作。' },
+  { key: 'detail', title: '看详情 · 轮播、抽屉与布局过渡', items: [
+    { id: 'carousel', name: '轮播', note: '左右按钮切换幻灯片，位移用 transform，不触发重排。' },
     { id: 'drawer', name: '抽屉', note: '从右侧滑出面板，背景变暗，Esc 或点遮罩关闭。' },
+    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点触发按钮，抽屉从右侧滑入，Esc 与遮罩可关。' },
     { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，位置变化有过渡，而不是瞬间跳。' },
   ]},
-  { key: 'checkout', title: '页尾与结账 · 表单与结算', items: [
+  { key: 'fold', title: '折叠与翻转 · 面板、卡片与开关', items: [
     { id: 'accordion', name: '折叠展开', note: '点标题展开内容，高度过渡，箭头同步旋转。' },
-    { id: 'skeleton', name: '骨架屏', note: '先铺灰色占位块并做流光，内容到达后替换，减少空白焦虑。' },
-    { id: 'modal', name: '弹窗', note: '居中浮层加半透明遮罩，Esc 关闭，焦点进入弹窗。' },
-    { id: 'error', name: '错误反馈', note: '输入框抖动一下并变红，同时给出具体原因。' },
-    { id: 'page', name: '页面转场', note: '同站跳转时旧页淡出、新页带着 9px 位移淡入，全站已启用。' },
-  ]},
-  { key: 'feedback', title: '细节反馈 · 波纹与光晕', items: [
-    { id: 'ripple2', name: '按钮波纹', note: '点击按钮时从指针位置荡开一圈波纹，松开后淡出。' },
-    { id: 'focus-glow', name: '输入框焦点光晕', note: '聚焦时外圈亮起柔和光晕，键盘与鼠标焦点一致。' },
+    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，带平滑的高度过渡。' },
     { id: 'flip', name: '卡片翻转', note: '悬停时卡片绕 Y 轴翻到背面，展示更多信息。' },
-    { id: 'toast-stack', name: '轻提示堆叠', note: '连续触发时提示从上往下依次排队，旧的不被顶掉。' },
-    { id: 'sticky-shrink', name: '粘性头部收缩', note: '向下滚动时顶部栏变矮、字号变小，给内容让出空间。' },
-    { id: 'breath', name: '骨架呼吸', note: '占位块以呼吸节奏明暗交替，表达仍在加载。' },
-    { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
     { id: 'toggle-switch', name: '开关拨动', note: '点击开关，滑块与轨道颜色一起过渡，状态即点即生效。' },
   ]},
-  { key: 'progress', title: '状态与进度 · 进度环与数字', items: [
+  { key: 'click', title: '点击反馈 · 波纹、成功与脉冲', items: [
+    { id: 'ripple', name: '点击涟漪', note: '点击位置扩散出一个圆，告诉用户「点到这里了」。' },
+    { id: 'ripple2', name: '按钮波纹', note: '点击按钮时从指针位置荡开一圈波纹，松开后淡出。' },
+    { id: 'success', name: '成功反馈', note: '按钮变成对勾并短暂变绿，再恢复，避免重复提交。' },
+    { id: 'pulse', name: '脉冲按钮', note: '主按钮外圈周期性扩散，提示这是当前焦点动作。' },
+  ]},
+  { key: 'input', title: '输入与焦点 · 光晕、焦点环与校验', items: [
+    { id: 'focus-glow', name: '输入框焦点光晕', note: '聚焦时外圈亮起柔和光晕，键盘与鼠标焦点一致。' },
+    { id: 'focus-ring', name: '焦点环', note: 'Tab 聚焦时出现双层焦点环，键盘导航永远有路标。' },
+    { id: 'error', name: '错误反馈', note: '输入框抖动一下并变红，同时给出具体原因。' },
+    { id: 'shake', name: '抖动输入', note: '校验失败时输入框左右抖动，错误原因同步显示。' },
+  ]},
+  { key: 'progress', title: '进度与数字 · 进度环与计数', items: [
     { id: 'ring', name: '进度环', note: '圆形进度用描边环绕一圈，百分比实时可读。' },
     { id: 'count-up', name: '数字滚动', note: '数字从零滚到目标值，缓动越接近越慢。' },
     { id: 'dots', name: '加载三点', note: '三个圆点依次弹跳，最常见的等待动画。' },
-    { id: 'pulse', name: '脉冲按钮', note: '主按钮外圈周期性扩散，提示这是当前焦点动作。' },
-    { id: 'focus-ring', name: '焦点环', note: 'Tab 聚焦时出现双层焦点环，键盘导航永远有路标。' },
-    { id: 'typewriter', name: '打字机', note: '文字一个字符一个字符出现，光标闪烁等待。' },
-    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，带平滑的高度过渡。' },
     { id: 'spring-bar', name: '弹簧进度', note: '进度条到达目标时轻微过冲回弹，像真有弹性。' },
   ]},
-  { key: 'play', title: '趣味交互 · 视差与放大', items: [
+  { key: 'loading', title: '加载与占位 · 骨架、呼吸与打字机', items: [
+    { id: 'skeleton', name: '骨架屏', note: '先铺灰色占位块并做流光，内容到达后替换，减少空白焦虑。' },
+    { id: 'breath', name: '骨架呼吸', note: '占位块以呼吸节奏明暗交替，表达仍在加载。' },
+    { id: 'typewriter', name: '打字机', note: '文字一个字符一个字符出现，光标闪烁等待。' },
+    { id: 'counter', name: '数字滚动', note: '数字从 0 递增到目标值，变化过程可见，比直接跳到结果更有反馈。' },
+  ]},
+  { key: 'overlay', title: '浮层与提示 · 弹窗、轻提示与徽标', items: [
+    { id: 'modal', name: '弹窗', note: '居中浮层加半透明遮罩，Esc 关闭，焦点进入弹窗。' },
+    { id: 'toast', name: '轻提示', note: '底部弹出一条短提示，两秒后自动消失，不打断操作。' },
+    { id: 'toast-stack', name: '轻提示堆叠', note: '连续触发时提示从上往下依次排队，旧的不被顶掉。' },
+    { id: 'bounce-badge', name: '弹跳徽标', note: '新消息到达时徽标弹跳一下，只跳一次不扰人。' },
+  ]},
+  { key: 'scroll', title: '滚动与手势 · 视差、放大与滑出', fill: true, items: [
     { id: 'parallax', name: '视差卡片', note: '滚动时卡片背景与前景以不同速度移动，产生深度。' },
     { id: 'loupe', name: '图片放大镜', note: '指针移到图上，局部放大跟随移动，细节一目了然。' },
+    { id: 'page', name: '页面转场', note: '同站跳转时旧页淡出、新页带着 9px 位移淡入，全站已启用。' },
+    { id: 'sticky-shrink', name: '粘性头部收缩', note: '向下滚动时顶部栏变矮、字号变小，给内容让出空间。' },
     { id: 'swipe-delete', name: '列表删除滑出', note: '向左滑动列表项露出删除按钮，点删除滑出消失。' },
     { id: 'longpress', name: '长按删除', note: '按住按钮 600 毫秒进入确认态，松开执行删除。' },
-    { id: 'shake', name: '抖动输入', note: '校验失败时输入框左右抖动，错误原因同步显示。' },
-    { id: 'bounce-badge', name: '弹跳徽标', note: '新消息到达时徽标弹跳一下，只跳一次不扰人。' },
-    { id: 'hover-lift', name: '悬停浮起', note: '卡片悬停时上浮并加深阴影，示意可点击。' },
-    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点触发按钮，抽屉从右侧滑入，Esc 与遮罩可关。' },
   ]},
 ];
 
@@ -1305,7 +1311,8 @@ function motionPage(groups, base) {
       + favButton('fx:' + it.id, '收藏动效 ' + it.name) + '</div>'
       + '<p class="md-card__note">' + esc(it.note) + '</p>'
       + '<div class="md-demo">' + motionDemo(it.id) + '</div></li>').join('');
-    return '<section class="block card-block"><h2>' + esc(g.title) + '</h2><ul class="mdgrid">' + cards + '</ul></section>';
+    // 分组标题与首页/收藏页的 .cat-title 同款；不加 .card-block 边框，卡片宽度才与词条页、风格库一致
+    return '<section class="block"><h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' 个</span></h2><ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
   }).join('');
   const body = catalogWrap(groups, base,
     '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'index.html">首页</a><span>/</span><span aria-current="page">动效</span></nav>'
@@ -1402,11 +1409,12 @@ function stylePreview(s) {
   const p = s.preview || {};
   const nav = (p.nav || []).map((n) => '<span>' + esc(n) + '</span>').join('');
   const cards = (p.cards || []).map((c) => '<span class="sp__card"><p aria-hidden="true">' + esc(c.title) + '</p><i>' + esc(c.line) + '</i></span>').join('');
-  return '<div class="sp sp--' + s.slug + '" aria-hidden="true">'
+  // .spwrap 是尺寸容器：卡片里 .sp 的字号由可用高度（cqh）反推，预览整体等比缩到卡片剩余高度内
+  return '<div class="spwrap"><div class="sp sp--' + s.slug + '" aria-hidden="true">'
     + '<div class="sp__nav">' + nav + '<em class="sp__pill"></em></div>'
     + '<div class="sp__hero"><h4>' + esc(p.h1 || '') + '</h4><p>' + esc(p.sub || '') + '</p>'
     + '<span class="sp__btn">' + esc(p.cta || '') + '</span></div>'
-    + '<div class="sp__row">' + cards + '</div></div>';
+    + '<div class="sp__row">' + cards + '</div></div></div>';
 }
 
 function styleCard(s, base) {
@@ -1767,16 +1775,49 @@ function searchPage(terms, base) {
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
 }
 
+/* 收藏页展示数据（favorites-data.json）：风格卡要的 slug/中文名/英文名/分类标签/详情 URL，
+   动效卡要的 id/名称/分组名/说明/序号 N/50/锚点 URL，全部由 build 生成，前端不硬编码 */
+function favoritesData(styles) {
+  const flat = MOTION_GROUPS.flatMap((g) => g.items.map((it) => ({ g, it })));
+  return {
+    styles: styles.map((s) => ({
+      slug: s.slug,
+      zh: s.zh,
+      en: s.en,
+      tag: s.tag || '设计风格',
+      summary: s.summary || '',
+      sp: stylePreview(s),
+      url: 'styles/' + s.slug + '.html',
+    })),
+    fx: flat.map((x, i) => ({
+      id: x.it.id,
+      name: x.it.name,
+      group: x.g.title,
+      note: x.it.note,
+      n: i + 1,
+      total: flat.length,
+      url: 'motion/index.html#fx-' + x.it.id,
+    })),
+  };
+}
+
 function favoritesPage(terms, base) {
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
   const heading = '<header class="catalog-heading"><h1>我的收藏</h1><p class="search-note">收藏与已读记录只存在这台设备的浏览器里（localStorage），不上传、不同步。</p></header>'
-    + '<p class="block__note" id="favEmpty">还没有收藏术语</p>'
-    + '<p class="block__note"><a class="fav-browse-btn" id="favBrowseBtn" href="' + base + 'index.html">浏览术语</a></p>'
-    + '<div class="grid" id="favGrid"></div>'
+    + '<div class="fav-empty" id="favEmpty" hidden>'
+    + '<p class="fav-empty__text">收藏只存在这台设备的浏览器里，换设备或清缓存就没了。</p>'
+    + '<p class="fav-empty__actions">'
+    + '<a class="fav-browse-btn" href="' + base + 'index.html">浏览术语</a>'
+    + '<a class="fav-browse-btn" href="' + base + 'styles/index.html">风格库</a>'
+    + '<a class="fav-browse-btn" href="' + base + 'motion/index.html">动效</a>'
+    + '</p></div>'
+    + '<section class="fav-sec" id="favSecTerm" hidden><div class="cat-title">词条 <span data-fav-count="term">0</span></div><div class="grid" id="favGrid"></div></section>'
+    + '<section class="fav-sec" id="favSecStyle" hidden><div class="cat-title">风格 <span data-fav-count="style">0</span></div><ul class="sgrid" id="favStyleGrid"></ul></section>'
+    + '<section class="fav-sec" id="favSecFx" hidden><div class="cat-title">动效 <span data-fav-count="fx">0</span></div><ul class="mdgrid" id="favFxGrid"></ul></section>'
     + '<div class="cat-title" id="readTitle">最近读过<span>最多显示 20 条</span></div>'
     + '<ul class="term-list" id="readList"></ul>';
   const body = catalogShell(cats, base, heading, '', { links: true, active: null });
-  return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏与最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
 }
 
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
@@ -1881,6 +1922,7 @@ export function build() {
   fs.writeFileSync(path.join(ROOT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY);
   const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
   fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
+  fs.writeFileSync(path.join(ROOT, 'favorites-data.json'), JSON.stringify(favoritesData(styleList)));
   const cats = [...groups.entries()].map(([cat, g]) => ({ slug: cat, name: CATEGORY_NAMES[cat] || cat, count: g.length }));
   fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
   console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + SITEMAP_COUNT + ' 条');
