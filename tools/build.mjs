@@ -969,6 +969,7 @@ function termPagePart1(t, all, base) {
     
     + '<a class="nav-primary-item" href="' + base + 'styles/index.html">风格库</a>'
     + '<a class="nav-primary-item" href="' + base + 'motion/index.html">动效</a>'
+    + '<a class="nav-primary-item" href="' + base + 'changelog.html">更新日志</a>'
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -1750,6 +1751,7 @@ function homeShellHead(terms, groups, ld) {
     
     + '<a class="nav-primary-item" href="styles/index.html">风格库</a>'
     + '<a class="nav-primary-item" href="motion/index.html">动效</a>'
+    + '<a class="nav-primary-item" href="changelog.html">更新日志</a>'
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
