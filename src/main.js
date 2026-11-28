@@ -267,7 +267,8 @@ function initSearch() {
   });
 }
 
-const STAR_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg>';
+// 星标用图标精灵（页面里由 build 注入 #i-star），避免每个按钮内联整段 path
+const STAR_SVG = '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg>';
 
 /* 收藏页三段（词条 / 风格 / 动效）共用的取消收藏星标：右上角一颗，点完整张卡跳详情 */
 function mkFavRemove(key, label, card) {
@@ -1087,29 +1088,27 @@ function initDemoFocus() {
     });
   });
 }
-/* 卡片上的收藏星标：与词条页共用 vd:fav 存储 */
-function initCardFav() {
-  const KEY = 'vd:fav';
-  const read = () => {
-    try { return new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { return new Set(); }
-  };
-  const write = (set) => localStorage.setItem(KEY, JSON.stringify([...set]));
-  const buttons = Array.from(document.querySelectorAll('[data-fav-card]'));
+/* 卡片上的收藏星标：与词条页共用 vd:fav 存储。
+   渐进渲染追加的卡片也走这里；data-fav-bound 保证同一按钮只绑一次（重复绑会让一次点击翻转两次）。 */
+function bindCardFav(root) {
+  const buttons = Array.from((root || document).querySelectorAll('[data-fav-card]:not([data-fav-bound])'));
   if (!buttons.length) return;
-  const favs = read();
+  const favs = readSet(KEY_FAV);
   const paint = (btn) => btn.setAttribute('aria-pressed', favs.has(btn.dataset.favCard) ? 'true' : 'false');
   buttons.forEach((btn) => {
+    btn.setAttribute('data-fav-bound', '1');
     paint(btn);
     btn.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       const slug = btn.dataset.favCard;
       if (favs.has(slug)) favs.delete(slug); else favs.add(slug);
-      write(favs);
+      writeSet(KEY_FAV, favs);
       paint(btn);
     });
   });
 }
+function initCardFav() { bindCardFav(document); }
 
 /* 全部词条页：按难度筛选卡片，字母索引照常可用 */
 function initTierFilter() { /* ⑲ 旧难度筛选逻辑已删除 */ }
@@ -1395,19 +1394,25 @@ function initCatalogFilter() {
   const clearBtn = panel.querySelector('[data-filter-clear]');
   const TIER_RANK = { a: 0, b: 1, c: 2 };
   const recs = new Map();
-  document.querySelectorAll('.cat-section .card').forEach((card) => {
-    const h3 = card.querySelector('h3');
-    recs.set(card, {
-      card,
-      zh: (h3 && h3.firstChild ? h3.firstChild.nodeValue : '').trim(),
-      tier: card.dataset.tier || 'b',
-      cat: card.dataset.cat || '',
-      letter: (card.dataset.letter || '').toUpperCase(),
-      prereq: Number(card.dataset.prereq || 0),
-      hanzi: Number(card.dataset.hanzi || 0),
-      updated: card.dataset.updated || '',
+  /* 渐进渲染追加的卡片要能被筛选识别：按 root 增量登记，已登记的跳过 */
+  function scan(root) {
+    const nodes = (root || document).querySelectorAll(root ? '.card' : '.cat-section .card');
+    nodes.forEach((card) => {
+      if (recs.has(card)) return;
+      const h3 = card.querySelector('h3');
+      recs.set(card, {
+        card,
+        zh: (h3 && h3.firstChild ? h3.firstChild.nodeValue : '').trim(),
+        tier: card.dataset.tier || 'b',
+        cat: card.dataset.cat || '',
+        letter: (card.dataset.letter || '').toUpperCase(),
+        prereq: Number(card.dataset.prereq || 0),
+        hanzi: Number(card.dataset.hanzi || 0),
+        updated: card.dataset.updated || '',
+      });
     });
-  });
+  }
+  scan();
   const byZh = (x, y) => x.zh.localeCompare(y.zh, 'zh-Hans-CN');
   const comparators = {
     intro: (x, y) => (x.prereq - y.prereq) || (TIER_RANK[x.tier] - TIER_RANK[y.tier]) || (x.hanzi - y.hanzi) || byZh(x, y),
@@ -1530,7 +1535,56 @@ function initCatalogFilter() {
   readUrl();
   apply();
   panel.open = !isDefault();
+  return { apply, scan };
 }
+
+/* 卡片渐进渲染：首屏只交付前几张，点「显示其余 N 条」再按 data-offset 从 data/cards-<cat>.json 补齐。
+   追加后补绑收藏、重新登记筛选记录并重跑一次 apply()，筛选/排序对新增卡片立即生效。 */
+function initCatMore() {
+  const buttons = Array.from(document.querySelectorAll('.cat-more'));
+  if (!buttons.length) return;
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const cat = btn.dataset.cat || 'all';
+      const base = btn.dataset.base || '';
+      const offset = Number(btn.dataset.offset || 0);
+      const label = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '加载中…';
+      fetch(base + 'data/cards-' + cat + '.json')
+        .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then((all) => {
+          const rest = Array.isArray(all) ? all.slice(offset) : [];
+          const byCat = new Map();
+          rest.forEach((html) => {
+            const m = /data-cat="([^"]*)"/.exec(html);
+            const key = m ? m[1] : '';
+            if (!byCat.has(key)) byCat.set(key, []);
+            byCat.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
+          });
+          const grids = [];
+          byCat.forEach((list, key) => {
+            const section = key ? document.querySelector('[data-cat-section="' + key + '"]') : null;
+            const grid = section ? section.querySelector('.grid') : (btn.closest('.cat-section') || document).querySelector('.grid');
+            if (!grid) return;
+            grid.insertAdjacentHTML('beforeend', list.join(''));
+            grids.push(grid);
+          });
+          btn.hidden = true;
+          btn.textContent = label;
+          grids.forEach((grid) => bindCardFav(grid));
+          if (catalogFilter) { grids.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
+        })
+        .catch(() => {
+          btn.disabled = false;
+          btn.textContent = '加载失败，点击重试';
+        });
+    });
+  });
+}
+
+let catalogFilter = null;
 
 initFav();
 initCopyMarkdown();
@@ -1541,9 +1595,10 @@ initTermKeys();
 initTheme();
 initSectionNav();
 initToc();
-initCatalogFilter();
+catalogFilter = initCatalogFilter();
 initTierFilter();
 initCardFav();
+initCatMore();
 initDemoUi();
 initDemoFocus();
 initRowFocus();

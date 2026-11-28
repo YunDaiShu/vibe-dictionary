@@ -141,7 +141,8 @@ function layoutHead(opts, t, locale, langAttr) {
     + '<link rel="stylesheet" href="' + opts.base + 'assets/base.css">\n'
     + '<link rel="stylesheet" href="' + opts.base + 'assets/components.css">\n'
     + (opts.ld ? '<script type="application/ld+json">' + JSON.stringify(opts.ld) + '</script>\n' : '')
-    + '</head>\n<body>\n';
+    + '</head>\n<body>\n'
+    + ICON_SPRITE;
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
@@ -845,7 +846,7 @@ function termSecPart1(t, base, d) {
     + '<span class="breadcrumb-current">' + esc(t.zh) + '</span></nav>'
     + '<div class="detail-topbar-actions">'
     + '<button type="button" class="favorite-button" data-fav-term="' + t.slug + '" aria-pressed="false" aria-label="收藏术语" title="收藏术语">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
     + '<button type="button" class="detail-copy-markdown" data-copy-md-term>'
     + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
     + '<span>复制为 Markdown</span></button>'
@@ -1119,7 +1120,7 @@ function cardItem(t, base, catLabel) {
   const initial = /^[A-Za-z]$/.test(String(t.en || '').charAt(0)) ? String(t.en).charAt(0).toUpperCase() : '#';
   return '<li class="card" data-letter="' + initial + '" data-tier="' + esc(t.tier) + '">'
     + '<button type="button" class="card__fav" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg>'
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg>'
     + '</button>'
     + '<a class="card__link" href="' + base + 't/' + t.slug + '.html">'
     + '<span class="card__head"><span class="card__zh">' + esc(t.zh) + '</span>'
@@ -1427,9 +1428,12 @@ function styleCard(s, base) {
 }
 
 // 卡片收藏按钮（与首页 .card 同款 30×30）：风格库存 style:<slug>，动效存 fx:<id>
+/* 图标精灵：星标等重复出现的小图标只定义一次，页面里用 <use> 引用，首页可省下约 95KB */
+const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol></svg>\n';
+
 function favButton(key, label) {
   return '<button type="button" class="favorite-button" data-fav-card="' + esc(key) + '" aria-pressed="false" aria-label="' + esc(label) + '">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>';
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>';
 }
 
 // ㉒ styles/motion 页：只侧栏 + 内容列（无 finder），与首页 catalog-layout 同款版心与侧栏
@@ -1533,12 +1537,17 @@ function stylePage(s, styles, base, terms) {
 }
 
 
+/* 目录页分类顺序：分类页/all/首页与 data/cards-all.json 共用同一份，offset 切片才与服务端渲染顺序一致 */
+function dirCats(terms) {
+  return [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+}
+
 function categoryPage(cat, terms, group, base) {
   const name = CATEGORY_NAMES[cat] || cat;
-  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const cats = dirCats(terms);
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' · ' + SITE_NAME, url: SITE + '/' + cat + '/', hasDefinedTerm: group.map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) };
   const heading = '<header class="catalog-heading"><h1>' + name + ' <span class="cat-count-note">' + group.length + ' 个条目</span></h1></header>';
-  const sections = catalogSection({ slug: cat, name, list: group }, base, cat);
+  const sections = catalogSection({ slug: cat, name, list: group }, base, cat, CAT_CARDS);
   const body = catalogShell(cats, base, heading, sections, { links: true, active: cat });
   return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
 }
@@ -1549,10 +1558,13 @@ const ALL_FILE = 'all' + '.' + 'html';
 const EN_COUNT = fs.existsSync(path.join('terms-en')) ? fs.readdirSync(path.join('terms-en')).filter((f) => f.endsWith('.json')).length : 0;
 
 function allPage(terms, base) {
-  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const cats = dirCats(terms);
+  const perCat = allSectionLimit(cats);
   const heading = '<header class="catalog-heading"><h1>全部词条 <span class="cat-count-note">' + terms.length + ' 个条目</span></h1></header>';
-  const sections = cats.map((c) => catalogSection(c, base)).join('');
-  const body = catalogShell(cats, base, heading, sections, { active: 'all' });
+  const sections = cats.map((c) => catalogSection(c, base, undefined, perCat, true)).join('');
+  const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
+  const more = shown < terms.length ? catMoreButton('all', base, shown, terms.length) : '';
+  const body = catalogShell(cats, base, heading, sections + more, { active: 'all' });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, side: false, current: '', page: 'home' });
 }
 
@@ -1602,6 +1614,21 @@ function filterPanel(terms) {
     + '</div></details>';
 }
 
+/* 卡片渐进渲染预算：服务端只渲染前若干张，其余写进 data/cards-<cat>.json 由前端按需补齐 */
+const HOME_CARDS = 12;   // 首页每个分类
+const CAT_CARDS = 24;    // 分类页
+const ALL_CARDS = 40;    // all.html 全页总量
+
+/* all.html 的 40 张按分类均分：每个分类 section 都非空，筛选时不会整段消失（apply() 会隐藏空 section） */
+function allSectionLimit(cats) {
+  return Math.max(1, Math.floor(ALL_CARDS / Math.max(1, cats.length)));
+}
+
+function catMoreButton(slug, base, offset, total) {
+  return '<button type="button" class="cat-more" data-cat="' + esc(slug) + '" data-base="' + esc(base) + '"'
+    + ' data-offset="' + offset + '" data-total="' + total + '">显示其余 ' + (total - offset) + ' 条</button>';
+}
+
 /* 目录页通用：finder chips + sidebar + grid-wrap（首页/分类页/all 共用；favorites/search 用 links 模式） */
 function catalogCard(t, base) {
   const demo = cardDemo(t);
@@ -1609,16 +1636,20 @@ function catalogCard(t, base) {
     + '<div class="card-head">'
     + '<a class="card-title-group card-title-link" href="' + base + 't/' + t.slug + '.html"><h3>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h3></a>'
     + '<button type="button" class="favorite-button" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
     + '</div>'
     + '<div class="card-tagline card-quote">「' + esc(t.question) + '」</div>'
     + '<div class="card-demo">' + demo + '</div></article>';
 }
-function catalogSection(cat, base, active) {
-  const cards = cat.list.map((t) => catalogCard(t, base)).join('');
+/* limit 为 undefined 时不截断（favorites/search 等非目录页保持原样）。
+   noMore：all.html 的分段不各给按钮，全页只留末尾那个 data-cat="all" 的补齐按钮 */
+function catalogSection(cat, base, active, limit, noMore) {
+  const cap = limit ? Math.min(limit, cat.list.length) : cat.list.length;
+  const cards = cat.list.slice(0, cap).map((t) => catalogCard(t, base)).join('');
+  const more = !noMore && cap < cat.list.length ? catMoreButton(cat.slug, base, cap, cat.list.length) : '';
   return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '"' + (active && cat.slug !== active ? ' hidden' : '') + '>'
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
-    + '<div class="grid">' + cards + '</div></section>';
+    + '<div class="grid">' + cards + '</div>' + more + '</section>';
 }
 function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   const links = opts && opts.links;
@@ -1665,24 +1696,17 @@ function homePageChips(groups, base) {
   return { catNames, sideChips };
 }
 
-function homePageCard(t, base) {
-  const demo = cardDemo(t);
-  return '<article class="card" data-letter="' + esc(String(t.en || '').charAt(0).toUpperCase()) + '"' + cardDataAttrs(t) + '>'
-    + '<div class="card-head">'
-    + '<a class="card-title-group card-title-link" href="' + base + 't/' + t.slug + '.html"><h3>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h3></a>'
-    + '<button type="button" class="favorite-button" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
-    + '</div>'
-    + '<div class="card-tagline card-quote">「' + esc(t.question) + '」</div>'
-    + '<div class="card-demo">' + demo + '</div></article>';
-}
+/* 首页卡片与服务端/JSON 片段同一函数，避免两份模板漂移 */
+function homePageCard(t, base) { return catalogCard(t, base); }
 
 function homePageSections(catNames, base, card) {
   return catNames.map((c) => {
-    const cards = c.list.map(card).join('');
+    const shown = c.list.slice(0, HOME_CARDS);
+    const cards = shown.map(card).join('');
+    const more = shown.length < c.list.length ? catMoreButton(c.slug, base, shown.length, c.list.length) : '';
     return '<section class="cat-section" id="cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '">'
       + '<div class="cat-title">' + esc(c.name) + '<span>' + c.list.length + ' 个条目</span></div>'
-      + '<div class="grid">' + cards + '</div></section>';
+      + '<div class="grid">' + cards + '</div>' + more + '</section>';
   }).join('');
 }
 
@@ -1936,7 +1960,26 @@ function sitemap(terms, groups) {
   return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + '</urlset>';
 }
 
-export function build() {
+export /* 渐进渲染片段：每类一份全量卡片 HTML 数组（与页内服务端渲染同一 catalogCard，base 以 '' 为基准）。
+   前端按 data-offset 切片、按 data-base 改写卡片链接后追加。cards-all.json 把「all.html 已渲染的
+   perCat × 分类数 张」排在数组前面，offset 才能直接当切片下标用。JSON 由 JSON.stringify 产出，无时间戳。 */
+const CARD_DATA_DIR = 'data';
+function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-' + slug + '.json'); }
+function writeCardFragments(terms) {
+  fs.mkdirSync(path.join(ROOT, CARD_DATA_DIR), { recursive: true });
+  const cats = dirCats(terms);
+  for (const c of cats) fs.writeFileSync(cardFragmentFile(c.slug), JSON.stringify(c.list.map((t) => catalogCard(t, ''))));
+  const perCat = allSectionLimit(cats);
+  const rendered = [];
+  const rest = [];
+  for (const c of cats) {
+    rendered.push(...c.list.slice(0, perCat).map((t) => catalogCard(t, '')));
+    rest.push(...c.list.slice(perCat).map((t) => catalogCard(t, '')));
+  }
+  fs.writeFileSync(cardFragmentFile('all'), JSON.stringify(rendered.concat(rest)));
+}
+
+function build() {
   const terms = readTerms();
   const styleList = readStyles();
   // 英文词条先读：词条页的 hreflang="en" 需要知道哪些 slug 有英文对应页
@@ -1980,6 +2023,7 @@ export function build() {
   fs.writeFileSync(path.join(ROOT, 'about.html'), aboutPage(terms, groups, ''));
   fs.writeFileSync(path.join(ROOT, 'changelog.html'), changelogPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
+  writeCardFragments(terms);
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
   // IndexNow 验证文件：文件名与内容都等于 INDEXNOW_KEY，内容不含换行
