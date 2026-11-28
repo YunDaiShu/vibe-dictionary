@@ -1768,9 +1768,13 @@ function homeShellFoot(scripts) {
 
 function searchPage(terms, base) {
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
-  const heading = '<header class="catalog-heading"><h1>搜索词条</h1><p class="search-note">共 ' + terms.length + ' 条词条，输入即搜，全部在本地完成。</p></header>'
+  const hot = ['缓存', '闭包', 'RAG', '提示词', '响应式设计', '防抖'].map((k) =>
+    '<a href="search.html?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('');
+  const heading = '<header class="page-head"><p class="page-head__eyebrow">搜索</p><h1>搜索词条</h1>'
+    + '<p class="page-head__lede">共 ' + terms.length + ' 条词条，输入中文名、英文名或别名即可，全部在本地完成，不会把关键词发到任何服务器。</p></header>'
     + '<label class="srch"><span class="srch__label">输入关键词</span>'
     + '<input type="search" id="searchInput" class="srch__input" placeholder="例如：缓存、状态、CORS" autocomplete="off"></label>'
+    + '<p class="search-suggest"><span>常用</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">输入后显示结果</p>';
   const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true });
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
@@ -1845,11 +1849,13 @@ function favoritesData(styles) {
 
 function favoritesPage(terms, base) {
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
-  const heading = '<header class="catalog-heading"><h1>我的收藏</h1><p class="search-note">收藏与已读记录只存在这台设备的浏览器里（localStorage），不上传、不同步。</p></header>'
+  const heading = '<header class="page-head"><p class="page-head__eyebrow">收藏</p><h1>我的收藏</h1>'
+    + '<p class="page-head__lede">收藏与已读记录只存在这台设备的浏览器里，不上传、不同步。换设备或清缓存就没了。</p></header>'
     + '<div class="fav-empty" id="favEmpty" hidden>'
-    + '<p class="fav-empty__text">收藏只存在这台设备的浏览器里，换设备或清缓存就没了。</p>'
+    + '<p class="fav-empty__title">还没有收藏</p>'
+    + '<p class="fav-empty__text">在任意卡片或词条页点右上角的星标就能收藏，风格与动效也支持收藏。</p>'
     + '<p class="fav-empty__actions">'
-    + '<a class="fav-browse-btn" href="' + base + 'index.html">浏览术语</a>'
+    + '<a class="fav-browse-btn is-primary" href="' + base + 'index.html">浏览术语</a>'
     + '<a class="fav-browse-btn" href="' + base + 'styles/index.html">风格库</a>'
     + '<a class="fav-browse-btn" href="' + base + 'motion/index.html">动效</a>'
     + '</p></div>'
