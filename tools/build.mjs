@@ -21,6 +21,11 @@ const SITE_NAME = 'Vibe 术语词典';
 const REPO_URL = 'https://github.com/yundaishu/vibe-dictionary';
 // Bing Webmaster 验证位：把 Bing 控制台给的 content 值填进来（默认空 = 不输出该 meta）
 const BING_VERIFY = '';
+// IndexNow key：32 位小写十六进制。仓库根的 <key>.txt 与本常量同名同内容，由 build 一并写出，
+// 保证「常量 / 文件 / workflow 里的 keyLocation」三处永远同一个值。
+const INDEXNOW_KEY = '9f3c7d2a5b8e4f106d1c9a7b3e5f8d20';
+// 社交卡片图：复用首页截图，不新增图片文件
+const OG_IMAGE = SITE + '/docs/home.png';
 const TIER_LABEL = { a: '精选', b: '标准', c: '对照' };
 
 // 全站分类与条数，构建开始时算一次，供分类条与左侧导航使用
@@ -28,6 +33,8 @@ let CAT_COUNTS = [];
 let TOTAL_COUNT = 0;
 let LAST_UPDATED = '';   // 全站词条 updated 的最大值，页脚「最后更新」用
 let STYLE_COUNT = 0;     // 风格库条目数，页脚「更多」用
+let EN_SLUGS = new Set(); // 有英文对应页的 slug 集合，hreflang 双向声明用
+let SITEMAP_COUNT = 0;   // sitemap 实际 URL 条数，构建日志用
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -76,6 +83,32 @@ const UI_STRINGS = {
 
 function ui(locale) { return UI_STRINGS[locale] || UI_STRINGS.zh; }
 
+/* 三处 head（layoutHead / termPage / homeShellHead）共用的 SEO 头：og / twitter 卡片 + hreflang。
+   altPath = 另一种语言的对应页；中文页没有英文对应页时不输出 hreflang="en"，x-default 始终指中文页。
+   og:url 恒等于 canonical，避免两处各写一份而写偏。 */
+function seoHeadMeta(o) {
+  const canonical = SITE + o.path;
+  const isEn = o.locale === 'en';
+  return '<meta property="og:type" content="' + (o.ogType || 'website') + '">\n'
+    + '<meta property="og:title" content="' + esc(o.title) + '">\n'
+    + '<meta property="og:description" content="' + esc(o.desc) + '">\n'
+    + '<meta property="og:url" content="' + canonical + '">\n'
+    + '<meta property="og:site_name" content="' + esc(isEn ? UI_STRINGS.en.brand : SITE_NAME) + '">\n'
+    + '<meta property="og:locale" content="' + (isEn ? 'en_US' : 'zh_CN') + '">\n'
+    + '<meta property="og:image" content="' + OG_IMAGE + '">\n'
+    + '<meta name="twitter:card" content="summary_large_image">\n'
+    + '<meta name="twitter:title" content="' + esc(o.title) + '">\n'
+    + '<meta name="twitter:description" content="' + esc(o.desc) + '">\n'
+    + '<meta name="twitter:image" content="' + OG_IMAGE + '">\n'
+    + (isEn
+      ? '<link rel="alternate" hreflang="en" href="' + canonical + '">\n'
+        + '<link rel="alternate" hreflang="zh-CN" href="' + SITE + o.altPath + '">\n'
+        + '<link rel="alternate" hreflang="x-default" href="' + SITE + o.altPath + '">\n'
+      : '<link rel="alternate" hreflang="zh-CN" href="' + canonical + '">\n'
+        + (o.altPath ? '<link rel="alternate" hreflang="en" href="' + SITE + o.altPath + '">\n' : '')
+        + '<link rel="alternate" hreflang="x-default" href="' + canonical + '">\n');
+}
+
 function layout(opts) {
   const mainClass = opts.wide ? ' class="wide"' : '';
   const locale = opts.locale === 'en' ? 'en' : 'zh';
@@ -97,7 +130,7 @@ function layoutHead(opts, t, locale, langAttr) {
     + '<title>' + esc(opts.title) + '</title>\n'
     + '<meta name="description" content="' + esc(opts.desc) + '">\n'
     + '<link rel="canonical" href="' + SITE + opts.path + '">\n'
-    + (opts.altPath ? '<link rel="alternate" hreflang="' + (locale === 'en' ? 'zh-CN' : 'en') + '" href="' + SITE + opts.altPath + '">\n<link rel="alternate" hreflang="' + langAttr + '" href="' + SITE + opts.path + '">\n' : '')
+    + seoHeadMeta({ path: opts.path, title: opts.title, desc: opts.desc, locale, altPath: opts.altPath, ogType: opts.ogType })
     + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
     + '<link rel="icon" href="data:,">\n'
     + '<link rel="stylesheet" href="' + opts.base + 'assets/tokens.css">\n'
@@ -898,6 +931,7 @@ function termPage(t, all, base) {
     + '<title>' + esc(d.title) + '</title>\n'
     + '<meta name="description" content="' + esc(d.desc) + '">\n'
     + '<link rel="canonical" href="' + SITE + '/t/' + t.slug + '.html">\n'
+    + seoHeadMeta({ path: '/t/' + t.slug + '.html', title: d.title, desc: d.desc, locale: 'zh', ogType: 'article', altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '' })
     + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
     + '<link rel="icon" href="data:,">\n'
     + '<link rel="stylesheet" href="' + base + 'assets/tokens.css">\n'
@@ -1321,7 +1355,7 @@ function enTermPage(zh, en, base) {
     + quiz
     + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">中文版 →</a></p>';
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
-  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: true });
+  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: true, ogType: 'article' });
 }
 
 function enIndex(terms, enMap, base) {
@@ -1489,7 +1523,7 @@ function stylePage(s, styles, base, terms) {
     + (relatedList ? '<section class="block card-block" id="related-terms"><h2>相关术语</h2><div class="related-links" aria-label="相关术语">' + relatedList + '</div></section>' : '')
     + (refs ? '<section class="block card-block"><h2>延伸阅读</h2><ul class="reflist">' + refs + '</ul></section>' : '')
     + '</div></div>';
-  return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, side: false, page: 'term' });
+  return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, side: false, page: 'term', ogType: 'article' });
 }
 
 
@@ -1650,20 +1684,28 @@ function homePageLd(terms) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', name: SITE_NAME, url: SITE + '/', description: '把 AI 口中的术语，翻译成你今天就能用的东西。' },
+      { '@type': 'WebSite', name: SITE_NAME, url: SITE + '/', description: '把 AI 口中的术语，翻译成你今天就能用的东西。',
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: { '@type': 'EntryPoint', urlTemplate: SITE + '/search.html?q={search_term_string}' },
+          'query-input': 'required name=search_term_string',
+        } },
       { '@type': 'DefinedTermSet', name: SITE_NAME, url: SITE + '/', hasDefinedTerm: terms.slice(0, 40).map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) },
     ],
   };
 }
 
 function homeShellHead(terms, groups, ld) {
+  const title = 'Vibe 术语词典｜用大白话讲清前端、后端、AI 术语';
+  const desc = '把 AI 口中的术语，翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。';
   return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="home">\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
     + bingVerifyTag()
-    + '<title>Vibe 术语词典｜用大白话讲清前端、后端、AI 术语</title>\n'
-    + '<meta name="description" content="把 AI 口中的术语，翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。">\n'
+    + '<title>' + esc(title) + '</title>\n'
+    + '<meta name="description" content="' + esc(desc) + '">\n'
     + '<link rel="canonical" href="' + SITE + '/">\n'
+    + seoHeadMeta({ path: '/', title, desc, locale: 'zh', ogType: 'website', altPath: EN_COUNT ? '/en/index.html' : '' })
     + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
     + '<link rel="icon" href="data:,">\n'
     + '<link rel="stylesheet" href="assets/tokens.css">\n'
@@ -1780,13 +1822,23 @@ function sitemap(terms, groups) {
     }
   }
   for (const t of terms) urls.push(SITE + '/t/' + t.slug + '.html');
-  const body = urls.map((u) => '<url><loc>' + u + '</loc></url>').join('');
+  // lastmod 只来自数据：词条页取该词条 JSON 的 updated，其余 URL 取全站 updated 的最大值。
+  // 不用当天日期 / 文件 mtime，产物才能与提交逐字节一致。
+  const termUpdated = new Map(terms.map((t) => ['/t/' + t.slug + '.html', t.updated]));
+  const body = urls.map((u) => {
+    const lastmod = termUpdated.get(u.slice(SITE.length)) || LAST_UPDATED;
+    return '<url><loc>' + u + '</loc><lastmod>' + lastmod + '</lastmod></url>';
+  }).join('');
+  SITEMAP_COUNT = urls.length;
   return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + '</urlset>';
 }
 
 export function build() {
   const terms = readTerms();
   const styleList = readStyles();
+  // 英文词条先读：词条页的 hreflang="en" 需要知道哪些 slug 有英文对应页
+  const enMap = readEnTerms();
+  EN_SLUGS = new Set(enMap.keys());
   STYLE_RELATED = readStyleRelated();
   STYLE_INDEX = new Map(styleList.map((s) => [s.slug, s]));
   STYLE_SHEET = styleSheet(styleList);
@@ -1806,7 +1858,6 @@ export function build() {
   }
   fs.mkdirSync(path.join(ROOT, 'motion'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'motion', 'index.html'), motionPage(groups, '../'));
-  const enMap = readEnTerms();
   if (enMap.size) {
     fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
     for (const zh of terms) {
@@ -1826,11 +1877,13 @@ export function build() {
   fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
+  // IndexNow 验证文件：文件名与内容都等于 INDEXNOW_KEY，内容不含换行
+  fs.writeFileSync(path.join(ROOT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY);
   const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
   fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
   const cats = [...groups.entries()].map(([cat, g]) => ({ slug: cat, name: CATEGORY_NAMES[cat] || cat, count: g.length }));
   fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
-  console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + (terms.length + groups.size + 4) + ' 条');
+  console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + SITEMAP_COUNT + ' 条');
 }
 
 if (process.argv[1] && process.argv[1].endsWith('build.mjs')) build();

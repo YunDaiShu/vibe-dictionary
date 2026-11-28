@@ -115,7 +115,11 @@ CI 只跑 ubuntu 上不需要浏览器的部分，也就是构建、`check.mjs`�
 
 验证过后提交 sitemap。Bing 控制台里找 Sitemaps，添加 `https://yundaishu.github.io/vibe-dictionary/sitemap.xml`。`robots.txt` 里已经写了同一行 `Sitemap:`，多数情况下会被自动发现。
 
-想用 IndexNow 也可以。在 Bing 控制台生成 key，把 `<key>.txt` 放到仓库根目录，内容是 key 本身，之后改过的 URL 用一次 `POST https://api.indexnow.org/indexnow` 通知过去。
+IndexNow 已经自动接入了，不用手动 POST。仓库根目录的 `<key>.txt`（32 位小写十六进制，文件名与内容都是 key）由 `tools/build.mjs` 顶部的 `INDEXNOW_KEY` 常量在构建时写出，两边永远是同一个值。
+
+`.github/workflows/indexnow.yml` 在每次推送到 `main` 后跑一次：先 `git fetch --depth=2`，再用 `git diff --name-only HEAD^ HEAD` 取出这次提交里新增或改动的 `*.html`，转成站点绝对 URL（`index.html` 结尾的转成目录形式，和页面 canonical 一致），非空时用一次 `curl` POST 到 `https://api.indexnow.org/indexnow`。
+
+提交只打日志不打红：响应码会打印出来，200 / 202 之外（限流、key 未生效等）不影响 Pages 部署。换 key 时只改 `tools/build.mjs` 的 `INDEXNOW_KEY` 一行，重新构建会生成新的 `<key>.txt`，旧文件删掉即可。
 
 ## 目录结构
 

@@ -1,0 +1,78 @@
+name: IndexNow
+
+# 推送 main 后，把本次提交里改动或新增的 HTML 页面提交给 IndexNow（Bing / Yandex 等共用）。
+# 提交失败不该阻塞部署：取 diff 失败按「无改动」处理，网络提交用 `|| true`，只在日志里记响应码。
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: 收集本次提交改动的页面 URL
+        run: |
+          git fetch --depth=2 origin "${GITHUB_REF_NAME}" || true
+          if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+            git diff --name-only HEAD^ HEAD > changed.txt
+          else
+            echo '没有父提交（首次推送），本次不提交'
+            : > changed.txt
+          fi
+          echo '--- diff ---'
+          cat changed.txt
+          python3 - <<'PY'
+          import glob, json, re
+
+          site = 'https://yundaishu.github.io/vibe-dictionary/'
+          # key 只有一个来源：仓库根的 <32 位小写十六进制>.txt，文件名与内容都等于 key
+          keys = [p[:-4] for p in glob.glob('*.txt') if re.fullmatch(r'[0-9a-f]{32}\.txt', p)]
+          if len(keys) != 1:
+              raise SystemExit('仓库根应恰好有一个 <32 位十六进制>.txt，实际：%r' % keys)
+          key = keys[0]
+
+          urls = []
+          for line in open('changed.txt', encoding='utf-8'):
+              rel = line.strip()
+              # 新文件与改动文件都在 diff --name-only 里，只取 HTML
+              if not rel.endswith('.html'):
+                  continue
+              if rel.endswith('index.html'):
+                  rel = rel[:-len('index.html')]   # 目录形式，与页面 canonical 一致
+              url = site + rel
+              if url not in urls:
+                  urls.append(url)
+
+          payload = {
+              'host': 'yundaishu.github.io',
+              'key': key,
+              'keyLocation': site + key + '.txt',
+              'urlList': urls,
+          }
+          with open('indexnow.json', 'w', encoding='utf-8') as f:
+              json.dump(payload, f, ensure_ascii=False)
+          with open('urls.txt', 'w', encoding='utf-8') as f:
+              f.write('\n'.join(urls))
+          print('待提交 URL：%d 条' % len(urls))
+          for u in urls:
+              print('  ' + u)
+          PY
+
+      - name: 提交 IndexNow
+        run: |
+          if [ ! -s urls.txt ]; then
+            echo '本次提交没有 HTML 改动，跳过 IndexNow'
+            exit 0
+          fi
+          code=$(curl -sS -o resp.txt -w '%{http_code}' -X POST 'https://api.indexnow.org/indexnow' \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data-binary @indexnow.json || true)
+          echo "IndexNow 响应码：${code:-无（网络失败）}"
+          [ -f resp.txt ] && cat resp.txt || true
+          # 200 / 202 才算提交成功；其余只记录。IndexNow 提交失败不影响 Pages 部署。
+          exit 0
