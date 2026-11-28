@@ -185,6 +185,7 @@ function footHtml(base) {
     ['收藏', base + 'favorites.html', ''],
     ['风格库', base + 'styles/index.html', String(STYLE_COUNT)],
     ['动效', base + 'motion/index.html', String(MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0))],
+    ['关于本站', base + 'about.html', ''],
     ['RSS 订阅', base + 'rss.xml', ''],
     ['站点地图', base + 'sitemap.xml', ''],
   ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
@@ -1705,7 +1706,7 @@ function homePageLd(terms) {
 
 function homeShellHead(terms, groups, ld) {
   const title = 'Vibe 术语词典｜用大白话讲清前端、后端、AI 术语';
-  const desc = '把 AI 口中的术语，翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。';
+  const desc = 'Vibe 术语词典，把 AI 口中的术语翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。';
   return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="home">\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
@@ -1773,6 +1774,32 @@ function searchPage(terms, base) {
     + '<p class="block__note" id="searchHint">输入后显示结果</p>';
   const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true });
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
+}
+
+/* 关于本站：讲清这个站是什么、内容标准、作者与制作方式，供搜索引擎与访客理解站点主题 */
+function aboutPage(terms, groups, base) {
+  const hanzi = terms.length;
+  const body = '<header class="catalog-heading"><h1>关于本站</h1>'
+    + '<p class="block__note">一个把 AI 与开发术语翻成中文的静态站点，现在有 ' + hanzi + ' 条词条。</p></header>'
+    + '<section class="block card-block"><h2>这个站要解决什么</h2>'
+    + '<p>AI 说「这里加个兜底」「这是乐观更新」，很多人不敢直接照着改。上网搜，拿到的是英文文档和只讲概念的文章，看完还是不知道手上该怎么写。</p>'
+    + '<p>所以每条词条都按同一个顺序回答，这个词指什么，它在页面上长什么样，你要跟 AI 说什么它才做得对。正文用中文，例子和演示都放在本地，断网也能读。</p></section>'
+    + '<section class="block card-block"><h2>一条词条的标准</h2>'
+    + '<p>正文汉字数不少于 600（不计 slug 这类机器字段），结构固定，依次是一句口语提问、一句话定义、一个具体例子、两档可复制的提示词、3 到 6 步演示、三条要点各配一个内联演示、一道三选一自测，最后是官方外链。</p>'
+    + '<p>两档提示词左边是新手容易说错的口语版，右边按做什么、边界、验收三段写，可以直接粘给 Cursor 或 Claude Code。演示全部是定制的 HTML 和 CSS，没有一个是截图或视频，所以能读、能抓、能打印。</p></section>'
+    + '<section class="block card-block"><h2>谁写的</h2>'
+    + '<p>正文由作者撰写与校对。其中 228 条初稿由 AI 起草，正在逐条人工校对，校对过的词条会更新最后更新日期，并通过 IndexNow 重新提交给搜索引擎。</p>'
+    + '<p>站点不记名、不登录、不上传任何数据。收藏和最近读过的记录只存在你自己这台设备的浏览器里。</p></section>'
+    + '<section class="block card-block"><h2>怎么做的</h2>'
+    + '<p>没有后端和数据库。每条词条是一个 JSON 文件，构建脚本把它渲染成静态 HTML 页面，所以整站可以直接放在 GitHub Pages 上。样式与交互用原生 CSS 和 JavaScript 写成，没有第三方依赖，也不需要安装任何包。</p>'
+    + '<p>仓库里有五条自检命令，分别负责构建、内容合规（字段、字数、死链、sitemap）、浏览器无障碍与全局规则、视口回归、交互实测。构建产物与源文件一起提交，CI 会检查两者是否一致。</p></section>'
+    + '<section class="block card-block"><h2>怎么用</h2>'
+    + '<p>搜索在浏览器本地完成，不联网、不上报。首页侧栏可以按分类、难度、首字母筛选，并按入门优先、最近更新或字母序排序，筛选条件会写进网址，可以直接分享给别人。</p>'
+    + '<p>词条页左侧有本页目录，右上角可以把整条词条复制成 Markdown。全站支持暗色模式，动效遵循系统的减少动效设置。想订阅更新可以加 ' + '<a href="' + base + 'rss.xml">RSS</a>，完整页面清单在 ' + '<a href="' + base + 'sitemap.xml">站点地图</a>。</p></section>'
+    + '<section class="block card-block"><h2>反馈与许可</h2>'
+    + '<p>发现错误、想加词条，都可以到 <a href="https://github.com/YunDaiShu/vibe-dictionary/issues">GitHub Issues</a> 提，改动规范见仓库里的 CONTRIBUTING.md。</p>'
+    + '<p>代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。</p></section>';
+  return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + hanzi + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', base, body, wide: false, side: false, page: 'home' });
 }
 
 /* 收藏页展示数据（favorites-data.json）：风格卡要的 slug/中文名/英文名/分类标签/详情 URL，
@@ -1846,7 +1873,7 @@ function feed(terms) {
 
 function sitemap(terms, groups) {
   // 兜底页不进 sitemap（导航与全站入口已移除其链接）
-  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html'];
+  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html'];
   for (const cat of groups.keys()) urls.push(SITE + '/' + cat + '/');
   if (fs.existsSync(path.join(ROOT, 'terms-en'))) {
     const enSlugs = fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json'));
@@ -1915,6 +1942,7 @@ export function build() {
   fs.writeFileSync(path.join(ROOT, ALL_FILE), allPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'search.html'), searchPage(terms, ''));
   fs.writeFileSync(path.join(ROOT, 'favorites.html'), favoritesPage(terms, ''));
+  fs.writeFileSync(path.join(ROOT, 'about.html'), aboutPage(terms, groups, ''));
   fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
