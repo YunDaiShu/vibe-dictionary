@@ -141,17 +141,20 @@ function layoutHead(opts, t, locale, langAttr) {
 }
 
 function layoutNav(opts, t, locale) {
+  // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav
+  const p = String(opts.path || '/');
+  const cur = p === '/favorites.html' ? 'fav' : (p.indexOf('/styles/') === 0 ? 'styles' : (p.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
     + '<a class="vh-logo" href="' + opts.base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item' + (opts.nav === 'home' ? ' is-current' : '') + '" href="' + opts.base + 'index.html"' + (opts.nav === 'home' ? ' aria-current="page"' : '') + '>' + t.navTerms + '</a>'
-    + '<a class="nav-primary-item" href="' + opts.base + 'favorites.html"' + (opts.nav === 'fav' ? ' aria-current="page"' : '') + '>收藏</a>'
+    + '<a class="nav-primary-item' + (cur === 'home' ? ' is-current' : '') + '" href="' + opts.base + 'index.html"' + (cur === 'home' ? ' aria-current="page"' : '') + '>' + t.navTerms + '</a>'
+    + '<a class="nav-primary-item' + (cur === 'fav' ? ' is-current' : '') + '" href="' + opts.base + 'favorites.html"' + (cur === 'fav' ? ' aria-current="page"' : '') + '>收藏</a>'
     
-    + '<a class="nav-primary-item" href="' + opts.base + 'styles/index.html">风格库</a>'
-    + '<a class="nav-primary-item" href="' + opts.base + 'motion/index.html">动效</a>'
+    + '<a class="nav-primary-item' + (cur === 'styles' ? ' is-current' : '') + '" href="' + opts.base + 'styles/index.html"' + (cur === 'styles' ? ' aria-current="page"' : '') + '>风格库</a>'
+    + '<a class="nav-primary-item' + (cur === 'motion' ? ' is-current' : '') + '" href="' + opts.base + 'motion/index.html"' + (cur === 'motion' ? ' aria-current="page"' : '') + '>动效</a>'
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -951,7 +954,7 @@ function termPagePart1(t, all, base) {
     + '<a class="vh-logo" href="' + base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item is-current" href="' + base + 'index.html">全部词条</a>'
+    + '<a class="nav-primary-item is-current" aria-current="page" href="' + base + 'index.html">全部词条</a>'
     + '<a class="nav-primary-item" href="' + base + 'favorites.html">收藏</a>'
     
     + '<a class="nav-primary-item" href="' + base + 'styles/index.html">风格库</a>'
@@ -1728,7 +1731,7 @@ function homeShellHead(terms, groups, ld) {
     + '<a class="vh-logo" href="index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + '<a class="nav-primary-item is-current" href="index.html">全部词条</a>'
+    + '<a class="nav-primary-item is-current" aria-current="page" href="index.html">全部词条</a>'
     + '<a class="nav-primary-item" href="favorites.html">收藏</a>'
     
     + '<a class="nav-primary-item" href="styles/index.html">风格库</a>'
