@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: 构建
+        run: node tools/build.mjs
+
+      - name: 验收自检（字段 / 页面 / 字数 / 死链 / sitemap / 体积）
+        run: node tools/check.mjs
+
+      # 构建产物是提交进仓库的：重新构建后工作区必须干净。
+      # 需要浏览器的 audit / test-viewport / test-ui 三项依赖本机 Edge，CI 不跑，在本地跑。
+      - name: 构建产物与提交内容一致
+        run: |
+          git status --porcelain
+          if [ -n "$(git status --porcelain)" ]; then
+            echo '构建产物与提交内容不一致，请本地跑 node tools/build.mjs 后提交生成的文件';
+            exit 1;
+          fi
