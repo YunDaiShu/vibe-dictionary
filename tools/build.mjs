@@ -1,0 +1,1836 @@
+// 全站图标：内联 SVG，不用 emoji（emoji 在不同系统上字形不一致）
+const ICONS = {
+  search: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  top: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+  volume: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg>',
+};
+
+/* tools/build.mjs — 读 terms/*.json 生成：词条页 / 分类页 / 首页 / sitemap / index.json
+   零依赖。用法：node tools/build.mjs */
+import fs from 'node:fs';
+import { categorySections, letterIndex, letterSections, tierFilter, relatedTerms } from './sections.mjs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const TERMS_DIR = path.join(ROOT, 'terms');
+const SITE = 'https://yundaishu.github.io/vibe-dictionary';
+const SITE_NAME = 'Vibe 术语词典';
+// 页脚 GitHub 仓库地址：若仓库地址不同，改这一行
+const REPO_URL = 'https://github.com/yundaishu/vibe-dictionary';
+// Bing Webmaster 验证位：把 Bing 控制台给的 content 值填进来（默认空 = 不输出该 meta）
+const BING_VERIFY = '';
+const TIER_LABEL = { a: '精选', b: '标准', c: '对照' };
+
+// 全站分类与条数，构建开始时算一次，供分类条与左侧导航使用
+let CAT_COUNTS = [];
+let TOTAL_COUNT = 0;
+let LAST_UPDATED = '';   // 全站词条 updated 的最大值，页脚「最后更新」用
+let STYLE_COUNT = 0;     // 风格库条目数，页脚「更多」用
+
+const esc = (s) => String(s == null ? '' : s)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+const bingVerifyTag = () => (BING_VERIFY ? '<meta name="msvalidate.01" content="' + esc(BING_VERIFY) + '">\n' : '');
+
+export function readTerms() {
+  const files = fs.readdirSync(TERMS_DIR).filter((f) => f.endsWith('.json'));
+  const terms = files.map((f) => {
+    const data = JSON.parse(fs.readFileSync(path.join(TERMS_DIR, f), 'utf8'));
+    data._file = f;
+    return data;
+  });
+  // 确定性排序：不依赖 ICU（localeCompare 的中文排序随 Node/平台版本漂移，会让 CI 与本地产物不一致）
+  const cmpKey = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  terms.sort((x, y) => cmpKey(String(x.category), String(y.category)) || cmpKey(String(x.en || x.slug).toLowerCase(), String(y.en || y.slug).toLowerCase()) || cmpKey(String(x.slug), String(y.slug)));
+  return terms;
+}
+
+export function groupByCategory(terms) {
+  const map = new Map();
+  for (const t of terms) {
+    if (!map.has(t.category)) map.set(t.category, []);
+    map.get(t.category).push(t);
+  }
+  return map;
+}
+
+const CATEGORY_NAMES = {
+  frontend: '前端', backend: '后端', tooling: '技术栈',
+  ai: 'AI', product: '产品', design: '设计', git: 'Git', testing: '测试',
+};
+
+const UI_STRINGS = {
+  zh: { brand: 'Vibe 术语词典', navTerms: '全部词条', navAll: '全部', navFav: '收藏', navTopics: '专题', navStyles: '设计风格',
+        skip: '跳到正文', searchPh: '搜索术语，试试「缓存」「闭包」…', theme: '切换暗色模式', langLabel: '语言',
+        what: '它是什么', pre: '先知道', prompts: '给 AI 的提示词', flow: '分步演示', points: '三条要点',
+        quiz: '理解自测', styles: '相关风格', related: '相关词条', nextup: '接下来学什么', further: '延伸阅读 · 权威出处',
+        home: '首页', all: '全部词条', count: '条词条', copy: '收藏', copyMd: '复制为 Markdown' },
+  en: { brand: 'Vibe Dictionary', navTerms: 'All terms', navAll: 'All', navFav: 'Saved', navTopics: 'Topics', navStyles: 'Styles',
+        skip: 'Skip to content', searchPh: 'Search a term, try "cache" or "closure"…', theme: 'Toggle dark mode', langLabel: 'Language',
+        what: 'What it is', pre: 'Prerequisites', prompts: 'Prompt for your AI', flow: 'Step by step', points: 'Three key points',
+        quiz: 'Check yourself', styles: 'Related styles', related: 'Related terms', nextup: 'Learn next', further: 'Further reading',
+        home: 'Home', all: 'All terms', count: 'terms', copy: 'Save', copyMd: 'Copy as Markdown' },
+};
+
+function ui(locale) { return UI_STRINGS[locale] || UI_STRINGS.zh; }
+
+function layout(opts) {
+  const mainClass = opts.wide ? ' class="wide"' : '';
+  const locale = opts.locale === 'en' ? 'en' : 'zh';
+  const t = ui(locale);
+  const langAttr = locale === 'en' ? 'en' : 'zh-CN';
+  const otherBase = locale === 'en' ? '../' : 'en/';
+  return layoutHead(opts, t, locale, langAttr)
+    + layoutNav(opts, t, locale)
+    + layoutTotop(opts)
+    + layoutMain(opts, mainClass)
+    + layoutFoot(opts);
+}
+
+function layoutHead(opts, t, locale, langAttr) {
+  return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (opts.page ? ' data-page="' + opts.page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
+    + '<meta charset="utf-8">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + bingVerifyTag()
+    + '<title>' + esc(opts.title) + '</title>\n'
+    + '<meta name="description" content="' + esc(opts.desc) + '">\n'
+    + '<link rel="canonical" href="' + SITE + opts.path + '">\n'
+    + (opts.altPath ? '<link rel="alternate" hreflang="' + (locale === 'en' ? 'zh-CN' : 'en') + '" href="' + SITE + opts.altPath + '">\n<link rel="alternate" hreflang="' + langAttr + '" href="' + SITE + opts.path + '">\n' : '')
+    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
+    + '<link rel="icon" href="data:,">\n'
+    + '<link rel="stylesheet" href="' + opts.base + 'assets/tokens.css">\n'
+    + '<link rel="stylesheet" href="' + opts.base + 'assets/base.css">\n'
+    + '<link rel="stylesheet" href="' + opts.base + 'assets/components.css">\n'
+    + (opts.ld ? '<script type="application/ld+json">' + JSON.stringify(opts.ld) + '</script>\n' : '')
+    + '</head>\n<body>\n';
+}
+
+function layoutNav(opts, t, locale) {
+  return '<a class="skip" href="#main">' + t.skip + '</a>\n'
+    + '<header class="nav">'
+    + '<div class="nav-left">'
+    + '<a class="vh-logo" href="' + opts.base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
+    + '<nav class="nav-primary" aria-label="站点导航">'
+    + '<a class="nav-primary-item' + (opts.nav === 'home' ? ' is-current' : '') + '" href="' + opts.base + 'index.html"' + (opts.nav === 'home' ? ' aria-current="page"' : '') + '>' + t.navTerms + '</a>'
+    + '<a class="nav-primary-item" href="' + opts.base + 'favorites.html"' + (opts.nav === 'fav' ? ' aria-current="page"' : '') + '>收藏</a>'
+    
+    + '<a class="nav-primary-item" href="' + opts.base + 'styles/index.html">风格库</a>'
+    + '<a class="nav-primary-item" href="' + opts.base + 'motion/index.html">动效</a>'
+    + '</nav></div>'
+    + '<div class="nav-right">'
+    + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
+    + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">' + (locale === 'en' ? 'EN' : '中文') + '<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-lang-menu">'
+    + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>中文</a>'
+    + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>EN（' + EN_COUNT + ' 条）</a>'
+    + '</div></details></div>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + '</div></header>\n';
+}
+
+function layoutTotop(opts) {
+  return '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
+}
+
+function layoutMain(opts, mainClass) {
+  return (opts.side ? '<div class="shell"><div class="side-wrap"><aside class="side" aria-label="分类导航">' + sideNav(opts.base, opts.current) + '</aside></div><main id="main" data-base="' + opts.base + '">\n' + opts.body + '\n</main>' + (opts.extra || '') + '</div>\n' : '<main id="main" data-base="' + opts.base + '"' + (opts.wide ? ' class="wide"' : '') + '>\n' + opts.body + '\n</main>' + (opts.extra || '') + '\n');
+}
+
+/* 页脚：三栏（品牌 / 分类 / 更多）+ 底行（最后更新 / GitHub）。
+   全部数字来自构建数据，不写死：分类条数与词条总数取 terms、风格取 styles/*.json、
+   动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。 */
+function footHtml(base) {
+  const cats = CAT_COUNTS.map((c) => '<li><a href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a></li>').join('');
+  const more = [
+    ['全部词条', base + 'index.html', ''],
+    ['搜索', base + 'search.html', ''],
+    ['收藏', base + 'favorites.html', ''],
+    ['风格库', base + 'styles/index.html', String(STYLE_COUNT)],
+    ['动效', base + 'motion/index.html', String(MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0))],
+    ['RSS 订阅', base + 'rss.xml', ''],
+    ['站点地图', base + 'sitemap.xml', ''],
+  ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
+  return '<footer class="foot">'
+    + '<div class="foot__inner">'
+    + '<div class="foot__col foot__col--brand">'
+    + '<p class="foot__brand">' + SITE_NAME + '</p>'
+    + '<p class="foot__lede">' + TOTAL_COUNT + ' 条 AI 与开发术语的中文说明书</p>'
+    + '</div>'
+    + '<nav class="foot__col" aria-label="分类">'
+    + '<p class="foot__title">分类</p><ul class="foot__list foot__list--cats">' + cats + '</ul></nav>'
+    + '<nav class="foot__col" aria-label="更多">'
+    + '<p class="foot__title">更多</p><ul class="foot__list">' + more + '</ul></nav>'
+    + '</div>'
+    + '<div class="foot__bottom">'
+    + '<p class="foot__updated">最后更新：' + LAST_UPDATED + '</p>'
+    + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener">GitHub ↗</a>'
+    + '</div></footer>\n';
+}
+
+function layoutFoot(opts) {
+  return footHtml(opts.base)
+    + '<script type="module" src="' + opts.base + 'src/main.js"></script>\n'
+    + '</body>\n</html>\n';
+}
+
+/* 迷你界面：纯 HTML + CSS 画，每个步骤一份状态。全部静态输出，断网可读、爬虫可抓。 */
+function mockHead(m, inner) {
+  return '<div class="mock mock--' + esc(m.kind) + '" aria-hidden="true">'
+    + '<div class="mock__bar"><span class="mock__dot"></span><span class="mock__url">' + esc(m.title || 'example.com') + '</span></div>'
+    + '<div class="mock__body">' + inner + '</div></div>';
+}
+
+function mockForm(m, i, hl) {
+  const st = (m.states && m.states[i]) || {};
+  const fields = (m.fields || []).map((f, k) => {
+    const isInput = f.value === undefined || f.value === null || f.value === '';
+    return '<label class="mock__field">'
+      + '<span class="mock__label">' + esc(f.label) + '</span>'
+      + (isInput
+        ? '<input class="mock__input" type="text" value="' + esc(f.placeholder || '') + '" data-ui-field="' + k + '" aria-label="' + esc(f.label) + '">'
+        : '<span class="mock__value">' + esc(f.value) + '</span>')
+      + '</label>';
+  }).join('');
+  const cls = 'mock__btn' + (st.status ? ' mock__btn--' + st.status : '') + (hl.has('save-button') ? ' is-hl' : '');
+  const label = st.button || m.button || '保存';
+  return mockHead(m, '<div class="ui" data-ui>'
+    + fields
+    + '<div class="mock__actions"><button type="button" class="' + cls + '" data-ui-save>' + esc(label) + '</button>'
+    + '<button type="button" class="mock__btn mock__btn--ghost" data-ui-reset hidden>重来一次</button></div>'
+    + '<p class="mock__hint" data-ui-status>点一下按钮，看状态怎么变</p>'
+    + '<ol class="ui__log" data-ui-log aria-live="polite"></ol>'
+    + '</div>');
+}
+
+function mockSequence(m, i) {
+  const actors = m.actors || [];
+  const rows = (m.messages || []).map((msg, j) => {
+    const on = j <= i;
+    const now = j === i;
+    const dir = msg.dir === 'back' ? '←' : '→';
+    const from = actors[msg.dir === 'back' ? msg.to : msg.from];
+    const to = actors[msg.dir === 'back' ? msg.from : msg.to];
+    return '<li><button type="button" class="seq__row' + (on ? ' is-on' : '') + (now ? ' is-hl' : '') + '" data-seq-row>'
+      + '<span class="seq__who">' + esc(from) + '</span>'
+      + '<span class="seq__arrow" data-dir="' + (msg.dir === 'back' ? 'back' : 'fwd') + '">' + dir + '</span>'
+      + '<span class="seq__who">' + esc(to) + '</span>'
+      + '<span class="seq__label">' + esc(msg.label) + '</span></button></li>';
+  }).join('');
+  const head = '<div class="seq__actors">' + actors.map((a) => '<span>' + esc(a) + '</span>').join('') + '</div>';
+  return mockHead(m, head + '<ol class="seq__rows">' + rows + '</ol>');
+}
+
+function mockCode(m, i) {
+  const pane = (side) => {
+    const p = m[side] || {};
+    const lines = (p.code || '').split('\n').map((line, n) => {
+      const hot = (p.highlight || []).includes(n + 1) && side === (m.stepSide && m.stepSide[i] || 'right');
+      return '<span class="cmp__line' + (hot ? ' is-hl' : '') + '">' + esc(line || ' ') + '</span>';
+    }).join('');
+    return '<figure class="cmp__pane"><figcaption>' + esc(p.label || side) + '</figcaption><pre class="cmp__code">' + lines + '</pre></figure>';
+  };
+  return mockHead({ kind: 'code-compare', title: m.title }, '<div class="cmp">' + pane('left') + pane('right') + '</div>');
+}
+
+function mockTree(m, i) {
+  const nodes = (m.nodes || []).map((n) => {
+    const active = (n.step || 1) <= i + 1;
+    const hot = (n.hot && n.hot === i + 1);
+    return '<li class="tree__row tree__row--' + esc(n.state || 'same') + (active ? ' is-on' : '') + (hot ? ' is-hl' : '') + '"'
+      + ' style="padding-left:' + ((n.depth || 0) * 18) + 'px">'
+      + '<span class="tree__mark">' + (n.state === 'add' ? '+' : n.state === 'del' ? '−' : '·') + '</span>'
+      + '<span class="tree__label">' + esc(n.label) + '</span>'
+      + (n.note ? '<span class="tree__note">' + esc(n.note) + '</span>' : '') + '</li>';
+  }).join('');
+  return mockHead({ kind: 'tree-diff', title: m.title }, '<ul class="tree__list">' + nodes + '</ul>');
+}
+
+function mockTimeline(m, i) {
+  const items = (m.points || []).map((p, j) => {
+    const on = j <= i;
+    const now = j === i;
+    return '<li><button type="button" class="tl__row' + (on ? ' is-on' : '') + (now ? ' is-hl' : '') + '" data-tl-row>'
+      + '<span class="tl__at">' + esc(p.at || '') + '</span>'
+      + '<span class="tl__dot"></span>'
+      + '<span class="tl__label">' + esc(p.label) + '</span></button></li>';
+  }).join('');
+  return mockHead({ kind: 'timeline', title: m.title }, '<ol class="tl">' + items + '</ol>');
+}
+
+function mockTable(m, i) {
+  const head = '<thead><tr>' + (m.head || []).map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead>';
+  const rows = (m.rows || []).map((r, j) => {
+    const hot = (m.highlightRow === j) || ((m.stepRows || [])[i] === j);
+    return '<tr' + (hot ? ' class="is-hl"' : '') + ' data-tb-row>' + r.map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>';
+  }).join('');
+  return mockHead({ kind: 'table', title: m.title }, '<table class="mk-table">' + head + '<tbody>' + rows + '</tbody></table>');
+}
+
+/* 定制演示：多栏对比。一栏一个取值，差异靠视觉直接看出来。
+   形态 body：text（文字段落）/ box（方块宽度）/ bar（条形长度）/ swatch（色块） */
+function mockCompare(m, i) {
+  const cur = (m.currentByStep || [])[i];
+  const body = m.body || 'text';
+  const cols = (m.columns || []).map((c, j) => {
+    const st = c.style || {};
+    const css = Object.keys(st).map((k) => k.replace(/[A-Z]/g, (x) => '-' + x.toLowerCase()) + ':' + st[k]).join(';');
+    let inner = '';
+    if (body === 'text') {
+      inner = (m.text || []).map((p) => '<p>' + esc(p) + '</p>').join('');
+      inner = '<div class="cmp2__canvas" style="' + css + '">' + inner + '</div>';
+    } else if (body === 'box') {
+      inner = '<div class="cmp2__track"><span class="cmp2__box" style="' + css + '"></span></div>';
+    } else if (body === 'bar') {
+      inner = '<div class="cmp2__track"><span class="cmp2__bar" style="' + css + '"></span></div>'
+        + (c.value ? '<span class="cmp2__val">' + esc(c.value) + '</span>' : '');
+    } else {
+      inner = '<span class="cmp2__swatch" style="' + css + '"></span>';
+    }
+    return '<button type="button" class="cmp2__col' + (j === cur ? ' is-hl' : '') + '" data-cmp-focus>'
+      + '<figcaption>' + esc(c.label) + '</figcaption>'
+      + inner
+      + (c.note ? '<p class="cmp2__note">' + esc(c.note) + '</p>' : '') + '</button>';
+  }).join('');
+  const tip = m.tips ? '<p class="cmp2__tip">' + esc(m.tips[i] || m.tips[0]) + '</p>' : '';
+  return mockHead({ kind: 'compare', title: m.title }, '<div class="cmp2 cmp2--' + body + '">' + cols + '</div>' + tip);
+}
+/* 定制演示：样式权重。输的规则被划掉，赢的那条高亮，下方给出最终计算值。 */
+function mockSpec(m, i) {
+  const rows = (m.rules || []).map((r, j) => {
+    const win = r.winner;
+    const now = j === (m.currentByStep || [])[i];
+    return '<li class="spec__row' + (win ? ' is-win' : ' is-lose') + (now ? ' is-hl' : '') + '">'
+      + '<span class="spec__sel">' + esc(r.selector) + '</span>'
+      + '<span class="spec__decl">' + esc(r.prop) + ': ' + esc(r.value) + '</span>'
+      + '<span class="spec__mark">' + (win ? '生效' : '被覆盖') + '</span></li>';
+  }).join('');
+  const result = m.result ? '<p class="spec__result">最终计算值：<b>' + esc(m.result) + '</b></p>' : '';
+  return mockHead({ kind: 'spec', title: m.title }, '<ul class="spec">' + rows + '</ul>' + result);
+}
+
+/* 定制演示：作用域存活。左框是外层函数，右框是返回后被保留的变量。 */
+function mockScope(m, i) {
+  const left = (m.left || []).map((v) => '<div class="scope__var">' + esc(v) + '</div>').join('');
+  const right = (m.right || []).map((v) => '<div class="scope__var scope__var--live">' + esc(v) + '</div>').join('');
+  const cur = (m.currentByStep || [])[i];
+  const l = '<figure class="scope__pane' + (cur === 0 ? ' is-hl' : '') + '"><figcaption>' + esc(m.leftLabel || '外层函数执行时') + '</figcaption>' + left + '</figure>';
+  const r = '<figure class="scope__pane' + (cur === 1 ? ' is-hl' : '') + '"><figcaption>' + esc(m.rightLabel || '外层返回之后') + '</figcaption>' + right + '</figure>';
+  const note = m.notes ? '<p class="scope__note">' + esc(m.notes[i] || m.notes[0]) + '</p>' : '';
+  return mockHead({ kind: 'scope', title: m.title }, '<div class="scope">' + l + '<div class="scope__arrow" aria-hidden="true">→</div>' + r + '</div>' + note);
+}
+
+/* 并排面板：把一条流程摊成几栏（前端 / API / 后端 / 数据库），当前步那一格高亮。
+   数据格式：{ kind:'panels', columns:[{ title, note, items:[{text, step}] }] } */
+function mockPanels(m, i) {
+  const currentStep = i + 1;
+  const columns = (m.columns || []).map((col) => {
+    const items = (col.items || []).map((item) => {
+      const done = item.step < currentStep;
+      const now = item.step === currentStep;
+      const className = 'panel__item' + (done ? ' is-done' : '') + (now ? ' is-now' : '');
+      return '<li class="' + className + '">' + esc(item.text) + '</li>';
+    }).join('');
+    return '<button type="button" class="panel__col" data-panel-focus><h3 class="panel__title">' + esc(col.title) + '</h3>'
+      + (col.note ? '<p class="panel__note">' + esc(col.note) + '</p>' : '')
+      + '<ul class="panel__items">' + items + '</ul></button>';
+  }).join('');
+  return mockHead({ kind: 'panels', title: m.title }, '<div class="panels panels--' + (m.columns || []).length + '">' + columns + '</div>');
+}
+
+/* 应用型演示：浏览器窗口 + 真实控件（输入、按钮、表格、状态条）。 */
+function mockBrowser(m, i) {
+  const st = (m.states && m.states[i]) || {};
+  const rows = (m.rows || []).map((r, k) => '<tr' + (k === (m.rowByStep || [])[i] ? ' class="is-hl"' : '') + '>'
+    + r.map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('');
+  const table = rows
+    ? '<table class="app__table"><thead><tr>' + (m.head || []).map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table>'
+    : '';
+  const field = m.field
+    ? '<label class="app__field"><span>' + esc(m.field.label || '') + '</span>'
+      + '<input class="mock__input" type="text" value="' + esc(m.field.value || '') + '" aria-label="' + esc(m.field.label || '') + '"></label>'
+    : '';
+  const actions = (m.actions || []).map((a, k) => '<button type="button" class="app__btn' + (a.primary ? ' app__btn--primary' : '') + '"'
+    + (k === 0 ? ' data-app-action' : '') + '>' + esc(a.label) + '</button>').join('');
+  return mockHead({ kind: 'browser', title: m.title },
+    '<div class="app" data-app>'
+    + '<div class="app__bar"><span class="app__dots"><i></i><i></i><i></i></span>'
+    + '<span class="app__url">' + esc(m.url || 'app.example.com') + '</span></div>'
+    + '<div class="app__body">'
+    + (m.title2 ? '<h4 class="app__h">' + esc(m.title2) + '</h4>' : '')
+    + (field || '') + table + (actions ? '<div class="app__actions">' + actions + '</div>' : '')
+    + '<p class="app__status" data-app-status>' + esc(st.hint || m.hint || '点一下按钮试试') + '</p>'
+    + '</div></div>');
+}
+
+/* 网络型演示：请求行 + 发送按钮 + 响应块，点发送后逐段出现。 */
+function mockNetwork(m, i) {
+  const headers = (m.requestHeaders || []).map((h) => '<li>' + esc(h) + '</li>').join('');
+  return mockHead({ kind: 'network', title: m.title },
+    '<div class="net" data-net>'
+    + '<div class="net__row"><span class="net__method">' + esc(m.method || 'GET') + '</span>'
+    + '<span class="net__path">' + esc(m.path || '/api') + '</span>'
+    + '<button type="button" class="app__btn app__btn--primary" data-net-send>发送请求</button></div>'
+    + (headers ? '<ul class="net__headers">' + headers + '</ul>' : '')
+    + '<div class="net__resp" hidden><div class="net__status">' + esc(m.status || '200 OK') + '</div>'
+    + '<pre class="net__body">' + esc(m.response || '{}') + '</pre>'
+    + '<p class="net__note">' + esc(m.note || '') + '</p></div>'
+    + '</div>');
+}
+
+/* 流水线型演示：阶段按钮 + 运行面板 + 逐行日志。 */
+function mockPipeline(m, i) {
+  const stages = (m.stages || []).map((s, k) => '<button type="button" class="pipe__stage' + (k === 0 ? ' is-on' : '') + '" data-pipe-stage="' + k + '">'
+    + '<b>' + esc(s.label) + '</b><span>' + esc(s.detail || '') + '</span></button>').join('');
+  const logs = (m.log || []).map((line) => '<li>' + esc(line) + '</li>').join('');
+  return mockHead({ kind: 'pipeline', title: m.title },
+    '<div class="pipe" data-pipe>'
+    + '<div class="pipe__stages">' + stages + '</div>'
+    + '<div class="pipe__panel"><div class="pipe__head"><span class="pipe__dot"></span>'
+    + '<span class="pipe__name">' + esc(m.panelTitle || '流水线输出') + '</span>'
+    + '<button type="button" class="app__btn app__btn--primary" data-pipe-run>运行</button></div>'
+    + '<ol class="pipe__log" data-pipe-log>' + logs + '</ol>'
+    + '<p class="pipe__result" data-pipe-result>' + esc(m.result || '') + '</p></div>'
+    + '</div>');
+}
+
+/* 并排窗口型演示：2–3 个小应用窗口，点哪个聚焦哪个。用于「改前 / 改后」类对比。 */
+function mockDuo(m, i) {
+  const panes = (m.panes || []).map((pane, k) => {
+    const rows = (pane.rows || []).map((r) => '<tr>' + r.map((c) => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('');
+    const table = rows ? '<table class="app__table">' + (pane.head ? '<thead><tr>' + pane.head.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead>' : '') + '<tbody>' + rows + '</tbody></table>' : '';
+    const lines = (pane.lines || []).map((line) => '<li>' + esc(line) + '</li>').join('');
+    const list = lines ? '<ul class="duo__lines">' + lines + '</ul>' : '';
+    return '<button type="button" class="duo__pane' + (pane.tone ? ' duo__pane--' + pane.tone : '') + '" data-duo-focus>'
+      + '<span class="duo__bar"><i></i><i></i><i></i><b>' + esc(pane.title || '') + '</b></span>'
+      + '<span class="duo__body">' + table + list
+      + (pane.note ? '<span class="duo__note">' + esc(pane.note) + '</span>' : '') + '</span></button>';
+  }).join('');
+  return mockHead({ kind: 'duo', title: m.title }, '<div class="duo" data-duo>' + panes + '</div>');
+}
+
+/* 多窗口协作型演示：3–4 个角色窗口并排，每个带状态胶囊。 */
+function mockWorkspace(m, i) {
+  const panes = (m.panes || []).map((pane) => {
+    const lines = (pane.lines || []).map((line) => '<li>' + esc(line) + '</li>').join('');
+    return '<button type="button" class="ws__pane" data-ws-focus>'
+      + '<span class="ws__head"><b>' + esc(pane.title) + '</b>'
+      + (pane.status ? '<em class="ws__pill">' + esc(pane.status) + '</em>' : '') + '</span>'
+      + '<ul class="ws__lines">' + lines + '</ul></button>';
+  }).join('');
+  return mockHead({ kind: 'workspace', title: m.title }, '<div class="ws" data-ws>' + panes + '</div>');
+}
+
+function mockPanel(t, step, i) {
+  const m = t.flow.mock;
+  if (!m) return '';
+  const hl = new Set(step.highlight || []);
+  if (m.kind === 'duo') return mockDuo(m, i);
+  if (m.kind === 'workspace') return mockWorkspace(m, i);
+  if (m.kind === 'pipeline') return mockPipeline(m, i);
+  if (m.kind === 'browser') return mockBrowser(m, i);
+  if (m.kind === 'network') return mockNetwork(m, i);
+  if (m.kind === 'panels') return mockPanels(m, i);
+  if (m.kind === 'compare' || m.kind === 'spacing') return mockCompare(m, i);
+  if (m.kind === 'spec') return mockSpec(m, i);
+  if (m.kind === 'scope') return mockScope(m, i);
+  if (m.kind === 'sequence') return mockSequence(m, i);
+  if (m.kind === 'code-compare') return mockCode(m, i);
+  if (m.kind === 'tree-diff') return mockTree(m, i);
+  if (m.kind === 'timeline') return mockTimeline(m, i);
+  if (m.kind === 'table') return mockTable(m, i);
+  return mockForm(m, i, hl);
+}
+function flowBlock(t) {
+  const steps = t.flow.steps.map((s, i) => {
+    return '<li class="step" data-step="' + (i + 1) + '"' + (i === 0 ? '' : ' hidden') + '>'
+      + '<span class="step__no">' + (i + 1) + '</span>'
+      + '<div class="step__main">'
+      + '<div class="mock-wrap anim-' + t.slug + ' anim-kind-' + (t.flow.mock && t.flow.mock.kind || 'none') + '">' + mockPanel(t, s, i) + '</div>'
+      + '<div class="step__body"><b>' + esc(s.label) + '</b>'
+      + '<p>' + esc(s.caption) + '</p>'
+      + (s.target ? '<p class="step__target">本页重点：<span class="hl">' + esc(s.target) + '</span></p>' : '')
+      + '</div></div></li>';
+  }).join('');
+  const tabs = t.flow.steps.map((s, i) => '<button type="button" class="flowtab' + (i === 0 ? ' is-on' : '')
+    + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-flow-goto="' + i + '">'
+    + esc(s.label) + '</button>').join('');
+  return '<section class="block card-block" id="flow-demo"><h2>分步演示</h2>'
+    + '<p class="block__note">' + esc(t.flow.title) + '</p>'
+    + '<div class="flow" data-kind="' + esc(t.flow.kind) + '">'
+    + '<div class="flowtabs" role="tablist" aria-label="演示步骤">' + tabs + '</div>'
+    + '<ol class="flow__steps">' + steps + '</ol>'
+    + '<div class="flow__bar"><button type="button" class="btn" data-flow-prev disabled>上一步</button>'
+    + '<span class="flow__progress" aria-live="polite">1 / ' + t.flow.steps.length + '</span>'
+    + '<button type="button" class="btn" data-flow-next>下一步</button></div></div></section>';
+}
+function quizBlock(t) {
+  const opts = t.quiz.options.map((o, i) => {
+    const letter = 'ABC'[i] || String(i + 1);
+    return '<li><button type="button" class="quiz__opt" data-i="' + i + '">'
+      + '<span class="quiz__letter">' + letter + '</span><span>' + esc(o) + '</span></button></li>';
+  }).join('');
+  return '<div class="quizcard"><span class="quizcard__label">选择题 · 选择一个你认为最合适的答案</span>'
+    + '<p class="quiz__q">' + esc(t.quiz.question) + '</p>'
+    + '<ol class="quiz__opts" data-answer="' + t.quiz.answer + '">' + opts + '</ol>'
+    + '<p class="quiz__explain" hidden>正确选项：' + (t.quiz.answer + 1) + ' · ' + esc(t.quiz.explain) + '</p>'
+    + '<button type="button" class="btn btn--ghost" data-quiz-reset hidden>重做</button></div>';
+}
+
+function promptBlock(t) {
+  const one = (label, text, key) => '<div class="prompt"><div class="prompt__head"><b>' + label + '</b>'
+    + '<button type="button" class="btn btn--sm" data-copy="' + key + '">复制</button></div>'
+    + '<p class="prompt__text" data-copy-src="' + key + '">' + esc(text) + '</p></div>';
+  return '<section class="block card-block" id="prompts"><h2>给 AI 的提示词</h2>'
+    + one('口语版（先描述现象）', t.prompts.vague, 'vague')
+    + one('精准版（做什么 / 边界 / 验收）', t.prompts.precise, 'precise') + '</section>';
+}
+
+/* 要点内联演示：把一个要点和一小块可视化证据并排放，避免只有文字。
+   支持四种极简形态：chips（标签组）、buttons（按钮态）、bars（条形对比）、code（一行代码）。 */
+/* 从要点正文里已经写出的事实推导一块内联演示：
+   有数字对比就画条形，有一串并列项就摆标签，有代码片段就给一行等宽。
+   只重排作者已经写下的事实，不新造数据。 */
+function deriveDemo(point) {
+  const body = String(point.body || '');
+
+  const numbers = [...body.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*(秒|ms|毫秒|KB|MB|GB|px|%|倍|条|个|行|次|天|小时|分钟|周)/g)];
+  if (numbers.length >= 2) {
+    const values = numbers.slice(0, 3).map((match) => ({ value: parseFloat(match[1]), unit: match[2] }));
+    const max = Math.max(...values.map((item) => item.value));
+    const items = values.map((item) => {
+      const ratio = max === 0 ? 0 : Math.round((item.value / max) * 100);
+      return { label: item.value + item.unit, width: Math.max(6, ratio) + '%', value: item.value + item.unit };
+    });
+    return { kind: 'bars', items };
+  }
+
+  const chunks = body
+    .split(/[。；：，、]/)
+    .map((part) => part.replace(/^[\s「」“”（）()]+|[\s「」“”（）()]+$/g, ''))
+    .filter((part) => part.length >= 2 && part.length <= 12);
+  if (chunks.length >= 2) {
+    return { kind: 'chips', items: chunks.slice(0, 4) };
+  }
+
+  const inline = body.match(/`([^`]{2,40})`/);
+  if (inline) return { kind: 'code', text: inline[1] };
+
+  // 没有数字也没有并列项时，退化成「关键句强调条」：只把原文里的第一个分句提出来，不编内容
+  const firstClause = body.split(/[。；，]/)[0].trim();
+  if (firstClause.length >= 6) return { kind: 'quote', text: firstClause };
+
+  return null;
+}
+
+function pointDemo(demo) {
+  if (!demo) return '';
+  demo = demo || {};
+  if (demo.kind === 'chips') {
+    const chips = (demo.items || []).map((item) => '<span class="chip">' + esc(item) + '</span>').join('');
+    return '<div class="pdemo pdemo--chips">' + chips + '</div>';
+  }
+  if (demo.kind === 'buttons') {
+    const buttons = (demo.items || []).map((item) => '<span class="pdemo__btn">' + esc(item) + '</span>').join('');
+    return '<div class="pdemo pdemo--buttons">' + buttons + '</div>';
+  }
+  if (demo.kind === 'bars') {
+    const bars = (demo.items || []).map((item) => {
+      return '<span class="pdemo__bar"><b>' + esc(item.label) + '</b>'
+        + '<span class="pdemo__track"><span style="width:' + esc(item.width) + '"></span></span>'
+        + '<em>' + esc(item.value) + '</em></span>';
+    }).join('');
+    return '<div class="pdemo pdemo--bars">' + bars + '</div>';
+  }
+  if (demo.kind === 'quote') {
+    return '<div class="pdemo pdemo--quote">' + esc(demo.text || '') + '</div>';
+  }
+  return '<div class="pdemo pdemo--code"><code>' + esc(demo.text || '') + '</code></div>';
+}
+
+function termPageMeta(t, all, base) {
+  const index = all.findIndex((x) => x.slug === t.slug);
+  const prev = all[index - 1];
+  const next = all[index + 1];
+  const catName = CATEGORY_NAMES[t.category] || t.category;
+  const title = t.zh + '（' + t.en + '）是什么｜' + catName + ' · ' + SITE_NAME;
+  const desc = t.definition.slice(0, 100);
+  const ld = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: SITE_NAME, item: SITE + '/' },
+          { '@type': 'ListItem', position: 2, name: catName, item: SITE + '/' + t.category + '/' },
+          { '@type': 'ListItem', position: 3, name: t.zh + ' ' + t.en, item: SITE + '/t/' + t.slug + '.html' },
+        ],
+      },
+      {
+        '@type': 'DefinedTerm',
+        name: t.zh,
+        alternateName: t.en,
+        description: t.definition,
+        inDefinedTermSet: { '@type': 'DefinedTermSet', name: SITE_NAME, url: SITE + '/' + t.category + '/' },
+        url: SITE + '/t/' + t.slug + '.html',
+      },
+    ],
+  };
+  const preLinks = (t.prerequisites || []).map((slug) => {
+    const found = all.find((x) => x.slug === slug);
+    return '<a class="c-ref c-link" href="' + base + 't/' + slug + '.html">' + esc(found ? found.zh : slug) + ' <b>' + esc(found ? found.en : '') + '</b></a>';
+  }).join('');
+  const aliasChips = (t.aliases || []).map((alias) => '<em>' + esc(alias) + '</em>').join('');
+  // 模糊版要点列表：取既有三条要点中的前两条戒条（不新造内容）
+  const avoidItems = (t.points || []).slice(0, 2).map((p) => '<li>' + esc(p.body) + '</li>').join('');
+  return { prev, next, catName, title, desc, ld, preLinks, aliasChips, avoidItems };
+}
+
+function termPageFlow(t, base) {
+  // 流程站点概览：N 站横排（≤4 站带箭头分隔，>4 站等宽网格），状态条按步数分段
+  const stepCount = (t.flow && t.flow.steps) ? t.flow.steps.length : 0;
+  const gridCols = stepCount <= 4
+    ? Array.from({ length: stepCount * 2 - 1 }, (_, k) => (k % 2 === 0 ? 'minmax(0,1fr)' : 'auto')).join(' ')
+    : 'repeat(' + stepCount + ', minmax(0,1fr))';
+  const stepZone = (s, i) => {
+    const segs = t.flow.steps.map((x, j) => '<i class="' + (j === i ? 'is-hot' : 'is-dim') + '"></i>').join('');
+    const num = String(i + 1).padStart(2, '0');
+    return '<div class="fj-zone fj-zone-' + (i + 1) + (i === 0 ? ' is-active' : '') + '" data-fj-zone="' + i + '">'
+      + '<header class="fj-zone-head"><strong>' + esc(s.label) + '</strong><span>' + num + '</span></header>'
+      + '<div class="fj-zone-body"><span class="fj-caption">' + esc(s.caption) + '</span>'
+      + '<span class="fj-state" aria-hidden="true">' + segs + '</span></div></div>';
+  };
+  const zones = (t.flow.steps || []).map(stepZone);
+  const scene = stepCount <= 4
+    ? zones.join('<div class="fj-path"><span class="fj-path-arrow">→</span></div>')
+    : zones.join('');
+  const nowHead = (i) => {
+    const s = t.flow.steps[i];
+    return '<span class="fj-now-index">' + (i + 1) + ' / ' + stepCount + '</span>'
+      + '<strong>' + esc(s.label) + '</strong>'
+      + (s.target ? '<em>本页重点</em>' : '');
+  };
+  const nowDetail = (i) => {
+    const s = t.flow.steps[i];
+    return '<p class="fj-now-detail">' + esc(s.caption)
+      + (s.target ? '<span class="fj-now-target"> · ' + esc(s.target) + '</span>' : '') + '</p>';
+  };
+  // R4 演示结构不改：复用 mockPanel 渲染每步完整演示，当前步之外 hidden
+  const stepPanels = (t.flow.steps || []).map((s, i) => '<div class="fj-step"' + (i === 0 ? '' : ' hidden') + ' data-fj-step="' + i + '">'
+    + mockPanel(t, s, i) + '</div>').join('');
+  return { gridCols, scene, nowHead, nowDetail, stepPanels };
+}
+
+function termPageExtras(t, all, base) {
+  const opts = t.quiz.options.map((o, i) => {
+    return '<label class="flow-practice-option" data-quiz-opt="' + i + '">'
+      + '<input type="radio" name="quiz-' + t.slug + '" value="' + i + '">'
+      + '<span class="flow-practice-marker" aria-hidden="true">' + 'ABC'[i] + '</span>'
+      + '<span class="flow-practice-label">' + esc(o) + '</span></label>';
+  }).join('');
+  const points = t.points.map((p, i) => {
+    const demo = p.demo || deriveDemo(p);
+    return '<div class="distinction-card"><div class="distinction-head"><b>' + String(i + 1).padStart(2, '0') + '</b><span>' + esc(p.title) + '</span></div>'
+      + '<p>' + esc(p.body) + '</p>' + pointDemo(demo) + '</div>';
+  }).join('');
+  const sameCat = all.filter((x) => x.category === t.category && x.slug !== t.slug);
+  const afterMe = sameCat.slice(sameCat.indexOf(t) + 1);
+  const nextUp = (afterMe.length ? afterMe : sameCat).slice(0, 3);
+  const related = relatedTerms(t, all, 3);
+  const learnLink = (item, i) => cRefLink(item, i, base);
+  const nextUpLinks = nextUp.map(learnLink).join('');
+  const relatedLinks = related.map(learnLink).join('');
+  const relatedStyles = (t.relatedStyles || []).map((slug) => STYLE_INDEX.get(slug)).filter(Boolean);
+  const styleItems = relatedStyles.map((s) => {
+    return '<li class="stylebox"><a href="' + base + 'styles/' + s.slug + '.html">'
+      + '<span class="stylebox__head"><b>' + esc(s.zh) + '</b><i>' + esc(s.en) + '</i></span>'
+      + stylePreview(s) + '</a></li>';
+  }).join('');
+  const furtherItems = (t.further || []).map((f) => {
+    let host = '';
+    try { host = new URL(f.url).hostname.replace('www.', ''); } catch (e) { host = ''; }
+    return '<a class="reference-link" href="' + esc(f.url) + '" rel="noopener noreferrer" target="_blank">'
+      + '<span class="reference-title">' + esc(f.label) + '</span>'
+      + '<span class="reference-source">' + esc(host) + ' ↗</span></a>';
+  }).join('');
+  return { opts, points, nextUpLinks, relatedLinks, styleItems, furtherItems };
+}
+
+function termPageScriptsS(t, prev, next, base) {
+  const stepsData = (t.flow.steps || []).map((s) => ({ label: s.label, caption: s.caption, target: s.target || '' }));
+  return '<script>(function(){'
+    + 'var KEY_FAV="vd:fav";'
+    + 'var readSet=function(k){try{return new Set(JSON.parse(localStorage.getItem(k)||"[]"))}catch(e){return new Set()}};'
+    + 'var writeSet=function(k,s){try{localStorage.setItem(k,JSON.stringify([...s].slice(0,200)))}catch(e){}};'
+    + 'function toast(msg){var el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.appendChild(el);requestAnimationFrame(function(){el.classList.add("is-on")});setTimeout(function(){el.classList.remove("is-on");setTimeout(function(){el.remove()},300)},1500)}'
+    + 'function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(text).then(function(){return true}).catch(function(){return false})}return Promise.resolve(false)}'
+    // 收藏（与全站 vd:fav 互通）
+    + 'var favBtn=document.querySelector("[data-fav-term]");'
+    + 'if(favBtn){var favs=readSet(KEY_FAV);var slug=favBtn.getAttribute("data-fav-term");'
+    + 'var paint=function(){var on=favs.has(slug);favBtn.setAttribute("aria-pressed",String(on));favBtn.setAttribute("title",on?"取消收藏":"收藏术语");favBtn.setAttribute("aria-label",on?"取消收藏":"收藏术语");};'
+    + 'paint();favBtn.addEventListener("click",function(){if(favs.has(slug)){favs.delete(slug);toast("已取消收藏")}else{favs.add(slug);toast("已收藏")}writeSet(KEY_FAV,favs);paint()});}'
+    // 复制为 Markdown
+    + termScriptsPart1(t, prev, next, base)
+    + termScriptsPart2(t, prev, next, base, stepsData)
+    + termScriptsPart3(t, prev, next, base)
+    + termScriptsPart4(t, prev, next, base)
+    + termScriptsPart5(t, prev, next, base);
+}
+
+function termScriptsPart1(t, prev, next, base) {
+  return 'var mdBtn=document.querySelector("[data-copy-md-term]");'
+    + 'if(mdBtn){mdBtn.addEventListener("click",function(){var h=document.querySelector("h1");'
+    + 'var def=' + JSON.stringify(t.definition) + ';var eg=' + JSON.stringify(t.example) + ';'
+    + 'var vg=' + JSON.stringify((t.prompts && t.prompts.vague) || '') + ';var pc=' + JSON.stringify((t.prompts && t.prompts.precise) || '') + ';'
+    + 'var pts=[],i;document.querySelectorAll("[data-md-src]").forEach(function(n){var txt=n.textContent.replace(/\\s+/g," ").trim();if(txt)pts.push(txt)});'
+    + 'var out="## 定义\\n"+def+"\\n\\n## 例如\\n"+eg+"\\n\\n## 提示词\\n- 口语版："+vg+"\\n- 精准版："+pc+"\\n\\n## 要点\\n"+pts.map(function(x){return "- "+x}).join("\\n");'
+    + 'copyText(out).then(function(ok){toast(ok?"已复制 Markdown":"复制失败，请手动选择")});});}'
+    // 流程步进：站点高亮 + 当前步 mock 面板;
+}
+
+function termScriptsPart2(t, prev, next, base, stepsData) {
+  return 'var zones=document.querySelectorAll("[data-fj-zone]");'
+    + 'var fjPrev=document.querySelector("[data-fj-prev]");'
+    + 'var fjNext=document.querySelector("[data-fj-next]");'
+    + 'var fjNow=document.querySelector("[data-fj-now]");'
+    + 'var stepsData=' + JSON.stringify(stepsData) + ';'
+    + 'var at=0;'
+    + 'function paintStep(){zones.forEach(function(z,i){z.classList.toggle("is-active",i===at)});'
+    + 'document.querySelectorAll("[data-fj-step]").forEach(function(p){p.hidden=Number(p.getAttribute("data-fj-step"))!==at});'
+    + 'if(fjPrev)fjPrev.disabled=at===0;if(fjNext)fjNext.disabled=at===stepsData.length-1;'
+    + 'if(fjNow&&stepsData.length){var d=stepsData[at];'
+    + 'var esc2=function(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")};'
+        + 'fjNow.innerHTML=\'<div class="fj-now-head"><span class="fj-now-index">\'+(at+1)+\' / \'+stepsData.length+\'</span>\''
+    + '+\'<strong>\'+esc2(d.label)+\'</strong>\''
+    + '+(d.target?\'<em>本页重点</em>\':\'\')+\'</div><p class="fj-now-detail">\'+esc2(d.caption)'
+    + '+(d.target?\'<span class="fj-now-target"> · \'+esc2(d.target)+\'</span>\':\'\')+\'</p>\';}}'
+    + 'if(fjPrev&&fjNext){fjPrev.addEventListener("click",function(){if(at>0){at--;paintStep()}});'
+    + 'fjNext.addEventListener("click",function(){if(at<stepsData.length-1){at++;paintStep()}});}'
+    + 'var scene=document.querySelector(".fj-scene");'
+    + 'if(scene){scene.addEventListener("keydown",function(e){if(e.key==="ArrowLeft"&&at>0){at--;paintStep()}if(e.key==="ArrowRight"&&at<stepsData.length-1){at++;paintStep()}})}'
+    + 'paintStep();';
+}
+
+function termScriptsPart3(t, prev, next, base) {
+  // 选择题
+  return 'var answer=' + (t.quiz && typeof t.quiz.answer === 'number' ? t.quiz.answer : -1) + ';'
+    + 'var explainEl=document.querySelector("[data-quiz-explain]");'
+    + 'var resetBtn=document.querySelector("[data-quiz-reset]");'
+    + 'document.querySelectorAll("[data-quiz-opt]").forEach(function(label){label.addEventListener("click",function(){'
+    + 'if(label.classList.contains("is-right")||label.classList.contains("is-wrong"))return;'
+    + 'var i=Number(label.getAttribute("data-quiz-opt"));'
+    + 'document.querySelectorAll("[data-quiz-opt]").forEach(function(l){l.classList.remove("is-right","is-wrong")});'
+    + 'label.classList.add(i===answer?"is-right":"is-wrong");'
+    + 'if(i!==answer&&answer>=0){var rightEl=document.querySelector("[data-quiz-opt=\\"+answer+\\"]");if(rightEl)rightEl.classList.add("is-right");}'
+    + 'var input=label.querySelector("input");if(input)input.checked=true;'
+    + 'if(explainEl){explainEl.hidden=false}'
+    + 'if(resetBtn){resetBtn.hidden=false}'
+    + '});});'
+    + 'if(resetBtn){resetBtn.addEventListener("click",function(){document.querySelectorAll("[data-quiz-opt]").forEach(function(l){l.classList.remove("is-right","is-wrong");var input=l.querySelector("input");if(input)input.checked=false});if(explainEl)explainEl.hidden=true;resetBtn.hidden=true})}';
+}
+
+function termScriptsPart4(t, prev, next, base) {
+  // 页内顶栏 is-stuck
+  return 'var topbar=document.querySelector(".detail-topbar");'
+    + 'var onScroll=function(){if(topbar)topbar.classList.toggle("is-stuck",window.scrollY>0)};'
+    + 'window.addEventListener("scroll",onScroll,{passive:true});onScroll();';
+}
+
+function termScriptsPart5(t, prev, next, base) {
+  // 键盘：←→ 切词条（焦点在 fj-scene 内时让给步进）、Esc 回分类
+  return 'var prevHref=' + JSON.stringify(prev ? base + 't/' + prev.slug + '.html' : null) + ';'
+    + 'var nextHref=' + JSON.stringify(next ? base + 't/' + next.slug + '.html' : null) + ';'
+    + 'var catHref=' + JSON.stringify(base + t.category + '/index.html') + ';'
+    + 'function onKey(e){var tgt=e.target;if(tgt&&(tgt.tagName==="INPUT"||tgt.tagName==="TEXTAREA"))return;var inScene=tgt&&tgt.closest&&tgt.closest(".fj-scene");if(inScene)return;if(e.key==="Escape"){window.location.href=catHref;return}if(e.key==="ArrowLeft"&&prevHref){window.location.href=prevHref}if(e.key==="ArrowRight"&&nextHref){window.location.href=nextHref}}'
+    + 'document.addEventListener("keydown",onKey);'
+    + '})();<\/script>';
+;
+}
+
+
+
+/* 页内目录：6 个锚点全部指向真实区块（这 6 个区块在全部词条页上都有） */
+const TOC_ITEMS = [['prompts', '提示词卡'], ['flow', '分步演示'], ['quiz', '选择题'], ['points', '三条要点'], ['learn', '接着学'], ['references', '延伸阅读']];
+function tocNav() {
+  return '<nav class="toc" aria-label="本页目录"><span class="toc__title">本页目录</span><ol class="toc__list">'
+    + TOC_ITEMS.map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
+    + '</ol></nav>';
+}
+
+function termPageSections(t, base, d) {
+  const motionSec = t.motion && t.motion.id
+    ? '<section class="motion-section" id="motion"><div class="section-title">现场动效</div>'
+      + '<p class="flow-overview-p">' + esc(t.motion.label || '') + '</p>'
+      + '<div class="md-demo md-demo--wide">' + motionDemo(t.motion.id) + '</div>'
+      + '<p class="source-note"><a href="' + (t.motion.base || '../') + 'motion/index.html">看全部 26 个动效 →</a></p></section>'
+    : '';
+  const stylesSec = d.styleItems
+    ? '<section class="styles-section"><div class="section-title">相关风格</div>'
+      + '<p class="flow-overview-p">同一条原则在不同风格里长什么样，点进去看完整示例</p>'
+      + '<style>' + STYLE_SHEET + '</style>'
+      + '<ul class="styleboxes">' + d.styleItems + '</ul></section>'
+    : '';
+  const body =
+    termSecPart1(t, base, d)
+    + termSecPart2(t, base, d)
+    + termSecPart3(t, base, d)
+    + termSecPart4(t, base, d)
+    + termSecPart5(t, base, d)
+    + termSecPart6(t, base, d, motionSec, stylesSec);
+  return body;
+}
+
+function termSecPart1(t, base, d) {
+  return '<div class="detail">'
+    + '<div class="detail-topbar">'
+    + '<nav class="detail-breadcrumb" aria-label="面包屑">'
+    + '<a class="detail-back-button" href="' + base + t.category + '/index.html" aria-label="返回' + d.catName + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
+    + '<a class="breadcrumb-link" href="' + base + 'index.html">全部词条</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<a class="breadcrumb-link" href="' + base + t.category + '/index.html">' + d.catName + '</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<span class="breadcrumb-current">' + esc(t.zh) + '</span></nav>'
+    + '<div class="detail-topbar-actions">'
+    + '<button type="button" class="favorite-button" data-fav-term="' + t.slug + '" aria-pressed="false" aria-label="收藏术语" title="收藏术语">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
+    + '<button type="button" class="detail-copy-markdown" data-copy-md-term>'
+    + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
+    + '<span>复制为 Markdown</span></button>'
+    + '</div></div>'
+    + '<nav class="detail-entry-navigation" aria-label="相邻词条">'
+    + (d.prev ? '<a class="float-nav left" href="' + base + 't/' + d.prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(d.prev.zh) + '</span></a>' : '')
+    + (d.next ? '<a class="float-nav right" href="' + base + 't/' + d.next.slug + '.html"><span class="fn-text">' + esc(d.next.zh) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + '</nav>'
+    + '<div class="detail-body detail-entry-' + t.slug + '">'
+    + tocNav();
+}
+
+function termSecPart2(t, base, d) {
+  return '<section class="detail-hero" id="detail-hero">'
+    + '<div class="dh-head"><h1>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h1>'
+    + '<button type="button" class="pronunciation-button" data-speak="' + esc(t.zh) + '" aria-label="朗读" title="朗读">' + ICONS.volume + '</button></div>'
+    + '<div class="dh-quote"><span class="dh-quote-label">你可能会说</span>'
+    + '<p class="dh-quote-text">' + esc(t.question) + '</p></div>'
+    + '<div class="dh-tagline"><strong class="dh-summary-lead">' + esc(t.definition) + '</strong>'
+    + '<span class="dh-summary-separator" aria-hidden="true">·</span>'
+    + '<span>' + esc(t.example) + '</span>'
+    + (d.preLinks ? '<div class="prerequisite-row" aria-label="先知道"><span class="prerequisite-label">先知道</span><div class="prerequisite-links">' + d.preLinks + '</div></div>' : '')
+    + '</div>'
+    + (d.aliasChips ? '<div class="alias-row" aria-label="也常被叫作"><span>也常被叫作</span>' + d.aliasChips + '</div>' : '')
+    + '</section>';
+}
+
+function termSecPart3(t, base, d) {
+  return '<section class="agent-prompt-card has-contrast" id="prompts" aria-labelledby="agent-prompt-card-title-term">'
+    + '<div class="agent-prompt-card-head">'
+    + '<div class="agent-prompt-card-titles"><h2 class="agent-prompt-card-title" id="agent-prompt-card-title-term">你可以这样告诉 AI Agent</h2>'
+    + '<span class="agent-prompt-card-sub">可直接复制给 Cursor / Claude Code / Codex</span></div>'
+    + '<div class="agent-prompt-card-actions">'
+    + '<button type="button" class="agent-prompt-copy-btn" data-copy="precise">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
+    + '<span>一键复制 Prompt</span></button></div></div>'
+    + '<div class="agent-prompt-card-grid is-split">'
+    + '<div class="agent-prompt-pane is-avoid">'
+    + '<div class="agent-prompt-pane-head"><span class="agent-prompt-badge is-avoid"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span>模糊口语误区</span></span></div>'
+    + '<p class="agent-prompt-vague-quote" data-md-src>「 ' + esc((t.prompts && t.prompts.vague) || '') + ' 」</p>'
+    + '<ul class="agent-prompt-avoid-list">' + d.avoidItems + '</ul></div>'
+    + '<div class="agent-prompt-pane is-good">'
+    + '<div class="agent-prompt-pane-head"><span class="agent-prompt-badge is-good"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>精准结构化约束 Prompt</span></span></div>'
+    + '<blockquote class="agent-prompt-quote"><p data-copy-src="precise" data-md-src>' + esc((t.prompts && t.prompts.precise) || '') + '</p></blockquote>'
+    + '</div></div></section>';
+}
+
+function termSecPart4(t, base, d) {
+  return '<div class="flow-details" id="flow">'
+    + '<section class="flow-overview"><h2 id="flow-lesson-title">' + esc((t.flow && t.flow.title) || '') + '</h2>'
+    + '<p>突出显示的步骤表示当前术语在这条流程里负责的位置。</p></section>'
+    + '<div class="flow-journey" tabindex="0" aria-label="流程演示，可用左右方向键切换步骤">'
+    + '<div class="fj-scene" style="grid-template-columns:' + d.gridCols + '">' + d.scene + '</div>'
+    + '<div class="fj-control">'
+    + '<button type="button" class="fj-nav" data-fj-prev disabled>上一步</button>'
+    + '<div class="fj-now" data-fj-now><div class="fj-now-head">' + d.nowHead(0) + '</div>' + d.nowDetail(0) + '</div>'
+    + '<button type="button" class="fj-nav" data-fj-next>下一步</button>'
+    + '</div>'
+    + '<div class="fj-steps">' + d.stepPanels + '</div>'
+    + '</div>'
+    + (t.summary ? '<aside class="flow-boundary"><strong>使用边界</strong>' + esc(t.summary) + '</aside>' : '');
+}
+
+function termSecPart5(t, base, d) {
+  return '<section class="flow-practice" id="quiz" aria-labelledby="flow-practice-title">'
+    + '<div class="flow-practice-heading"><span class="flow-practice-kicker">选择题</span>'
+    + '<span class="flow-practice-hint">选择一个你认为最合适的答案</span></div>'
+    + '<h2 id="flow-practice-title">' + esc(t.quiz.question) + '</h2>'
+    + '<div class="flow-practice-options">' + d.opts + '</div>'
+    + '<p class="flow-practice-explain" data-quiz-explain hidden><b>正确选项：' + 'ABC'[t.quiz.answer] + '</b> · ' + esc(t.quiz.explain) + '</p>'
+    + '<button type="button" class="quiz-reset-btn" data-quiz-reset hidden>重做</button>'
+    + '</section></div>';
+}
+
+function termSecPart6(t, base, d, motionSec, stylesSec) {
+  return '<section class="points-section" id="points"><h2 class="section-title">三条要点</h2>'
+    + '<div class="distinction-grid">' + d.points + '</div></section>'
+    + motionSec
+    + (d.nextUpLinks ? '<section class="learning-section" id="learn"><h2 class="section-title">接下来学什么</h2><div class="learning-links">' + d.nextUpLinks + '</div>'
+      + (d.relatedLinks ? '<div class="related-links" aria-label="相关词条">' + d.relatedLinks + '</div>' : '') + '</section>' : '')
+    + stylesSec
+    + (d.furtherItems ? '<section class="references-section" id="references"><h2 class="section-title">延伸阅读 · 权威出处</h2>'
+      + '<div class="reference-list">' + d.furtherItems + '</div>'
+      + '<p class="source-note">以上为该词条的事实核对来源，正文解释由本站编辑撰写并逐条核对；示例数值为说明用的示意值，非引自上述资料。</p>'
+      + '</section>' : '')
+    + '</div></div>';;
+}
+
+
+
+function termPage(t, all, base) {
+  const d = Object.assign(termPageMeta(t, all, base), termPageFlow(t, base), termPageExtras(t, all, base));
+  const scripts = termPageScriptsS(t, d.prev, d.next, base);
+  const body = termPageSections(t, base, d);
+  return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="term">\n<head>\n'
+    + '<meta charset="utf-8">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + '<title>' + esc(d.title) + '</title>\n'
+    + '<meta name="description" content="' + esc(d.desc) + '">\n'
+    + '<link rel="canonical" href="' + SITE + '/t/' + t.slug + '.html">\n'
+    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
+    + '<link rel="icon" href="data:,">\n'
+    + '<link rel="stylesheet" href="' + base + 'assets/tokens.css">\n'
+    + '<link rel="stylesheet" href="' + base + 'assets/base.css">\n'
+    + '<link rel="stylesheet" href="' + base + 'assets/components.css">\n'
+    + '<script type="application/ld+json">' + JSON.stringify(d.ld) + '</script>\n'
+    + '</head>\n<body>\n'
+    + termPagePart1(t, all, base)
+    + termPagePart2(t, all, base, body, scripts);
+}
+
+function termPagePart1(t, all, base) {
+  return '<a class="skip" href="#main">跳到正文</a>\n'
+    + '<header class="nav">'
+    + '<div class="nav-left">'
+    + '<a class="vh-logo" href="' + base + 'index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
+    + '<nav class="nav-primary" aria-label="站点导航">'
+    + '<a class="nav-primary-item is-current" href="' + base + 'index.html">全部词条</a>'
+    + '<a class="nav-primary-item" href="' + base + 'favorites.html">收藏</a>'
+    
+    + '<a class="nav-primary-item" href="' + base + 'styles/index.html">风格库</a>'
+    + '<a class="nav-primary-item" href="' + base + 'motion/index.html">动效</a>'
+    + '</nav></div>'
+    + '<div class="nav-right">'
+    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
+    + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">中文</a><a href="' + base + 'en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + '</div></header>';
+}
+
+function termPagePart2(t, all, base, body, scripts) {
+  return '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>'
+    + '<main id="main" data-base="' + base + '">\n' + body + '\n</main>\n'
+    + footHtml(base)
+    + '<script type="module" src="' + base + 'src/main.js"></script>\n'
+    + scripts
+    + '\n</body>\n</html>\n';
+;
+}
+
+
+/* 首页卡片演示区（card-demo 233px 容器内）：按 flow.mock.kind 渲染该词条的真实演示紧凑版。
+   纯展示（aria-hidden、无 data-* 交互），几何由 assets/components.css 的 .cd 系列控制；
+   同 kind 用真实 JSON 文本渲染，不同数据内容不同。未覆盖的 kind 回退 thumbFor。 */
+function cardDemo(t) {
+  const m = t.flow && t.flow.mock;
+  if (!m) return thumbFor(t);
+  if (m.kind === 'duo' || m.kind === 'workspace' || m.kind === 'network' || m.kind === 'pipeline' || m.kind === 'browser') return cardDemoRich(t, m);
+  return thumbFor(t);
+}
+
+function cardDemoRich(t, m) {
+  const k = m.kind;
+  if (k === 'duo') {
+    const panes = (m.panes || []).map((p) => '<span class="cd-pane' + (p.tone ? ' cd-pane--' + p.tone : '') + '">'
+      + '<span class="cd-bar"><i></i><i></i><i></i><b>' + esc(p.title || '') + '</b></span>'
+      + '<span class="cd-lines">' + (p.lines || []).slice(0, 3).map((l) => '<i>' + esc(l) + '</i>').join('') + '</span>'
+      + (p.note ? '<em>' + esc(p.note) + '</em>' : '') + '</span>').join('');
+    return '<span class="cd cd--duo" aria-hidden="true">' + panes + '</span>';
+  }
+  if (k === 'workspace') {
+    const panes = (m.panes || []).map((p) => '<span class="cd-pane">'
+      + '<span class="cd-bar"><b>' + esc(p.title || '') + '</b>'
+      + (p.status ? '<em>' + esc(p.status) + '</em>' : '') + '</span>'
+      + '<span class="cd-lines">' + (p.lines || []).slice(0, 2).map((l) => '<i>' + esc(l) + '</i>').join('') + '</span></span>').join('');
+    return '<span class="cd cd--ws" aria-hidden="true">' + panes + '</span>';
+  }
+  if (k === 'network') {
+    const heads = (m.requestHeaders || []).slice(0, 2).map((h) => '<span class="cd-line">' + esc(h) + '</span>').join('');
+    return '<span class="cd cd--net" aria-hidden="true">'
+      + '<span class="cd-row"><b>' + esc(m.method || 'GET') + '</b><code>' + esc(m.path || '/api') + '</code></span>'
+      + heads
+      + '<span class="cd-status">' + esc(m.status || '200 OK') + '</span></span>';
+  }
+  if (k === 'pipeline') {
+    const stages = (m.stages || []).map((s, i) => '<span class="cd-step' + (i === 0 ? ' is-on' : '') + '"><b>' + esc(s.label) + '</b></span>').join('');
+    const logs = (m.log || []).slice(0, 2).map((l) => '<span class="cd-line">' + esc(l) + '</span>').join('');
+    return '<span class="cd cd--pipe" aria-hidden="true"><span class="cd-steps">' + stages + '</span>' + logs + '</span>';
+  }
+  if (k === 'browser') {
+    const field = m.field ? '<span class="cd-field"><i>' + esc(m.field.label || '') + '</i><b>' + esc(m.field.value || '') + '</b></span>' : '';
+    const actions = (m.actions || []).slice(0, 2).map((a) => '<span class="cd-btn' + (a.primary ? ' is-primary' : '') + '">' + esc(a.label) + '</span>').join('');
+    return '<span class="cd cd--app" aria-hidden="true">'
+      + '<span class="cd-bar"><i></i><i></i><i></i><code>' + esc(m.url || 'app.example.com') + '</code></span>'
+      + field
+      + '<span class="cd-actions">' + actions + '</span></span>';
+  }
+  return thumbFor(t);
+}
+
+/* 卡片缩略图：按演示类型画一张固定高度的小构图，避免把整块演示裁切成半截。
+   每种类型只画最能代表它的形状，尺寸固定，不随内容变化。 */
+function thumbFor(t) {
+  const mock = t.flow && t.flow.mock;
+  if (!mock) return '';
+  if (mock.kind === 'compare') return thumbCompare(mock);
+  if (mock.kind === 'panels') return thumbPanels(mock);
+  if (mock.kind === 'spec' || mock.kind === 'scope') return thumbSpecScope(mock);
+  if (mock.kind === 'sequence' || mock.kind === 'code-compare' || mock.kind === 'tree-diff' || mock.kind === 'timeline') return thumbSeqTree(mock);
+  return thumbTableForm(mock);
+}
+
+function thumbCompare(mock) {
+  const columns = (mock.columns || []).slice(0, 3).map((c, i) => {
+    const width = (c.style && c.style.width) || (30 + i * 25) + '%';
+    const isSwatch = mock.body === 'swatch';
+    const block = isSwatch
+      ? '<span class="thumb__swatch" style="background:' + ((c.style && c.style.background) || 'var(--line-strong)') + '"></span>'
+      : '<span class="thumb__bar" style="width:' + width + '"></span>';
+    return '<span class="thumb__col"><span class="thumb__label">' + esc(c.label) + '</span>' + block + '</span>';
+  }).join('');
+  return '<span class="thumb thumb--compare">' + columns + '</span>';
+}
+
+function thumbPanels(mock) {
+  const columns = (mock.columns || []).slice(0, 4).map((c) => {
+    return '<span class="thumb__panel"><span class="thumb__panel-title">' + esc(c.title.split(' · ')[0]) + '</span>'
+      + '<span class="thumb__line"></span><span class="thumb__line thumb__line--short"></span></span>';
+  }).join('');
+  return '<span class="thumb thumb--panels">' + columns + '</span>';
+}
+
+function thumbSpecScope(mock) {
+  if (mock.kind === 'spec') {
+    const rows = (mock.rules || []).slice(0, 3).map((r) => {
+      return '<span class="thumb__row' + (r.winner ? ' is-win' : '') + '">'
+        + '<span class="thumb__sel">' + esc(r.selector) + '</span>'
+        + '<span class="thumb__val">' + esc(r.value) + '</span></span>';
+    }).join('');
+    return '<span class="thumb thumb--spec">' + rows + '</span>';
+  }
+  return '<span class="thumb thumb--scope"><span class="thumb__box">n = 0</span>'
+    + '<span class="thumb__arrow">→</span><span class="thumb__box is-live">n 仍存活</span></span>';
+}
+
+function thumbSeqTree(mock) {
+  if (mock.kind === 'sequence') {
+    const rows = (mock.messages || []).slice(0, 3).map((m, i) => {
+      const arrow = m.dir === 'back' ? '←' : '→';
+      return '<span class="thumb__msg"><span class="thumb__arrow">' + arrow + '</span>'
+        + '<span class="thumb__line' + (i === 0 ? ' is-now' : '') + '"></span></span>';
+    }).join('');
+    return '<span class="thumb thumb--seq">' + rows + '</span>';
+  }
+  if (mock.kind === 'code-compare') {
+    return '<span class="thumb thumb--code"><span class="thumb__pane">'
+      + '<span class="thumb__line"></span><span class="thumb__line is-now"></span><span class="thumb__line thumb__line--short"></span>'
+      + '</span><span class="thumb__pane">'
+      + '<span class="thumb__line"></span><span class="thumb__line"></span><span class="thumb__line thumb__line--short"></span>'
+      + '</span></span>';
+  }
+  if (mock.kind === 'tree-diff') {
+    const rows = (mock.nodes || []).slice(0, 4).map((n) => {
+      const mark = n.state === 'add' ? '+' : n.state === 'del' ? '−' : '·';
+      return '<span class="thumb__row' + (n.state === 'add' ? ' is-win' : '') + '" style="padding-left:' + ((n.depth || 0) * 8) + 'px">'
+        + '<span class="thumb__sel">' + mark + ' ' + esc((n.label || '').slice(0, 14)) + '</span></span>';
+    }).join('');
+    return '<span class="thumb thumb--tree">' + rows + '</span>';
+  }
+  const dots = (mock.points || []).slice(0, 4).map((p, i) => {
+    return '<span class="thumb__dot' + (i === 1 ? ' is-now' : '') + '"></span>';
+  }).join('');
+  return '<span class="thumb thumb--tl"><span class="thumb__rail"></span>' + dots + '</span>';
+}
+
+function thumbTableForm(mock) {
+  if (mock.kind === 'table') {
+    const rows = (mock.rows || []).slice(0, 3).map((r, i) => {
+      return '<span class="thumb__row' + (i === 1 ? ' is-win' : '') + '">'
+        + r.slice(0, 3).map((cell) => '<span class="thumb__cell">' + esc(String(cell).slice(0, 8)) + '</span>').join('')
+        + '</span>';
+    }).join('');
+    return '<span class="thumb thumb--table">' + rows + '</span>';
+  }
+  // 默认（form）：一个迷你窗口 + 一个按钮
+  return '<span class="thumb thumb--form"><span class="thumb__win">'
+    + '<span class="thumb__line"></span><span class="thumb__btn"></span></span></span>';
+}
+
+/* 一张卡片：中文名 + 英文名 + 你可能会说 + 第一步演示的缩略图 */
+function cardItem(t, base, catLabel) {
+  const thumb = thumbFor(t);
+  const initial = /^[A-Za-z]$/.test(String(t.en || '').charAt(0)) ? String(t.en).charAt(0).toUpperCase() : '#';
+  return '<li class="card" data-letter="' + initial + '" data-tier="' + esc(t.tier) + '">'
+    + '<button type="button" class="card__fav" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg>'
+    + '</button>'
+    + '<a class="card__link" href="' + base + 't/' + t.slug + '.html">'
+    + '<span class="card__head"><span class="card__zh">' + esc(t.zh) + '</span>'
+    + '<span class="card__en">' + esc(t.en) + '</span></span>'
+    + '<p class="card__say">“' + esc(t.question) + '”</p>'
+    + (thumb ? '<span class="card__thumb thumbbg--' + ((t.flow.mock && t.flow.mock.kind) || 'form') + '">' + thumb + '</span>' : '')
+    + '<span class="card__en">' + esc(catLabel) + '</span></a></li>';
+}
+/* 左侧常驻分类导航：全部 + 每个分类的条数，当前项高亮 */
+function sideNav(base, current) {
+  const rows = ['<a class="side__item' + (!current ? ' is-on' : '') + '" href="' + base + 'index.html">全部<span>' + TOTAL_COUNT + '</span></a>'];
+  CAT_COUNTS.forEach((c) => {
+    const on = c.slug === current ? ' is-on' : '';
+    rows.push('<a class="side__item' + on + '" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a>');
+  });
+  return rows.join('');
+}
+
+/* 顶部的一排分类胶囊，带条数；当前分类高亮 */
+function catStrip(base, current) {
+  const links = CAT_COUNTS.map((c) => {
+    const active = c.slug === current ? ' aria-current="page"' : '';
+    return '<a href="' + base + c.slug + '/index.html"' + active + '>'
+      + esc(c.name) + '<span>' + c.count + '</span></a>';
+  });
+  return '<nav class="catstrip" aria-label="分类导航">' + links.join('') + '</nav>';
+}
+
+/* 左侧粘性分类导航：列出全部分类，当前项高亮 */
+function catSide(current, base) {
+  const links = CAT_COUNTS.map((c) => {
+    const active = c.slug === current ? ' aria-current="page"' : '';
+    return '<a href="' + base + c.slug + '/index.html"' + active + '>' + esc(c.name) + '</a>';
+  });
+  return links.join('');
+}
+
+/* ── 动效示范页：26 个可真实交互的微动效 ── */
+const MOTION_GROUPS = [
+  { key: 'hover', title: '鼠标一碰 · 卡片悬停', items: [
+    { id: 'hover', name: '悬停', note: '鼠标移上去，元素抬起 2px 并加深边框，表示它可点。' },
+    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起，展开时高度与透明度一起过渡。' },
+    { id: 'magnetic', name: '磁吸按钮', note: '指针靠近时按钮朝光标方向偏移几个像素，离开后弹回。' },
+    { id: 'tilt', name: '跟随鼠标转动', note: '指针在卡片内移动时按位置计算倾斜角度，产生立体感。' },
+  ]},
+  { key: 'cursor', title: '指针 · 自定义光标', items: [
+    { id: 'cursor', name: '自定义光标', note: '全站已启用：系统光标隐藏，由圆形元素跟随；悬停链接变圆环，输入框变竖线。' },
+    { id: 'pointer-bg', name: '指针响应背景', note: '一层径向渐变跟着指针移动，形成局部提亮。' },
+    { id: 'trail', name: '光标拖尾', note: '移动时留下几个逐渐缩小、淡出的圆点，形成拖影。' },
+  ]},
+  { key: 'card', title: '卖点卡片 · 特性栅格', items: [
+    { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
+    { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
+    { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
+  ]},
+  { key: 'version', title: '挑版本 · 分段选择', items: [
+    { id: 'spotlight', name: '光标聚光灯', note: '遮罩层中间挖一个洞跟着指针走，只照亮局部。' },
+    { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
+  ]},
+  { key: 'detail', title: '看详情 · 抽屉与弹窗', items: [
+    { id: 'carousel', name: '轮播', note: '左右按钮切换幻灯片，位移用 transform，不触发重排。' },
+    { id: 'tabs', name: '标签切换', note: '点标签换内容，内容淡入，指示条滑动到对应位置。' },
+    { id: 'morph', name: '图标形变', note: '汉堡图标的三条线旋转并合并成叉号，一个元素完成形变。' },
+  ]},
+  { key: 'cart', title: '加购物袋 · 数量步进', items: [
+    { id: 'ripple', name: '点击涟漪', note: '点击位置扩散出一个圆，告诉用户「点到这里了」。' },
+    { id: 'success', name: '成功反馈', note: '按钮变成对勾并短暂变绿，再恢复，避免重复提交。' },
+    { id: 'counter', name: '数字滚动', note: '数字从 0 递增到目标值，变化过程可见，比直接跳到结果更有反馈。' },
+    { id: 'toast', name: '轻提示', note: '底部弹出一条短提示，两秒后自动消失，不打断操作。' },
+    { id: 'drawer', name: '抽屉', note: '从右侧滑出面板，背景变暗，Esc 或点遮罩关闭。' },
+    { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，位置变化有过渡，而不是瞬间跳。' },
+  ]},
+  { key: 'checkout', title: '页尾与结账 · 表单与结算', items: [
+    { id: 'accordion', name: '折叠展开', note: '点标题展开内容，高度过渡，箭头同步旋转。' },
+    { id: 'skeleton', name: '骨架屏', note: '先铺灰色占位块并做流光，内容到达后替换，减少空白焦虑。' },
+    { id: 'modal', name: '弹窗', note: '居中浮层加半透明遮罩，Esc 关闭，焦点进入弹窗。' },
+    { id: 'error', name: '错误反馈', note: '输入框抖动一下并变红，同时给出具体原因。' },
+    { id: 'page', name: '页面转场', note: '同站跳转时旧页淡出、新页带着 9px 位移淡入，全站已启用。' },
+  ]},
+  { key: 'feedback', title: '细节反馈 · 波纹与光晕', items: [
+    { id: 'ripple2', name: '按钮波纹', note: '点击按钮时从指针位置荡开一圈波纹，松开后淡出。' },
+    { id: 'focus-glow', name: '输入框焦点光晕', note: '聚焦时外圈亮起柔和光晕，键盘与鼠标焦点一致。' },
+    { id: 'flip', name: '卡片翻转', note: '悬停时卡片绕 Y 轴翻到背面，展示更多信息。' },
+    { id: 'toast-stack', name: '轻提示堆叠', note: '连续触发时提示从上往下依次排队，旧的不被顶掉。' },
+    { id: 'sticky-shrink', name: '粘性头部收缩', note: '向下滚动时顶部栏变矮、字号变小，给内容让出空间。' },
+    { id: 'breath', name: '骨架呼吸', note: '占位块以呼吸节奏明暗交替，表达仍在加载。' },
+    { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
+    { id: 'toggle-switch', name: '开关拨动', note: '点击开关，滑块与轨道颜色一起过渡，状态即点即生效。' },
+  ]},
+  { key: 'progress', title: '状态与进度 · 进度环与数字', items: [
+    { id: 'ring', name: '进度环', note: '圆形进度用描边环绕一圈，百分比实时可读。' },
+    { id: 'count-up', name: '数字滚动', note: '数字从零滚到目标值，缓动越接近越慢。' },
+    { id: 'dots', name: '加载三点', note: '三个圆点依次弹跳，最常见的等待动画。' },
+    { id: 'pulse', name: '脉冲按钮', note: '主按钮外圈周期性扩散，提示这是当前焦点动作。' },
+    { id: 'focus-ring', name: '焦点环', note: 'Tab 聚焦时出现双层焦点环，键盘导航永远有路标。' },
+    { id: 'typewriter', name: '打字机', note: '文字一个字符一个字符出现，光标闪烁等待。' },
+    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，带平滑的高度过渡。' },
+    { id: 'spring-bar', name: '弹簧进度', note: '进度条到达目标时轻微过冲回弹，像真有弹性。' },
+  ]},
+  { key: 'play', title: '趣味交互 · 视差与放大', items: [
+    { id: 'parallax', name: '视差卡片', note: '滚动时卡片背景与前景以不同速度移动，产生深度。' },
+    { id: 'loupe', name: '图片放大镜', note: '指针移到图上，局部放大跟随移动，细节一目了然。' },
+    { id: 'swipe-delete', name: '列表删除滑出', note: '向左滑动列表项露出删除按钮，点删除滑出消失。' },
+    { id: 'longpress', name: '长按删除', note: '按住按钮 600 毫秒进入确认态，松开执行删除。' },
+    { id: 'shake', name: '抖动输入', note: '校验失败时输入框左右抖动，错误原因同步显示。' },
+    { id: 'bounce-badge', name: '弹跳徽标', note: '新消息到达时徽标弹跳一下，只跳一次不扰人。' },
+    { id: 'hover-lift', name: '悬停浮起', note: '卡片悬停时上浮并加深阴影，示意可点击。' },
+    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点触发按钮，抽屉从右侧滑入，Esc 与遮罩可关。' },
+  ]},
+];
+
+function motionDemo(id) {
+  switch (id) {
+    case 'hover': return '<button type="button" class="md-btn md-hover">移上来试试</button>';
+    case 'dropdown': return '<div class="md-dd"><button type="button" class="md-btn" data-dd-toggle aria-expanded="false">选择分类</button><ul class="md-dd__list" data-dd-list hidden><li>前端基础</li><li>浏览器与网络</li><li>数据与存储</li></ul></div>';
+    case 'magnetic': return '<button type="button" class="md-btn md-magnet" data-magnet>磁吸按钮</button>';
+    case 'tilt': return '<div class="md-tiltbox" data-tilt><span>把指针移进来</span></div>';
+    case 'cursor': return '<p class="md-note">已全站启用，无需额外操作。悬停链接变圆环、输入框变竖线。</p>';
+    case 'pointer-bg': return '<div class="md-pointerbg" data-pointerbg><span>指针移动，背景跟着亮</span></div>';
+    case 'trail': return '<div class="md-trail" data-trail><span>在这里画圈</span></div>';
+    case 'card-tilt': return '<div class="md-card3d"><b>方案 A</b><span>倾斜一点更有分量</span></div>';
+    case 'reveal': return '<div class="md-reveal"><b>商品标题</b><span class="md-reveal__actions"><button type="button" class="md-btn md-btn--sm">收藏</button><button type="button" class="md-btn md-btn--sm">加入</button></span></div>';
+    case 'tooltip': return '<span class="md-tipwrap"><button type="button" class="md-btn" aria-describedby="md-tip">悬停我</button><span class="md-tip" id="md-tip" role="tooltip">这是一条提示气泡</span></span>';
+    case 'spotlight': return '<div class="md-spot" data-spot><span>移进来照亮</span></div>';
+    case 'shared': return '<div class="md-shared"><div class="md-shared__col"><span class="md-shared__chip" data-shared>卡片</span></div><div class="md-shared__col"><button type="button" class="md-btn md-btn--sm" data-shared-move>移过去</button></div></div>';
+    case 'carousel': return '<div class="md-carousel"><div class="md-carousel__track" data-carousel-track><div class="md-slide">1</div><div class="md-slide">2</div><div class="md-slide">3</div></div><div class="md-carousel__bar"><button type="button" class="md-btn md-btn--sm" data-carousel-prev>←</button><button type="button" class="md-btn md-btn--sm" data-carousel-next>→</button></div></div>';
+    case 'tabs': return '<div class="md-tabs"><div class="md-tabs__bar" role="tablist"><button type="button" class="md-tabs__btn is-on" data-tab="0" role="tab">基础</button><button type="button" class="md-tabs__btn" data-tab="1" role="tab">进阶</button><button type="button" class="md-tabs__btn" data-tab="2" role="tab">实战</button></div><p class="md-tabs__panel" data-tab-panel>第一条内容：先把结构写清楚。</p></div>';
+    case 'morph': return '<button type="button" class="md-burger" data-morph aria-label="切换菜单"><i></i><i></i><i></i></button>';
+    case 'ripple': return '<button type="button" class="md-btn md-ripple" data-ripple>点我一下</button>';
+    case 'success': return '<button type="button" class="md-btn md-success" data-success>提交</button>';
+    case 'counter': return '<div class="md-counter"><b data-counter>0</b><span>条词条已收录</span></div>';
+    case 'toast': return '<button type="button" class="md-btn" data-md-toast>弹一条提示</button>';
+    case 'drawer': return '<button type="button" class="md-btn" data-drawer-open>打开抽屉</button>';
+    case 'layout': return '<div class="md-layout" data-layout><span></span><span></span><span></span></div><button type="button" class="md-btn md-btn--sm" data-layout-toggle>切换布局</button>';
+    case 'accordion': return '<div class="md-acc" data-acc><button type="button" class="md-acc__head" aria-expanded="false">运费与配送<i></i></button><div class="md-acc__body" hidden><p>满 99 免运费，工作日 48 小时内发出。</p></div></div>';
+    case 'skeleton': return '<div class="md-skel" data-skel><span></span><span></span><span></span></div>';
+    case 'modal': return '<button type="button" class="md-btn" data-modal-open>打开弹窗</button>';
+    case 'error': return '<div class="md-err"><input class="md-input" data-err-input value="abc" aria-label="手机号"><span class="md-err__msg" data-err-msg></span></div><button type="button" class="md-btn md-btn--sm" data-err-check>校验</button>';
+    case 'page': return '<p class="md-note">全站已启用：点击任意词条，注意新页淡入时的 9px 位移。</p>';
+    case 'ripple2': return '<button type="button" class="md-btn md-ripple" data-ripple>点我荡开波纹</button>';
+    case 'focus-glow': return '<label class="md-field">输入框焦点光晕<input type="text" placeholder="点击聚焦，外圈亮起" data-focus-glow></label>';
+    case 'flip': return '<div class="md-flip" data-flip><div class="md-flip__in"><b>正面 · 悬停翻转</b><span>移上来看看背面</span></div></div>';
+    case 'toast-stack': return '<div class="md-toaststack"><button type="button" class="md-btn" data-toast-trigger>点我叠一条提示</button></div>';
+    case 'sticky-shrink': return '<div class="md-stickyscene"><div class="md-stickyhead" data-sticky-head>向下滚动我会变矮</div><div class="md-stickybody"><span>滚动查看</span><span>滚动查看</span><span>滚动查看</span><span>滚动查看</span></div></div>';
+    case 'breath': return '<div class="md-breath" aria-hidden="true"><span></span><span></span><span></span></div>';
+    case 'tab-slider': return '<div class="md-tabslide" data-tab-slide><button type="button" class="is-on" data-tabslide-btn>日</button><button type="button" data-tabslide-btn>周</button><button type="button" data-tabslide-btn>月</button><i data-tabslide-bar></i></div>';
+    case 'toggle-switch': return '<label class="md-switch"><input type="checkbox" data-toggle-switch><i></i><span>开关即点即生效</span></label>';
+    case 'ring': return '<div class="md-ring" data-ring style="--p:66"><b>66%</b></div>';
+    case 'count-up': return '<div class="md-countup"><b data-count-up="8421">0</b><span>数字滚到 8421</span></div>';
+    case 'dots': return '<div class="md-dots" aria-hidden="true"><i></i><i></i><i></i></div>';
+    case 'pulse': return '<button type="button" class="md-btn md-pulse">脉冲按钮</button>';
+    case 'focus-ring': return '<button type="button" class="md-btn md-focusring">Tab 到我，看焦点环</button>';
+    case 'typewriter': return '<p class="md-typewriter" data-typewriter data-text="打字机一个字符一个字符地出现。"></p>';
+    case 'accordion2': return '<details class="md-acc"><summary>为什么是折叠面板？</summary><p>收纳次要内容，需要时展开，页面保持干净。</p></details>';
+    case 'spring-bar': return '<div class="md-springbar"><i data-spring-bar></i><span>到达目标时轻微回弹</span></div>';
+    case 'parallax': return '<div class="md-parallax" data-parallax><b>视差卡片</b><span>滚动页面试试</span></div>';
+    case 'loupe': return '<div class="md-loupe" data-loupe><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect width=%22320%22 height=%22180%22 fill=%22%23ffb37d%22/%3E%3Ccircle cx=%22160%22 cy=%2290%22 r=%2260%22 fill=%22%23ff6600%22/%3E%3Ctext x=%22160%22 y=%2298%22 text-anchor=%22middle%22 font-size=%2222%22 fill=%22%232a251d%22%3E放大镜%3C/text%3E%3C/svg%3E" alt="放大镜示例图" width="320" height="180"><i></i></div>';
+    case 'swipe-delete': return '<ul class="md-swipe"><li data-swipe-item><span>向左滑我</span><button type="button" data-swipe-del>删除</button></li><li data-swipe-item><span>再滑一条</span><button type="button" data-swipe-del>删除</button></li></ul>';
+    case 'longpress': return '<button type="button" class="md-btn md-longpress" data-longpress>按住 600ms 确认删除</button>';
+    case 'shake': return '<label class="md-field md-field--shake"><input type="text" value="1380013800" data-shake-input><span data-shake-msg>手机号格式不正确，需要 11 位数字</span></label>';
+    case 'bounce-badge': return '<div class="md-badgebox"><span class="md-badge" data-bounce-badge>3</span><button type="button" class="md-btn md-btn--sm" data-badge-bump>再来一条消息</button></div>';
+    case 'hover-lift': return '<div class="md-lift">悬停浮起</div>';
+    case 'drawer-swipe': return '<div class="md-drawer2"><button type="button" class="md-btn" data-drawer2-open>打开抽屉</button><div class="md-drawer2__mask" data-drawer2-mask hidden></div><aside class="md-drawer2__panel" data-drawer2-panel hidden><b>侧滑抽屉</b><p>从右侧滑入，Esc 或点遮罩关闭。</p><button type="button" class="md-btn md-btn--sm" data-drawer2-close>关闭</button></aside></div>';
+    default: return '';
+  }
+}
+
+function motionBlock(t) {
+  if (!t.motion || !t.motion.id) return '';
+  return '<section class="block card-block" id="motion"><h2>现场动效</h2>'
+    + '<p class="block__note">' + esc(t.motion.label || '') + '</p>'
+    + '<div class="md-demo md-demo--wide">' + motionDemo(t.motion.id) + '</div>'
+    + '<p class="block__note"><a href="' + (t.motion.base || '../') + 'motion/index.html">看全部 26 个动效 →</a></p></section>';
+}
+
+function motionPage(groups, base) {
+  const totalCount = MOTION_GROUPS.flatMap((x) => x.items).length;
+  const groupHtml = MOTION_GROUPS.map((g) => {
+    const cards = g.items.map((it, i) => '<li class="md-card" id="fx-' + it.id + '">'
+      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(MOTION_GROUPS.flatMap((x) => x.items).findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
+      + favButton('fx:' + it.id, '收藏动效 ' + it.name) + '</div>'
+      + '<p class="md-card__note">' + esc(it.note) + '</p>'
+      + '<div class="md-demo">' + motionDemo(it.id) + '</div></li>').join('');
+    return '<section class="block card-block"><h2>' + esc(g.title) + '</h2><ul class="mdgrid">' + cards + '</ul></section>';
+  }).join('');
+  const body = catalogWrap(groups, base,
+    '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'index.html">首页</a><span>/</span><span aria-current="page">动效</span></nav>'
+    + '<header class="page-head"><h1>' + MOTION_GROUPS.length + ' 组交互示例 · ' + totalCount + ' 个动效细节</h1><p>每个都能真的操作：鼠标移上去、点一下、拖一下，看它怎么反应</p></header>'
+    + groupHtml, {})
+    + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
+    + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
+    + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
+  return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, side: false, page: 'home' });
+}
+
+/* ── 英文版：只为已有 terms-en/<slug>.json 的词条生成页面 ── */
+const EN_DIR = path.join(ROOT, 'terms-en');
+
+function readEnTerms() {
+  if (!fs.existsSync(EN_DIR)) return new Map();
+  const map = new Map();
+  for (const f of fs.readdirSync(EN_DIR).filter((x) => x.endsWith('.json'))) {
+    const item = JSON.parse(fs.readFileSync(path.join(EN_DIR, f), 'utf8'));
+    map.set(item.slug, item);
+  }
+  return map;
+}
+
+function enTermPage(zh, en, base) {
+  const t = ui('en');
+  const pre = (zh.prerequisites || []).map((slug) => '<code>' + esc(slug) + '</code>').join(' ');
+  const points = (en.points || []).map((p, i) => '<div class="point"><h3 class="point__title"><span class="point__no">'
+    + (i + 1) + '</span>' + esc(p.title) + '</h3><p>' + esc(p.body) + '</p></div>').join('');
+  const steps = (en.flow && en.flow.steps || []).map((s, i) => '<li class="enstep"><span class="enstep__no">' + (i + 1) + '</span>'
+    + '<span class="enstep__main"><b>' + esc(s.label) + '</b><p>' + esc(s.caption) + '</p></span></li>').join('');
+  const quiz = en.quiz ? '<section class="sec" id="quiz"><h2 class="block__title">' + t.quiz + '</h2>'
+    + '<p class="lead">' + esc(en.quiz.question) + '</p>'
+    + '<ol class="enquiz">' + en.quiz.options.map((o, i) => '<li class="' + (i === en.quiz.answer ? 'is-right' : '') + '">'
+      + esc(o) + (i === en.quiz.answer ? ' <span class="enquiz__tag">answer</span>' : '') + '</li>').join('') + '</ol>'
+    + '<p class="block__note">' + esc(en.quiz.explain) + '</p></section>' : '';
+  const body = '<nav class="crumb" aria-label="Breadcrumb"><a href="' + base + 'en/index.html">' + t.home + '</a><span>/</span><span aria-current="page">' + esc(zh.en) + '</span></nav>'
+    + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(zh.category) + '</p></header>'
+    + '<section class="block card-block" id="what"><h2 class="block__title">' + t.what + '</h2>'
+    + '<p class="lead">' + esc(en.definition) + '</p><p class="block__note">' + esc(en.example) + '</p></section>'
+    + (pre ? '<section class="sec" id="pre"><h2 class="block__title">' + t.pre + '</h2><p>' + pre + '</p></section>' : '')
+    + (steps ? '<section class="sec" id="flow"><h2 class="block__title">' + t.flow + '</h2><ol class="ensteps">' + steps + '</ol></section>' : '')
+    + (points ? '<section class="sec" id="points"><h2 class="block__title">' + t.points + '</h2>' + points + '</section>' : '')
+    + '<section class="block card-block" id="prompts"><h2 class="block__title">' + t.prompts + '</h2>'
+    + '<div class="prompt2"><div class="prompt2__col"><b>Vague</b><p>' + esc(en.prompts.vague) + '</p></div>'
+    + '<div class="prompt2__col prompt2__col--good"><b>Precise</b><p>' + esc(en.prompts.precise) + '</p></div></div></section>'
+    + quiz
+    + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">中文版 →</a></p>';
+  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
+  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: true });
+}
+
+function enIndex(terms, enMap, base) {
+  const t = ui('en');
+  const items = terms.filter((x) => enMap.has(x.slug)).map((x) => '<li class="trow"><a href="' + base + 'en/t/' + x.slug + '.html">'
+    + '<span class="trow__main"><b>' + esc(x.en) + '</b><i>' + esc(x.zh) + '</i>'
+    + '<span class="trow__desc">' + esc(enMap.get(x.slug).summary || enMap.get(x.slug).definition) + '</span></span>'
+    + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>').join('');
+  const body = '<nav class="crumb" aria-label="Breadcrumb"><span aria-current="page">' + t.home + '</span></nav>'
+    + '<header class="page-head"><h1>' + UI_STRINGS.en.brand + '</h1>'
+    + '<p>' + terms.length + ' terms in Chinese, ' + enMap.size + ' available in English so far</p>'
+    + '<p class="en-note">本站英文词条 ' + EN_COUNT + ' 条（中文 ' + terms.length + ' 条），正在陆续补充</p></header>'
+    + '<ul class="tlist">' + items + '</ul>';
+  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true, side: true });
+}
+
+/* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
+const STYLE_DIR = path.join(ROOT, 'styles');
+// styles/ 根下的非风格数据文件：风格 →「相关术语」映射。它不是风格，风格读取、sitemap 与
+// tools/check.mjs 的风格计数三处都必须跳过它，否则 52 个风格会被读成 53 个。
+const STYLE_RELATED_FILE = 'related-terms.json';
+let STYLE_INDEX = new Map();
+let STYLE_SHEET = '';
+
+function readStyles() {
+  if (!fs.existsSync(STYLE_DIR)) return [];
+  return fs.readdirSync(STYLE_DIR)
+    .filter((f) => f.endsWith('.json') && f !== STYLE_RELATED_FILE)
+    .map((f) => JSON.parse(fs.readFileSync(path.join(STYLE_DIR, f), 'utf8')))
+    .sort((x, y) => (String(x.slug) < String(y.slug) ? -1 : String(x.slug) > String(y.slug) ? 1 : 0));
+}
+
+function styleVars(s) {
+  const t = s.tokens || {};
+  const map = { bg: '--sb', panel: '--sp2', text: '--st', muted: '--sm', accent: '--sa', border: '--sl', radius: '--sr', shadow: '--ss', font: '--sf' };
+  return Object.keys(map).filter((k) => t[k]).map((k) => map[k] + ':' + t[k]).join(';');
+}
+
+function styleSheet(styles) {
+  return styles.map((s) => '.sp--' + s.slug + '{' + styleVars(s) + '}').join('\n');
+}
+
+function stylePreview(s) {
+  const p = s.preview || {};
+  const nav = (p.nav || []).map((n) => '<span>' + esc(n) + '</span>').join('');
+  const cards = (p.cards || []).map((c) => '<span class="sp__card"><p aria-hidden="true">' + esc(c.title) + '</p><i>' + esc(c.line) + '</i></span>').join('');
+  return '<div class="sp sp--' + s.slug + '" aria-hidden="true">'
+    + '<div class="sp__nav">' + nav + '<em class="sp__pill"></em></div>'
+    + '<div class="sp__hero"><h4>' + esc(p.h1 || '') + '</h4><p>' + esc(p.sub || '') + '</p>'
+    + '<span class="sp__btn">' + esc(p.cta || '') + '</span></div>'
+    + '<div class="sp__row">' + cards + '</div></div>';
+}
+
+function styleCard(s, base) {
+  return '<li class="scard"><a href="' + base + 'styles/' + s.slug + '.html">'
+    + '<span class="scard__head"><h2>' + esc(s.zh) + '</h2><i>' + esc(s.en) + '</i>'
+    + '<em class="scard__tag">' + esc(s.tag || '设计风格') + '</em></span>'
+    + '<span class="scard__desc">' + esc(s.summary) + '</span>'
+    + stylePreview(s)
+    + '</a>'
+    + favButton('style:' + s.slug, '收藏风格 ' + s.zh)
+    + '</li>';
+}
+
+// 卡片收藏按钮（与首页 .card 同款 30×30）：风格库存 style:<slug>，动效存 fx:<id>
+function favButton(key, label) {
+  return '<button type="button" class="favorite-button" data-fav-card="' + esc(key) + '" aria-pressed="false" aria-label="' + esc(label) + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>';
+}
+
+// ㉒ styles/motion 页：只侧栏 + 内容列（无 finder），与首页 catalog-layout 同款版心与侧栏
+function catalogWrap(groups, base, innerHtml, opts) {
+  const ORDER = ['frontend', 'backend', 'product', 'testing', 'tooling', 'ai', 'git', 'design'];
+  const arr = groups instanceof Map
+    ? [...groups.entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }))
+    : groups;
+  const sorted = ORDER.map((slug) => arr.find((c) => c.slug === slug)).filter(Boolean);
+  const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
+  const active = (opts && opts.active) || null;
+  const allChip = '<a class="catalog-filter-chip" href="' + base + 'index.html"' + (active === 'all' ? ' aria-current="page"' : '') + '>全部<span>' + totalCount + '</span></a>';
+  const catChips = sorted.map((c) => '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a>').join('');
+  const side = '<aside class="catalog-sidebar" aria-label="分类导航"><nav class="cat-chips">' + allChip + catChips + '</nav></aside>';
+  return '<div class="catalog-layout catalog-directory-layout">' + side + '<div class="grid-wrap">' + innerHtml + '</div></div>';
+}
+
+function stylesIndex(styles, groups, base) {
+  const inner = '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'index.html">首页</a><span>/</span><span aria-current="page">风格库</span></nav>'
+    + '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
+    + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>'
+    + '<style>' + styleSheet(styles) + '</style>'
+    + '<ul class="sgrid">' + styles.map((s) => styleCard(s, base)).join('') + '</ul>';
+  const body = catalogWrap(groups, base, inner, {});
+  return layout({ title: '风格库 · ' + SITE_NAME, desc: 'Common 视觉风格库：最小主义、Bento、玻璃拟态等，每种附示例与使用场景。', path: '/styles/index.html', base, body, wide: false, side: false, page: 'home', current: '' });
+}
+
+function reverseTerms(slug, terms) {
+  return terms.filter((t) => (t.relatedStyles || []).includes(slug));
+}
+
+/* 风格 →「相关术语」映射（styles/related-terms.json，结构 {风格 slug: [术语 slug…]}）。
+   与风格 JSON 同目录便于人工复核；readStyles / sitemap / tools/check.mjs 都按 STYLE_RELATED_FILE 跳过它。 */
+const RELATED_FILE = path.join(STYLE_DIR, STYLE_RELATED_FILE);
+let STYLE_RELATED = {};
+function readStyleRelated() {
+  try { return JSON.parse(fs.readFileSync(RELATED_FILE, 'utf8')); } catch (e) { return {}; }
+}
+
+/* 一条「接着学 / 相关术语」链接，与词条页 .related-links 里的 .c-ref.c-link 同构 */
+function cRefLink(item, i, base) {
+  return '<a class="c-ref c-link" href="' + base + 't/' + item.slug + '.html">'
+    + '<span>' + (i + 1) + '</span><strong>' + esc(item.zh) + '</strong><small>' + esc(item.en) + '</small><b>→</b></a>';
+}
+
+function stylePage(s, styles, base, terms) {
+  const demo = (kind) => {
+    if (kind === 'space') return '<div class="pdemo pdemo--space"><span></span><span></span><span></span></div>';
+    if (kind === 'color') return '<div class="pdemo pdemo--color"><span></span><span></span><span></span></div>';
+    if (kind === 'scale') return '<div class="pdemo pdemo--scale"><span style="width:8px"></span><span style="width:16px"></span><span style="width:32px"></span></div>';
+    if (kind === 'type') return '<div class="pdemo pdemo--type"><b>标题</b><i>正文</i><em>辅助</em></div>';
+    if (kind === 'shadow') return '<div class="pdemo pdemo--shadow"><span></span></div>';
+    return '';
+  };
+  const principles = (s.principles || []).map((p, i) => '<div class="princ"><h3><span class="princ__no">' + (i + 1) + '</span>' + esc(p.title) + '</h3>'
+    + '<p>' + esc(p.note) + '</p>' + demo(p.demo) + '</div>').join('');
+  const uses = (s.whenToUse || []).map((u) => '<li class="use"><b>' + esc(u.title) + '</b><p>' + esc(u.desc) + '</p></li>').join('');
+  const linked = terms ? reverseTerms(s.slug, terms) : [];
+  // 「相关术语」：反向命中（relatedStyles）优先，其余来自 styles/related-terms.json 的关键词/回退结果
+  const relatedItems = (STYLE_RELATED[s.slug] || []).map((slug) => terms.find((x) => x.slug === slug)).filter(Boolean);
+  const relatedList = relatedItems.length ? relatedItems.map((t, i) => cRefLink(t, i, base)).join('') : linked.map((t, i) => cRefLink(t, i, base)).join('');
+  const at = styles.findIndex((x) => x.slug === s.slug);
+  const prev = at > 0 ? styles[at - 1] : null;
+  const next = at >= 0 && at < styles.length - 1 ? styles[at + 1] : null;
+  const avoids = (s.avoid || []).map((a) => '<li class="avoid"><b>' + esc(a.title) + '</b><p>' + esc(a.desc) + '</p></li>').join('');
+  const refs = (s.refs || []).map((r) => '<li><a href="' + r.url + '" rel="noopener">' + esc(r.label) + ' ↗</a></li>').join('');
+  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: s.zh + '（' + s.en + '）', description: s.summary, url: SITE + '/styles/' + s.slug + '.html' };
+  // 套词条页外壳：.detail > 页内顶栏（面包屑）+ .detail-hero（h1 风格名 + 英文名 + 一句说明）+ 正文
+  const body = '<div class="detail">'
+    + '<div class="detail-topbar">'
+    + '<nav class="detail-breadcrumb" aria-label="面包屑">'
+    + '<a class="detail-back-button" href="' + base + 'styles/index.html" aria-label="返回风格库">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
+    + '<a class="breadcrumb-link" href="' + base + 'index.html">首页</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<a class="breadcrumb-link" href="' + base + 'styles/index.html">风格库</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<span class="breadcrumb-current">' + esc(s.zh) + '</span></nav>'
+    + '<div class="detail-topbar-actions">' + favButton('style:' + s.slug, '收藏风格 ' + s.zh) + '</div>'
+    + '</div>'
+    + '<nav class="detail-entry-navigation" aria-label="相邻风格">'
+    + (prev ? '<a class="float-nav left" href="' + base + 'styles/' + prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(prev.zh) + '</span></a>' : '')
+    + (next ? '<a class="float-nav right" href="' + base + 'styles/' + next.slug + '.html"><span class="fn-text">' + esc(next.zh) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + '</nav>'
+    + '<div class="detail-body">'
+    + '<section class="detail-hero" id="detail-hero">'
+    + '<div class="dh-head"><h1>' + esc(s.zh) + '<span>' + esc(s.en) + '</span></h1></div>'
+    + '<div class="dh-tagline"><strong class="dh-summary-lead">' + esc(s.summary) + '</strong>'
+    + '<span class="dh-summary-separator" aria-hidden="true">·</span>'
+    + '<span>' + esc(s.tag || '设计风格') + '</span></div>'
+    + '</section>'
+    + '<style>' + styleSheet(styles) + '</style>'
+    + '<section class="block card-block"><h2>它是什么</h2><p class="block__note">' + esc(s.summary) + '</p>' + stylePreview(s) + '</section>'
+    + '<section class="block card-block"><h2>设计原则</h2>' + principles + '</section>'
+    + (uses ? '<section class="block card-block"><h2>什么时候用</h2><ul class="uselist">' + uses + '</ul></section>' : '')
+    + (avoids ? '<section class="block card-block" id="avoid"><h2>什么时候不该用</h2><ul class="avoidlist">' + avoids + '</ul></section>' : '')
+    + (relatedList ? '<section class="block card-block" id="related-terms"><h2>相关术语</h2><div class="related-links" aria-label="相关术语">' + relatedList + '</div></section>' : '')
+    + (refs ? '<section class="block card-block"><h2>延伸阅读</h2><ul class="reflist">' + refs + '</ul></section>' : '')
+    + '</div></div>';
+  return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, side: false, page: 'term' });
+}
+
+
+function categoryPage(cat, terms, group, base) {
+  const name = CATEGORY_NAMES[cat] || cat;
+  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' · ' + SITE_NAME, url: SITE + '/' + cat + '/', hasDefinedTerm: group.map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) };
+  const heading = '<header class="catalog-heading"><h1>' + name + ' <span class="cat-count-note">' + group.length + ' 个条目</span></h1></header>';
+  const sections = catalogSection({ slug: cat, name, list: group }, base, cat);
+  const body = catalogShell(cats, base, heading, sections, { links: true, active: cat });
+  return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
+}
+
+// 兜底页文件名（导航与全站入口已移除其链接，页面本身保留）
+const ALL_FILE = 'all' + '.' + 'html';
+// ⑳ EN 覆盖标注：英文词条数（terms-en 目录），动态用于 nav 语言菜单与 en 页说明
+const EN_COUNT = fs.existsSync(path.join('terms-en')) ? fs.readdirSync(path.join('terms-en')).filter((f) => f.endsWith('.json')).length : 0;
+
+function allPage(terms, base) {
+  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const heading = '<header class="catalog-heading"><h1>全部词条 <span class="cat-count-note">' + terms.length + ' 个条目</span></h1></header>';
+  const sections = cats.map((c) => catalogSection(c, base)).join('');
+  const body = catalogShell(cats, base, heading, sections, { active: 'all' });
+  return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, side: false, current: '', page: 'home' });
+}
+
+/* 首版筛选：卡片数据属性。汉字数与 tools/check.mjs 同口径——递归统计除这些键外所有字符串里的汉字 */
+const HANZI_SKIP_KEYS = new Set(['slug', 'en', 'category', 'canonical', 'updated', 'tier']);
+function countHanzi(value) {
+  if (typeof value === 'string') return (value.match(/[\u4e00-\u9fa5]/g) || []).length;
+  if (Array.isArray(value)) return value.reduce((sum, v) => sum + countHanzi(v), 0);
+  if (value && typeof value === 'object') {
+    return Object.keys(value).filter((k) => !HANZI_SKIP_KEYS.has(k)).reduce((sum, k) => sum + countHanzi(value[k]), 0);
+  }
+  return 0;
+}
+const HANZI_CACHE = new Map();
+function hanziOf(t) {
+  if (!HANZI_CACHE.has(t.slug)) HANZI_CACHE.set(t.slug, countHanzi(t));
+  return HANZI_CACHE.get(t.slug);
+}
+function cardDataAttrs(t) {
+  return ' data-cat="' + esc(t.category || '') + '"'
+    + ' data-tier="' + esc(t.tier || '') + '"'
+    + ' data-hanzi="' + hanziOf(t) + '"'
+    + ' data-prereq="' + (t.prerequisites || []).length + '"'
+    + ' data-updated="' + esc(String(t.updated || '')) + '"';
+}
+
+/* 首版筛选面板：只在 index.html 与 all.html 的侧栏顶部渲染（links 模式的页面不渲染） */
+function filterPanel(terms) {
+  const letters = [...new Set(terms.map((t) => String(t.en || '').charAt(0).toUpperCase()).filter((c) => /^[A-Z]$/.test(c)))].sort();
+  const option = (name, value, label, checked) => '<label class="filter-option"><input type="radio" name="' + name + '" value="' + value + '"'
+    + (checked ? ' checked' : '') + '><span>' + label + '</span></label>';
+  return '<details class="filter-panel" data-filter-panel>'
+    + '<summary class="filter-panel__summary">筛选</summary>'
+    + '<div class="filter-panel__body">'
+    + '<fieldset class="filter-group"><legend>难度</legend><div class="filter-options">'
+    + option('tier', 'all', '全部', true) + option('tier', 'a', 'A 精讲') + option('tier', 'b', 'B 标准') + option('tier', 'c', 'C 对照')
+    + '</div></fieldset>'
+    + '<fieldset class="filter-group"><legend>首字母</legend>'
+    + '<select class="filter-select" data-filter-letter aria-label="首字母"><option value="all">全部</option>'
+    + letters.map((L) => '<option value="' + L + '">' + L + '</option>').join('')
+    + '</select></fieldset>'
+    + '<fieldset class="filter-group"><legend>排序</legend><div class="filter-options">'
+    + option('sort', 'intro', '入门优先', true) + option('sort', 'updated', '最近更新') + option('sort', 'alpha', '字母序')
+    + '</div></fieldset>'
+    + '<p class="filter-hits" data-filter-hits>命中 ' + terms.length + ' 条</p>'
+    + '<button type="button" class="filter-clear" data-filter-clear>清空筛选</button>'
+    + '</div></details>';
+}
+
+/* 目录页通用：finder chips + sidebar + grid-wrap（首页/分类页/all 共用；favorites/search 用 links 模式） */
+function catalogCard(t, base) {
+  const demo = cardDemo(t);
+  return '<article class="card" data-letter="' + esc(String(t.en || '').charAt(0).toUpperCase()) + '"' + cardDataAttrs(t) + '>'
+    + '<div class="card-head">'
+    + '<a class="card-title-group card-title-link" href="' + base + 't/' + t.slug + '.html"><h3>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h3></a>'
+    + '<button type="button" class="favorite-button" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
+    + '</div>'
+    + '<div class="card-tagline card-quote">「' + esc(t.question) + '」</div>'
+    + '<div class="card-demo">' + demo + '</div></article>';
+}
+function catalogSection(cat, base, active) {
+  const cards = cat.list.map((t) => catalogCard(t, base)).join('');
+  return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '"' + (active && cat.slug !== active ? ' hidden' : '') + '>'
+    + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
+    + '<div class="grid">' + cards + '</div></section>';
+}
+function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
+  const links = opts && opts.links;
+  // ⑬ chips 顺序按参考站：frontend → backend → product → testing → tooling → ai → git → design，最后收藏；⑲ 最左加「全部」
+  const ORDER = ['frontend', 'backend', 'product', 'testing', 'tooling', 'ai', 'git', 'design'];
+  const sorted = ORDER.map((slug) => groups.find((c) => c.slug === slug)).filter(Boolean);
+  const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
+  const active = (opts && 'active' in opts) ? opts.active : 'all';
+  const allChip = links
+    ? '<a class="catalog-filter-chip" href="' + base + 'index.html" aria-current="' + (active === 'all' ? 'page' : 'false') + '">全部<span>' + totalCount + '</span></a>'
+    : '<button type="button" class="catalog-filter-chip" data-filter-cat="all" aria-pressed="' + (active === 'all' ? 'true' : 'false') + '">全部<span>' + totalCount + '</span></button>';
+  const chip = (c) => (links
+    ? '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html"' + (c.slug === active ? ' aria-current="page"' : '') + '>' + esc(c.name) + '<span>' + c.list.length + '</span></a>'
+    : '<button type="button" class="catalog-filter-chip" data-filter-cat="' + c.slug + '" aria-pressed="' + (c.slug === active ? 'true' : 'false') + '">' + esc(c.name) + '<span>' + c.list.length + '</span></button>');
+  const side = '<nav class="cat-chips">' + allChip + sorted.map(chip).join('') + '</nav>';
+  // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
+  // 首版筛选面板只在按钮模式的目录页（index/all）出现，links 模式的分类/search/favorites 页保持原样
+  const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
+  return '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="分类导航">' + panel + side + '</aside>'
+    + '<div class="grid-wrap">' + headingHtml + sectionsHtml + '</div></div></div>';
+}
+function homePage(terms, groups, base) {
+  const d = homePageChips(groups, base);
+  const card = (t) => homePageCard(t, base);
+  const sections = homePageSections(d.catNames, base, card);
+  const ld = homePageLd(terms);
+  // 侧栏分类点击与筛选/排序统一由 src/main.js initCatalogFilter 接管（原内联脚本已移除）
+  return homeShellHead(terms, groups, ld)
+    + homeShellMain(base, d.sideChips, sections, terms)
+    + homeShellFoot('');
+}
+
+function homePageChips(groups, base) {
+  const ORDER = ['frontend', 'backend', 'product', 'testing', 'tooling', 'ai', 'git', 'design'];
+  const catNames = ORDER.map((slug) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: groups.get(slug) || [] })).filter((c) => c.list.length);
+  const totalCount = catNames.reduce((sum, c) => sum + c.list.length, 0);
+  const chip = (label, count, slug, pressed) => '<button type="button" class="catalog-filter-chip" data-filter-cat="' + slug + '" aria-pressed="' + (pressed ? 'true' : 'false') + '">'
+    + esc(label) + '<span>' + count + '</span></button>';
+  const allChip = chip('全部', totalCount, 'all', true);
+  // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
+  const sideChips = allChip + catNames.map((c) => chip(c.name, c.list.length, c.slug, false)).join('');
+  return { catNames, sideChips };
+}
+
+function homePageCard(t, base) {
+  const demo = cardDemo(t);
+  return '<article class="card" data-letter="' + esc(String(t.en || '').charAt(0).toUpperCase()) + '"' + cardDataAttrs(t) + '>'
+    + '<div class="card-head">'
+    + '<a class="card-title-group card-title-link" href="' + base + 't/' + t.slug + '.html"><h3>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h3></a>'
+    + '<button type="button" class="favorite-button" data-fav-card="' + t.slug + '" aria-pressed="false" aria-label="收藏 ' + esc(t.zh) + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></svg></button>'
+    + '</div>'
+    + '<div class="card-tagline card-quote">「' + esc(t.question) + '」</div>'
+    + '<div class="card-demo">' + demo + '</div></article>';
+}
+
+function homePageSections(catNames, base, card) {
+  return catNames.map((c) => {
+    const cards = c.list.map(card).join('');
+    return '<section class="cat-section" id="cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '">'
+      + '<div class="cat-title">' + esc(c.name) + '<span>' + c.list.length + ' 个条目</span></div>'
+      + '<div class="grid">' + cards + '</div></section>';
+  }).join('');
+}
+
+function homePageLd(terms) {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebSite', name: SITE_NAME, url: SITE + '/', description: '把 AI 口中的术语，翻译成你今天就能用的东西。' },
+      { '@type': 'DefinedTermSet', name: SITE_NAME, url: SITE + '/', hasDefinedTerm: terms.slice(0, 40).map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) },
+    ],
+  };
+}
+
+function homeShellHead(terms, groups, ld) {
+  return '<!doctype html>\n<html lang="zh-CN" data-mode="light" data-page="home">\n<head>\n'
+    + '<meta charset="utf-8">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + bingVerifyTag()
+    + '<title>Vibe 术语词典｜用大白话讲清前端、后端、AI 术语</title>\n'
+    + '<meta name="description" content="把 AI 口中的术语，翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。">\n'
+    + '<link rel="canonical" href="' + SITE + '/">\n'
+    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
+    + '<link rel="icon" href="data:,">\n'
+    + '<link rel="stylesheet" href="assets/tokens.css">\n'
+    + '<link rel="stylesheet" href="assets/base.css">\n'
+    + '<link rel="stylesheet" href="assets/components.css">\n'
+    + '<script type="application/ld+json">' + JSON.stringify(ld) + '</script>\n'
+    + '</head>\n<body>\n'
+    + '<a class="skip" href="#main">跳到正文</a>\n'
+    + '<header class="nav">'
+    + '<div class="nav-left">'
+    + '<a class="vh-logo" href="index.html" aria-label="' + SITE_NAME + '"><span class="vh-logo-mark">V</span>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
+    + '<nav class="nav-primary" aria-label="站点导航">'
+    + '<a class="nav-primary-item is-current" href="index.html">全部词条</a>'
+    + '<a class="nav-primary-item" href="favorites.html">收藏</a>'
+    
+    + '<a class="nav-primary-item" href="styles/index.html">风格库</a>'
+    + '<a class="nav-primary-item" href="motion/index.html">动效</a>'
+    + '</nav></div>'
+    + '<div class="nav-right">'
+    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
+    + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">中文</a><a href="en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + '</div></header>'
+    + '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
+}
+
+function homeShellMain(base, sideChips, sections, terms) {
+  return '<main id="main" data-base="' + base + '">'
+    + '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="分类导航">' + filterPanel(terms) + '<nav class="cat-chips">' + sideChips + '</nav></aside>'
+    + '<div class="grid-wrap">'
+    + '<header class="catalog-heading"><h1>Vibe 术语词典</h1></header>'
+    + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
+    + sections
+    + '</div></div></div>'
+    + '</main>\n';
+}
+
+function homeShellFoot(scripts) {
+  // 首页页脚与内页共用 footHtml（base 为空），只换构建期追加的脚本位
+  return footHtml('')
+    + '<script type="module" src="src/main.js"></script>\n'
+    + scripts
+    + '\n</body>\n</html>\n';
+}
+
+function searchPage(terms, base) {
+  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const heading = '<header class="catalog-heading"><h1>搜索词条</h1><p class="search-note">共 ' + terms.length + ' 条词条，输入即搜，全部在本地完成。</p></header>'
+    + '<label class="srch"><span class="srch__label">输入关键词</span>'
+    + '<input type="search" id="searchInput" class="srch__input" placeholder="例如：缓存、状态、CORS" autocomplete="off"></label>'
+    + '<p class="block__note" id="searchHint">输入后显示结果</p>';
+  const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true });
+  return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
+}
+
+function favoritesPage(terms, base) {
+  const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  const heading = '<header class="catalog-heading"><h1>我的收藏</h1><p class="search-note">收藏与已读记录只存在这台设备的浏览器里（localStorage），不上传、不同步。</p></header>'
+    + '<p class="block__note" id="favEmpty">还没有收藏术语</p>'
+    + '<p class="block__note"><a class="fav-browse-btn" id="favBrowseBtn" href="' + base + 'index.html">浏览术语</a></p>'
+    + '<div class="grid" id="favGrid"></div>'
+    + '<div class="cat-title" id="readTitle">最近读过<span>最多显示 20 条</span></div>'
+    + '<ul class="term-list" id="readList"></ul>';
+  const body = catalogShell(cats, base, heading, '', { links: true, active: null });
+  return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏与最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
+}
+
+/* RSS：取最近更新的 50 条词条，供阅读器订阅 */
+function feed(terms) {
+  const recent = [...terms].sort((x, y) => String(y.updated).localeCompare(String(x.updated))).slice(0, 50);
+  const items = recent.map((t) => {
+    const link = SITE + '/t/' + t.slug + '.html';
+    const date = new Date(t.updated + 'T00:00:00+08:00').toUTCString();
+    return '    <item>\n'
+      + '      <title>' + esc(t.zh + '（' + t.en + '）') + '</title>\n'
+      + '      <link>' + link + '</link>\n'
+      + '      <guid>' + link + '</guid>\n'
+      + '      <pubDate>' + date + '</pubDate>\n'
+      + '      <description>' + esc(t.definition) + '</description>\n'
+      + '    </item>';
+  }).join('\n');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<rss version="2.0"><channel>\n'
+    + '  <title>' + SITE_NAME + '</title>\n'
+    + '  <link>' + SITE + '/</link>\n'
+    + '  <description>把 AI 口中的术语，翻译成今天就能用的东西。</description>\n'
+    + '  <language>zh-CN</language>\n'
+    + items + '\n'
+    + '</channel></rss>\n';
+}
+
+function sitemap(terms, groups) {
+  // 兜底页不进 sitemap（导航与全站入口已移除其链接）
+  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html'];
+  for (const cat of groups.keys()) urls.push(SITE + '/' + cat + '/');
+  if (fs.existsSync(path.join(ROOT, 'terms-en'))) {
+    const enSlugs = fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json'));
+    if (enSlugs.length) {
+      urls.push(SITE + '/en/index.html');
+      for (const f of enSlugs) urls.push(SITE + '/en/t/' + f.replace('.json', '.html'));
+    }
+  }
+  urls.push(SITE + '/motion/index.html');
+  if (fs.existsSync(path.join(ROOT, 'styles'))) {
+    urls.push(SITE + '/styles/index.html');
+    for (const f of fs.readdirSync(path.join(ROOT, 'styles'))) {
+      if (f.endsWith('.json') && f !== STYLE_RELATED_FILE) urls.push(SITE + '/styles/' + f.replace('.json', '.html'));
+    }
+  }
+  for (const t of terms) urls.push(SITE + '/t/' + t.slug + '.html');
+  const body = urls.map((u) => '<url><loc>' + u + '</loc></url>').join('');
+  return '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + body + '</urlset>';
+}
+
+export function build() {
+  const terms = readTerms();
+  const styleList = readStyles();
+  STYLE_RELATED = readStyleRelated();
+  STYLE_INDEX = new Map(styleList.map((s) => [s.slug, s]));
+  STYLE_SHEET = styleSheet(styleList);
+  const groups = groupByCategory(terms);
+  TOTAL_COUNT = terms.length;
+  CAT_COUNTS = [...groups.entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, count: g.length }));
+  STYLE_COUNT = styleList.length;
+  // 页脚「最后更新」= 所有词条 updated 的最大值（词条内是 YYYY-MM-DD，可直接字符串比较）
+  LAST_UPDATED = terms.reduce((max, t) => (t.updated && t.updated > max ? t.updated : max), '');
+  fs.mkdirSync(path.join(ROOT, 't'), { recursive: true });
+  for (const [cat, g] of groups) {
+    fs.mkdirSync(path.join(ROOT, cat), { recursive: true });
+    fs.writeFileSync(path.join(ROOT, cat, 'index.html'), categoryPage(cat, terms, g, '../'));
+  }
+  for (const t of terms) {
+    fs.writeFileSync(path.join(ROOT, 't', t.slug + '.html'), termPage(t, terms, '../'));
+  }
+  fs.mkdirSync(path.join(ROOT, 'motion'), { recursive: true });
+  fs.writeFileSync(path.join(ROOT, 'motion', 'index.html'), motionPage(groups, '../'));
+  const enMap = readEnTerms();
+  if (enMap.size) {
+    fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
+    for (const zh of terms) {
+      const en = enMap.get(zh.slug);
+      if (en) fs.writeFileSync(path.join(ROOT, 'en', 't', zh.slug + '.html'), enTermPage(zh, en, '../../'));
+    }
+    fs.writeFileSync(path.join(ROOT, 'en', 'index.html'), enIndex(terms, enMap, '../'));
+  }
+  if (styleList.length) {
+    fs.mkdirSync(path.join(ROOT, 'styles'), { recursive: true });
+    for (const s of styleList) fs.writeFileSync(path.join(ROOT, 'styles', s.slug + '.html'), stylePage(s, styleList, '../', terms));
+    fs.writeFileSync(path.join(ROOT, 'styles', 'index.html'), stylesIndex(styleList, groups, '../'));
+  }
+  fs.writeFileSync(path.join(ROOT, ALL_FILE), allPage(terms, ''));
+  fs.writeFileSync(path.join(ROOT, 'search.html'), searchPage(terms, ''));
+  fs.writeFileSync(path.join(ROOT, 'favorites.html'), favoritesPage(terms, ''));
+  fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
+  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
+  fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
+  const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
+  fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
+  const cats = [...groups.entries()].map(([cat, g]) => ({ slug: cat, name: CATEGORY_NAMES[cat] || cat, count: g.length }));
+  fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
+  console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + (terms.length + groups.size + 4) + ' 条');
+}
+
+if (process.argv[1] && process.argv[1].endsWith('build.mjs')) build();

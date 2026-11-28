@@ -1,0 +1,172 @@
+/* tools/check.mjs — 验收自检：逐条输出数字，任一不过 exit 1 */
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const problems = [];
+const say = (k, v) => console.log(k.padEnd(22, ' ') + v);
+
+const terms = fs.readdirSync(path.join(ROOT, 'terms')).filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(fs.readFileSync(path.join(ROOT, 'terms', f), 'utf8')));
+
+const strip = (html) => html
+  .replace(/<script[\s\S]*?<\/script>/g, ' ')
+  .replace(/<style[\s\S]*?<\/style>/g, ' ')
+  .replace(/<!--[\s\S]*?-->/g, ' ')
+  .replace(/<[^>]+>/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+
+say('词条总数', terms.length);
+if (terms.length < 1) problems.push('没有任何词条');
+
+// R4：定制演示 vs 模板演示的占比
+const CUSTOM_KINDS = ['compare', 'spacing', 'spec', 'scope', 'panels', 'browser', 'network', 'pipeline', 'duo', 'workspace'];
+const TEMPLATE_KINDS = ['form', 'sequence', 'code-compare', 'tree-diff', 'timeline', 'table'];
+let custom = 0, template = 0, noDemo = 0;
+for (const t of terms) {
+  const k = t.flow && t.flow.mock && t.flow.mock.kind;
+  if (!k) { noDemo++; continue; }
+  if (CUSTOM_KINDS.includes(k)) custom++;
+  else if (TEMPLATE_KINDS.includes(k)) template++;
+  else problems.push(t.slug + '：未知演示类型 ' + k);
+}
+const demoTotal = custom + template;
+const customPct = demoTotal ? Math.round((custom / demoTotal) * 100) : 0;
+
+const byTier = { a: 0, b: 0, c: 0 };
+for (const t of terms) byTier[t.tier] = (byTier[t.tier] || 0) + 1;
+say('分层 A/B/C', byTier.a + ' / ' + byTier.b + ' / ' + byTier.c);
+say('定制演示 / 模板', custom + ' / ' + template + '（定制占比 ' + customPct + '%）');
+if (noDemo) problems.push(noDemo + ' 条词条没有演示');
+if (customPct < 20) problems.push('定制演示占比 ' + customPct + '% 低于 R4 下限 20%');
+
+// 字段校验
+const slugs = new Set();
+for (const t of terms) {
+  const id = t.slug || '(无 slug)';
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id)) problems.push(id + '：slug 不合规');
+  if (slugs.has(id)) problems.push(id + '：slug 重复');
+  slugs.add(id);
+  if (!['a', 'b', 'c'].includes(t.tier)) problems.push(id + '：tier 必须是 a/b/c');
+  if (!t.zh || !t.en) problems.push(id + '：缺少中英名');
+  if (!t.definition || t.definition.length > 40) problems.push(id + '：definition 缺失或超过 40 字');
+  if (!t.question || !/[吗呢？?]$/.test(t.question)) problems.push(id + '：question 应是口语提问');
+  const p = t.prompts || {};
+  if (!p.vague || !p.precise) problems.push(id + '：缺少两档提示词');
+  else {
+    if (!/做什么|目标|要求/.test(p.precise)) problems.push(id + '：precise 缺「做什么」');
+    if (!/不要|仅|只|边界|限制/.test(p.precise)) problems.push(id + '：precise 缺「边界」');
+    if (!/验收|确认|检查|验证/.test(p.precise)) problems.push(id + '：precise 缺「验收」');
+  }
+  const st = (t.flow && t.flow.steps) || [];
+  if (st.length < 3 || st.length > 6) problems.push(id + '：flow.steps 必须 3-6 步，实际 ' + st.length);
+  if (!['mini-browser', 'code-compare', 'tree-diff', 'timeline', 'sequence', 'table'].includes(t.flow && t.flow.kind)) problems.push(id + '：flow.kind 不在允许列表');
+  if (!Array.isArray(t.points) || t.points.length !== 3) problems.push(id + '：points 必须恰好 3 条');
+  const q = t.quiz || {};
+  if (!Array.isArray(q.options) || q.options.length !== 3) problems.push(id + '：quiz 必须恰好 3 个选项');
+  else if (!(q.answer >= 0 && q.answer <= 2)) problems.push(id + '：quiz.answer 必须是 0-2');
+  if (!q.explain || q.explain.length < 40) problems.push(id + '：quiz.explain 至少 40 字');
+  if (t.tier === 'c' && !t.canonical) problems.push(id + '：C 层必须有 canonical');
+}
+say('字段合规', problems.length === 0 ? '全部通过' : problems.length + ' 处问题');
+
+// 页面校验
+// ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
+const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));
+const pages = pageFiles.filter((f) => !fs.readFileSync(path.join(ROOT, 't', f), 'utf8').includes('http-equiv="refresh"'));
+const stubCount = pageFiles.length - pages.length;
+say('词条页数量', pages.length + '（应为 ' + terms.length + '）' + (stubCount ? ' · 跳转桩 ' + stubCount : ''));
+if (pages.length !== terms.length) problems.push('词条页数量与数据不一致');
+
+let minChars = Infinity, minSlug = '';
+let h1bad = 0, blockMissing = 0;
+for (const f of pages) {
+  const html = fs.readFileSync(path.join(ROOT, 't', f), 'utf8');
+  const text = strip(html);
+  const n = Array.from(text).filter((c) => /[\u4e00-\u9fa5]/.test(c)).length;
+  if (n < minChars) { minChars = n; minSlug = f; }
+  const h1 = (html.match(/<h1[\s>]/g) || []).length;
+  if (h1 !== 1) h1bad++;
+  for (const id of ['id="prompts"', 'id="flow"', 'id="quiz"', 'id="points"']) {
+    if (!html.includes(id)) { blockMissing++; problems.push(f + '：缺少区块 ' + id); break; }
+  }
+}
+say('页面汉字数（最少）', minChars + '（' + minSlug + '）');
+if (minChars < 600) problems.push('最少页面汉字数 ' + minChars + ' < 600');
+say('单 h1 合规', (pages.length - h1bad) + ' / ' + pages.length);
+if (h1bad) problems.push(h1bad + ' 个页面 h1 数量不为 1');
+
+// 站内链接完整性
+let broken = 0;
+for (const f of pages) {
+  const html = fs.readFileSync(path.join(ROOT, 't', f), 'utf8');
+  for (const m of html.matchAll(/href="(\.\.\/[^"]+)"/g)) {
+    const target = path.join(ROOT, 't', m[1]);
+    if (!fs.existsSync(target)) { broken++; if (broken <= 3) problems.push(f + ' 链接失效：' + m[1]); }
+  }
+}
+say('站内死链', broken);
+
+// sitemap 与产物一致性
+const sm = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
+const smCount = (sm.match(/<url>/g) || []).length;
+const cats = JSON.parse(fs.readFileSync(path.join(ROOT, 'categories.json'), 'utf8'));
+// styles/related-terms.json 是「风格 → 相关术语」映射数据，不是风格，计数时排除
+const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(path.join(ROOT, 'styles')).filter((f) => f.endsWith('.json') && f !== 'related-terms.json').length : 0;
+  const enCount = fs.existsSync(path.join(ROOT, 'terms-en')) ? fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json')).length : 0;
+  // 兜底页不进 sitemap，固定页由 5 减为 4：/ + search + favorites + motion + topics
+  // ⑳ topics 已删除：原公式去掉分类专题页部分（8 个 topic 页 + 1 个 index）
+  const expectedSitemap = terms.length + cats.length + 4 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
+  say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
+  say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
+if (smCount !== expectedSitemap) problems.push('sitemap 条数不符');
+const catSum = cats.reduce((n, c) => n + c.count, 0);
+say('分类计数合计', catSum + '（应为 ' + terms.length + '）');
+if (catSum !== terms.length) problems.push('分类计数合计不符');
+
+// 体积预算
+const gz = (p) => zlib.gzipSync(fs.readFileSync(p)).length;
+const css = ['tokens.css', 'base.css', 'components.css'].reduce((n, f) => n + gz(path.join(ROOT, 'assets', f)), 0);
+const js = gz(path.join(ROOT, 'src', 'main.js'));
+// 守卫：语义色必须在暗色块里重新定义，否则深底深字（对比度不足）
+const tokensCss = fs.readFileSync(path.join(ROOT, 'assets', 'tokens.css'), 'utf8');
+const darkStart = tokensCss.indexOf('html[data-mode="dark"]');
+const darkBlock = darkStart >= 0 ? tokensCss.slice(darkStart) : '';
+for (const v of ['--warn-text', '--ok-text', '--text', '--text-2', '--text-3', '--bg', '--surface']) {
+  const definesDark = darkBlock.includes(v + ':');
+  if (!definesDark) problems.push('暗色模式缺少 ' + v + ' 的覆盖');
+}
+
+// 全局规则守卫（RULES.md R11）
+const allCss = ['base.css', 'components.css', 'tokens.css']
+  .map((f) => fs.readFileSync(path.join(ROOT, 'assets', f), 'utf8')).join('\n');
+if (!/\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(allCss)) problems.push('全局规则守卫：缺少 [hidden] { display: none !important }');
+const cursorNone = allCss.match(/cursor:\s*none/g) || [];
+const pointerGuards = allCss.match(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/g) || [];
+if (cursorNone.length && !pointerGuards.length) problems.push('全局规则守卫：cursor: none 没有限定 pointer: fine');
+if (/corner-shape:\s*squircle/.test(allCss) && !/corner-shape:\s*round\s*!important/.test(allCss)) problems.push('全局规则守卫：squircle 没有为圆形元素留排除规则');
+
+say('CSS 合计（gzip）', (css / 1024).toFixed(1) + ' KB');
+// 页面专属 CSS（assets/mtr.css）：mtr.css 已并入 components.css（③v2），守卫保留：文件不存在按 0 计，预算 12 KB 不变
+const mtrCssPath = path.join(ROOT, 'assets', 'mtr.css');
+const mtrCss = fs.existsSync(mtrCssPath) ? gz(mtrCssPath) : 0;
+say('页面专属 CSS（gzip）', (mtrCss / 1024).toFixed(1) + ' KB' + (mtrCss ? '' : '（不存在，按 0 计）'));
+if (mtrCss > 12 * 1024) problems.push('页面专属 CSS 超过 12KB：' + (mtrCss / 1024).toFixed(1) + ' KB');
+say('首屏 JS（gzip）', (js / 1024).toFixed(1) + ' KB');
+// 预算随功能增长：26 个动效演示 + 24 个风格样本 + 全站动效系统，gzip 仍在 24KB 以内；
+// ③v2 词条页参考站对齐样式并入 components.css 后 29.2KB，预算上调至 32KB（RULES.md CSS 预算段同步）；
+// ④ 首页参考站对齐样式（catalog 目录结构）并入后实测 32.5KB，⑤ 卡片演示紧凑样式并入后 33.0KB，⑥ chips 单行收紧后 33.2KB，⑪ 毛玻璃/收藏按钮样式后 34.6KB，㉑ 第三波新增 24 个动效演示样式后 37.0KB，预算上调至 40KB（RULES.md 同步）
+if (css > 40 * 1024) problems.push('CSS 超过 40KB');
+if (js > 60 * 1024) problems.push('首屏 JS 超过 60KB');
+const idxSize = gz(path.join(ROOT, 'index.json'));
+say('搜索索引（gzip）', (idxSize / 1024).toFixed(1) + ' KB');
+
+if (problems.length) {
+  console.log('');
+  problems.slice(0, 20).forEach((p) => console.log('✗ ' + p));
+  console.log('CHECK 失败（' + problems.length + ' 项）');
+  process.exit(1);
+}
+console.log('');
+console.log('CHECK PASS');
