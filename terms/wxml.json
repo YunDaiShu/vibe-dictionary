@@ -1,0 +1,149 @@
+{
+  "slug": "wxml",
+  "zh": "WXML",
+  "en": "WXML",
+  "tier": "b",
+  "category": "miniprogram",
+  "aliases": [
+    "微信标记语言",
+    "小程序模板"
+  ],
+  "aliasNotes": {
+    "小程序模板": "它是带 {{ }} 占位符的模板，不是写死的静态页面"
+  },
+  "canonical": null,
+  "question": "小程序的页面结构文件为什么叫 WXML，和 HTML 差在哪？",
+  "definition": "WXML 是小程序的页面结构语言，用平台组件搭骨架、用 {{ }} 填数据。",
+  "example": "一个商品列表写成 <view wx:for=\"{{goods}}\" wx:key=\"id\">{{item.name}}</view>，页面 js 里的 goods 换了，界面跟着换。标签是 view、text、image 这类平台组件，写成 div、span、img 不会报错，但页面上什么也看不见。",
+  "prerequisites": [
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "我照着一个网页的样子写了 div 和 span，结果小程序页面一片空白，是不是没编译成功？",
+    "precise": "目标：把一段静态 HTML 结构改写成能跑的小程序 WXML。边界：只改结构文件，不动样式与逻辑；标签全部换成平台组件；列表与判断用 wx: 指令。验收：页面上文字与图片都能显示；列表来自 data 而非写死；改为空数组时列表整块消失且不报错。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一块商品列表，网页与小程序各怎么写",
+    "steps": [
+      {
+        "label": "写死的结构",
+        "caption": "网页里一段列表是几行 div 加文字，内容直接写在标签中间",
+        "target": "网页那一栏",
+        "highlight": [
+          "html"
+        ]
+      },
+      {
+        "label": "换成平台标签",
+        "caption": "容器从 div 换成 view，文字从 p 换成 text，其他结构照旧",
+        "target": "标签名",
+        "highlight": [
+          "tags"
+        ]
+      },
+      {
+        "label": "数据填坑",
+        "caption": "文案不再写死，换成 {{item.name}}，值来自页面 js 的 data",
+        "target": "{{ }} 里的变量",
+        "highlight": [
+          "bind"
+        ]
+      },
+      {
+        "label": "用指令循环",
+        "caption": "一行 wx:for 顶替手写的多行，数组有几条就渲染几条",
+        "target": "wx:for 与 wx:key",
+        "highlight": [
+          "loop"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "网页 HTML 与小程序 WXML",
+      "panes": [
+        {
+          "title": "HTML（网页）",
+          "lines": [
+            "<div class='list'>",
+            "  <p>苹果 12 元</p>",
+            "  <p>香蕉 8 元</p>",
+            "  <p>橙子 15 元</p>",
+            "</div>"
+          ],
+          "note": "标签由浏览器认，写法固定在标准里"
+        },
+        {
+          "title": "WXML（小程序）",
+          "tone": "good",
+          "lines": [
+            "<view class='list'>",
+            "  <view wx:for='{{goods}}' wx:key='id'>",
+            "    <text>{{item.name}} {{item.price}} 元</text>",
+            "  </view>",
+            "</view>"
+          ],
+          "note": "标签由平台认，循环与判断是标签属性"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "标签是平台给的组件",
+      "body": "view 当盒子、text 放文字、image 放图片、button 是按钮，这些是小程序自带的组件，名字和网页不一样。新手最常见的坑就是把 div、span、p 直接贴进去：不报错、不提示，页面上就是一片空白，因为平台不认识这个标签。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "view 盒子",
+          "text 文字",
+          "image 图片",
+          "button 按钮"
+        ]
+      }
+    },
+    {
+      "title": "{{ }} 里写的是变量名",
+      "body": "双大括号是个坑位，里面填变量名，不是填文案。文案统一放在页面 js 的 data 里，写 {{shopName}} 就去 data 里找 shopName；名字拼错一个字母不会报错，只会安安静静显示成空。所以界面空白时，先回去对一遍变量名拼写。",
+      "demo": {
+        "kind": "code",
+        "text": "WXML: <text>{{shopName}}</text>  ←  js: data: { shopName: '巷口咖啡' }"
+      }
+    },
+    {
+      "title": "循环和判断是标签属性",
+      "body": "要渲染一个列表，不用手写很多遍，在容器上加 wx:for 指到数组，数组有几条就出几个节点；某一块要不要出现，用 wx:if。再给每条数据一个 wx:key 当唯一编号，缺了它，列表增删时平台就分不清谁是谁，画面容易出现错位。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "wx:for 循环",
+          "wx:if 条件",
+          "wx:key 唯一编号"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "WXML 里 {{ }} 双大括号中间应该写什么？",
+    "options": [
+      "页面数据里的变量名，比如 item.name",
+      "要显示的中文文案，直接写进去",
+      "样式类名，让这段文字好看一点"
+    ],
+    "answer": 0,
+    "explain": "双大括号是一个占位符，平台会拿里面的名字去页面 data 里取值，取到什么就显示什么，数据变了界面自动跟着变。直接写文案等于写死，后台改了价格界面上还是旧数字；写类名更不对，类名属于样式文件管的事，和显示内容无关。"
+  },
+  "further": [
+    {
+      "label": "微信开放文档 · WXML 参考",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/reference/wxml/"
+    },
+    {
+      "label": "MDN · HTML 元素参考（对照看标签差异）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Element"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "WXML 是小程序的页面结构文件：用 view、text、image 这些平台组件搭骨架，用 {{ }} 把数据填进坑位，用 wx:for 出列表、wx:if 控显示。它长得像 HTML，但标签和数据规则都是平台自己的一套。"
+}

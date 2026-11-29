@@ -1455,7 +1455,6 @@ function initCatalogFilter() {
   }
   function apply() {
     const cmp = comparators[state.sort];
-    const ranked = [];
     let hits = 0;
     sections.forEach((section) => {
       const grid = section.querySelector('.grid');
@@ -1474,10 +1473,9 @@ function initCatalogFilter() {
       visible.forEach((r) => grid.appendChild(r.card));
       section.hidden = visible.length === 0;
       hits += visible.length;
-      if (visible.length) ranked.push({ section, first: visible[0] });
     });
-    ranked.sort((x, y) => cmp(x.first, y.first));
-    ranked.forEach((r) => wrap.appendChild(r.section));
+    // 分类顺序恒定：不管选哪个排序，章节都按构建时的分类顺序排列，只在章节内部排序。
+    // （之前的做法是按「该分类最优卡」重排章节，导致默认排序下首屏跳到后端接口类内容。）
     sections.forEach((s) => { if (s.hidden) wrap.appendChild(s); });
     if (hitsEl) hitsEl.textContent = '命中 ' + hits + ' 条';
     syncControls();
@@ -1584,6 +1582,52 @@ function initCatMore() {
   });
 }
 
+/* 更新日志的类型筛选：只动 changelog.html 的时间轴（其他页无节点，直接返回）。
+   状态写在 URL 的 ?type=new|improve|fix 上，刷新与分享都能还原；胶囊是链接，无 JS 也能带参数进来。 */
+function initLogFilter() {
+  const timeline = document.querySelector('[data-log-timeline]');
+  if (!timeline) return;
+  const pills = Array.from(document.querySelectorAll('[data-log-filter]'));
+  if (!pills.length) return;
+  const rows = Array.from(timeline.querySelectorAll('.log__row'));
+  const months = Array.from(timeline.querySelectorAll('[data-log-month]'));
+  const known = new Set(pills.map((p) => p.dataset.logFilter));
+  const readUrl = () => {
+    const t = (new URLSearchParams(location.search).get('type') || 'all').toLowerCase();
+    return known.has(t) ? t : 'all';
+  };
+  let type = readUrl();
+  const apply = () => {
+    rows.forEach((row) => { row.hidden = type !== 'all' && row.dataset.logType !== type; });
+    months.forEach((month) => {
+      const shown = month.querySelectorAll('.log__row:not([hidden])').length;
+      month.hidden = shown === 0;
+      const count = month.querySelector('[data-log-month-count]');
+      if (count) count.textContent = shown + ' 条';
+    });
+    pills.forEach((pill) => {
+      if (pill.dataset.logFilter === type) pill.setAttribute('aria-current', 'page');
+      else pill.removeAttribute('aria-current');
+    });
+  };
+  const writeUrl = () => {
+    const q = new URLSearchParams(location.search);
+    if (type === 'all') q.delete('type'); else q.set('type', type);
+    const qs = q.toString();
+    history.replaceState({ vdLog: type }, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  };
+  pills.forEach((pill) => {
+    pill.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+      e.preventDefault();
+      type = pill.dataset.logFilter;
+      apply();
+      writeUrl();
+    });
+  });
+  apply();
+}
+
 let catalogFilter = null;
 
 initFav();
@@ -1611,5 +1655,6 @@ initScrollReveal();
 initScrollProgress();
 initSearch();
 initFavoritesPage();
+initLogFilter();
 const slugMatch = location.pathname.match(/\/t\/([a-z0-9-]+)\.html$/);
 if (slugMatch) markRead(slugMatch[1])

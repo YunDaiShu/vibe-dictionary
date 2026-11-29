@@ -1,0 +1,146 @@
+{
+  "slug": "wxss",
+  "zh": "WXSS",
+  "en": "WXSS",
+  "tier": "b",
+  "category": "miniprogram",
+  "aliases": [
+    "微信样式表",
+    "小程序样式"
+  ],
+  "aliasNotes": {
+    "微信样式表": "WXSS 全称 WeiXin Style Sheets，写法和 CSS 几乎一样"
+  },
+  "canonical": null,
+  "question": "小程序里管样式的 WXSS 和普通 CSS 差多少，网页的样式能直接抄吗？",
+  "definition": "WXSS 是小程序的样式语言，写法接近 CSS，多了 rpx 单位和按页隔离。",
+  "example": "卡片写成 .card { padding: 24rpx; border-radius: 16rpx; }，放在 pages/index/index.wxss 里就只影响首页。第二个页面也要用同一段，别复制粘贴两份，抽到 app.wxss 里，或者在页面样式顶部用 @import 引进来。",
+  "prerequisites": [
+    "miniprogram"
+  ],
+  "prompts": {
+    "vague": "网页那套 CSS 我直接粘进小程序，有两个样式没生效，是不是小程序不支持 CSS？",
+    "precise": "目标：把一段网页 CSS 迁成可用的 WXSS，并说明差异。边界：只改样式文件，不动结构；尺寸单位统一换成 rpx；不引入新类名体系。验收：两个页面上样式都不串；字号与间距在 375 与 414 宽机型上比例一致；列出未生效的选择器及替代写法。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个标题，三条样式谁说了算",
+    "steps": [
+      {
+        "label": "页面级的默认值",
+        "caption": "每个页面都有一层 page，写在这里的字号就是整页的底子",
+        "target": "page 选择器",
+        "highlight": [
+          "page"
+        ]
+      },
+      {
+        "label": "class 更具体",
+        "caption": ".card__title 只圈住一个标题，比整页默认更具体，于是盖住它",
+        "target": "类选择器",
+        "highlight": [
+          "class"
+        ]
+      },
+      {
+        "label": "行内 style 最高",
+        "caption": "直接写在标签上的 style 优先级最高，用来临时改一处，别长期用",
+        "target": "行内样式",
+        "highlight": [
+          "inline"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "样式优先级 · 标题字号",
+      "rules": [
+        {
+          "selector": "page",
+          "prop": "font-size",
+          "value": "28rpx"
+        },
+        {
+          "selector": ".card__title",
+          "prop": "font-size",
+          "value": "34rpx",
+          "winner": true
+        },
+        {
+          "selector": "行内 style=\"font-size:40rpx\"",
+          "prop": "font-size",
+          "value": "40rpx"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2
+      ],
+      "result": "实际生效：行内那句 40rpx"
+    }
+  },
+  "points": [
+    {
+      "title": "写在页面 wxss 里只管这一页",
+      "body": "每个页面目录下都有自己的 wxss，里面写的 .card 只在这个页面生效，不会跑去污染别的页面。这个默认可省掉大量前缀命名。反过来，想让所有页面都有的样式（字体、颜色、通用间距）要写进根目录的 app.wxss，两处都写的时候记住：同一条规则，页面里的盖住全局的。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "app.wxss 全局共用",
+          "页面 .wxss 只此一页",
+          "@import 引用别人的"
+        ]
+      }
+    },
+    {
+      "title": "尺寸用 rpx，字号别全跟着缩",
+      "body": "间距、宽高、圆角这些跟着屏幕等比缩放很舒服，用 rpx 一次到位。但字号如果也全用 rpx，在小屏上会显得小、在大屏平板上会大得发飘，读起来很累。常见做法是字号用 px 定死，或者只在大屏上加一档，别让它无限跟着屏幕长。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "间距宽高用 rpx",
+            "width": "100%",
+            "value": "比例不变"
+          },
+          {
+            "label": "字号也用 rpx",
+            "width": "100%",
+            "value": "大屏上偏大"
+          }
+        ]
+      }
+    },
+    {
+      "title": "只保证支持几种选择器",
+      "body": "官方明确支持的是类选择器、id 选择器、标签选择器、并列选择器，以及 ::after、::before 两个伪元素。通配符 * 和一部分属性选择器不在支持之列，从网页抄过来的样式里常带着它们，表现是「这一段没反应」而不是报错，所以先把选择器精简一遍。",
+      "demo": {
+        "kind": "code",
+        "text": "可用：.card{} / #app{} / view{} / .a,.b{} ｜ 别用：*{} / [data-x]{}"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一段样式要给两个页面都用，WXSS 里最合适的做法是什么？",
+    "options": [
+      "把它放在公共的 wxss 里，用 @import 引进来",
+      "复制成两份，各自页面里改各自的",
+      "干脆写死在每个标签的 style 属性上"
+    ],
+    "answer": 0,
+    "explain": "@import 让两处共用同一份源文件，改一次两边都变，不会出现改了一个页面忘了另一个。复制两份短期省事，改版时必然漏改，最后两个页面长得不一样；把样式塞进每个标签的 style 属性更糟，结构里混着样式，想统一调整得一个个改，而且行内样式优先级最高，后面再想用类覆盖会很难。"
+  },
+  "further": [
+    {
+      "label": "微信开放文档 · WXSS 样式",
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/view/wxss.html"
+    },
+    {
+      "label": "MDN · CSS 层叠与继承",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/CSS_cascade/Cascade"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "WXSS 是小程序的样式文件，写法和 CSS 接近，但默认按页隔离、尺寸单位有 rpx、支持的选择器只有固定几种。样式不生效时，先查选择器是否在支持范围里，再查是不是被更具体的规则盖住了。"
+}
