@@ -2010,7 +2010,7 @@ function subSections(cat, group, base) {
 /* 左侧目录：只列当前一级下的二级分类，锚到对应 section；第一项默认当前，滚动时由 main.js 接管 */
 function subNav(cat) {
   const links = (SUBCATS[cat] || []).map((s, i) => '<a href="#sub-' + esc(s.slug) + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' + esc(s.name) + '</a>');
-  return '<nav class="catalog-subnav" aria-label="二级分类">' + links.join('') + '</nav>';
+  return '<p class="catalog-subnav__title">目录</p><nav class="catalog-subnav" aria-label="二级分类">' + links.join('') + '</nav>';
 }
 
 // 兜底页文件名（导航与全站入口已移除其链接，页面本身保留）
@@ -2054,11 +2054,12 @@ function cardDataAttrs(t) {
 }
 
 /* 首版筛选面板：只在 index.html 与 all.html 的侧栏顶部渲染（links 模式的页面不渲染） */
-function filterPanel(terms) {
+function filterPanel(terms, opts) {
+  const inline = !!(opts && opts.inline);
   const letters = [...new Set(terms.map((t) => String(t.en || '').charAt(0).toUpperCase()).filter((c) => /^[A-Z]$/.test(c)))].sort();
   const option = (name, value, label, checked) => '<label class="filter-option"><input type="radio" name="' + name + '" value="' + value + '"'
     + (checked ? ' checked' : '') + '><span>' + label + '</span></label>';
-  return '<details class="filter-panel" data-filter-panel>'
+  return '<details class="filter-panel' + (inline ? ' filter-panel--inline' : '') + '" data-filter-panel>'
     + '<summary class="filter-panel__summary">筛选</summary>'
     + '<div class="filter-panel__body">'
     + '<fieldset class="filter-group"><legend>难度</legend><div class="filter-options">'
@@ -2217,10 +2218,10 @@ function homeShellHead(terms, groups, ld) {
 function homeShellMain(base, sideChips, sections, terms) {
   return '<main id="main" data-base="' + base + '">'
     + '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout">'
-    + '<aside class="catalog-sidebar" aria-label="筛选">' + filterPanel(terms) + '</aside>'
+    + '<div class="catalog-layout catalog-directory-layout no-side">'
     + '<div class="grid-wrap">'
     + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
+    + filterPanel(terms, { inline: true })
     + '<header class="catalog-heading"><h1>Vibe 术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
     + sections
