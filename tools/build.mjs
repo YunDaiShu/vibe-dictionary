@@ -14,7 +14,7 @@ const ICONS = {
 /* tools/build.mjs — 读 terms/*.json 生成：词条页 / 分类页 / 首页 / sitemap / index.json
    零依赖。用法：node tools/build.mjs */
 import fs from 'node:fs';
-import { categorySections, letterIndex, letterSections, tierFilter, relatedTerms } from './sections.mjs';
+import { relatedTerms } from './sections.mjs';
 import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
