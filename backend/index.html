@@ -25,9 +25,114 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#b34700">
-<link rel="stylesheet" href="../assets/tokens.css">
+<style>/* 设计变量：所有颜色、间距、字号只在这里定义一次。改主题时只改这个文件。 */
+:root {
+  /* 中性色阶：偏暖，避免纯灰的塑料感 */
+  --n-0: #fdfbf6;
+  --n-1: #f7f3ea;
+  --n-2: #f0ece1;
+  --n-3: #e5dfd1;
+  --n-4: #d2cabb;
+  --n-5: #a69f8e;
+  --n-6: #7b7465;
+  --n-7: #4e493e;
+  --n-8: #2a251d;
+  --n-9: #171310;
+
+  /* 强调色：蓝，只用于链接、当前项、主按钮 */
+  --accent: #b34700;
+  --accent-strong: #8f3900;
+  --accent-soft: #fdeade;
+  --accent-line: #f5c9a8;
+
+  /* 状态色：标签用，不用于大面积 */
+  --warn-soft: #fcebe6;
+  --warn-text: #c23a30;
+  --ok-soft: #e9f4ea;
+  --ok-text: #1f7a47;
+
+  --bg: var(--n-1);
+  --surface: var(--n-0);
+  --surface-2: var(--n-2);
+  --text: var(--n-8);
+  --text-2: var(--n-6);
+  --text-3: var(--n-5);
+  --line: var(--n-3);
+  --line-strong: var(--n-4);
+
+  /* 圆角三档：全部为连续曲率（squircle），不用普通圆弧 */
+  --corner-shape: squircle;
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-3: 18px;
+
+  /* 间距：只有这几档，禁止随手写 13px 这种值 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* 字号阶梯：只有五档正文 + 三档标题 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-38: 38px;
+
+  --shadow-1: 0 1px 2px rgba(20, 19, 15, .05);
+  --shadow-2: 0 4px 16px rgba(20, 19, 15, .06);
+
+  --dur-1: 160ms;
+  --dur-2: 200ms;
+  --dur-3: 240ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);  /* 起步快、收尾缓 */
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+
+  /* 字体：标题用宋体（有书卷气），正文用系统黑体，数字用等宽 */
+  --font-display: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, Menlo, monospace;
+}
+
+/* 暗色：只换值，不改结构 */
+html[data-mode="dark"] {
+  --bg: #16130e;
+  --surface: #1e1a14;
+  --surface-2: #262117;
+  --text: #f5f1e6;
+  --text-2: #b8b09e;
+  --text-3: #8d8474;
+  --line: #342e24;
+  --line-strong: #474033;
+  --accent: #ffb37d;
+  --accent-strong: #ffc9a3;
+  --accent-soft: #3a2416;
+  --accent-line: #5a3a20;
+  --warn-soft: #2f201c;
+  --ok-soft: #182a1e;
+  /* 暗色下状态文字必须换成浅色：原来的深红与深绿在深底上只有 2.9–3.0 对比度 */
+  --warn-text: #ffb4a8;
+  --ok-text: #86e3b0;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-2: 0 4px 16px rgba(0, 0, 0, .5);
+}
+
+/* 用户要求减少动效时，全部关掉 */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}</style>
 <link rel="stylesheet" href="../assets/base.css">
-<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/components.shell.css">
+<link rel="stylesheet" href="../assets/components.catalog.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"DefinedTermSet","name":"后端 · Vibe 术语词典","url":"https://yundaishu.github.io/vibe-dictionary/backend/","hasDefinedTerm":[{"@type":"DefinedTerm","name":"事务四特性","url":"https://yundaishu.github.io/vibe-dictionary/t/acid.html"},{"@type":"DefinedTerm","name":"接口","url":"https://yundaishu.github.io/vibe-dictionary/t/api.html"},{"@type":"DefinedTerm","name":"接口审计","url":"https://yundaishu.github.io/vibe-dictionary/t/service-audit.html"},{"@type":"DefinedTerm","name":"API 网关","url":"https://yundaishu.github.io/vibe-dictionary/t/api-gateway.html"},{"@type":"DefinedTerm","name":"接口版本","url":"https://yundaishu.github.io/vibe-dictionary/t/api-versioning.html"},{"@type":"DefinedTerm","name":"异步任务","url":"https://yundaishu.github.io/vibe-dictionary/t/async-job.html"},{"@type":"DefinedTerm","name":"审计日志","url":"https://yundaishu.github.io/vibe-dictionary/t/audit-log.html"},{"@type":"DefinedTerm","name":"越权复查","url":"https://yundaishu.github.io/vibe-dictionary/t/authz-review.html"},{"@type":"DefinedTerm","name":"背压","url":"https://yundaishu.github.io/vibe-dictionary/t/backpressure.html"},{"@type":"DefinedTerm","name":"备份与恢复","url":"https://yundaishu.github.io/vibe-dictionary/t/backup-restore.html"},{"@type":"DefinedTerm","name":"批量接口","url":"https://yundaishu.github.io/vibe-dictionary/t/batch-api.html"},{"@type":"DefinedTerm","name":"批量写入","url":"https://yundaishu.github.io/vibe-dictionary/t/batch-write.html"},{"@type":"DefinedTerm","name":"越权访问","url":"https://yundaishu.github.io/vibe-dictionary/t/broken-access.html"},{"@type":"DefinedTerm","name":"暴力尝试防护","url":"https://yundaishu.github.io/vibe-dictionary/t/brute-force.html"},{"@type":"DefinedTerm","name":"缓存穿透","url":"https://yundaishu.github.io/vibe-dictionary/t/cache-penetration.html"},{"@type":"DefinedTerm","name":"灰度发布","url":"https://yundaishu.github.io/vibe-dictionary/t/gray-release.html"},{"@type":"DefinedTerm","name":"熔断","url":"https://yundaishu.github.io/vibe-dictionary/t/circuit-breaker.html"},{"@type":"DefinedTerm","name":"点击劫持","url":"https://yundaishu.github.io/vibe-dictionary/t/clickjacking.html"},{"@type":"DefinedTerm","name":"条件更新","url":"https://yundaishu.github.io/vibe-dictionary/t/conditional-update.html"},{"@type":"DefinedTerm","name":"连接池","url":"https://yundaishu.github.io/vibe-dictionary/t/connection-pool.html"},{"@type":"DefinedTerm","name":"连接池耗尽","url":"https://yundaishu.github.io/vibe-dictionary/t/pool-exhaustion.html"},{"@type":"DefinedTerm","name":"覆盖索引","url":"https://yundaishu.github.io/vibe-dictionary/t/index-only-scan.html"},{"@type":"DefinedTerm","name":"内容安全策略","url":"https://yundaishu.github.io/vibe-dictionary/t/csp.html"},{"@type":"DefinedTerm","name":"跨站请求伪造","url":"https://yundaishu.github.io/vibe-dictionary/t/csrf.html"},{"@type":"DefinedTerm","name":"游标一致性","url":"https://yundaishu.github.io/vibe-dictionary/t/cursor-consistency.html"},{"@type":"DefinedTerm","name":"游标分页","url":"https://yundaishu.github.io/vibe-dictionary/t/cursor-pagination.html"},{"@type":"DefinedTerm","name":"数据归档","url":"https://yundaishu.github.io/vibe-dictionary/t/data-archiving.html"},{"@type":"DefinedTerm","name":"数据脱敏","url":"https://yundaishu.github.io/vibe-dictionary/t/data-masking.html"},{"@type":"DefinedTerm","name":"数据回滚","url":"https://yundaishu.github.io/vibe-dictionary/t/data-migration-rollback.html"},{"@type":"DefinedTerm","name":"数据建模","url":"https://yundaishu.github.io/vibe-dictionary/t/data-modeling.html"},{"@type":"DefinedTerm","name":"数据库迁移","url":"https://yundaishu.github.io/vibe-dictionary/t/migration.html"},{"@type":"DefinedTerm","name":"死信队列","url":"https://yundaishu.github.io/vibe-dictionary/t/dead-letter.html"},{"@type":"DefinedTerm","name":"依赖升级策略","url":"https://yundaishu.github.io/vibe-dictionary/t/dependency-upgrade.html"},{"@type":"DefinedTerm","name":"依赖漏洞","url":"https://yundaishu.github.io/vibe-dictionary/t/dependency-vuln.html"},{"@type":"DefinedTerm","name":"分布式锁","url":"https://yundaishu.github.io/vibe-dictionary/t/distributed-lock.html"},{"@type":"DefinedTerm","name":"分布式系统","url":"https://yundaishu.github.io/vibe-dictionary/t/distributed-system.html"},{"@type":"DefinedTerm","name":"分布式事务","url":"https://yundaishu.github.io/vibe-dictionary/t/distributed-transaction.html"},{"@type":"DefinedTerm","name":"文档型数据库","url":"https://yundaishu.github.io/vibe-dictionary/t/nosql.html"},{"@type":"DefinedTerm","name":"权益控制","url":"https://yundaishu.github.io/vibe-dictionary/t/entitlement.html"},{"@type":"DefinedTerm","name":"错误码体系","url":"https://yundaishu.github.io/vibe-dictionary/t/error-code.html"},{"@type":"DefinedTerm","name":"最终一致","url":"https://yundaishu.github.io/vibe-dictionary/t/data-consistency.html"},{"@type":"DefinedTerm","name":"服务降级","url":"https://yundaishu.github.io/vibe-dictionary/t/graceful-degradation.html"},{"@type":"DefinedTerm","name":"蜜罐字段","url":"https://yundaishu.github.io/vibe-dictionary/t/honeypot-field.html"},{"@type":"DefinedTerm","name":"冷热分离","url":"https://yundaishu.github.io/vibe-dictionary/t/hot-cold-storage.html"},{"@type":"DefinedTerm","name":"状态码","url":"https://yundaishu.github.io/vibe-dictionary/t/http-status.html"},{"@type":"DefinedTerm","name":"幂等","url":"https://yundaishu.github.io/vibe-dictionary/t/idempotency.html"},{"@type":"DefinedTerm","name":"幂等接口","url":"https://yundaishu.github.io/vibe-dictionary/t/idempotent-endpoint.html"},{"@type":"DefinedTerm","name":"索引","url":"https://yundaishu.github.io/vibe-dictionary/t/index-db.html"},{"@type":"DefinedTerm","name":"索引失效","url":"https://yundaishu.github.io/vibe-dictionary/t/index-miss.html"},{"@type":"DefinedTerm","name":"输入过滤","url":"https://yundaishu.github.io/vibe-dictionary/t/input-filtering.html"},{"@type":"DefinedTerm","name":"隔离级别","url":"https://yundaishu.github.io/vibe-dictionary/t/isolation-level.html"},{"@type":"DefinedTerm","name":"租约","url":"https://yundaishu.github.io/vibe-dictionary/t/lease.html"},{"@type":"DefinedTerm","name":"魔法链接","url":"https://yundaishu.github.io/vibe-dictionary/t/magic-link.html"},{"@type":"DefinedTerm","name":"消息队列","url":"https://yundaishu.github.io/vibe-dictionary/t/message-queue.html"},{"@type":"DefinedTerm","name":"多实例","url":"https://yundaishu.github.io/vibe-dictionary/t/multi-instance.html"},{"@type":"DefinedTerm","name":"乐观锁","url":"https://yundaishu.github.io/vibe-dictionary/t/optimistic-lock.html"},{"@type":"DefinedTerm","name":"对象关系映射","url":"https://yundaishu.github.io/vibe-dictionary/t/orm.html"},{"@type":"DefinedTerm","name":"分页接口","url":"https://yundaishu.github.io/vibe-dictionary/t/pagination-api.html"},{"@type":"DefinedTerm","name":"通行密钥","url":"https://yundaishu.github.io/vibe-dictionary/t/passkey.html"},{"@type":"DefinedTerm","name":"密码存储","url":"https://yundaishu.github.io/vibe-dictionary/t/password-hashing.html"},{"@type":"DefinedTerm","name":"权限模型","url":"https://yundaishu.github.io/vibe-dictionary/t/permission-model.html"},{"@type":"DefinedTerm","name":"悲观锁","url":"https://yundaishu.github.io/vibe-dictionary/t/pessimistic-lock.html"},{"@type":"DefinedTerm","name":"PostgreSQL","url":"https://yundaishu.github.io/vibe-dictionary/t/postgresql.html"},{"@type":"DefinedTerm","name":"质量门禁","url":"https://yundaishu.github.io/vibe-dictionary/t/quality-gate.html"},{"@type":"DefinedTerm","name":"查询计划","url":"https://yundaishu.github.io/vibe-dictionary/t/query-plan.html"},{"@type":"DefinedTerm","name":"限流","url":"https://yundaishu.github.io/vibe-dictionary/t/rate-limit.html"},{"@type":"DefinedTerm","name":"限流算法","url":"https://yundaishu.github.io/vibe-dictionary/t/rate-limit-algo.html"},{"@type":"DefinedTerm","name":"写后读一致","url":"https://yundaishu.github.io/vibe-dictionary/t/read-after-write.html"},{"@type":"DefinedTerm","name":"读写分离","url":"https://yundaishu.github.io/vibe-dictionary/t/read-write-split.html"},{"@type":"DefinedTerm","name":"REST","url":"https://yundaishu.github.io/vibe-dictionary/t/rest.html"},{"@type":"DefinedTerm","name":"重试策略","url":"https://yundaishu.github.io/vibe-dictionary/t/retry.html"},{"@type":"DefinedTerm","name":"同源策略","url":"https://yundaishu.github.io/vibe-dictionary/t/same-origin.html"},{"@type":"DefinedTerm","name":"密钥轮换","url":"https://yundaishu.github.io/vibe-dictionary/t/secret-rotation.html"},{"@type":"DefinedTerm","name":"密钥扫描","url":"https://yundaishu.github.io/vibe-dictionary/t/secret-scanning.html"},{"@type":"DefinedTerm","name":"安全基线","url":"https://yundaishu.github.io/vibe-dictionary/t/security-baseline.html"},{"@type":"DefinedTerm","name":"安全响应头","url":"https://yundaishu.github.io/vibe-dictionary/t/security-headers.html"},{"@type":"DefinedTerm","name":"服务发现","url":"https://yundaishu.github.io/vibe-dictionary/t/service-discovery.html"},{"@type":"DefinedTerm","name":"会话固定","url":"https://yundaishu.github.io/vibe-dictionary/t/session-fixation.html"},{"@type":"DefinedTerm","name":"会话存储","url":"https://yundaishu.github.io/vibe-dictionary/t/session-store.html"},{"@type":"DefinedTerm","name":"分库分表","url":"https://yundaishu.github.io/vibe-dictionary/t/sharding.html"},{"@type":"DefinedTerm","name":"副作用","url":"https://yundaishu.github.io/vibe-dictionary/t/side-effect.html"},{"@type":"DefinedTerm","name":"单实例","url":"https://yundaishu.github.io/vibe-dictionary/t/single-instance.html"},{"@type":"DefinedTerm","name":"慢查询","url":"https://yundaishu.github.io/vibe-dictionary/t/slow-query.html"},{"@type":"DefinedTerm","name":"软删除","url":"https://yundaishu.github.io/vibe-dictionary/t/soft-delete.html"},{"@type":"DefinedTerm","name":"SQL 注入","url":"https://yundaishu.github.io/vibe-dictionary/t/sql-injection.html"},{"@type":"DefinedTerm","name":"堆栈信息","url":"https://yundaishu.github.io/vibe-dictionary/t/stack-trace.html"},{"@type":"DefinedTerm","name":"无状态服务","url":"https://yundaishu.github.io/vibe-dictionary/t/stateless-service.html"},{"@type":"DefinedTerm","name":"分区表","url":"https://yundaishu.github.io/vibe-dictionary/t/partition-table.html"},{"@type":"DefinedTerm","name":"超时","url":"https://yundaishu.github.io/vibe-dictionary/t/timeout.html"},{"@type":"DefinedTerm","name":"证书与 HTTPS","url":"https://yundaishu.github.io/vibe-dictionary/t/tls-cert.html"},{"@type":"DefinedTerm","name":"令牌","url":"https://yundaishu.github.io/vibe-dictionary/t/token.html"},{"@type":"DefinedTerm","name":"事务","url":"https://yundaishu.github.io/vibe-dictionary/t/transaction.html"},{"@type":"DefinedTerm","name":"双因素认证","url":"https://yundaishu.github.io/vibe-dictionary/t/two-factor.html"},{"@type":"DefinedTerm","name":"唯一索引","url":"https://yundaishu.github.io/vibe-dictionary/t/unique-index.html"},{"@type":"DefinedTerm","name":"回调通知","url":"https://yundaishu.github.io/vibe-dictionary/t/webhook.html"},{"@type":"DefinedTerm","name":"长连接","url":"https://yundaishu.github.io/vibe-dictionary/t/websocket.html"},{"@type":"DefinedTerm","name":"跨站脚本","url":"https://yundaishu.github.io/vibe-dictionary/t/xss.html"},{"@type":"DefinedTerm","name":"零信任","url":"https://yundaishu.github.io/vibe-dictionary/t/zero-trust.html"}]}</script>
 </head>
 <body>

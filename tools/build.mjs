@@ -83,6 +83,366 @@ const UI_STRINGS = {
 
 function ui(locale) { return UI_STRINGS[locale] || UI_STRINGS.zh; }
 
+/* ─────────────────────────── CSS 分包（渲染阻塞 CSS 变小） ───────────────────────────
+   assets/components.css 是唯一源文件（人工维护入口不变）。build 期按「功能块 + 实测使用面」
+   切出派生文件，页面按需 <link>。判定不靠正则猜：先按功能块解析（正确处理注释与嵌套 @media），
+   再看每条规则的选择器 class 词在哪些页面组真的出现（页面组由产物路径决定）——
+   只被一个页面组用到的规则才搬进该组的派生文件，被两个及以上页面组用到的留在 shell
+   （shell 每页都加载，所以这样搬动不会让任何页面缺规则）。@media 内的块按族拆开并保留外层包裹。 */
+const CSS_DERIVED = {
+  shell: 'components.shell.css',
+  catalog: 'components.catalog.css',
+  term: 'components.term.css',
+  motioncore: 'components.motioncore.css',
+  motion: 'components.motion.css',
+  styles: 'components.styles.css',
+};
+// 页面组 → 基础派生文件（顺序即 <link> 顺序）；动效/风格预览两份按「本页真的用到」追加
+const CSS_PAGE_FILES = {
+  catalog: ['shell', 'catalog'],
+  term: ['shell', 'term'],
+  stylesSlug: ['shell'],
+  stylesIndex: ['shell', 'catalog'],
+  motion: ['shell', 'catalog'],
+};
+const CSS_USES_MOTION = (tok) => tok.startsWith('md-');
+const CSS_USES_STYLES = (tok) => tok === 'sp' || tok.startsWith('sp--') || tok.startsWith('sp__') || tok.startsWith('scard');
+// 本页 class 词决定要不要追加动效/风格预览两份（md-/sp/scard 前缀族判定，与分包口径同一套）
+function pageExtraCss(group, tokens) {
+  const extra = [];
+  if (group === 'motion') extra.push('motioncore', 'motion');
+  else if (tokens.some(CSS_USES_MOTION)) extra.push('motioncore');
+  if (tokens.some(CSS_USES_STYLES)) extra.push('styles');
+  return extra;
+}
+// 分包判定用的四个使用面组（stylesIndex 与 stylesSlug 同属 styles，两者都加载 styles.css）
+const CSS_USAGE_GROUPS = ['catalog', 'term', 'styles', 'motion'];
+const CSS_USAGE = Object.fromEntries(CSS_USAGE_GROUPS.map((g) => [g, new Set()]));
+const CSS_USAGE_ALL = new Set();
+
+function pageGroupOf(rel) {
+  const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
+  if (p === '/motion/index.html') return 'motion';
+  if (p === '/styles/index.html') return 'stylesIndex';
+  if (p.startsWith('/styles/')) return 'stylesSlug';
+  if (p.startsWith('/t/') || p.startsWith('/en/t/')) return 'term';
+  return 'catalog';
+}
+function cssUsageGroupOf(rel) {
+  const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
+  if (p === '/motion/index.html') return 'motion';
+  if (p.startsWith('/styles/')) return 'styles';
+  if (p.startsWith('/t/') || p.startsWith('/en/t/')) return 'term';
+  return 'catalog';
+}
+// 记录一段 HTML 里出现的 class 词（页面产物 + 渐进渲染片段都算，保证运行期注入的卡片不漏判）
+function recordCssUsage(group, html) {
+  const set = CSS_USAGE[group];
+  if (!set) return;
+  for (const m of String(html).matchAll(/class="([^"]*)"/g)) {
+    for (const tok of m[1].split(/\s+/)) {
+      if (!tok) continue;
+      set.add(tok);
+      CSS_USAGE_ALL.add(tok);
+    }
+  }
+}
+// 页面写盘唯一入口：同时把该页 class 词记进对应使用面组（分包判定的数据来源）
+const CSS_PAGES = [];
+function emitPage(rel, html) {
+  const abs = '/' + rel.replace(/\\/g, '/');
+  recordCssUsage(cssUsageGroupOf(abs), html);
+  fs.writeFileSync(path.join(ROOT, rel), html);
+  CSS_PAGES.push({
+    rel: abs,
+    tokens: pageTokensOf(html),
+    linked: [...html.matchAll(/assets\/(components\.[a-z]+\.css)/g)].map((m) => m[1]),
+  });
+}
+
+/* 顶层块解析：注释作为前导 trivia 跟随下一个块；分组 at-rule（@media/@supports/…）继续递归。 */
+function parseCssBlocks(src) {
+  const out = [];
+  let i = 0;
+  let trivia = '';
+  const skipComment = (p) => { const e = src.indexOf('*/', p + 2); return e < 0 ? src.length : e + 2; };
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { trivia += ch; i += 1; continue; }
+    if (ch === '/' && src[i + 1] === '*') { const e = skipComment(i); trivia += src.slice(i, e); i = e; continue; }
+    let j = i; let str = null;
+    while (j < src.length) {
+      const c = src[j];
+      if (str) { if (c === '\\') { j += 2; continue; } if (c === str) str = null; j += 1; continue; }
+      if (c === '"' || c === "'") { str = c; j += 1; continue; }
+      if (c === '/' && src[j + 1] === '*') { j = skipComment(j); continue; }
+      if (c === '{' || c === ';') break;
+      j += 1;
+    }
+    if (j >= src.length) { trivia += src.slice(i); break; }
+    if (src[j] === ';') { out.push({ kind: 'atstmt', trivia, text: src.slice(i, j + 1) }); trivia = ''; i = j + 1; continue; }
+    const prelude = src.slice(i, j).trim();
+    let k = j + 1; let depth = 1; let st = null;
+    while (k < src.length && depth > 0) {
+      const c = src[k];
+      if (st) { if (c === '\\') { k += 2; continue; } if (c === st) st = null; k += 1; continue; }
+      if (c === '"' || c === "'") { st = c; k += 1; continue; }
+      if (c === '/' && src[k + 1] === '*') { k = skipComment(k); continue; }
+      if (c === '{') depth += 1; else if (c === '}') depth -= 1;
+      k += 1;
+    }
+    const body = src.slice(j + 1, k - 1);
+    const node = { kind: prelude.startsWith('@') ? 'atrule' : 'rule', prelude, body, trivia };
+    trivia = '';
+    if (node.kind === 'atrule' && /^@(media|supports|layer|container|scope|document)\b/i.test(prelude)) node.children = parseCssBlocks(body);
+    out.push(node);
+    i = k;
+  }
+  return out;
+}
+const cssBlockText = (n) => n.trivia + n.prelude + '{' + n.body + '}';
+const cssClassesOf = (sel) => (sel.match(/\.(-?[_a-zA-Z][\w-]*)/g) || []).map((x) => x.slice(1));
+function cssSplitSelectors(prelude) {
+  const out = []; let depth = 0; let cur = '';
+  for (const ch of prelude) {
+    if (ch === '(' || ch === '[') depth += 1;
+    if (ch === ')' || ch === ']') depth -= 1;
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+// 前缀族：动效演示 .md-*；风格预览 .sp / .sp--* / .sp__* / .scard*
+const IN_MOTION = (c) => c.startsWith('md-');
+const IN_STYLES = (c) => c === 'sp' || c.startsWith('sp--') || c.startsWith('sp__') || c.startsWith('scard');
+const hasAll = (set, cls) => cls.every((c) => set.has(c));
+const bemBase = (c) => c.split('--')[0].split('__')[0];
+
+/* 返回该选择器命中的派生文件集合（多数规则只有一个）。
+   前缀族优先；族内还要实测确认使用者都加载对应文件，否则退回 shell 保安全。 */
+function cssBucketOfSelector(sel) {
+  const cls = cssClassesOf(sel);
+  // 选择器只要碰到动效/风格预览的类名就整条跟着走：`.stylebox .sp__hero h4` 与
+  // `.sp--swiss .sp__hero h4` 是同一批元素上的同权重规则，拆到两个文件会打乱层叠先后
+  if (cls.some(IN_MOTION)) {
+    if (hasAll(CSS_USAGE.term, cls)) return 'motioncore';
+    if (hasAll(CSS_USAGE.motion, cls)) return 'motion';
+    return 'shell';
+  }
+  if (cls.some(IN_STYLES)) {
+    if (cls.every((c) => CSS_USAGE.styles.has(c) || CSS_USAGE.term.has(c))) return 'styles';
+    return 'shell';
+  }
+  // 非前缀族：只有当一个页面组用得到、其它组都用不到时才搬走
+  const need = [];
+  for (const g of CSS_USAGE_GROUPS) {
+    if (!cls.length) { need.push(g); continue; }
+    if (hasAll(CSS_USAGE[g], cls)) need.push(g);
+    else if (cls.some((c) => !CSS_USAGE_ALL.has(c))) need.push(g);   // 词表里查不到的 class：保守算需要
+  }
+  return need.length === 1 ? need[0] : 'shell';
+}
+function cssBucketsOf(prelude) {
+  return [...new Set(cssSplitSelectors(prelude).map(cssBucketOfSelector))];
+}
+function cssAnimNames(decls) {
+  const names = new Set();
+  for (const m of decls.matchAll(/(?:^|[;{\s])animation(?:-name)?\s*:\s*([^;}]+)/g)) {
+    for (const part of m[1].split(',')) {
+      const tok = part.trim().split(/\s+/).find((w) => /^[a-zA-Z_-][\w-]*$/.test(w)
+        && !/^(none|infinite|linear|ease|ease-in|ease-out|ease-in-out|alternate|reverse|forwards|backwards|both|running|paused|normal)$/.test(w));
+      if (tok) names.add(tok);
+    }
+  }
+  return names;
+}
+
+/* 生成派生 CSS。保持源文件内的规则先后顺序；混合 @media 按族拆开并各自保留外层包裹。 */
+function writeCssBundles() {
+  const srcPath = path.join(ROOT, 'assets', 'components.css');
+  const nodes = parseCssBlocks(fs.readFileSync(srcPath, 'utf8'));
+  const keys = Object.keys(CSS_DERIVED);
+  const parts = Object.fromEntries(keys.map((k) => [k, []]));
+  const animRefs = Object.fromEntries(keys.map((k) => [k, new Set()]));
+  const keyframes = [];
+  const push = (fam, text) => { parts[fam].push(text); };
+  const pushNode = (fam, text) => { parts[fam].push(text); };
+
+  // 1) 先把每条规则定位到具体派生文件（选择器列表跨桶时整体留 shell，避免一条规则被复制到两处）
+  const ORD = keys;                       // <link> 顺序即层叠优先级顺序
+  const entries = [];                     // { node|child, parent, bucket, pos }
+  const atstmts = [];
+  const kfNodes = [];
+  let pos = 0;
+  for (const node of nodes) {
+    if (node.kind === 'atstmt') { atstmts.push(node); continue; }
+    if (node.kind === 'rule') {
+      const fams = cssBucketsOf(node.prelude);
+      entries.push({ node, parent: null, bucket: fams.length === 1 ? fams[0] : 'shell', pos: pos++ });
+      continue;
+    }
+    if (!node.children) {
+      const m = /^@(?:-(?:webkit|moz|o)-)?keyframes\s+([\w-]+)/i.exec(node.prelude);
+      if (m) { kfNodes.push({ name: m[1], node }); continue; }
+      atstmts.push(node);                 // @font-face / @property / @charset 等：全站共用
+      continue;
+    }
+    for (const child of node.children) {
+      if (child.kind === 'atstmt' || child.children) { entries.push({ node: child, parent: node, bucket: 'shell', pos: pos++ }); continue; }
+      const fams = cssBucketsOf(child.prelude);
+      entries.push({ node: child, parent: node, bucket: fams.length === 1 ? fams[0] : 'shell', pos: pos++ });
+    }
+  }
+
+  // 2) 层叠守卫：同权重、共享 class 词、却被拆到「加载顺序与源顺序相反」的两个文件 → 两边都退回 shell。
+  //    shell 每页都加载，退回不会让任何页面缺规则，也不会改变两者的先后。
+  const specificity = (sel) => {
+    const ids = (sel.match(/#[\w-]+/g) || []).length;
+    const cls = (sel.match(/\.[\w-]+/g) || []).length + (sel.match(/\[[^\]]*\]/g) || []).length + (sel.match(/:(?!:)[a-zA-Z-]+/g) || []).length;
+    let typ = (sel.match(/::[a-zA-Z-]+/g) || []).length;
+    for (const part of sel.replace(/\s*[>+~]\s*/g, ' ').split(/\s+/)) {
+      if (/^[a-zA-Z][\w-]*/.test(part)) typ += 1;
+    }
+    return ids * 10000 + cls * 100 + typ;
+  };
+  // 声明表（属性 → 是否 !important）：两条规则只有落在同一个属性上才会互相覆盖
+  const declMap = (body) => {
+    const map = new Map();
+    for (const part of body.split(';')) {
+      const i = part.indexOf(':');
+      if (i < 0) continue;
+      const prop = part.slice(0, i).trim();
+      if (prop) map.set(prop, /!important/i.test(part.slice(i + 1)));
+    }
+    return map;
+  };
+  const overlaps = (ma, mb) => {
+    for (const [prop, imp] of ma) if (mb.has(prop) && mb.get(prop) === imp) return true;
+    return false;
+  };
+  const byToken = new Map();
+  for (const e of entries) {
+    e.decls = declMap(e.node.body);
+    const sels = cssSplitSelectors(e.node.prelude);
+    e.sels = sels;
+    e.spec = sels.map(specificity);
+    e.tokens = new Set();
+    for (const sel of sels) for (const c of cssClassesOf(sel)) {
+      e.tokens.add(c);
+      const b = bemBase(c);          // 按 BEM 基名归组：.pdemo 与 .pdemo--quote 可能命中同一个元素
+      if (!byToken.has(b)) byToken.set(b, []);
+      byToken.get(b).push(e);
+    }
+  }
+  const moved = new Set();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const list of byToken.values()) {
+      for (let i = 0; i < list.length; i += 1) {
+        for (let j = i + 1; j < list.length; j += 1) {
+          const A = list[i]; const B = list[j];
+          if (A.bucket === B.bucket) continue;
+          if (ORD.indexOf(A.bucket) === ORD.indexOf(B.bucket)) continue;
+          if (!overlaps(A.decls, B.decls)) continue;
+          const shared = A.sels.some((sa, x) => {
+            const ba = new Set(cssClassesOf(sa).map(bemBase));
+            return B.sels.some((sb, y) => A.spec[x] === B.spec[y] && cssClassesOf(sb).some((c) => ba.has(bemBase(c))));
+          });
+          if (!shared) continue;
+          const [first, second] = A.pos < B.pos ? [A, B] : [B, A];
+          if (ORD.indexOf(first.bucket) < ORD.indexOf(second.bucket)) continue;   // 顺序天然一致
+          A.bucket = 'shell'; B.bucket = 'shell'; moved.add(A); moved.add(B); changed = true;
+        }
+      }
+    }
+  }
+
+  // 3) 按源顺序把规则写回各自文件（分组 at-rule 内按族拆开、各自保留外层包裹）
+  const groupBuckets = new Map();         // parent -> { family: [childText] }
+  for (const e of entries) {
+    if (e.parent) {
+      if (!groupBuckets.has(e.parent)) groupBuckets.set(e.parent, new Map());
+      const m = groupBuckets.get(e.parent);
+      if (!m.has(e.bucket)) m.set(e.bucket, []);
+      m.get(e.bucket).push(e.node.trivia + e.node.prelude + '{' + e.node.body + '}');
+      for (const n of cssAnimNames(e.node.body)) animRefs[e.bucket].add(n);
+    } else {
+      push(e.bucket, cssBlockText(e.node));
+      for (const n of cssAnimNames(e.node.body)) animRefs[e.bucket].add(n);
+    }
+  }
+  for (const node of nodes) {
+    if (!node.children) continue;
+    const m = groupBuckets.get(node);
+    if (!m) continue;
+    for (const [fam, texts] of m) {
+      push(fam, node.trivia + node.prelude + '{' + texts.join('\n') + '}');
+    }
+  }
+  for (const node of atstmts) pushNode('shell', cssBlockText(node));
+
+  // @keyframes 归属：只被一个派生文件引用就跟着走；被 shell 或两个以上文件引用则留在 shell（每页都载）
+  const owner = {};
+  for (const f of keys) {
+    if (f === 'shell') continue;
+    for (const n of animRefs[f]) if (!animRefs.shell.has(n)) owner[n] = owner[n] ? 'shell' : f;
+  }
+  for (const { name, node } of kfNodes) pushNode(owner[name] || 'shell', cssBlockText(node));
+
+  const stat = {};
+  const tokenFiles = new Map();
+  // 只登记「真的要求这一份文件」的 token：`.md-card .md-foo`（md-foo 只有动效库页用）里的 .md-card
+  // 不能算成「词条页也要 motion.css」；状态类（.is-on/.is-win）这类跨组词不登记，避免误报。
+  const recordTokens = (prelude) => {
+    for (const sel of cssSplitSelectors(prelude)) {
+      const f = cssBucketOfSelector(sel);
+      if (f === 'shell' || f === 'catalog' || f === 'term') continue;
+      for (const c of cssClassesOf(sel)) {
+        if (!(IN_MOTION(c) || IN_STYLES(c))) continue;
+        if (f === 'motion' && CSS_USAGE.term.has(c)) continue;
+        if (!tokenFiles.has(c)) tokenFiles.set(c, new Set());
+        tokenFiles.get(c).add(f);
+      }
+    }
+  };
+  for (const node of nodes) {
+    if (node.kind === 'rule') recordTokens(node.prelude);
+    else if (node.children) for (const child of node.children) if (child.kind === 'rule' && !child.children) recordTokens(child.prelude);
+  }
+  for (const f of keys) {
+    const body = parts[f].join('\n');
+    const header = '/* assets/' + CSS_DERIVED[f] + ' — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。\n'
+      + '   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。 */\n';
+    fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), header + body + '\n');
+    stat[f] = { raw: header.length + body.length, rules: parts[f].length };
+  }
+  // 守卫 1：每个源块都必须落到派生文件（解析/拆分不丢规则）
+  const covered = atstmts.length + entries.filter((e) => !e.parent).length + kfNodes.length
+    + new Set(entries.filter((e) => e.parent).map((e) => e.parent)).size;
+  if (covered !== nodes.length) {
+    throw new Error('CSS 分包丢块：源 ' + nodes.length + ' 块，覆盖 ' + covered + ' 块');
+  }
+  // 守卫 2：用到动效/风格预览类名的页面，必须真的 <link> 到承载这些规则的派生文件
+  const violations = [];
+  for (const page of CSS_PAGES) {
+    for (const tok of page.tokens) {
+      for (const f of tokenFiles.get(tok) || []) {
+        if (page.linked.includes(CSS_DERIVED[f])) continue;
+        violations.push(page.rel + ' 用到 .' + tok + '，但没加载 ' + CSS_DERIVED[f]);
+      }
+    }
+  }
+  if (violations.length) {
+    console.log('✗ CSS 覆盖自检失败 ' + violations.length + ' 条：');
+    violations.slice(0, 15).forEach((v) => console.log('  ' + v));
+    throw new Error('CSS 覆盖自检失败：派生文件与页面 <link> 不一致');
+  }
+  return stat;
+}
+
+
 /* 三处 head（layoutHead / termPage / homeShellHead）共用的 SEO 头：og / twitter 卡片 + hreflang。
    altPath = 另一种语言的对应页；中文页没有英文对应页时不输出 hreflang="en"，x-default 始终指中文页。
    og:url 恒等于 canonical，避免两处各写一份而写偏。 */
@@ -115,11 +475,12 @@ function layout(opts) {
   const t = ui(locale);
   const langAttr = locale === 'en' ? 'en' : 'zh-CN';
   const otherBase = locale === 'en' ? '../' : 'en/';
-  return layoutHead(opts, t, locale, langAttr)
-    + layoutNav(opts, t, locale)
+  // 正文先成形，head 才能按本页真实出现的 class 决定要不要加载动效/风格预览两份派生 CSS
+  const rest = layoutNav(opts, t, locale)
     + layoutTotop(opts)
     + layoutMain(opts, mainClass)
     + layoutFoot(opts);
+  return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
 
 function layoutHead(opts, t, locale, langAttr) {
@@ -137,12 +498,31 @@ function layoutHead(opts, t, locale, langAttr) {
     + '<link rel="apple-touch-icon" href="' + opts.base + 'assets/apple-touch-icon.png">\n'
     + '<link rel="manifest" href="' + opts.base + 'site.webmanifest">\n'
     + '<meta name="theme-color" content="#b34700">\n'
-    + '<link rel="stylesheet" href="' + opts.base + 'assets/tokens.css">\n'
-    + '<link rel="stylesheet" href="' + opts.base + 'assets/base.css">\n'
-    + '<link rel="stylesheet" href="' + opts.base + 'assets/components.css">\n'
+    + cssHead(opts)
     + (opts.ld ? '<script type="application/ld+json">' + JSON.stringify(opts.ld) + '</script>\n' : '')
     + '</head>\n<body>\n'
     + ICON_SPRITE;
+}
+
+/* 渲染阻塞 CSS：tokens.css 内联（省一个阻塞请求，其中只有 CSS 自定义属性），
+   base.css 外链，components 按页面组只加载用得到的那几份派生文件。 */
+const INLINE_TOKENS = fs.readFileSync(path.join(ROOT, 'assets', 'tokens.css'), 'utf8');
+function pageTokensOf(html) {
+  const set = new Set();
+  for (const m of String(html || '').matchAll(/class="([^"]*)"/g)) {
+    for (const tok of m[1].split(/\s+/)) if (tok) set.add(tok);
+  }
+  return [...set];
+}
+function cssFilesFor(group, html) {
+  const tokens = Array.isArray(html) ? html : pageTokensOf(html);
+  return [...(CSS_PAGE_FILES[group] || CSS_PAGE_FILES.catalog), ...pageExtraCss(group, tokens)];
+}
+function cssHead(opts) {
+  const group = pageGroupOf(opts.path);
+  return '<style>' + INLINE_TOKENS + '</style>\n'
+    + '<link rel="stylesheet" href="' + opts.base + 'assets/base.css">\n'
+    + cssFilesFor(group, opts.body).map((f) => '<link rel="stylesheet" href="' + opts.base + 'assets/' + CSS_DERIVED[f] + '">\n').join('');
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
@@ -941,9 +1321,8 @@ function termPage(t, all, base) {
   const d = Object.assign(termPageMeta(t, all, base), termPageFlow(t, base), termPageExtras(t, all, base));
   const scripts = termPageScriptsS(t, d.prev, d.next, base);
   const body = termPageSections(t, base, d);
-  return layoutHead({ title: d.title, desc: d.desc, path: '/t/' + t.slug + '.html', base, page: 'term', ogType: 'article', ld: d.ld, altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '' }, ui('zh'), 'zh', 'zh-CN')
-    + termPagePart1(t, all, base)
-    + termPagePart2(t, all, base, body, scripts);
+  const rest = termPagePart1(t, all, base) + termPagePart2(t, all, base, body, scripts);
+  return layoutHead({ title: d.title, desc: d.desc, path: '/t/' + t.slug + '.html', base, page: 'term', ogType: 'article', ld: d.ld, altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '', body: rest }, ui('zh'), 'zh', 'zh-CN') + rest;
 }
 
 function termPagePart1(t, all, base) {
@@ -1968,7 +2347,11 @@ function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-'
 function writeCardFragments(terms) {
   fs.mkdirSync(path.join(ROOT, CARD_DATA_DIR), { recursive: true });
   const cats = dirCats(terms);
-  for (const c of cats) fs.writeFileSync(cardFragmentFile(c.slug), JSON.stringify(c.list.map((t) => catalogCard(t, ''))));
+  for (const c of cats) {
+    const frag = JSON.stringify(c.list.map((t) => catalogCard(t, '')));
+    recordCssUsage('catalog', frag);
+    fs.writeFileSync(cardFragmentFile(c.slug), frag);
+  }
   const perCat = allSectionLimit(cats);
   const rendered = [];
   const rest = [];
@@ -1976,7 +2359,9 @@ function writeCardFragments(terms) {
     rendered.push(...c.list.slice(0, perCat).map((t) => catalogCard(t, '')));
     rest.push(...c.list.slice(perCat).map((t) => catalogCard(t, '')));
   }
-  fs.writeFileSync(cardFragmentFile('all'), JSON.stringify(rendered.concat(rest)));
+  const fragAll = JSON.stringify(rendered.concat(rest));
+  recordCssUsage('catalog', fragAll);
+  fs.writeFileSync(cardFragmentFile('all'), fragAll);
 }
 
 function build() {
@@ -1997,32 +2382,32 @@ function build() {
   fs.mkdirSync(path.join(ROOT, 't'), { recursive: true });
   for (const [cat, g] of groups) {
     fs.mkdirSync(path.join(ROOT, cat), { recursive: true });
-    fs.writeFileSync(path.join(ROOT, cat, 'index.html'), categoryPage(cat, terms, g, '../'));
+    emitPage(path.join(cat, 'index.html'), categoryPage(cat, terms, g, '../'));
   }
   for (const t of terms) {
-    fs.writeFileSync(path.join(ROOT, 't', t.slug + '.html'), termPage(t, terms, '../'));
+    emitPage(path.join('t', t.slug + '.html'), termPage(t, terms, '../'));
   }
   fs.mkdirSync(path.join(ROOT, 'motion'), { recursive: true });
-  fs.writeFileSync(path.join(ROOT, 'motion', 'index.html'), motionPage(groups, '../'));
+  emitPage(path.join('motion', 'index.html'), motionPage(groups, '../'));
   if (enMap.size) {
     fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
     for (const zh of terms) {
       const en = enMap.get(zh.slug);
-      if (en) fs.writeFileSync(path.join(ROOT, 'en', 't', zh.slug + '.html'), enTermPage(zh, en, '../../'));
+      if (en) emitPage(path.join('en', 't', zh.slug + '.html'), enTermPage(zh, en, '../../'));
     }
-    fs.writeFileSync(path.join(ROOT, 'en', 'index.html'), enIndex(terms, enMap, '../'));
+    emitPage(path.join('en', 'index.html'), enIndex(terms, enMap, '../'));
   }
   if (styleList.length) {
     fs.mkdirSync(path.join(ROOT, 'styles'), { recursive: true });
-    for (const s of styleList) fs.writeFileSync(path.join(ROOT, 'styles', s.slug + '.html'), stylePage(s, styleList, '../', terms));
-    fs.writeFileSync(path.join(ROOT, 'styles', 'index.html'), stylesIndex(styleList, groups, '../'));
+    for (const s of styleList) emitPage(path.join('styles', s.slug + '.html'), stylePage(s, styleList, '../', terms));
+    emitPage(path.join('styles', 'index.html'), stylesIndex(styleList, groups, '../'));
   }
-  fs.writeFileSync(path.join(ROOT, ALL_FILE), allPage(terms, ''));
-  fs.writeFileSync(path.join(ROOT, 'search.html'), searchPage(terms, ''));
-  fs.writeFileSync(path.join(ROOT, 'favorites.html'), favoritesPage(terms, ''));
-  fs.writeFileSync(path.join(ROOT, 'about.html'), aboutPage(terms, groups, ''));
-  fs.writeFileSync(path.join(ROOT, 'changelog.html'), changelogPage(terms, ''));
-  fs.writeFileSync(path.join(ROOT, 'index.html'), homePage(terms, groups, ''));
+  emitPage(ALL_FILE, allPage(terms, ''));
+  emitPage('search.html', searchPage(terms, ''));
+  emitPage('favorites.html', favoritesPage(terms, ''));
+  emitPage('about.html', aboutPage(terms, groups, ''));
+  emitPage('changelog.html', changelogPage(terms, ''));
+  emitPage('index.html', homePage(terms, groups, ''));
   writeCardFragments(terms);
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
@@ -2030,9 +2415,14 @@ function build() {
   fs.writeFileSync(path.join(ROOT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY);
   const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
   fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
-  fs.writeFileSync(path.join(ROOT, 'favorites-data.json'), JSON.stringify(favoritesData(styleList)));
+  const favData = JSON.stringify(favoritesData(styleList));
+  recordCssUsage('catalog', favData);
+  fs.writeFileSync(path.join(ROOT, 'favorites-data.json'), favData);
   const cats = [...groups.entries()].map(([cat, g]) => ({ slug: cat, name: CATEGORY_NAMES[cat] || cat, count: g.length }));
   fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
+  // 派生 CSS 必须在全部页面产出之后生成：分包判定用的是本次产物里真实出现的 class 词
+  const cssStat = writeCssBundles();
+  console.log('CSS 分包：' + Object.keys(CSS_DERIVED).map((k) => k + ' ' + (cssStat[k].raw / 1024).toFixed(1) + 'KB').join(' · '));
   console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + SITEMAP_COUNT + ' 条');
 }
 

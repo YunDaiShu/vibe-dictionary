@@ -25,9 +25,114 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#b34700">
-<link rel="stylesheet" href="../assets/tokens.css">
+<style>/* 设计变量：所有颜色、间距、字号只在这里定义一次。改主题时只改这个文件。 */
+:root {
+  /* 中性色阶：偏暖，避免纯灰的塑料感 */
+  --n-0: #fdfbf6;
+  --n-1: #f7f3ea;
+  --n-2: #f0ece1;
+  --n-3: #e5dfd1;
+  --n-4: #d2cabb;
+  --n-5: #a69f8e;
+  --n-6: #7b7465;
+  --n-7: #4e493e;
+  --n-8: #2a251d;
+  --n-9: #171310;
+
+  /* 强调色：蓝，只用于链接、当前项、主按钮 */
+  --accent: #b34700;
+  --accent-strong: #8f3900;
+  --accent-soft: #fdeade;
+  --accent-line: #f5c9a8;
+
+  /* 状态色：标签用，不用于大面积 */
+  --warn-soft: #fcebe6;
+  --warn-text: #c23a30;
+  --ok-soft: #e9f4ea;
+  --ok-text: #1f7a47;
+
+  --bg: var(--n-1);
+  --surface: var(--n-0);
+  --surface-2: var(--n-2);
+  --text: var(--n-8);
+  --text-2: var(--n-6);
+  --text-3: var(--n-5);
+  --line: var(--n-3);
+  --line-strong: var(--n-4);
+
+  /* 圆角三档：全部为连续曲率（squircle），不用普通圆弧 */
+  --corner-shape: squircle;
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-3: 18px;
+
+  /* 间距：只有这几档，禁止随手写 13px 这种值 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* 字号阶梯：只有五档正文 + 三档标题 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-38: 38px;
+
+  --shadow-1: 0 1px 2px rgba(20, 19, 15, .05);
+  --shadow-2: 0 4px 16px rgba(20, 19, 15, .06);
+
+  --dur-1: 160ms;
+  --dur-2: 200ms;
+  --dur-3: 240ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);  /* 起步快、收尾缓 */
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+
+  /* 字体：标题用宋体（有书卷气），正文用系统黑体，数字用等宽 */
+  --font-display: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, Menlo, monospace;
+}
+
+/* 暗色：只换值，不改结构 */
+html[data-mode="dark"] {
+  --bg: #16130e;
+  --surface: #1e1a14;
+  --surface-2: #262117;
+  --text: #f5f1e6;
+  --text-2: #b8b09e;
+  --text-3: #8d8474;
+  --line: #342e24;
+  --line-strong: #474033;
+  --accent: #ffb37d;
+  --accent-strong: #ffc9a3;
+  --accent-soft: #3a2416;
+  --accent-line: #5a3a20;
+  --warn-soft: #2f201c;
+  --ok-soft: #182a1e;
+  /* 暗色下状态文字必须换成浅色：原来的深红与深绿在深底上只有 2.9–3.0 对比度 */
+  --warn-text: #ffb4a8;
+  --ok-text: #86e3b0;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-2: 0 4px 16px rgba(0, 0, 0, .5);
+}
+
+/* 用户要求减少动效时，全部关掉 */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}</style>
 <link rel="stylesheet" href="../assets/base.css">
-<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/components.shell.css">
+<link rel="stylesheet" href="../assets/components.catalog.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"DefinedTermSet","name":"前端 · Vibe 术语词典","url":"https://yundaishu.github.io/vibe-dictionary/frontend/","hasDefinedTerm":[{"@type":"DefinedTerm","name":"无障碍标签","url":"https://yundaishu.github.io/vibe-dictionary/t/aria-label.html"},{"@type":"DefinedTerm","name":"替代文本","url":"https://yundaishu.github.io/vibe-dictionary/t/alt-text.html"},{"@type":"DefinedTerm","name":"锚点导航","url":"https://yundaishu.github.io/vibe-dictionary/t/anchor.html"},{"@type":"DefinedTerm","name":"授权登录","url":"https://yundaishu.github.io/vibe-dictionary/t/auth-login.html"},{"@type":"DefinedTerm","name":"自动完成","url":"https://yundaishu.github.io/vibe-dictionary/t/auto-complete.html"},{"@type":"DefinedTerm","name":"头像","url":"https://yundaishu.github.io/vibe-dictionary/t/avatar.html"},{"@type":"DefinedTerm","name":"回到顶部","url":"https://yundaishu.github.io/vibe-dictionary/t/back-top.html"},{"@type":"DefinedTerm","name":"往返缓存","url":"https://yundaishu.github.io/vibe-dictionary/t/bfcache.html"},{"@type":"DefinedTerm","name":"徽标","url":"https://yundaishu.github.io/vibe-dictionary/t/badge.html"},{"@type":"DefinedTerm","name":"面包屑","url":"https://yundaishu.github.io/vibe-dictionary/t/breadcrumb.html"},{"@type":"DefinedTerm","name":"按钮","url":"https://yundaishu.github.io/vibe-dictionary/t/button.html"},{"@type":"DefinedTerm","name":"缓存","url":"https://yundaishu.github.io/vibe-dictionary/t/cache.html"},{"@type":"DefinedTerm","name":"缓存键设计","url":"https://yundaishu.github.io/vibe-dictionary/t/cache-key.html"},{"@type":"DefinedTerm","name":"缓存分区","url":"https://yundaishu.github.io/vibe-dictionary/t/cache-partition.html"},{"@type":"DefinedTerm","name":"卡片","url":"https://yundaishu.github.io/vibe-dictionary/t/card.html"},{"@type":"DefinedTerm","name":"轮播","url":"https://yundaishu.github.io/vibe-dictionary/t/carousel.html"},{"@type":"DefinedTerm","name":"级联选择","url":"https://yundaishu.github.io/vibe-dictionary/t/cascader.html"},{"@type":"DefinedTerm","name":"图表","url":"https://yundaishu.github.io/vibe-dictionary/t/chart.html"},{"@type":"DefinedTerm","name":"聊天气泡","url":"https://yundaishu.github.io/vibe-dictionary/t/chat-bubble.html"},{"@type":"DefinedTerm","name":"复选框","url":"https://yundaishu.github.io/vibe-dictionary/t/checkbox.html"},{"@type":"DefinedTerm","name":"代码编辑器","url":"https://yundaishu.github.io/vibe-dictionary/t/code-editor.html"},{"@type":"DefinedTerm","name":"折叠面板","url":"https://yundaishu.github.io/vibe-dictionary/t/collapse.html"},{"@type":"DefinedTerm","name":"颜色选择","url":"https://yundaishu.github.io/vibe-dictionary/t/color-picker.html"},{"@type":"DefinedTerm","name":"组合框","url":"https://yundaishu.github.io/vibe-dictionary/t/combobox.html"},{"@type":"DefinedTerm","name":"命令面板","url":"https://yundaishu.github.io/vibe-dictionary/t/command-palette.html"},{"@type":"DefinedTerm","name":"组件","url":"https://yundaishu.github.io/vibe-dictionary/t/component.html"},{"@type":"DefinedTerm","name":"组件库","url":"https://yundaishu.github.io/vibe-dictionary/t/component-library.html"},{"@type":"DefinedTerm","name":"合成层","url":"https://yundaishu.github.io/vibe-dictionary/t/compositing-layer.html"},{"@type":"DefinedTerm","name":"传输压缩","url":"https://yundaishu.github.io/vibe-dictionary/t/compression.html"},{"@type":"DefinedTerm","name":"条件渲染","url":"https://yundaishu.github.io/vibe-dictionary/t/wx-if.html"},{"@type":"DefinedTerm","name":"合规等级","url":"https://yundaishu.github.io/vibe-dictionary/t/conformance-level.html"},{"@type":"DefinedTerm","name":"容器查询","url":"https://yundaishu.github.io/vibe-dictionary/t/css-container-query.html"},{"@type":"DefinedTerm","name":"Cookie","url":"https://yundaishu.github.io/vibe-dictionary/t/cookie.html"},{"@type":"DefinedTerm","name":"复制按钮","url":"https://yundaishu.github.io/vibe-dictionary/t/copy-button.html"},{"@type":"DefinedTerm","name":"跨域","url":"https://yundaishu.github.io/vibe-dictionary/t/cors.html"},{"@type":"DefinedTerm","name":"跨页通信","url":"https://yundaishu.github.io/vibe-dictionary/t/cross-tab.html"},{"@type":"DefinedTerm","name":"CSS 嵌套","url":"https://yundaishu.github.io/vibe-dictionary/t/css-nesting.html"},{"@type":"DefinedTerm","name":"自定义组件","url":"https://yundaishu.github.io/vibe-dictionary/t/component-prop.html"},{"@type":"DefinedTerm","name":"自定义元素","url":"https://yundaishu.github.io/vibe-dictionary/t/web-component.html"},{"@type":"DefinedTerm","name":"自定义导航栏","url":"https://yundaishu.github.io/vibe-dictionary/t/custom-tabbar.html"},{"@type":"DefinedTerm","name":"日期选择","url":"https://yundaishu.github.io/vibe-dictionary/t/date-picker.html"},{"@type":"DefinedTerm","name":"描述列表","url":"https://yundaishu.github.io/vibe-dictionary/t/descriptions.html"},{"@type":"DefinedTerm","name":"差异查看器","url":"https://yundaishu.github.io/vibe-dictionary/t/diff-viewer.html"},{"@type":"DefinedTerm","name":"分割线","url":"https://yundaishu.github.io/vibe-dictionary/t/divider.html"},{"@type":"DefinedTerm","name":"域名解析","url":"https://yundaishu.github.io/vibe-dictionary/t/dns.html"},{"@type":"DefinedTerm","name":"DOM","url":"https://yundaishu.github.io/vibe-dictionary/t/dom.html"},{"@type":"DefinedTerm","name":"拖放","url":"https://yundaishu.github.io/vibe-dictionary/t/drag-and-drop.html"},{"@type":"DefinedTerm","name":"抽屉","url":"https://yundaishu.github.io/vibe-dictionary/t/drawer.html"},{"@type":"DefinedTerm","name":"拖放区域","url":"https://yundaishu.github.io/vibe-dictionary/t/drop-zone.html"},{"@type":"DefinedTerm","name":"下拉菜单","url":"https://yundaishu.github.io/vibe-dictionary/t/dropdown.html"},{"@type":"DefinedTerm","name":"错误边界","url":"https://yundaishu.github.io/vibe-dictionary/t/error-boundary.html"},{"@type":"DefinedTerm","name":"错误提示层级","url":"https://yundaishu.github.io/vibe-dictionary/t/error-message-level.html"},{"@type":"DefinedTerm","name":"错误提示位置","url":"https://yundaishu.github.io/vibe-dictionary/t/error-placement.html"},{"@type":"DefinedTerm","name":"事件冒泡","url":"https://yundaishu.github.io/vibe-dictionary/t/event-bubbling.html"},{"@type":"DefinedTerm","name":"事件委托","url":"https://yundaishu.github.io/vibe-dictionary/t/event-delegation.html"},{"@type":"DefinedTerm","name":"请求优先级","url":"https://yundaishu.github.io/vibe-dictionary/t/fetch-priority.html"},{"@type":"DefinedTerm","name":"文件上传","url":"https://yundaishu.github.io/vibe-dictionary/t/file-upload.html"},{"@type":"DefinedTerm","name":"弹性布局","url":"https://yundaishu.github.io/vibe-dictionary/t/flexbox.html"},{"@type":"DefinedTerm","name":"悬浮操作按钮","url":"https://yundaishu.github.io/vibe-dictionary/t/floating-action-button.html"},{"@type":"DefinedTerm","name":"焦点管理","url":"https://yundaishu.github.io/vibe-dictionary/t/focus-management.html"},{"@type":"DefinedTerm","name":"焦点陷阱","url":"https://yundaishu.github.io/vibe-dictionary/t/focus-trap.html"},{"@type":"DefinedTerm","name":"字体加载","url":"https://yundaishu.github.io/vibe-dictionary/t/font-loading.html"},{"@type":"DefinedTerm","name":"表单","url":"https://yundaishu.github.io/vibe-dictionary/t/form.html"},{"@type":"DefinedTerm","name":"表单可用性","url":"https://yundaishu.github.io/vibe-dictionary/t/form-usability.html"},{"@type":"DefinedTerm","name":"表单校验","url":"https://yundaishu.github.io/vibe-dictionary/t/form-validation.html"},{"@type":"DefinedTerm","name":"H5 页面","url":"https://yundaishu.github.io/vibe-dictionary/t/h5.html"},{"@type":"DefinedTerm","name":"汉堡菜单","url":"https://yundaishu.github.io/vibe-dictionary/t/hamburger-menu.html"},{"@type":"DefinedTerm","name":"触觉反馈","url":"https://yundaishu.github.io/vibe-dictionary/t/haptic-feedback.html"},{"@type":"DefinedTerm","name":"内存快照","url":"https://yundaishu.github.io/vibe-dictionary/t/heap-snapshot.html"},{"@type":"DefinedTerm","name":"辅助说明文字","url":"https://yundaishu.github.io/vibe-dictionary/t/helper-text.html"},{"@type":"DefinedTerm","name":"钩子","url":"https://yundaishu.github.io/vibe-dictionary/t/hook.html"},{"@type":"DefinedTerm","name":"悬停意图","url":"https://yundaishu.github.io/vibe-dictionary/t/hover-intent.html"},{"@type":"DefinedTerm","name":"HTTP/2","url":"https://yundaishu.github.io/vibe-dictionary/t/http2.html"},{"@type":"DefinedTerm","name":"HTTP/3","url":"https://yundaishu.github.io/vibe-dictionary/t/http3.html"},{"@type":"DefinedTerm","name":"水合","url":"https://yundaishu.github.io/vibe-dictionary/t/hydration.html"},{"@type":"DefinedTerm","name":"图标","url":"https://yundaishu.github.io/vibe-dictionary/t/icon.html"},{"@type":"DefinedTerm","name":"图片","url":"https://yundaishu.github.io/vibe-dictionary/t/image.html"},{"@type":"DefinedTerm","name":"图片格式","url":"https://yundaishu.github.io/vibe-dictionary/t/image-format.html"},{"@type":"DefinedTerm","name":"图片占位","url":"https://yundaishu.github.io/vibe-dictionary/t/image-placeholder.html"},{"@type":"DefinedTerm","name":"行内编辑","url":"https://yundaishu.github.io/vibe-dictionary/t/inline-edit.html"},{"@type":"DefinedTerm","name":"输入框","url":"https://yundaishu.github.io/vibe-dictionary/t/input.html"},{"@type":"DefinedTerm","name":"输入掩码","url":"https://yundaishu.github.io/vibe-dictionary/t/input-mask.html"},{"@type":"DefinedTerm","name":"快捷键面板","url":"https://yundaishu.github.io/vibe-dictionary/t/keyboard-shortcuts-dialog.html"},{"@type":"DefinedTerm","name":"键盘陷阱","url":"https://yundaishu.github.io/vibe-dictionary/t/keyboard-trap.html"},{"@type":"DefinedTerm","name":"标签文字","url":"https://yundaishu.github.io/vibe-dictionary/t/label.html"},{"@type":"DefinedTerm","name":"名称包含可见文字","url":"https://yundaishu.github.io/vibe-dictionary/t/label-in-name.html"},{"@type":"DefinedTerm","name":"地标区域","url":"https://yundaishu.github.io/vibe-dictionary/t/landmark.html"},{"@type":"DefinedTerm","name":"布局抖动","url":"https://yundaishu.github.io/vibe-dictionary/t/layout-thrash.html"},{"@type":"DefinedTerm","name":"懒加载","url":"https://yundaishu.github.io/vibe-dictionary/t/lazy-load.html"},{"@type":"DefinedTerm","name":"虚拟列表","url":"https://yundaishu.github.io/vibe-dictionary/t/list-virtualization.html"},{"@type":"DefinedTerm","name":"实时区域","url":"https://yundaishu.github.io/vibe-dictionary/t/live-region.html"},{"@type":"DefinedTerm","name":"加载顺序","url":"https://yundaishu.github.io/vibe-dictionary/t/loading-order.html"},{"@type":"DefinedTerm","name":"本地文件系统","url":"https://yundaishu.github.io/vibe-dictionary/t/file-system.html"},{"@type":"DefinedTerm","name":"本地存储","url":"https://yundaishu.github.io/vibe-dictionary/t/local-storage.html"},{"@type":"DefinedTerm","name":"长按","url":"https://yundaishu.github.io/vibe-dictionary/t/long-press.html"},{"@type":"DefinedTerm","name":"地图组件","url":"https://yundaishu.github.io/vibe-dictionary/t/map-component.html"},{"@type":"DefinedTerm","name":"媒体权限","url":"https://yundaishu.github.io/vibe-dictionary/t/media-permission.html"},{"@type":"DefinedTerm","name":"菜单","url":"https://yundaishu.github.io/vibe-dictionary/t/menu.html"},{"@type":"DefinedTerm","name":"小程序","url":"https://yundaishu.github.io/vibe-dictionary/t/miniprogram.html"},{"@type":"DefinedTerm","name":"小程序支付","url":"https://yundaishu.github.io/vibe-dictionary/t/miniapp-pay.html"},{"@type":"DefinedTerm","name":"小程序审核","url":"https://yundaishu.github.io/vibe-dictionary/t/app-review.html"},{"@type":"DefinedTerm","name":"弹窗","url":"https://yundaishu.github.io/vibe-dictionary/t/modal.html"},{"@type":"DefinedTerm","name":"模型选择器","url":"https://yundaishu.github.io/vibe-dictionary/t/model-selector.html"},{"@type":"DefinedTerm","name":"名称角色值","url":"https://yundaishu.github.io/vibe-dictionary/t/name-role-value.html"},{"@type":"DefinedTerm","name":"节点图","url":"https://yundaishu.github.io/vibe-dictionary/t/node-graph.html"},{"@type":"DefinedTerm","name":"通知","url":"https://yundaishu.github.io/vibe-dictionary/t/notification.html"},{"@type":"DefinedTerm","name":"乐观更新","url":"https://yundaishu.github.io/vibe-dictionary/t/optimistic-ui.html"},{"@type":"DefinedTerm","name":"页面生命周期","url":"https://yundaishu.github.io/vibe-dictionary/t/page-lifecycle.html"},{"@type":"DefinedTerm","name":"页面传参","url":"https://yundaishu.github.io/vibe-dictionary/t/page-params.html"},{"@type":"DefinedTerm","name":"分页","url":"https://yundaishu.github.io/vibe-dictionary/t/pagination.html"},{"@type":"DefinedTerm","name":"绘制与合成","url":"https://yundaishu.github.io/vibe-dictionary/t/paint.html"},{"@type":"DefinedTerm","name":"验证码输入框","url":"https://yundaishu.github.io/vibe-dictionary/t/pin-input.html"},{"@type":"DefinedTerm","name":"占位符充当标签","url":"https://yundaishu.github.io/vibe-dictionary/t/placeholder-as-label.html"},{"@type":"DefinedTerm","name":"气泡卡片","url":"https://yundaishu.github.io/vibe-dictionary/t/popover.html"},{"@type":"DefinedTerm","name":"预连接","url":"https://yundaishu.github.io/vibe-dictionary/t/preconnect.html"},{"@type":"DefinedTerm","name":"预检请求","url":"https://yundaishu.github.io/vibe-dictionary/t/preflight.html"},{"@type":"DefinedTerm","name":"分包预下载","url":"https://yundaishu.github.io/vibe-dictionary/t/preload-subpackage.html"},{"@type":"DefinedTerm","name":"预渲染","url":"https://yundaishu.github.io/vibe-dictionary/t/prerender.html"},{"@type":"DefinedTerm","name":"进度条","url":"https://yundaishu.github.io/vibe-dictionary/t/progress.html"},{"@type":"DefinedTerm","name":"提示词输入框","url":"https://yundaishu.github.io/vibe-dictionary/t/prompt-input.html"},{"@type":"DefinedTerm","name":"属性","url":"https://yundaishu.github.io/vibe-dictionary/t/props.html"},{"@type":"DefinedTerm","name":"下拉刷新","url":"https://yundaishu.github.io/vibe-dictionary/t/pull-refresh.html"},{"@type":"DefinedTerm","name":"二维码","url":"https://yundaishu.github.io/vibe-dictionary/t/qr-code.html"},{"@type":"DefinedTerm","name":"引用","url":"https://yundaishu.github.io/vibe-dictionary/t/quote.html"},{"@type":"DefinedTerm","name":"单选按钮","url":"https://yundaishu.github.io/vibe-dictionary/t/radio.html"},{"@type":"DefinedTerm","name":"评分","url":"https://yundaishu.github.io/vibe-dictionary/t/rate.html"},{"@type":"DefinedTerm","name":"真机调试","url":"https://yundaishu.github.io/vibe-dictionary/t/real-device-debug.html"},{"@type":"DefinedTerm","name":"减少动效偏好","url":"https://yundaishu.github.io/vibe-dictionary/t/prefers-reduced-motion.html"},{"@type":"DefinedTerm","name":"重排与重绘","url":"https://yundaishu.github.io/vibe-dictionary/t/reflow-repaint.html"},{"@type":"DefinedTerm","name":"相对时间","url":"https://yundaishu.github.io/vibe-dictionary/t/relative-timestamp.html"},{"@type":"DefinedTerm","name":"阻塞渲染","url":"https://yundaishu.github.io/vibe-dictionary/t/render-blocking.html"},{"@type":"DefinedTerm","name":"结果页","url":"https://yundaishu.github.io/vibe-dictionary/t/result.html"},{"@type":"DefinedTerm","name":"路由跳转","url":"https://yundaishu.github.io/vibe-dictionary/t/route-nav.html"},{"@type":"DefinedTerm","name":"响应式像素","url":"https://yundaishu.github.io/vibe-dictionary/t/rpx.html"},{"@type":"DefinedTerm","name":"滚动锚定","url":"https://yundaishu.github.io/vibe-dictionary/t/scroll-anchoring.html"},{"@type":"DefinedTerm","name":"滚动锁定","url":"https://yundaishu.github.io/vibe-dictionary/t/scroll-lock.html"},{"@type":"DefinedTerm","name":"滚动吸附","url":"https://yundaishu.github.io/vibe-dictionary/t/scroll-snap.html"},{"@type":"DefinedTerm","name":"分段控件","url":"https://yundaishu.github.io/vibe-dictionary/t/segmented.html"},{"@type":"DefinedTerm","name":"选择器","url":"https://yundaishu.github.io/vibe-dictionary/t/select.html"},{"@type":"DefinedTerm","name":"语义化标签","url":"https://yundaishu.github.io/vibe-dictionary/t/semantic-html.html"},{"@type":"DefinedTerm","name":"搜索引擎优化","url":"https://yundaishu.github.io/vibe-dictionary/t/seo.html"},{"@type":"DefinedTerm","name":"服务端渲染","url":"https://yundaishu.github.io/vibe-dictionary/t/ssr-csr.html"},{"@type":"DefinedTerm","name":"离线缓存","url":"https://yundaishu.github.io/vibe-dictionary/t/service-worker.html"},{"@type":"DefinedTerm","name":"离线更新","url":"https://yundaishu.github.io/vibe-dictionary/t/sw-update.html"},{"@type":"DefinedTerm","name":"分享卡片","url":"https://yundaishu.github.io/vibe-dictionary/t/share-card.html"},{"@type":"DefinedTerm","name":"骨架屏","url":"https://yundaishu.github.io/vibe-dictionary/t/skeleton-screen.html"},{"@type":"DefinedTerm","name":"跳过导航链接","url":"https://yundaishu.github.io/vibe-dictionary/t/skip-link.html"},{"@type":"DefinedTerm","name":"滑杆","url":"https://yundaishu.github.io/vibe-dictionary/t/slider.html"},{"@type":"DefinedTerm","name":"优先级","url":"https://yundaishu.github.io/vibe-dictionary/t/css-specificity.html"},{"@type":"DefinedTerm","name":"加载圈","url":"https://yundaishu.github.io/vibe-dictionary/t/spinner.html"},{"@type":"DefinedTerm","name":"状态","url":"https://yundaishu.github.io/vibe-dictionary/t/state.html"},{"@type":"DefinedTerm","name":"状态管理","url":"https://yundaishu.github.io/vibe-dictionary/t/state-management.html"},{"@type":"DefinedTerm","name":"统计数值","url":"https://yundaishu.github.io/vibe-dictionary/t/statistic.html"},{"@type":"DefinedTerm","name":"步骤条","url":"https://yundaishu.github.io/vibe-dictionary/t/stepper.html"},{"@type":"DefinedTerm","name":"分包加载","url":"https://yundaishu.github.io/vibe-dictionary/t/subpackage.html"},{"@type":"DefinedTerm","name":"订阅消息","url":"https://yundaishu.github.io/vibe-dictionary/t/subscribe-message.html"},{"@type":"DefinedTerm","name":"开关","url":"https://yundaishu.github.io/vibe-dictionary/t/switch.html"},{"@type":"DefinedTerm","name":"表格","url":"https://yundaishu.github.io/vibe-dictionary/t/table.html"},{"@type":"DefinedTerm","name":"页面目录","url":"https://yundaishu.github.io/vibe-dictionary/t/table-of-contents.html"},{"@type":"DefinedTerm","name":"选项卡","url":"https://yundaishu.github.io/vibe-dictionary/t/tabs.html"},{"@type":"DefinedTerm","name":"标签","url":"https://yundaishu.github.io/vibe-dictionary/t/tag.html"},{"@type":"DefinedTerm","name":"点击延迟","url":"https://yundaishu.github.io/vibe-dictionary/t/tap-delay.html"},{"@type":"DefinedTerm","name":"节流","url":"https://yundaishu.github.io/vibe-dictionary/t/throttle.html"},{"@type":"DefinedTerm","name":"时间选择","url":"https://yundaishu.github.io/vibe-dictionary/t/time-picker.html"},{"@type":"DefinedTerm","name":"时间线","url":"https://yundaishu.github.io/vibe-dictionary/t/timeline.html"},{"@type":"DefinedTerm","name":"轻提示","url":"https://yundaishu.github.io/vibe-dictionary/t/toast.html"},{"@type":"DefinedTerm","name":"气泡提示","url":"https://yundaishu.github.io/vibe-dictionary/t/tooltip.html"},{"@type":"DefinedTerm","name":"触控目标","url":"https://yundaishu.github.io/vibe-dictionary/t/touch-target.html"},{"@type":"DefinedTerm","name":"穿梭框","url":"https://yundaishu.github.io/vibe-dictionary/t/transfer-list.html"},{"@type":"DefinedTerm","name":"树","url":"https://yundaishu.github.io/vibe-dictionary/t/tree.html"},{"@type":"DefinedTerm","name":"树选择","url":"https://yundaishu.github.io/vibe-dictionary/t/tree-select.html"},{"@type":"DefinedTerm","name":"正在输入指示","url":"https://yundaishu.github.io/vibe-dictionary/t/typing-indicator.html"},{"@type":"DefinedTerm","name":"界面竞态","url":"https://yundaishu.github.io/vibe-dictionary/t/race-condition-ui.html"},{"@type":"DefinedTerm","name":"上传","url":"https://yundaishu.github.io/vibe-dictionary/t/upload.html"},{"@type":"DefinedTerm","name":"校验时机","url":"https://yundaishu.github.io/vibe-dictionary/t/validation-timing.html"},{"@type":"DefinedTerm","name":"视频","url":"https://yundaishu.github.io/vibe-dictionary/t/video.html"},{"@type":"DefinedTerm","name":"视图转场","url":"https://yundaishu.github.io/vibe-dictionary/t/view-transition.html"},{"@type":"DefinedTerm","name":"虚拟 DOM","url":"https://yundaishu.github.io/vibe-dictionary/t/virtual-dom.html"},{"@type":"DefinedTerm","name":"视觉隐藏","url":"https://yundaishu.github.io/vibe-dictionary/t/visually-hidden.html"},{"@type":"DefinedTerm","name":"水印","url":"https://yundaishu.github.io/vibe-dictionary/t/watermark.html"},{"@type":"DefinedTerm","name":"性能指标","url":"https://yundaishu.github.io/vibe-dictionary/t/web-vitals.html"},{"@type":"DefinedTerm","name":"向导流程","url":"https://yundaishu.github.io/vibe-dictionary/t/wizard.html"}]}</script>
 </head>
 <body>

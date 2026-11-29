@@ -25,9 +25,114 @@
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="manifest" href="../site.webmanifest">
 <meta name="theme-color" content="#b34700">
-<link rel="stylesheet" href="../assets/tokens.css">
+<style>/* 设计变量：所有颜色、间距、字号只在这里定义一次。改主题时只改这个文件。 */
+:root {
+  /* 中性色阶：偏暖，避免纯灰的塑料感 */
+  --n-0: #fdfbf6;
+  --n-1: #f7f3ea;
+  --n-2: #f0ece1;
+  --n-3: #e5dfd1;
+  --n-4: #d2cabb;
+  --n-5: #a69f8e;
+  --n-6: #7b7465;
+  --n-7: #4e493e;
+  --n-8: #2a251d;
+  --n-9: #171310;
+
+  /* 强调色：蓝，只用于链接、当前项、主按钮 */
+  --accent: #b34700;
+  --accent-strong: #8f3900;
+  --accent-soft: #fdeade;
+  --accent-line: #f5c9a8;
+
+  /* 状态色：标签用，不用于大面积 */
+  --warn-soft: #fcebe6;
+  --warn-text: #c23a30;
+  --ok-soft: #e9f4ea;
+  --ok-text: #1f7a47;
+
+  --bg: var(--n-1);
+  --surface: var(--n-0);
+  --surface-2: var(--n-2);
+  --text: var(--n-8);
+  --text-2: var(--n-6);
+  --text-3: var(--n-5);
+  --line: var(--n-3);
+  --line-strong: var(--n-4);
+
+  /* 圆角三档：全部为连续曲率（squircle），不用普通圆弧 */
+  --corner-shape: squircle;
+  --r-1: 8px;
+  --r-2: 12px;
+  --r-3: 18px;
+
+  /* 间距：只有这几档，禁止随手写 13px 这种值 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+
+  /* 字号阶梯：只有五档正文 + 三档标题 */
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-18: 18px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --fs-30: 30px;
+  --fs-38: 38px;
+
+  --shadow-1: 0 1px 2px rgba(20, 19, 15, .05);
+  --shadow-2: 0 4px 16px rgba(20, 19, 15, .06);
+
+  --dur-1: 160ms;
+  --dur-2: 200ms;
+  --dur-3: 240ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);  /* 起步快、收尾缓 */
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+
+  /* 字体：标题用宋体（有书卷气），正文用系统黑体，数字用等宽 */
+  --font-display: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-sans: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, Menlo, monospace;
+}
+
+/* 暗色：只换值，不改结构 */
+html[data-mode="dark"] {
+  --bg: #16130e;
+  --surface: #1e1a14;
+  --surface-2: #262117;
+  --text: #f5f1e6;
+  --text-2: #b8b09e;
+  --text-3: #8d8474;
+  --line: #342e24;
+  --line-strong: #474033;
+  --accent: #ffb37d;
+  --accent-strong: #ffc9a3;
+  --accent-soft: #3a2416;
+  --accent-line: #5a3a20;
+  --warn-soft: #2f201c;
+  --ok-soft: #182a1e;
+  /* 暗色下状态文字必须换成浅色：原来的深红与深绿在深底上只有 2.9–3.0 对比度 */
+  --warn-text: #ffb4a8;
+  --ok-text: #86e3b0;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow-2: 0 4px 16px rgba(0, 0, 0, .5);
+}
+
+/* 用户要求减少动效时，全部关掉 */
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}</style>
 <link rel="stylesheet" href="../assets/base.css">
-<link rel="stylesheet" href="../assets/components.css">
+<link rel="stylesheet" href="../assets/components.shell.css">
+<link rel="stylesheet" href="../assets/components.term.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Vibe 术语词典","item":"https://yundaishu.github.io/vibe-dictionary/"},{"@type":"ListItem","position":2,"name":"后端","item":"https://yundaishu.github.io/vibe-dictionary/backend/"},{"@type":"ListItem","position":3,"name":"缓存穿透 Cache Penetration","item":"https://yundaishu.github.io/vibe-dictionary/t/cache-penetration.html"}]},{"@type":"DefinedTerm","name":"缓存穿透","alternateName":"Cache Penetration","description":"缓存穿透指查询不存在的数据，缓存不命中，请求全部落到数据库。","inDefinedTermSet":{"@type":"DefinedTermSet","name":"Vibe 术语词典","url":"https://yundaishu.github.io/vibe-dictionary/backend/"},"url":"https://yundaishu.github.io/vibe-dictionary/t/cache-penetration.html"}]}</script>
 </head>
 <body>
