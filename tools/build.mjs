@@ -116,7 +116,7 @@ const CATEGORY_NAMES = {
 const CAT_ORDER = ['frontend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'backend', 'git', 'testing'];
 
 const UI_STRINGS = {
-  zh: { brand: 'Vibe 术语词典', navTerms: '全部词条', navAll: '全部', navFav: '收藏', navTopics: '专题', navStyles: '设计风格',
+  zh: { brand: 'Vibe 术语词典', navTerms: '术语词典', navAll: '全部', navFav: '收藏', navTopics: '专题', navStyles: '设计风格',
         skip: '跳到正文', searchPh: '搜索术语，试试「缓存」「闭包」…', theme: '切换暗色模式', langLabel: '语言',
         what: '它是什么', pre: '先知道', prompts: '给 AI 的提示词', flow: '分步演示', points: '三条要点',
         quiz: '理解自测', styles: '相关风格', related: '相关词条', nextup: '接下来学什么', further: '延伸阅读 · 权威出处',
@@ -1279,7 +1279,7 @@ function termSecPart1(t, base, d) {
     + '<nav class="detail-breadcrumb" aria-label="面包屑">'
     + '<a class="detail-back-button" href="' + base + t.category + '/index.html" aria-label="返回' + d.catName + '">'
     + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
-    + '<a class="breadcrumb-link" href="' + base + 'index.html">全部词条</a>'
+    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
     + '<span class="breadcrumb-separator">›</span>'
     + '<a class="breadcrumb-link" href="' + base + t.category + '/index.html">' + d.catName + '</a>'
     + '<span class="breadcrumb-separator">›</span>'
@@ -1754,7 +1754,7 @@ function motionPage(groups, base) {
     return '<section class="block"><h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' 个</span></h2><ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
   }).join('');
   const body = catalogWrap(groups, base,
-    '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'index.html">首页</a><span>/</span><span aria-current="page">动效</span></nav>'
+    crumbHtml(base, [{ label: '动效' }])
     + '<header class="page-head"><h1>' + MOTION_GROUPS.length + ' 组交互示例 · ' + totalCount + ' 个动效细节</h1><p>每个都能真的操作：鼠标移上去、点一下、拖一下，看它怎么反应</p></header>'
     + groupHtml, {})
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
@@ -1904,7 +1904,7 @@ function catalogWrap(groups, base, innerHtml, opts) {
 }
 
 function stylesIndex(styles, groups, base) {
-  const inner = '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'index.html">首页</a><span>/</span><span aria-current="page">风格库</span></nav>'
+  const inner = crumbHtml(base, [{ label: '风格库' }])
     + '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
     + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>'
     + '<style>' + styleSheet(styles) + '</style>'
@@ -1959,7 +1959,7 @@ function stylePage(s, styles, base, terms) {
     + '<nav class="detail-breadcrumb" aria-label="面包屑">'
     + '<a class="detail-back-button" href="' + base + 'styles/index.html" aria-label="返回风格库">'
     + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
-    + '<a class="breadcrumb-link" href="' + base + 'index.html">首页</a>'
+    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
     + '<span class="breadcrumb-separator">›</span>'
     + '<a class="breadcrumb-link" href="' + base + 'styles/index.html">风格库</a>'
     + '<span class="breadcrumb-separator">›</span>'
@@ -2001,7 +2001,7 @@ function categoryPage(cat, terms, group, base) {
   const heading = '<header class="catalog-heading"><h1>' + name + ' VibeCoding 术语</h1></header>';
   const { html, shown } = subSections(cat, group, base);
   const more = shown < group.length ? catMoreButton(cat, base, shown, group.length) : '';
-  const body = catalogShell(cats, base, heading, html + more, { links: true, active: cat, subnav: subNav(cat) });
+  const body = catalogShell(cats, base, heading, html + more, { links: true, active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
   return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
 }
 
@@ -2046,7 +2046,7 @@ function allPage(terms, base) {
   const sections = cats.map((c) => catalogSection(c, base, undefined, perCat, true)).join('');
   const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
   const more = shown < terms.length ? catMoreButton('all', base, shown, terms.length) : '';
-  const body = catalogShell(cats, base, heading, sections + more, { active: 'all' });
+  const body = catalogShell(cats, base, heading, sections + more, { active: 'all', crumb: [{ label: '全部词条' }] });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, side: false, current: '', page: 'home' });
 }
 
@@ -2103,7 +2103,7 @@ function filterPanel(terms, opts) {
 
 /* 卡片渐进渲染预算：服务端只渲染前若干张，其余写进 data/cards-<cat>.json 由前端按需补齐 */
 const HOME_CARDS = 12;   // 首页每个分类
-const ALL_CARDS = 40;    // all.html 全页总量（分类页按二级分组，见 SUB_CARDS）
+const ALL_CARDS = 120;   // all.html 全页总量：每类 12 张（3 列与 4 列网格都能整行铺满，不留空洞）；分类页按二级分组见 SUB_CARDS
 
 /* all.html 的 40 张按分类均分：每个分类 section 都非空，筛选时不会整段消失（apply() 会隐藏空 section） */
 function allSectionLimit(cats) {
@@ -2137,6 +2137,16 @@ function catalogSection(cat, base, active, limit, noMore) {
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
     + '<div class="grid">' + cards + '</div>' + more + '</section>';
 }
+/* 全站统一面包屑：根固定为「术语词典」→ index.html，其后是当前层级 */
+function crumbHtml(base, items, opts) {
+  const back = opts && opts.back;
+  const root = '<a class="breadcrumb-link" href="' + base + 'index.html">' + (back ? '← ' : '') + '术语词典</a>';
+  const rest = items.map((it) => it.href
+    ? '<a class="breadcrumb-link" href="' + it.href + '">' + esc(it.label) + '</a>'
+    : '<span class="breadcrumb-current">' + esc(it.label) + '</span>').join('<span class="breadcrumb-separator">›</span>');
+  return '<nav class="crumb" aria-label="面包屑">' + root + (rest ? '<span class="breadcrumb-separator">›</span>' + rest : '') + '</nav>';
+}
+
 function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   const links = opts && opts.links;
   // ⑬ chips 顺序按参考站：frontend → backend → product → testing → tooling → ai → git → design，最后收藏；⑲ 最左加「全部」
@@ -2158,10 +2168,11 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   const nav = (opts && opts.subnav) || '';
   const aside = panel || nav;
   const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + (panel ? '筛选' : '二级分类') + '">' + aside + '</aside>' : '';
+  const crumb = crumbHtml(base, (opts && opts.crumb) || []);
   return '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout' + (aside ? '' : ' no-side') + '">'
     + sidebar
-    + '<div class="grid-wrap">' + chipsRow + headingHtml + sectionsHtml + '</div></div></div>';
+    + '<div class="grid-wrap">' + chipsRow + crumb + headingHtml + sectionsHtml + '</div></div></div>';
 }
 function homePage(terms, groups, base) {
   const d = homePageChips(groups, base);
@@ -2247,7 +2258,7 @@ function homeShellMain(base, sideChips, sections, terms) {
     + '<aside class="catalog-sidebar" aria-label="筛选与快捷入口">' + filterPanel(terms) + homeSide(terms, base) + '</aside>'
     + '<div class="grid-wrap">'
     + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
-    + '<header class="catalog-heading"><h1>Vibe 术语词典</h1></header>'
+    + '<header class="catalog-heading"><h1>术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
     + sections
     + '</div></div></div>'
@@ -2293,7 +2304,7 @@ function searchPage(terms, base) {
     + '<input type="search" id="searchInput" class="srch__input" placeholder="例如：缓存、状态、CORS" autocomplete="off"></label>'
     + '<p class="search-suggest"><span>常用</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">输入后显示结果</p>';
-  const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true });
+  const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true, crumb: [{ label: '搜索' }] });
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
 }
 
@@ -2309,6 +2320,7 @@ function aboutPage(terms, groups, base) {
     + '<h2><span>' + n + '</span>' + title + '</h2><p>' + p1 + '</p>' + (p2 ? '<p>' + p2 + '</p>' : '') + '</section>';
 
   const body = '<article class="about">'
+    + crumbHtml(base, [{ label: '关于' }])
     + '<header class="about__head">'
     + '<p class="about__eyebrow">关于本站</p>'
     + '<h1>一个能查、能抄、能读完的术语站</h1>'
@@ -2381,7 +2393,7 @@ function favoritesPage(terms, base) {
     + '<section class="fav-sec" id="favSecFx" hidden><div class="cat-title">动效 <span data-fav-count="fx">0</span></div><ul class="mdgrid" id="favFxGrid"></ul></section>'
     + '<div class="cat-title" id="readTitle">最近读过<span>最多显示 20 条</span></div>'
     + '<ul class="term-list" id="readList"></ul>';
-  const body = catalogShell(cats, base, heading, '', { links: true, active: null });
+  const body = catalogShell(cats, base, heading, '', { links: true, active: null, crumb: [{ label: '收藏' }] });
   return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
 }
 
@@ -2505,7 +2517,7 @@ function changelogPage(terms, base) {
   const filters = LOG_FILTERS.map(([key, label]) => '<button type="button" class="log__pill" data-log-filter="' + key
     + '" aria-pressed="' + (key === 'all') + '">' + label + '</button>').join('');
   const body = '<article class="log"><div class="log__grid">' + rail + '<div class="log__main">'
-    + '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'all.html">← 术语图鉴</a><span>/</span><span aria-current="page">更新日志</span></nav>'
+    + crumbHtml(base, [{ label: '更新日志' }])
     + '<h1 class="log__h1">更新日志</h1>'
     + '<div class="log__intro"><p class="log__lede">看看新增了哪些词条、改动过哪些讲解与功能。</p>'
     + '<div class="log__filters" role="group" aria-label="按类型筛选">' + filters + '</div></div>'

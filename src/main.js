@@ -1486,6 +1486,7 @@ function initCatalogFilter() {
       const h3 = card.querySelector('h3');
       recs.set(card, {
         card,
+        idx: recs.size,
         zh: (h3 && h3.firstChild ? h3.firstChild.nodeValue : '').trim(),
         tier: card.dataset.tier || 'b',
         cat: card.dataset.cat || '',
@@ -1499,7 +1500,8 @@ function initCatalogFilter() {
   scan();
   const byZh = (x, y) => x.zh.localeCompare(y.zh, 'zh-Hans-CN');
   const comparators = {
-    intro: (x, y) => (x.prereq - y.prereq) || (TIER_RANK[x.tier] - TIER_RANK[y.tier]) || (x.hanzi - y.hanzi) || byZh(x, y),
+    // 构建时已按「二级顺序→入门置顶→字母序」排好，这里保持 DOM 顺序，避免二次重排
+    intro: (a, b) => a.idx - b.idx,
     updated: (x, y) => String(y.updated).localeCompare(String(x.updated)) || byZh(x, y),
     alpha: (x, y) => byZh(x, y),
   };
