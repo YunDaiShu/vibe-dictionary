@@ -1818,7 +1818,7 @@ function styleCard(s, base) {
 // 卡片收藏按钮（与首页 .card 同款 30×30）：风格库存 style:<slug>，动效存 fx:<id>
 /* 图标精灵：星标等重复出现的小图标只定义一次，页面里用 <use> 引用，首页可省下约 95KB */
 /* 站标：与 assets/favicon.svg 同一枚图形（丝带 V + 镂空缺口），页头与标签页图标保持同源 */
-const LOGO_MARK = '<span class="vh-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="lg" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a83f00"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M10 8h12.6l9.4 23.6L41.4 8H54L38.6 55.6c-1.2 1.7-2.4 2.6-6.6 2.6s-5.4-.9-6.6-2.6L10 8zm22 34.4a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2z"/></svg></span>';
+const LOGO_MARK = '<span class="vh-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="lg" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a83f00"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M6 8h15.5L32 34.5 42.5 8H58L37.4 56.4c-1.5 3.2-2.9 4.6-5.4 4.6s-3.9-1.4-5.4-4.6L6 8zm26 30.4a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4z"/></svg></span>';
 
 const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol></svg>\n';
 
@@ -1838,8 +1838,9 @@ function catalogWrap(groups, base, innerHtml, opts) {
   const active = (opts && opts.active) || null;
   const allChip = '<a class="catalog-filter-chip" href="' + base + 'index.html"' + (active === 'all' ? ' aria-current="page"' : '') + '>全部<span>' + totalCount + '</span></a>';
   const catChips = sorted.map((c) => '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a>').join('');
-  const side = '<aside class="catalog-sidebar" aria-label="分类导航"><nav class="cat-chips">' + allChip + catChips + '</nav></aside>';
-  return '<div class="catalog-layout catalog-directory-layout">' + side + '<div class="grid-wrap">' + innerHtml + '</div></div>';
+  // 与首页/分类页同结构：分类胶囊在内容区顶部，不再占左栏
+  const chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + catChips + '</nav>';
+  return '<div class="catalog-layout catalog-directory-layout no-side"><div class="grid-wrap">' + chipsRow + innerHtml + '</div></div>';
 }
 
 function stylesIndex(styles, groups, base) {
@@ -2055,14 +2056,16 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   const chip = (c) => (links
     ? '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html"' + (c.slug === active ? ' aria-current="page"' : '') + '>' + esc(c.name) + '<span>' + c.list.length + '</span></a>'
     : '<button type="button" class="catalog-filter-chip" data-filter-cat="' + c.slug + '" aria-pressed="' + (c.slug === active ? 'true' : 'false') + '">' + esc(c.name) + '<span>' + c.list.length + '</span></button>');
-  const side = '<nav class="cat-chips">' + allChip + sorted.map(chip).join('') + '</nav>';
+  // 分类入口回到内容区顶部（与参考站同结构：顶部一行胶囊，侧栏只留筛选面板）
+  const chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + sorted.map(chip).join('') + '</nav>';
   // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
   // 首版筛选面板只在按钮模式的目录页（index/all）出现，links 模式的分类/search/favorites 页保持原样
   const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
+  const sidebar = panel ? '<aside class="catalog-sidebar" aria-label="筛选">' + panel + '</aside>' : '';
   return '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout">'
-    + '<aside class="catalog-sidebar" aria-label="分类导航">' + panel + side + '</aside>'
-    + '<div class="grid-wrap">' + headingHtml + sectionsHtml + '</div></div></div>';
+    + '<div class="catalog-layout catalog-directory-layout' + (panel ? '' : ' no-side') + '">'
+    + sidebar
+    + '<div class="grid-wrap">' + chipsRow + headingHtml + sectionsHtml + '</div></div></div>';
 }
 function homePage(terms, groups, base) {
   const d = homePageChips(groups, base);
@@ -2144,8 +2147,9 @@ function homeShellMain(base, sideChips, sections, terms) {
   return '<main id="main" data-base="' + base + '">'
     + '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout">'
-    + '<aside class="catalog-sidebar" aria-label="分类导航">' + filterPanel(terms) + '<nav class="cat-chips">' + sideChips + '</nav></aside>'
+    + '<aside class="catalog-sidebar" aria-label="筛选">' + filterPanel(terms) + '</aside>'
     + '<div class="grid-wrap">'
+    + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
     + '<header class="catalog-heading"><h1>Vibe 术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
     + sections
