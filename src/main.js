@@ -1,6 +1,21 @@
 /* src/main.js — 交互层：复制提示词 / 步进演示 / 自测题。
    约束：所有正文都在静态 HTML 里，这个文件只负责切换与反馈，断网也能用。 */
 
+/* 小工具：减少动效 / URL 参数 / 站点根路径 / 事件委托（module 作用域，不污染全局） */
+const prefersReduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const urlParams = () => new URLSearchParams(location.search);
+const urlParam = (k) => urlParams().get(k);
+const basePath = () => { const m = document.querySelector('main'); return (m && m.getAttribute('data-base')) || ''; };
+const delegate = (root, type, sel, fn) => root.addEventListener(type, (e) => { const t = e.target.closest(sel); if (t && root.contains(t)) fn(t, e); });
+/* Escape 只装一个 document 监听，各演示按登记顺序领走 */
+const escHooks = [];
+const onEsc = (fn) => {
+  escHooks.push(fn);
+  if (escHooks.length === 1) {
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') escHooks.forEach((f) => f()); });
+  }
+};
+
 function toast(msg) {
   let el = document.querySelector('.toast');
   if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
@@ -48,94 +63,11 @@ function initCopy() {
   });
 }
 
-function initFlow() {
-  document.querySelectorAll('.flow').forEach((flow) => {
-    const steps = Array.from(flow.querySelectorAll('.step'));
-    const prev = flow.querySelector('[data-flow-prev]');
-    const next = flow.querySelector('[data-flow-next]');
-    const prog = flow.querySelector('.flow__progress');
-    const tabs = Array.from(flow.querySelectorAll('[data-flow-goto]'));
-    if (!steps.length || !prev || !next) return;
-    let at = 0;
-    const paint = () => {
-      steps.forEach((s, i) => { s.hidden = i !== at; });
-      prev.disabled = at === 0;
-      next.disabled = at === steps.length - 1;
-      prog.textContent = (at + 1) + ' / ' + steps.length;
-      tabs.forEach((tab, i) => {
-        const on = i === at;
-        tab.classList.toggle('is-on', on);
-        tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      });
-    };
-    tabs.forEach((tab) => {
-      tab.addEventListener('click', () => { at = Number(tab.dataset.flowGoto) || 0; paint(); });
-    });
-    prev.addEventListener('click', () => { if (at > 0) { at--; paint(); } });
-    next.addEventListener('click', () => { if (at < steps.length - 1) { at++; paint(); } });
-    flow.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' && at > 0) { at--; paint(); }
-      if (e.key === 'ArrowRight' && at < steps.length - 1) { at++; paint(); }
-    });
-    paint();
-  });
-}
-
-function initQuiz() {
-  document.querySelectorAll('[data-quiz-reset]').forEach((btn) => {
-    const block = btn.closest('.sec, .block, section');
-    if (!block) return;
-    btn.addEventListener('click', () => {
-      block.querySelectorAll('.quiz__opt').forEach((o) => { o.classList.remove('is-right', 'is-wrong'); o.disabled = false; });
-      const ex = block.querySelector('.quiz__explain');
-      if (ex) ex.hidden = true;
-      btn.hidden = true;
-    });
-  });
-  document.querySelectorAll('.quiz__opts').forEach((list) => {
-    const block = list.closest('.sec, .block, section');
-    const answer = Number(list.getAttribute('data-answer'));
-    const opts = Array.from(list.querySelectorAll('.quiz__opt'));
-    opts.forEach((opt) => {
-      opt.addEventListener('click', () => {
-        const i = Number(opt.getAttribute('data-i'));
-        opts.forEach((o) => { o.disabled = true; });
-        opt.classList.add(i === answer ? 'is-right' : 'is-wrong');
-        if (i !== answer && opts[answer]) opts[answer].classList.add('is-right');
-        const ex = block.querySelector('.quiz__explain');
-        if (ex) ex.hidden = false;
-        const reset = block.querySelector('[data-quiz-reset]');
-        if (reset) reset.hidden = false;
-      });
-    });
-  });
-}
-
 /* ---------- 本地存储：收藏与已读 ---------- */
 const KEY_FAV = 'vd:fav';
 const KEY_READ = 'vd:read';
 const readSet = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
 const writeSet = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s].slice(0, 200))); } catch (e) {} };
-
-function initFav() {
-  const favs = readSet(KEY_FAV);
-  document.querySelectorAll('[data-fav]').forEach((btn) => {
-    const slug = btn.getAttribute('data-fav');
-    const paint = () => {
-      const on = favs.has(slug);
-      btn.setAttribute('aria-pressed', String(on));
-      btn.textContent = on ? '已收藏' : '收藏';
-      btn.classList.toggle('is-copied', on);
-    };
-    paint();
-    btn.addEventListener('click', () => {
-      if (favs.has(slug)) { favs.delete(slug); toast('已取消收藏'); }
-      else { favs.add(slug); toast('已收藏'); }
-      writeSet(KEY_FAV, favs);
-      paint();
-    });
-  });
-}
 
 function markRead(slug) {
   if (!slug) return;
@@ -143,15 +75,13 @@ function markRead(slug) {
   if (read.has(slug)) return;
   read.add(slug);
   writeSet(KEY_READ, read);
-  const tag = document.querySelector('[data-read-tag="' + slug + '"]');
-  if (tag) tag.hidden = false;
 }
 
 /* ---------- 站内搜索：读 index.json，本地过滤 ---------- */
 let searchIndex = null;
 async function loadIndex() {
   if (searchIndex) return searchIndex;
-  const base = (document.querySelector('main') || {}).getAttribute ? (document.querySelector('main').getAttribute('data-base') || '') : '';
+  const base = basePath();
   const candidates = [base + 'index.json', '/vibe-dictionary/index.json', 'index.json'];
   for (const url of candidates) {
     try {
@@ -169,7 +99,7 @@ function renderResults(listEl, hintEl, items, query) {
   if (!query) { hintEl.textContent = '输入后显示结果'; return; }
   if (!items.length) { hintEl.textContent = '没有匹配「' + query + '」的词条'; return; }
   hintEl.textContent = '找到 ' + items.length + ' 条';
-  const base = document.querySelector('main').getAttribute('data-base') || '';
+  const base = basePath();
   items.slice(0, 50).forEach((t) => {
     const card = document.createElement('article');
     card.className = 'card';
@@ -221,7 +151,7 @@ function filter(index, q) {
     const hay = (t.z + ' ' + t.e + ' ' + (t.a || []).join(' ') + ' ' + t.d + ' ' + t.c).toLowerCase();
     return keys.every((k) => hay.includes(k));
   });
-  const scored = hits.map((t) => ({ t, s: rankTerm(t, keys[0]) + (keys.length > 1 ? 0 : 0) }));
+  const scored = hits.map((t) => ({ t, s: rankTerm(t, keys[0]) }));
   scored.sort((a, b) => b.s - a.s || String(a.t.z).localeCompare(String(b.t.z)));
   return scored.map((x) => x.t);
 }
@@ -232,7 +162,8 @@ function filter(index, q) {
 function initAccentMenu() {
   const KEY = 'vd:accent';
   const HUE_KEY = 'vd:accent-hue';
-  if (!document.querySelector('[data-accent-menu]')) return;
+  const menu = document.querySelector('[data-accent-menu]');
+  if (!menu) return;
   const root = document.documentElement;
   const hslToHex = (h, s, l) => {
     const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
@@ -266,13 +197,10 @@ function initAccentMenu() {
   const saved = localStorage.getItem(KEY) || 'orange';
   if (saved === 'custom' && savedHue !== null) applyCustom(Number(savedHue)); else apply(saved);
 
-  document.querySelectorAll('.accent-dot').forEach((dot) => {
-    dot.addEventListener('click', () => {
-      apply(dot.dataset.accent);
-      try { localStorage.setItem(KEY, dot.dataset.accent); } catch (e) {}
-      const menu = dot.closest('[data-accent-menu]');
-      if (menu) menu.open = false;
-    });
+  delegate(menu, 'click', '.accent-dot', (dot) => {
+    apply(dot.dataset.accent);
+    try { localStorage.setItem(KEY, dot.dataset.accent); } catch (e) {}
+    menu.open = false;
   });
   const slider = document.querySelector('[data-accent-hue]');
   if (slider) {
@@ -312,7 +240,7 @@ function initSearch() {
   const listEl = document.getElementById('searchResults');
   const hintEl = document.getElementById('searchHint');
   // ⑲ ?q= 深链：URL 带 q 时填入并立即渲染一次
-  const qParam = new URLSearchParams(location.search).get('q');
+  const qParam = urlParam('q');
   if (input && qParam) input.value = qParam;
   if (input && listEl && hintEl) {
     let timer = 0;
@@ -333,19 +261,6 @@ function initSearch() {
       renderResults(listEl, hintEl, filter(idx, qParam), qParam);
     }).catch(() => { hintEl.textContent = '搜索索引加载失败，请检查是否通过本地服务器打开'; });
   }
-  document.querySelectorAll('[data-open-search]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const base = document.querySelector('main').getAttribute('data-base') || '';
-      location.href = base + 'search.html';
-    });
-  });
-  document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      const b = document.querySelector('[data-open-search]');
-      if (b) b.click();
-    }
-  });
 }
 
 // 星标用图标精灵（页面里由 build 注入 #i-star），避免每个按钮内联整段 path
@@ -518,8 +433,7 @@ function fillReadRows(el, byslug, slugs) {
 let favDataCache = null;
 async function loadFavData() {
   if (favDataCache) return favDataCache;
-  const main = document.querySelector('main');
-  const base = (main && main.getAttribute('data-base')) || '';
+  const base = basePath();
   for (const url of [base + 'favorites-data.json', 'favorites-data.json']) {
     try {
       const res = await fetch(url);
@@ -575,8 +489,6 @@ function warnFileProtocol() {
 
 warnFileProtocol();
 initCopy();
-initFlow();
-initQuiz();
 /* 暗色模式：优先用上次选择，其次跟随系统。只改 html[data-mode]，颜色由 CSS 变量接管。 */
 function initTheme() {
   const button = document.querySelector('[data-theme-toggle]');
@@ -603,76 +515,11 @@ function initTheme() {
   });
 }
 
-/* 可操作迷你界面：保存按钮真的会走 idle → saving → saved/error 并写日志 */
-function initDemoUi() {
-  document.querySelectorAll('[data-ui]').forEach((ui) => {
-    const save = ui.querySelector('[data-ui-save]');
-    const reset = ui.querySelector('[data-ui-reset]');
-    const status = ui.querySelector('[data-ui-status]');
-    const log = ui.querySelector('[data-ui-log]');
-    if (!save || !status || !log) return;
-    initDemoUiInstance(ui, save, reset, status, log);
-  });
-}
-
-function sayDemo(status, log, text, tone) {
-  status.textContent = text;
-  status.className = 'mock__hint mock__hint--' + (tone || 'idle');
-  const li = document.createElement('li');
-  li.textContent = text;
-  log.appendChild(li);
-  while (log.children.length > 4) log.removeChild(log.firstChild);
-}
-
-function bindDemoSave(save, reset, status, log) {
-  const baseLabel = save.textContent;
-  let busy = false;
-  const say = (text, tone) => sayDemo(status, log, text, tone);
-  save.addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
-    save.disabled = true;
-    save.textContent = '保存中…';
-    save.className = 'mock__btn mock__btn--saving';
-    say('已进入保存中，按钮被禁用，防止重复提交', 'saving');
-    setTimeout(() => {
-      const failed = Math.random() < 0.25;
-      if (failed) {
-        save.textContent = '重试';
-        save.className = 'mock__btn mock__btn--error';
-        say('请求失败：按钮变成重试，用户知道可以再来一次', 'error');
-      } else {
-        save.textContent = '已保存';
-        save.className = 'mock__btn mock__btn--ok';
-        say('保存成功：界面给出明确结论，不是停在中途', 'ok');
-      }
-      save.disabled = false;
-      busy = false;
-      if (reset) reset.hidden = false;
-    }, 900);
-  });
-  if (reset) {
-    reset.addEventListener('click', () => {
-      save.textContent = baseLabel;
-      save.className = 'mock__btn';
-      save.disabled = false;
-      busy = false;
-      reset.hidden = true;
-      log.textContent = '';
-      say('回到初始状态，可以再试一次', 'idle');
-    });
-  }
-}
-
-function initDemoUiInstance(ui, save, reset, status, log) {
-  bindDemoSave(save, reset, status, log);
-}
-
 /* 滚动显现：区块进入视口时淡入上移 */
 function initScrollReveal() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReduce()) return;
   if (!('IntersectionObserver' in window)) return;
-  const targets = document.querySelectorAll('.sec, .cat-card, .md-card, .scard, .trow, .topiccard');
+  const targets = document.querySelectorAll('.sec, .md-card, .scard, .trow');
   if (!targets.length) return;
   targets.forEach((el) => el.classList.add('reveal'));
   const io = new IntersectionObserver((entries) => {
@@ -705,18 +552,16 @@ function initToTop() {
   const btn = document.querySelector('[data-to-top]');
   if (!btn) return;
   const onScroll = () => {
-    const on = window.scrollY > window.innerHeight * 0.9;
+    const vis = window.scrollY > window.innerHeight * 0.9;
     btn.hidden = false;
-    btn.classList.toggle('is-on', on);
+    btn.classList.toggle('is-on', vis);
   };
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
   btn.addEventListener('click', () => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: prefersReduce() ? 'auto' : 'smooth' });
   });
 }
-
 
 /* ㉑ 第三波：24 个新增动效演示的交互绑定 */
 function initMotionNew() {
@@ -825,7 +670,7 @@ function initMotionNew() {
     btn.addEventListener('click', () => { mask.hidden = false; panel.hidden = false; });
     mask.addEventListener('click', close);
     wrap.querySelector('[data-drawer2-close]').addEventListener('click', close);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.hidden) close(); });
+    onEsc(() => { if (!panel.hidden) close(); });
   });
 }
 
@@ -839,7 +684,7 @@ function initMotionGroup0() {
       list.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
     });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+    onEsc(() => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
   });
 }
 
@@ -993,8 +838,7 @@ function initMotionGroup5() {
     if (!layer) return;
     layer.addEventListener('click', (e) => { if (e.target === layer) layer.hidden = true; });
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+  onEsc(() => {
     if (drawer) drawer.hidden = true;
     if (modal) modal.hidden = true;
   });
@@ -1131,22 +975,6 @@ function initAppDemo() {
   });
 }
 
-/* 时序 / 时间线 / 结构 / 表格：点一行聚焦到它 */
-function initRowFocus() {
-  const selectors = ['.seq__rows', '.tl', '.tree__list', '.mk-table tbody'];
-  selectors.forEach((sel) => {
-    document.querySelectorAll(sel).forEach((group) => {
-      group.addEventListener('click', (event) => {
-        const row = event.target.closest('[data-seq-row], [data-tl-row], .tree__row, tr[data-tb-row]');
-        if (!row) return;
-        const wasOn = row.classList.contains('is-focus');
-        group.querySelectorAll('.is-focus').forEach((item) => item.classList.remove('is-focus'));
-        if (!wasOn) row.classList.add('is-focus');
-      });
-    });
-  });
-}
-
 /* 面板与对比项：点一下聚焦到那一项，其余变淡 */
 function initDemoFocus() {
   document.querySelectorAll('.panels').forEach((group) => {
@@ -1191,34 +1019,12 @@ function bindCardFav(root) {
 }
 function initCardFav() { bindCardFav(document); }
 
-/* 全部词条页：按难度筛选卡片，字母索引照常可用 */
-function initTierFilter() { /* ⑲ 旧难度筛选逻辑已删除 */ }
-
-/* 词条页分节导航：滚动时高亮当前小节 */
-function initSectionNav() {
-  const nav = document.querySelector('.secnav');
-  if (!nav) return;
-  const links = Array.from(nav.querySelectorAll('a'));
-  const sections = links
-    .map((link) => document.getElementById(link.dataset.sec))
-    .filter(Boolean);
-  if (!sections.length) return;
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      links.forEach((link) => link.classList.toggle('is-on', link.dataset.sec === entry.target.id));
-    });
-  }, { rootMargin: '-72px 0px -60% 0px', threshold: 0 });
-
-  sections.forEach((section) => observer.observe(section));
-}
-
 /* 词条页页内目录：scroll 节流（rAF）标记当前区块，aria-current="true" 只在一处 */
 function initToc() {
+  const toc = document.querySelector('.toc');
   const items = Array.from(document.querySelectorAll('.toc a[href^="#"]'))
     .map((link) => ({ link, section: document.getElementById(link.hash.slice(1)) }));
-  if (!items.length || items.some((item) => !item.section)) return;
+  if (!toc || !items.length || items.some((item) => !item.section)) return;
   let tick = 0;
   let pinned = -1;
   const paint = () => {
@@ -1234,24 +1040,14 @@ function initToc() {
     });
   };
   const onScroll = () => { if (!tick) tick = requestAnimationFrame(paint); };
-  items.forEach((item, i) => item.link.addEventListener('click', () => { pinned = i; }));
+  delegate(toc, 'click', 'a[href^="#"]', (a) => {
+    const i = items.findIndex((item) => item.link === a);
+    if (i >= 0) pinned = i;
+  });
   ['wheel', 'touchmove', 'keydown'].forEach((type) => window.addEventListener(type, () => { pinned = -1; }, { passive: true }));
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll, { passive: true });
   paint();
-}
-
-/* 词条页键盘：左右键切上下词条，Esc 返回所属分类 */
-function initTermKeys() {
-  const bar = document.querySelector('.term-bar');
-  if (!bar) return;
-  const categoryLink = bar.querySelector('.crumb a:nth-of-type(2)');
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    const target = document.activeElement;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
-    if (categoryLink) window.location.href = categoryLink.href;
-  });
 }
 
 /* 顶部搜索：输入即出建议，不跳转页面。数据来自 index.json，只在首次聚焦时加载一次。 */
@@ -1411,7 +1207,7 @@ function moveCursorFx(event) {
 
 function initCursorRing() {
   if (window.matchMedia('(pointer: coarse)').matches) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (prefersReduce()) return;
   document.addEventListener('pointermove', moveCursorFx, { passive: true });
   document.addEventListener('mousemove', moveCursorFx, { passive: true });
   document.addEventListener('pointerleave', () => { if (cursorFx) cursorFx.classList.remove('on'); });
@@ -1442,26 +1238,6 @@ function initSpeak() {
   });
 }
 
-function initCopyMarkdown() {
-  document.querySelectorAll('[data-copy-md]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const title = (document.querySelector('h1') || {}).textContent || '';
-      const blocks = [];
-      blocks.push('# ' + title.trim());
-      document.querySelectorAll('.block').forEach((b) => {
-        const h = b.querySelector('h2');
-        if (h) blocks.push('## ' + h.textContent.trim());
-        b.querySelectorAll('.def b, .eg, blockquote, .prompt__text, .points li, .step__body b').forEach((n) => {
-          const t = (n.textContent || '').trim();
-          if (t) blocks.push('- ' + t.replace(/\s+/g, ' '));
-        });
-      });
-      const ok = await copyText(blocks.join('\n'));
-      toast(ok ? '已复制 Markdown（' + blocks.length + ' 行）' : '复制失败，请手动选择');
-    });
-  });
-}
-
 /* 首版筛选 + 排序：分类 chips 与折叠面板共用一份状态，条件写 URL（replaceState），popstate 恢复。
    只在渲染了筛选面板的目录页（index.html / all.html）生效；其余页面无面板，直接返回。 */
 function initCatalogFilter() {
@@ -1473,10 +1249,9 @@ function initCatalogFilter() {
   const letterMenu = panel.querySelector('[data-filter-letter-menu]');
   const letterLabel = panel.querySelector('[data-filter-letter-label]');
   const letterButtons = letterMenu ? Array.from(letterMenu.querySelectorAll('[data-filter-letter]')) : [];
-  const letterSelect = letterButtons.length ? { options: letterButtons.map((b) => ({ value: b.dataset.filterLetter })) } : null;
+  const letterValues = letterButtons.map((b) => b.dataset.filterLetter);
   const hitsEl = panel.querySelector('[data-filter-hits]');
   const clearBtn = panel.querySelector('[data-filter-clear]');
-  const TIER_RANK = { a: 0, b: 1, c: 2 };
   const recs = new Map();
   /* 渐进渲染追加的卡片要能被筛选识别：按 root 增量登记，已登记的跳过 */
   function scan(root) {
@@ -1491,8 +1266,6 @@ function initCatalogFilter() {
         tier: card.dataset.tier || 'b',
         cat: card.dataset.cat || '',
         letter: (card.dataset.letter || '').toUpperCase(),
-        prereq: Number(card.dataset.prereq || 0),
-        hanzi: Number(card.dataset.hanzi || 0),
         updated: card.dataset.updated || '',
       });
     });
@@ -1506,12 +1279,12 @@ function initCatalogFilter() {
     alpha: (x, y) => byZh(x, y),
   };
   const knownCats = new Set(chips.map((c) => c.dataset.filterCat));
-  const knownLetters = new Set(letterSelect ? Array.from(letterSelect.options).map((o) => o.value) : ['all']);
+  const knownLetters = new Set(letterValues.length ? letterValues : ['all']);
   const state = { cat: 'all', tier: 'all', letter: 'all', sort: 'intro' };
   const isDefault = () => state.cat === 'all' && state.tier === 'all' && state.letter === 'all' && state.sort === 'intro';
 
   function readUrl() {
-    const q = new URLSearchParams(location.search);
+    const q = urlParams();
     const cat = (q.get('cat') || 'all').toLowerCase();
     const tier = (q.get('tier') || 'all').toLowerCase();
     const rawLetter = q.get('letter') || 'all';
@@ -1571,39 +1344,35 @@ function initCatalogFilter() {
     return hits;
   }
 
-  chips.forEach((ch) => {
-    ch.addEventListener('click', () => {
+  if (chips.length) {
+    delegate(document, 'click', '[data-filter-cat]', (ch) => {
       const cat = ch.dataset.filterCat;
       state.cat = (cat === 'all' || cat === state.cat) ? 'all' : cat;
       apply();
       writeUrl();
     });
+  }
+  delegate(panel, 'change', 'input[name="tier"]', (input) => {
+    if (!input.checked) return;
+    state.tier = input.value;
+    apply();
+    writeUrl();
   });
-  panel.querySelectorAll('input[name="tier"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      state.tier = input.value;
-      apply();
-      writeUrl();
-    });
+  delegate(panel, 'change', 'input[name="sort"]', (input) => {
+    if (!input.checked) return;
+    state.sort = input.value;
+    apply();
+    writeUrl();
   });
-  panel.querySelectorAll('input[name="sort"]').forEach((input) => {
-    input.addEventListener('change', () => {
-      if (!input.checked) return;
-      state.sort = input.value;
-      apply();
-      writeUrl();
-    });
-  });
-  letterButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
+  if (letterMenu) {
+    delegate(letterMenu, 'click', '[data-filter-letter]', (btn) => {
       const v = btn.dataset.filterLetter;
       state.letter = v === 'all' ? 'all' : v.toUpperCase();
       apply();
       writeUrl();
-      if (letterMenu) letterMenu.open = false;
+      letterMenu.open = false;
     });
-  });
+  }
   if (clearBtn) {
     clearBtn.addEventListener('click', () => {
       state.cat = 'all';
@@ -1644,46 +1413,44 @@ function initCatMore() {
   };
   const subGrids = gridMap('data-sub-section');
   const catGrids = gridMap('data-cat-section');
-  buttons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.disabled) return;
-      const cat = btn.dataset.cat || 'all';
-      const base = btn.dataset.base || '';
-      const label = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = '加载中…';
-      fetch(base + 'data/cards-' + cat + '.json')
-        .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-        .then((all) => {
-          const list = Array.isArray(all) ? all : [];
-          const buckets = new Map();
-          list.forEach((html) => {
-            const sub = /data-sub="([^"]*)"/.exec(html);
-            const key = (sub && subGrids.has(sub[1])) ? 's:' + sub[1] : 'c:' + ((/data-cat="([^"]*)"/.exec(html) || [])[1] || '');
-            if (!buckets.has(key)) buckets.set(key, []);
-            buckets.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
-          });
-          const grids = [];
-          buckets.forEach((cards, key) => {
-            const sub = key.slice(2);
-            const grid = key[0] === 's' ? subGrids.get(sub) : catGrids.get(sub);
-            if (!grid) return;
-            const have = grid.querySelectorAll(':scope > .card').length;
-            const rest = cards.slice(have);
-            if (!rest.length) return;
-            grid.insertAdjacentHTML('beforeend', rest.join(''));
-            grids.push(grid);
-          });
-          btn.hidden = true;
-          btn.textContent = label;
-          grids.forEach((grid) => bindCardFav(grid));
-          if (catalogFilter) { grids.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
-        })
-        .catch(() => {
-          btn.disabled = false;
-          btn.textContent = '加载失败，点击重试';
+  delegate(document, 'click', '.cat-more', (btn) => {
+    if (btn.disabled) return;
+    const cat = btn.dataset.cat || 'all';
+    const base = btn.dataset.base || '';
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '加载中…';
+    fetch(base + 'data/cards-' + cat + '.json')
+      .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then((all) => {
+        const list = Array.isArray(all) ? all : [];
+        const buckets = new Map();
+        list.forEach((html) => {
+          const sub = /data-sub="([^"]*)"/.exec(html);
+          const key = (sub && subGrids.has(sub[1])) ? 's:' + sub[1] : 'c:' + ((/data-cat="([^"]*)"/.exec(html) || [])[1] || '');
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
         });
-    });
+        const grids = [];
+        buckets.forEach((cards, key) => {
+          const sub = key.slice(2);
+          const grid = key[0] === 's' ? subGrids.get(sub) : catGrids.get(sub);
+          if (!grid) return;
+          const have = grid.querySelectorAll(':scope > .card').length;
+          const rest = cards.slice(have);
+          if (!rest.length) return;
+          grid.insertAdjacentHTML('beforeend', rest.join(''));
+          grids.push(grid);
+        });
+        btn.hidden = true;
+        btn.textContent = label;
+        grids.forEach((grid) => bindCardFav(grid));
+        if (catalogFilter) { grids.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = '加载失败，点击重试';
+      });
   });
 }
 
@@ -1721,7 +1488,7 @@ function initLogFilter() {
   const jumps = Array.from(document.querySelectorAll('[data-log-jump]'));
   const known = new Set(pills.map((p) => p.dataset.logFilter));
   const readUrl = () => {
-    const t = (new URLSearchParams(location.search).get('type') || 'all').toLowerCase();
+    const t = (urlParam('type') || 'all').toLowerCase();
     return known.has(t) ? t : 'all';
   };
   let type = readUrl();
@@ -1753,7 +1520,7 @@ function initLogFilter() {
     current();
   };
   const writeUrl = () => {
-    const q = new URLSearchParams(location.search);
+    const q = urlParams();
     if (type === 'all') q.delete('type'); else q.set('type', type);
     const qs = q.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
@@ -1766,13 +1533,12 @@ function initLogFilter() {
     });
   });
   /* 点月份滚到对应那一段；减少动效时直接跳，不做平滑滚动 */
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   jumps.forEach((a) => {
     a.addEventListener('click', (e) => {
       const target = document.getElementById(a.dataset.logJump);
       if (!target) return;
       e.preventDefault();
-      target.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+      target.scrollIntoView({ behavior: prefersReduce() ? 'auto' : 'smooth', block: 'start' });
       history.replaceState(null, '', '#' + a.dataset.logJump);
       current();
     });
@@ -1783,23 +1549,16 @@ function initLogFilter() {
 
 let catalogFilter = null;
 
-initFav();
-initCopyMarkdown();
 initSpeak();
 initCursorRing();
 initNavSearch();
-initTermKeys();
 initTheme();
-initSectionNav();
 initToc();
 catalogFilter = initCatalogFilter();
-initTierFilter();
 initCardFav();
 initCatMore();
 initSubNav();
-initDemoUi();
 initDemoFocus();
-initRowFocus();
 initAppDemo();
 initPipeline();
 initDuoFocus();
