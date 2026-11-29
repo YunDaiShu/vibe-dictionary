@@ -4,6 +4,10 @@ const ICONS = {
   top: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
   moon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>',
   sun: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>',
+  sparkle: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 13.7 9l5.5 1.7-5.5 1.7L12 18l-1.7-5.6L4.8 10.7 10.3 9 12 3.5Z"/><path d="M18.5 16.5 19.2 18.8 21.5 19.5 19.2 20.2 18.5 22.5 17.8 20.2 15.5 19.5 17.8 18.8 18.5 16.5Z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="m8 12.2 2.6 2.6L16 9.3"/></svg>',
+  wrench: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5a5 5 0 0 0-4.4 7.3L3.8 18.1a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a5 5 0 0 0 6.2-6.6l-2.8 2.8-2.6-.6-.6-2.6 2.8-2.8a5 5 0 0 0-.9-.9Z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>',
   volume: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></svg>',
 };
 
@@ -2439,9 +2443,9 @@ const LOG_MILESTONES = [
 /* 三种改动怎么显示：icon 是要点前的小图标，filter 是筛选胶囊的 key
    （参考站三个胶囊 → 我们的映射：功能更新 = improve + fix，新增词汇 = new） */
 const LOG_KINDS = {
-  new: { filter: 'new', icon: '✨' },
-  improve: { filter: 'feature', icon: '☑' },
-  fix: { filter: 'feature', icon: '🔧' },
+  new: { filter: 'new', icon: ICONS.sparkle, kind: 'new' },
+  improve: { filter: 'feature', icon: ICONS.check, kind: 'improve' },
+  fix: { filter: 'feature', icon: ICONS.wrench, kind: 'fix' },
 };
 const LOG_FILTERS = [['all', '全部'], ['feature', '功能更新'], ['new', '新增词汇']];
 const LOG_CHIP_MAX = 12; // 每个折叠最多平铺 12 个词条胶囊，多出来的收进「展开全部 N 个词条」
@@ -2483,7 +2487,7 @@ function changelogPage(terms, base) {
   const entryHtml = (e) => {
     const shown = e.list.slice(0, LOG_CHIP_MAX);
     const rest = e.list.slice(LOG_CHIP_MAX);
-    const notes = e.notes.map(([text, type, slug]) => '<li><span class="log__ico" aria-hidden="true">' + LOG_KINDS[type].icon
+    const notes = e.notes.map(([text, type, slug]) => '<li><span class="log__ico log__ico--' + type + '" aria-hidden="true">' + LOG_KINDS[type].icon
       + '</span><span>' + esc(text)
       + (slug ? ' <a class="log__rel" href="' + base + 't/' + slug + '.html">' + esc(nameOf.get(slug) || slug) + '</a>' : '')
       + '</span></li>').join('');
@@ -2504,7 +2508,7 @@ function changelogPage(terms, base) {
   /* 左栏：时间定位（月份列表 + 统计卡）。数字全部来自数据，没有的月份不编 */
   const improveCount = LOG_MILESTONES.reduce((n, m) => n + m.notes.filter(([, type]) => LOG_KINDS[type].filter === 'feature').length, 0);
   const rail = '<aside class="log__rail" aria-labelledby="logRail">'
-    + '<p class="log__rail-title" id="logRail"><span aria-hidden="true">⏱</span>时间定位</p>'
+    + '<p class="log__rail-title" id="logRail">' + ICONS.clock + '时间定位</p>'
     + '<ul class="log__months">' + months.map((m, i) => '<li><a class="log__month-link" href="#log-' + m.key + '" data-log-jump="log-' + m.key + '"'
       + (i === 0 ? ' aria-current="true"' : '') + '><span>' + esc(monthLabel(m, i)) + '</span><b>' + m.entries.length + '</b></a></li>').join('') + '</ul>'
     + '<div class="log__stats">'
