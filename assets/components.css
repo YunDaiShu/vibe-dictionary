@@ -2422,3 +2422,27 @@ html[data-mode="dark"][data-accent="rose"]   { --accent:#f79ab8; --accent-strong
 /* 窄屏导航折行后菜单靠左，面板改为左对齐展开，避免跑到视口外 */
 @media (max-width: 900px) { .accent-menu__panel { right: auto; left: 0; } }
 @media (max-width: 720px) { .accent-menu__panel { right: auto; left: 0; flex-wrap: wrap; max-width: calc(100vw - 32px); } }
+
+/* ── 35. 自定义主题色：用户选任意颜色，派生变量用 color-mix 从 --accent-custom 算 ── */
+html[data-accent="custom"] {
+  --accent: var(--accent-custom);
+  --accent-strong: color-mix(in srgb, var(--accent-custom) 78%, #201510);
+  --accent-soft: color-mix(in srgb, var(--accent-custom) 13%, #fdfbf6);
+  --accent-line: color-mix(in srgb, var(--accent-custom) 34%, #fdfbf6);
+  --brand: var(--accent-custom);
+  --brand-hover: color-mix(in srgb, var(--accent-custom) 82%, #201510);
+  --brand-light: color-mix(in srgb, var(--accent-custom) 13%, #fdfbf6);
+}
+html[data-mode="dark"][data-accent="custom"] {
+  --accent: color-mix(in srgb, var(--accent-custom) 62%, #ffffff);
+  --accent-strong: color-mix(in srgb, var(--accent-custom) 45%, #ffffff);
+  --accent-soft: color-mix(in srgb, var(--accent-custom) 20%, #191610);
+  --accent-line: color-mix(in srgb, var(--accent-custom) 36%, #191610);
+  --brand: color-mix(in srgb, var(--accent-custom) 62%, #ffffff);
+  --brand-hover: color-mix(in srgb, var(--accent-custom) 45%, #ffffff);
+  --brand-light: color-mix(in srgb, var(--accent-custom) 20%, #191610);
+}
+.accent-custom { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--border); font-size: 12px; color: var(--text-2); cursor: pointer; }
+.accent-custom input { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: none; cursor: pointer; }
+.accent-custom input::-webkit-color-swatch-wrapper { padding: 2px; }
+.accent-custom input::-webkit-color-swatch { border: 0; border-radius: 50%; }

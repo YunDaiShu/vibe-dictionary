@@ -533,6 +533,7 @@ function layout(opts) {
 function layoutHead(opts, t, locale, langAttr) {
   return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (opts.page ? ' data-page="' + opts.page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
+    + '<script>try{var a=localStorage.getItem("vd:accent"),c=localStorage.getItem("vd:accent-custom");if(a==="custom"&&c){document.documentElement.style.setProperty("--accent-custom",c);document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
     + bingVerifyTag()
     + '<title>' + esc(opts.title) + '</title>\n'
@@ -576,8 +577,9 @@ function cssHead(opts) {
 function accentMenu() {
   const dots = ACCENTS.map(([slug, name, hex]) =>
     '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="主题色：' + name + '" title="' + name + '" aria-pressed="false" style="--dot:' + hex + '"></button>').join('');
+  const custom = '<label class="accent-custom" title="自定义颜色"><input type="color" data-accent-custom value="#b34700" aria-label="自定义主题色"><span>自定义</span></label>';
   return '<details class="accent-menu" data-accent-menu><summary aria-label="切换主题色" title="切换主题色"></summary>'
-    + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + '</div></details>';
+    + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + custom + '</div></details>';
 }
 
 function navPrimaryInner(base, cur, termsLabel, catLabel) {
@@ -611,7 +613,6 @@ function layoutNav(opts, t, locale) {
     + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>中文</a>'
     + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>EN（' + EN_COUNT + ' 条）</a>'
     + '</div></details></div>'
-    + accentMenu()
     + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>\n';
