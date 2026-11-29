@@ -2385,121 +2385,133 @@ function favoritesPage(terms, base) {
   return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
 }
 
-/* 更新日志：手写里程碑（每条自带 type：new 新增 / improve 改进 / fix 修复）+ 按日期自动聚合的词条更新。
-   词条部分的数据只有 terms 的 updated（每条词条一条最后更新日，没有同一 slug 的多次记录），
-   所以「同 slug 同日期首次出现」无从判定，词条行统一标 improve。 */
+/* 更新日志：一条 = 一次迭代（date / title / notes），结构对齐参考站的两栏布局。
+   notes 每项是 [文案, type, slug?]，type ∈ new 新增 / improve 改进 / fix 修复。
+   词条部分按 terms 的 updated 聚合成「收录新词汇」，挂在同一天的迭代下折叠展示；
+   每条词条只有最后更新日一条记录、没有多次改动史，所以词条行统一算 improve（即「功能更新」）。 */
 const LOG_MILESTONES = [
-  ['2026-11-28', [
-    ['新增关于本站页与这份更新日志', 'new'],
-    ['加入站点图标（SVG + 192/512 位图）与 webmanifest', 'new'],
-    ['顶部导航按路径高亮当前页', 'new'],
-    ['全站卡片统一为 4:3 比例，词条、风格、动效三处尺寸一致', 'improve'],
-    ['收藏页改为词条、风格、动效三段分组', 'improve'],
-    ['卡片改为渐进渲染、星标换成 SVG 精灵，首页 HTML gzip 111.6→21.5KB', 'improve'],
-    ['首页与词条页的硬编码导航补上「更新日志」入口', 'fix'],
-    ['三类卡片的收藏星标合并成一条规则，清掉 170 条死规则', 'fix'],
-  ]],
-  ['2026-11-27', [
-    ['新增 139 条 AI 与设计方向术语，全站达到 632 条', 'new'],
-    ['首页加筛选与排序，条件写进网址', 'new'],
-    ['词条页加入页内目录，风格页补上收藏、相关术语与前后导航', 'improve'],
-    ['多轮改写词条改用专属模板（流程演示 + 练习选择题卡）', 'improve', 'multi-turn-rewrite'],
-  ]],
-  ['2026-11-26', [
-    ['补齐 292 条早期词条的正文，全部不少于 600 汉字', 'improve'],
-    ['骨架屏、边界样式统一到三档圆角', 'improve'],
-  ]],
+  {
+    date: '2026-11-28',
+    title: '新增关于本站页与更新日志，卡片统一为 4:3 比例',
+    notes: [
+      ['新增关于本站页与这份更新日志', 'new'],
+      ['加入站点图标（SVG + 192/512 位图）与 webmanifest', 'new'],
+      ['顶部导航按路径高亮当前页', 'new'],
+      ['全站卡片统一为 4:3 比例，词条、风格、动效三处尺寸一致', 'improve'],
+      ['收藏页改为词条、风格、动效三段分组', 'improve'],
+      ['卡片改为渐进渲染、星标换成 SVG 精灵，首页 HTML gzip 111.6→21.5KB', 'improve'],
+      ['首页与词条页的硬编码导航补上「更新日志」入口', 'fix'],
+      ['三类卡片的收藏星标合并成一条规则，清掉 170 条死规则', 'fix'],
+    ],
+  },
+  {
+    date: '2026-11-27',
+    title: '新增 139 条 AI 与设计方向术语，词条页加入页内目录',
+    notes: [
+      ['新增 139 条 AI 与设计方向术语，全站达到 632 条', 'new'],
+      ['首页加筛选与排序，条件写进网址', 'new'],
+      ['词条页加入页内目录，风格页补上收藏、相关术语与前后导航', 'improve'],
+      ['多轮改写词条改用专属模板（流程演示 + 练习选择题卡）', 'improve', 'multi-turn-rewrite'],
+    ],
+  },
+  {
+    date: '2026-11-26',
+    title: '补齐 292 条早期词条正文，边界样式统一到三档圆角',
+    notes: [
+      ['补齐 292 条早期词条的正文，全部不少于 600 汉字', 'improve'],
+      ['骨架屏、边界样式统一到三档圆角', 'improve'],
+    ],
+  },
 ];
 
-const LOG_TYPE_LABEL = { new: '新增', improve: '改进', fix: '修复' };
-const LOG_FILTERS = [['all', '全部'], ['new', '新增'], ['improve', '改进'], ['fix', '修复']];
-const LOG_CHIP_MAX = 24;
+/* 三种改动怎么显示：icon 是要点前的小图标，filter 是筛选胶囊的 key
+   （参考站三个胶囊 → 我们的映射：功能更新 = improve + fix，新增词汇 = new） */
+const LOG_KINDS = {
+  new: { filter: 'new', icon: '✨' },
+  improve: { filter: 'feature', icon: '☑' },
+  fix: { filter: 'feature', icon: '🔧' },
+};
+const LOG_FILTERS = [['all', '全部'], ['feature', '功能更新'], ['new', '新增词汇']];
+const LOG_CHIP_MAX = 12; // 每个折叠最多平铺 12 个词条胶囊，多出来的收进「展开全部 N 个词条」
 
 function changelogPage(terms, base) {
+  const nameOf = new Map(terms.map((t) => [t.slug, t.zh]));
   const byDate = new Map();
   for (const t of terms) {
     if (!byDate.has(t.updated)) byDate.set(t.updated, []);
     byDate.get(t.updated).push(t);
   }
-  const dates = [...byDate.keys()].sort((a, b) => (a < b ? 1 : -1));
-  const nameOf = new Map(terms.map((t) => [t.slug, t.zh]));
+  const milestoneOf = new Map(LOG_MILESTONES.map((m) => [m.date, m]));
 
-  /* 时间轴的行：里程碑逐条成行；每天的词条更新聚成一行（<details> 折叠，展开才是词条胶囊） */
-  const rowsOf = new Map();
-  const addRow = (date, row) => {
-    if (!rowsOf.has(date)) rowsOf.set(date, []);
-    rowsOf.get(date).push(row);
-  };
-  for (const [date, notes] of LOG_MILESTONES) {
-    for (const [text, type, slug] of notes) addRow(date, { type, text, slug: slug || '' });
-  }
-  for (const d of dates) {
-    addRow(d, { type: 'improve', terms: byDate.get(d).slice().sort((a, b) => (a.slug < b.slug ? -1 : 1)) });
-  }
-  const timelineDates = [...rowsOf.keys()].sort((a, b) => (a < b ? 1 : -1));
-  const counts = { all: 0, new: 0, improve: 0, fix: 0 };
-  for (const d of timelineDates) for (const row of rowsOf.get(d)) { counts.all += 1; counts[row.type] += 1; }
-
-  const when = (d) => '<time class="log__when" datetime="' + esc(d) + '">' + esc(d.slice(5)) + '</time>';
-  const tag = (type) => '<span class="log__tag log__tag--' + type + '">' + LOG_TYPE_LABEL[type] + '</span>';
-  const rowHtml = (d, row) => {
-    if (row.terms) {
-      const list = row.terms;
-      const shown = list.slice(0, LOG_CHIP_MAX);
-      const rest = list.length - shown.length;
-      const chips = shown.map((t) => '<li><a href="' + base + 't/' + t.slug + '.html">' + esc(t.zh) + '</a></li>').join('')
-        + (rest > 0 ? '<li class="log__more"><a href="' + base + 'all.html">还有 ' + rest + ' 条</a></li>' : '');
-      return '<li class="log__row" data-log-type="improve"><details class="log__fold">'
-        + '<summary class="log__line log__line--fold">' + when(d) + tag('improve')
-        + '<span class="log__what">更新 ' + list.length + ' 条词条</span>'
-        + '<span class="log__fold-flag"><span class="log__fold-open">展开</span><span class="log__fold-close">收起</span></span>'
-        + '</summary><ul class="log__chips">' + chips + '</ul></details></li>';
-    }
-    const label = row.slug ? (nameOf.get(row.slug) || row.slug) : '';
-    return '<li class="log__row" data-log-type="' + row.type + '"><div class="log__line">'
-      + when(d) + tag(row.type) + '<span class="log__what">' + esc(row.text) + '</span>'
-      + (row.slug ? '<a class="log__rel" href="' + base + 't/' + row.slug + '.html">' + esc(label) + '</a>' : '')
-      + '</div></li>';
-  };
+  /* 时间轴的一条 = 一天：手写里程碑 + 当天更新的词条（自动聚合），按日期倒序 */
+  const dates = [...new Set([...LOG_MILESTONES.map((m) => m.date), ...byDate.keys()])].sort((a, b) => (a < b ? 1 : -1));
+  const entries = dates.map((date) => {
+    const m = milestoneOf.get(date);
+    const list = (byDate.get(date) || []).slice().sort((a, b) => (a.slug < b.slug ? -1 : 1));
+    const notes = m ? m.notes : [['修订 ' + list.length + ' 条词条的正文、示例与关联词条', 'improve']];
+    return { date, title: m ? m.title : '词条内容修订：' + list.length + ' 条', notes, kinds: [...new Set(notes.map(([, type]) => LOG_KINDS[type].filter))], list };
+  });
 
   /* 按月分组：只渲染真的有条目的月份，月内按日期倒序 */
   const months = [];
-  for (const d of timelineDates) {
-    const key = d.slice(0, 7);
+  for (const e of entries) {
+    const key = e.date.slice(0, 7);
     const last = months[months.length - 1];
-    if (last && last.key === key) last.dates.push(d);
-    else months.push({ key, label: key.slice(0, 4) + ' 年 ' + Number(key.slice(5, 7)) + ' 月', dates: [d] });
+    if (last && last.key === key) last.entries.push(e);
+    else months.push({ key, entries: [e] });
   }
-  const monthHtml = (m) => {
-    const rows = m.dates.map((d) => rowsOf.get(d).map((row) => rowHtml(d, row)).join('')).join('');
-    const n = m.dates.reduce((sum, d) => sum + rowsOf.get(d).length, 0);
-    return '<section class="log__month" data-log-month="' + m.key + '">'
-      + '<h2 class="log__month-title">' + esc(m.label) + '<span data-log-month-count>' + n + ' 条</span></h2>'
-      + '<ul class="log__rows">' + rows + '</ul></section>';
+  const monthLabel = (m, i) => (i === 0 ? m.key.slice(0, 4) + ' 年 ' + Number(m.key.slice(5, 7)) + ' 月' : Number(m.key.slice(5, 7)) + ' 月');
+
+  const dateLabel = (d) => {
+    const p = d.split('-');
+    return p[0] + ' 年 ' + Number(p[1]) + ' 月 ' + Number(p[2]) + ' 日';
   };
+  const chipOf = (t) => '<li><a class="log__chip" href="' + base + 't/' + t.slug + '.html"><b>' + esc(t.zh) + '</b><i>'
+    + esc(t.en) + '</i><em>' + esc(CATEGORY_NAMES[t.category] || t.category) + '</em></a></li>';
+  const entryHtml = (e) => {
+    const shown = e.list.slice(0, LOG_CHIP_MAX);
+    const rest = e.list.slice(LOG_CHIP_MAX);
+    const notes = e.notes.map(([text, type, slug]) => '<li><span class="log__ico" aria-hidden="true">' + LOG_KINDS[type].icon
+      + '</span><span>' + esc(text)
+      + (slug ? ' <a class="log__rel" href="' + base + 't/' + slug + '.html">' + esc(nameOf.get(slug) || slug) + '</a>' : '')
+      + '</span></li>').join('');
+    const fold = e.list.length ? '<details class="log__fold"><summary>收录新词汇 (' + e.list.length + ')</summary>'
+      + '<ul class="log__chips">' + shown.map(chipOf).join('') + '</ul>'
+      + (rest.length ? '<details class="log__more"><summary>展开全部 ' + e.list.length + ' 个词条</summary><p class="log__more-body">'
+        + rest.map((t) => esc(t.zh)).join('、') + '　<a href="' + base + 'all.html">查看全部 ' + terms.length + ' 条词条</a></p></details>' : '')
+      + '</details>' : '';
+    return '<li class="log__entry" data-log-entry data-log-kinds="' + e.kinds.join(' ') + '">'
+      + '<p class="log__date"><time datetime="' + esc(e.date) + '">' + esc(dateLabel(e.date)) + '</time></p>'
+      + '<h3 class="log__title">' + esc(e.title) + '</h3>'
+      + '<ul class="log__notes">' + notes + '</ul>' + fold + '</li>';
+  };
+  const monthHtml = (m, i) => '<section class="log__month" id="log-' + m.key + '" data-log-month="' + m.key + '">'
+    + '<h2 class="log__vh">' + esc(monthLabel(m, i)) + '</h2>'
+    + '<ol class="log__entries">' + m.entries.map(entryHtml).join('') + '</ol></section>';
 
-  const filters = LOG_FILTERS.filter(([key]) => key === 'all' || counts[key] > 0).map(([key, label]) =>
-    '<a class="log__filter" href="' + base + 'changelog.html' + (key === 'all' ? '' : '?type=' + key) + '"'
-    + ' data-log-filter="' + key + '"' + (key === 'all' ? ' aria-current="page"' : '') + '>'
-    + label + '<span>' + counts[key] + '</span></a>').join('');
-  const latest = timelineDates[0];
-  const earliest = timelineDates[timelineDates.length - 1];
+  /* 左栏：时间定位（月份列表 + 统计卡）。数字全部来自数据，没有的月份不编 */
+  const improveCount = LOG_MILESTONES.reduce((n, m) => n + m.notes.filter(([, type]) => LOG_KINDS[type].filter === 'feature').length, 0);
+  const rail = '<aside class="log__rail" aria-labelledby="logRail">'
+    + '<p class="log__rail-title" id="logRail"><span aria-hidden="true">⏱</span>时间定位</p>'
+    + '<ul class="log__months">' + months.map((m, i) => '<li><a class="log__month-link" href="#log-' + m.key + '" data-log-jump="log-' + m.key + '"'
+      + (i === 0 ? ' aria-current="true"' : '') + '><span>' + esc(monthLabel(m, i)) + '</span><b>' + m.entries.length + '</b></a></li>').join('') + '</ul>'
+    + '<div class="log__stats">'
+    + '<div class="log__stat"><b>' + LOG_MILESTONES.length + '</b><span>次重要迭代</span></div>'
+    + '<div class="log__stat"><b>' + terms.length + '</b><span>个收录词汇</span></div>'
+    + '<div class="log__stat"><b>' + improveCount + '</b><span>项功能改进</span></div>'
+    + '</div></aside>';
 
-  const body = '<article class="log">'
-    + '<header class="page-head"><p class="page-head__eyebrow">更新日志</p><h1>这个站在改什么</h1>'
-    + '<p class="page-head__lede">按时间倒序，一条一行：左边日期，中间是这次改动的内容与类型，能点到相关词条的给链接。'
-    + '词条部分由数据自动生成，来自每条词条的最后更新日期，所以不会漏记。</p></header>'
-    + '<dl class="log__stats">'
-    + '<div class="log__stat"><dt>更新次数</dt><dd>' + counts.all + '</dd></div>'
-    + '<div class="log__stat"><dt>涉及词条</dt><dd>' + terms.length + '</dd></div>'
-    + '<div class="log__stat"><dt>最近更新</dt><dd><time datetime="' + esc(latest) + '">' + esc(latest) + '</time></dd></div>'
-    + '</dl>'
-    + '<p class="log__window">统计窗口 ' + esc(earliest) + ' – ' + esc(latest) + '：' + months.length + ' 个月、'
-    + timelineDates.length + ' 天、' + counts.all + ' 条记录</p>'
-    + '<div class="log__filters" role="group" aria-label="按类型筛选">' + filters + '</div>'
+  /* 右栏：面包屑 → H1 → lede + 筛选胶囊（右对齐）→ 时间轴 */
+  const filters = LOG_FILTERS.map(([key, label]) => '<button type="button" class="log__pill" data-log-filter="' + key
+    + '" aria-pressed="' + (key === 'all') + '">' + label + '</button>').join('');
+  const body = '<article class="log"><div class="log__grid">' + rail + '<div class="log__main">'
+    + '<nav class="crumb" aria-label="面包屑"><a href="' + base + 'all.html">← 术语图鉴</a><span>/</span><span aria-current="page">更新日志</span></nav>'
+    + '<h1 class="log__h1">更新日志</h1>'
+    + '<div class="log__intro"><p class="log__lede">看看新增了哪些词条、改动过哪些讲解与功能。</p>'
+    + '<div class="log__filters" role="group" aria-label="按类型筛选">' + filters + '</div></div>'
     + '<div class="log__timeline" data-log-timeline>' + months.map(monthHtml).join('') + '</div>'
-    + '</article>';
-  return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出新增、改进与修复，以及对应的词条。', path: '/changelog.html', base, body, wide: false, side: false, page: 'home' });
+    + '</div></div></article>';
+  return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出每一次迭代：新增了什么、改进了什么，以及当天收录的词条。', path: '/changelog.html', base, body, wide: false, side: false, page: 'home' });
 }
 
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */

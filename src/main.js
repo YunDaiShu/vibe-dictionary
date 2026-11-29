@@ -1706,49 +1706,76 @@ function initSubNav() {
   pairs.forEach((p) => io.observe(p[1]));
 }
 
-/* 更新日志的类型筛选：只动 changelog.html 的时间轴（其他页无节点，直接返回）。
-   状态写在 URL 的 ?type=new|improve|fix 上，刷新与分享都能还原；胶囊是链接，无 JS 也能带参数进来。 */
+/* 更新日志：左栏月份跳转 + 右栏类型筛选（其他页没有这些节点，直接返回）。
+   筛选用 aria-pressed 表达状态，类型写进 URL 的 ?type=all|feature|new，刷新与分享都能还原；
+   「功能更新」= improve + fix，「新增词汇」= new，与构建期的 data-log-kinds 对齐。 */
 function initLogFilter() {
   const timeline = document.querySelector('[data-log-timeline]');
   if (!timeline) return;
   const pills = Array.from(document.querySelectorAll('[data-log-filter]'));
   if (!pills.length) return;
-  const rows = Array.from(timeline.querySelectorAll('.log__row'));
+  const entries = Array.from(timeline.querySelectorAll('[data-log-entry]'));
   const months = Array.from(timeline.querySelectorAll('[data-log-month]'));
+  const jumps = Array.from(document.querySelectorAll('[data-log-jump]'));
   const known = new Set(pills.map((p) => p.dataset.logFilter));
   const readUrl = () => {
     const t = (new URLSearchParams(location.search).get('type') || 'all').toLowerCase();
     return known.has(t) ? t : 'all';
   };
   let type = readUrl();
+  const jumpOf = new Map(jumps.map((a) => [a.dataset.logJump, a]));
+  const current = () => {
+    let best = null;
+    months.forEach((m) => { if (!m.hidden && m.getBoundingClientRect().top <= 140) best = m; });
+    if (!best) best = months.find((m) => !m.hidden) || null;
+    jumps.forEach((a) => {
+      const on = !!best && a.dataset.logJump === best.id;
+      if (on) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    return best;
+  };
   const apply = () => {
-    rows.forEach((row) => { row.hidden = type !== 'all' && row.dataset.logType !== type; });
+    entries.forEach((entry) => {
+      const kinds = (entry.dataset.logKinds || '').split(' ');
+      entry.hidden = type !== 'all' && kinds.indexOf(type) < 0;
+    });
     months.forEach((month) => {
-      const shown = month.querySelectorAll('.log__row:not([hidden])').length;
-      month.hidden = shown === 0;
-      const count = month.querySelector('[data-log-month-count]');
-      if (count) count.textContent = shown + ' 条';
+      const on = !!month.querySelector('[data-log-entry]:not([hidden])');
+      month.hidden = !on;
+      const link = jumpOf.get(month.id);
+      const item = link && link.closest('li');
+      if (item) item.hidden = !on;
     });
-    pills.forEach((pill) => {
-      if (pill.dataset.logFilter === type) pill.setAttribute('aria-current', 'page');
-      else pill.removeAttribute('aria-current');
-    });
+    pills.forEach((pill) => pill.setAttribute('aria-pressed', String(pill.dataset.logFilter === type)));
+    current();
   };
   const writeUrl = () => {
     const q = new URLSearchParams(location.search);
     if (type === 'all') q.delete('type'); else q.set('type', type);
     const qs = q.toString();
-    history.replaceState({ vdLog: type }, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   };
   pills.forEach((pill) => {
-    pill.addEventListener('click', (e) => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-      e.preventDefault();
+    pill.addEventListener('click', () => {
       type = pill.dataset.logFilter;
       apply();
       writeUrl();
     });
   });
+  /* 点月份滚到对应那一段；减少动效时直接跳，不做平滑滚动 */
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  jumps.forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const target = document.getElementById(a.dataset.logJump);
+      if (!target) return;
+      e.preventDefault();
+      target.scrollIntoView({ behavior: reduced.matches ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', '#' + a.dataset.logJump);
+      current();
+    });
+  });
+  window.addEventListener('scroll', current, { passive: true });
   apply();
 }
 

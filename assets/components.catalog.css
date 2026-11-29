@@ -280,102 +280,121 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .fav-sec .cat-title{ padding-bottom: 10px; border-bottom: 1px solid var(--border-light); }
 
 
-/* ── 26. 更新日志：概况条 + 类型筛选 + 按月时间轴；行与行之间只用 1px 分隔线，不套卡片 ── */
-.log{ max-width: 900px; margin: 0 auto; padding: 52px 24px 72px; }
+/* ── 26. 更新日志：左栏时间定位（220px sticky）+ 右栏时间轴；条目不套卡片，只用细线与间距分隔 ── */
+.log{ max-width: 1080px; margin: 0 auto; padding: 44px 24px 72px; }
 
-/* 概况条：三个数字一行排开，用现有字号/间距令牌 */
-.log__stats{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; padding: var(--sp-4) 0; border-block: 1px solid var(--border-light); }
+.log__grid{ display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--sp-7); align-items: start; }
 
-.log__stat{ min-width: 0; }
+/* 左栏：时间定位 + 月份列表 + 统计卡（浅底无边框） */
+.log__rail{ position: sticky; top: 88px; }
 
-.log__stat dt{ margin: 0 0 var(--sp-1); font-size: var(--fs-12); line-height: 1.4; color: var(--text-2); }
+.log .log__rail-title{ display: flex; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); font-size: var(--fs-12); line-height: 1.5; color: var(--text-2); }
 
-.log__stat dd{ margin: 0; font-size: var(--fs-20); font-weight: 650; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.log__months{ display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 
-.log__stat dd time{ white-space: nowrap; }
+.log .log__month-link{ display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 34px; padding: 0 var(--sp-2); border-radius: var(--r-2); color: var(--text-2); font-size: var(--fs-13); text-decoration: none; transition: color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 
-.log__window{ margin: var(--sp-2) 0 var(--sp-5); font-size: var(--fs-12); line-height: 1.6; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.log .log__month-link:hover{ color: var(--text); background: var(--surface-2); }
 
-/* 筛选胶囊：链接实现，?type= 直接可分享；无 JS 也能带参数进来 */
-.log__filters{ display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-6); }
+.log .log__month-link:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* 链接颜色要自己说了算：页面级 html[data-page="home"] a 规则特异性更高，这里加 .log 前缀压过它 */
-.log .log__filter{ display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 var(--sp-3); border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: var(--fs-13); font-weight: 500; line-height: 1; text-decoration: none; transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease; }
+.log__month-link b{ display: grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding: 0 4px; border-radius: var(--r-1); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-11); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.log .log__filter:hover{ color: var(--text); border-color: var(--border-hover); }
+.log .log__month-link[aria-current="true"]{ color: var(--accent-strong); background: var(--accent-soft); font-weight: 650; }
 
-.log__filter:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+.log .log__month-link[aria-current="true"] b{ background: var(--accent-line); color: var(--accent-strong); }
 
-.log__filter span{ color: var(--text-3); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
+.log__stats{ margin: var(--sp-4) 0 0; padding: var(--sp-3); border-radius: var(--r-3); background: var(--surface-2); }
 
-.log__filter[aria-current="page"]{ color: var(--accent-strong); border-color: var(--accent-line); background: var(--accent-soft); font-weight: 650; }
+.log__stat + .log__stat{ margin-top: var(--sp-3); }
 
-.log .log__filter[aria-current="page"]:hover{ color: var(--accent-strong); border-color: var(--accent-strong); }
+.log__stat b{ display: block; font-size: var(--fs-20); font-weight: 650; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
 
-.log__filter[aria-current="page"] span{ color: inherit; }
+.log .log__stat span{ display: block; margin-top: 2px; font-size: var(--fs-11); line-height: 1.5; color: var(--text-2); }
 
-/* 时间轴：一个月一组；组内一行 = 日期（64px 右对齐）+ 类型标签 + 正文 + 关联词条 */
-.log__month{ margin: 0 0 var(--sp-6); }
+/* 右栏：面包屑 → H1 → lede 与筛选同一行 → 时间轴 */
+.log__main{ min-width: 0; }
 
-.log__month-title{ display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2); margin: 0; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--border); font-size: var(--fs-16); font-weight: 650; }
+.log .crumb{ margin-bottom: var(--sp-4); }
 
-.log__month-title span{ font-size: var(--fs-12); font-weight: 400; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.log .crumb a{ color: var(--accent-strong); }
 
-.log__rows{ margin: 0; padding: 0; list-style: none; }
+.log__h1{ margin: 0; font-size: 26px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--text); }
 
-.log__row{ border-bottom: 1px solid var(--border-light); }
+.log__intro{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-6); }
 
-.log__row:last-child{ border-bottom: 0; }
+.log .log__lede{ margin: 0; font-size: var(--fs-14); line-height: 1.6; color: var(--text-2); }
 
-.log__line{ display: grid; grid-template-columns: var(--sp-8) max-content minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 48px; padding: var(--sp-2) 0; }
+.log__filters{ display: flex; gap: var(--sp-2); margin-left: auto; }
 
-.log__when{ width: var(--sp-8); font-size: var(--fs-12); line-height: 1.5; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.log .log__pill{ min-height: 30px; padding: 0 var(--sp-3); border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--text-2); font: inherit; font-size: var(--fs-13); font-weight: 500; line-height: 1; cursor: pointer; transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 
-.log__tag{ justify-self: start; padding: 2px var(--sp-2); border-radius: 999px; font-size: var(--fs-12); font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.log .log__pill:hover{ color: var(--text); border-color: var(--line-strong); }
 
-.log__tag--new{ color: var(--ok-text); background: var(--ok-soft); }
+.log .log__pill:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.log__tag--improve{ color: var(--accent-strong); background: var(--accent-soft); }
+.log .log__pill[aria-pressed="true"]{ border-color: var(--accent); background: var(--accent); color: var(--surface); font-weight: 600; }
 
-.log__tag--fix{ color: var(--warn-text); background: var(--warn-soft); }
+/* 时间轴：一天一条，条与条之间 24px + 24px 的呼吸 + 1px 细线 */
+.log__month{ scroll-margin-top: 96px; }
 
-.log__what{ min-width: 0; font-size: var(--fs-14); line-height: 1.55; color: var(--text); }
+.log__month + .log__month{ margin-top: var(--sp-6); }
 
-/* 关联词条：和类型标签同一套胶囊语言，右边贴齐内容边缘 */
-.log .log__rel{ justify-self: end; padding: 2px var(--sp-2); border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-12); line-height: 1.5; white-space: nowrap; transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease; }
+.log__entries{ margin: 0; padding: 0; list-style: none; }
 
-.log .log__rel:hover{ color: var(--accent-strong); border-color: var(--accent-strong); background: var(--accent-line); }
+.log__entry + .log__entry{ margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
 
-.log .log__rel:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 日期行：空心小圆 + 加粗日期 */
+.log .log__date{ display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 6px; font-size: 15px; font-weight: 650; line-height: 1.4; color: var(--text); font-variant-numeric: tabular-nums; }
 
-/* 词条更新折叠：默认一行汇总，点开才是词条胶囊（原生 details，展开态自带 aria-expanded） */
-.log__fold > summary{ list-style: none; cursor: pointer; }
+.log__date:before{ content: ""; flex: none; width: 9px; height: 9px; border: 1.5px solid var(--accent); border-radius: 50%; corner-shape: round !important; }
 
-.log__fold > summary::-webkit-details-marker{ display: none; }
+.log__title{ margin: 0 0 var(--sp-2); font-size: var(--fs-16); font-weight: 650; line-height: 1.5; color: var(--text); }
 
-.log__fold > summary:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+.log__notes{ margin: 0; padding: 0; list-style: none; }
 
-.log__fold-flag{ display: inline-flex; align-items: center; gap: 5px; justify-self: end; font-size: var(--fs-12); color: var(--accent-strong); white-space: nowrap; }
+.log__notes li{ display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 2px; font-size: var(--fs-14); line-height: 1.8; color: var(--text-2); }
 
-.log__fold-flag:after{ content: ""; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-1px, -1px); transition: transform 0.2s ease; }
+.log__ico{ font-size: var(--fs-13); line-height: 1.8; }
 
-.log__fold[open] .log__fold-flag:after{ transform: rotate(225deg) translate(-1px, -1px); }
+.log .log__rel{ color: var(--accent-strong); text-decoration: underline; text-underline-offset: 2px; }
 
-.log__fold-close{ display: none; }
+/* 折叠：原生 details，无 JS 也能展开 */
+.log__fold{ margin-top: var(--sp-3); }
 
-.log__fold[open] .log__fold-open{ display: none; }
+.log__fold > summary, .log__more > summary{ display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; font-size: var(--fs-13); line-height: 1.4; color: var(--accent-strong); list-style: none; }
 
-.log__fold[open] .log__fold-close{ display: inline; }
+.log__fold > summary::-webkit-details-marker, .log__more > summary::-webkit-details-marker{ display: none; }
 
-.log__chips{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin: 0 0 0 calc(var(--sp-8) + var(--sp-3)); padding: 0 0 var(--sp-3); list-style: none; }
+.log__fold > summary:before, .log__more > summary:before{ content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-1px, -2px); transition: transform var(--dur-2) var(--ease); }
 
-.log .log__chips a{ display: block; padding: 5px var(--sp-2); border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-2); font-size: var(--fs-13); line-height: 1.5; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease; }
+.log__fold[open] > summary:before, .log__more[open] > summary:before{ transform: rotate(-135deg) translate(-2px, -1px); }
 
-.log .log__chips a:hover{ color: var(--accent-strong); border-color: var(--accent-line); background: var(--accent-soft); }
+.log__fold > summary:focus-visible, .log__more > summary:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.log .log__chips a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 词条胶囊：中文名 + 英文名 + 更小的分类标签 */
+.log__chips{ display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-2); margin: var(--sp-1) 0 0; padding: 0; list-style: none; }
 
-.log .log__chips .log__more a{ border-style: dashed; color: var(--text-2); }
+.log .log__chip{ display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); color: var(--text); font-size: var(--fs-13); text-decoration: none; overflow: hidden; transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
+
+.log .log__chip:hover{ border-color: var(--line-strong); background: var(--surface-2); }
+
+.log .log__chip:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.log__chip b{ flex: none; font-weight: 500; white-space: nowrap; }
+
+.log__chip i{ min-width: 0; overflow: hidden; color: var(--text-2); font-size: var(--fs-11); font-style: normal; text-overflow: ellipsis; white-space: nowrap; }
+
+.log__chip em{ flex: none; margin-left: auto; padding: 1px 5px; border-radius: var(--r-1); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-11); font-style: normal; white-space: nowrap; }
+
+.log__more{ margin-top: var(--sp-2); }
+
+.log .log__more-body{ margin: 0; font-size: var(--fs-13); line-height: 1.8; color: var(--text-2); }
+
+.log .log__more-body a{ color: var(--accent-strong); }
+
+/* 视觉隐藏但可读：月份标题只作锚点与结构层次 */
+.log__vh{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 
 /* 28. 卡片补齐按钮 */
@@ -466,22 +485,36 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 
   .about__sec p{ font-size: 16px; line-height: 1.85; }}
 
-/* 胶囊走真圆：本块的 999px 元素不继承页面的连续曲率 */
 @supports (corner-shape: squircle){
-  :where(.log .log__filter, .log .log__chips a, .log .log__tag){ corner-shape: round !important; }}
+  :where(.log .log__pill){ corner-shape: round !important; }}
 
-@media (max-width: 1023px){
-  .log__chips{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+/* ≥1100 两栏；≤1099 左栏收到顶部横排；≤720 单列 */
+@media (max-width: 1099px){
+  .log{ padding: 32px 24px 64px; }
+
+  .log__grid{ grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+
+  .log__rail{ position: static; }
+
+  .log__months{ display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+  .log .log__month-link{ padding: 0 var(--sp-2); border: 1px solid var(--line); }
+
+  .log__stats{ display: flex; flex-wrap: wrap; gap: var(--sp-5); margin-top: var(--sp-3); padding: var(--sp-3) var(--sp-4); }
+
+  .log__stat + .log__stat{ margin-top: 0; }
+
+  .log__h1{ font-size: 24px; }}
 
 @media (max-width: 720px){
-  .log{ padding: 30px 18px 56px; }
+  .log{ padding: 24px 18px 56px; }
 
-  .log__stats{ gap: var(--sp-3); }
+  .log__intro{ align-items: flex-start; flex-direction: column; }
 
-  .log__stat dd{ font-size: var(--fs-16); }
+  .log__filters{ margin-left: 0; }
 
-  .log__line:not(.log__line--fold){ grid-template-columns: var(--sp-8) max-content minmax(0, 1fr); }
+  .log__stats{ gap: var(--sp-4); padding: var(--sp-3); }
 
-  .log__rel{ grid-column: 3; justify-self: start; }
+  .log__stat b{ font-size: var(--fs-18); }
 
-  .log__chips{ margin-left: 0; }}
+  .log__chips{ grid-template-columns: minmax(0, 1fr); }}
