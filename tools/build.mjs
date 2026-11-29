@@ -1786,7 +1786,7 @@ function enTermPage(zh, en, base) {
     + '<ol class="enquiz">' + en.quiz.options.map((o, i) => '<li class="' + (i === en.quiz.answer ? 'is-right' : '') + '">'
       + esc(o) + (i === en.quiz.answer ? ' <span class="enquiz__tag">answer</span>' : '') + '</li>').join('') + '</ol>'
     + '<p class="block__note">' + esc(en.quiz.explain) + '</p></section>' : '';
-  const body = '<nav class="crumb" aria-label="Breadcrumb"><a href="' + base + 'en/index.html">' + t.home + '</a><span>/</span><span aria-current="page">' + esc(zh.en) + '</span></nav>'
+  const body = '<nav class="crumb" aria-label="Breadcrumb"><a href="' + base + 'en/index.html">' + t.home + '</a><span class="breadcrumb-separator">›</span><span aria-current="page">' + esc(zh.en) + '</span></nav>'
     + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(zh.category) + '</p></header>'
     + '<section class="block card-block" id="what"><h2 class="block__title">' + t.what + '</h2>'
     + '<p class="lead">' + esc(en.definition) + '</p><p class="block__note">' + esc(en.example) + '</p></section>'
