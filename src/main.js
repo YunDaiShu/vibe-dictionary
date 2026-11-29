@@ -1536,37 +1536,51 @@ function initCatalogFilter() {
   return { apply, scan };
 }
 
-/* 卡片渐进渲染：首屏只交付前几张，点「显示其余 N 条」再按 data-offset 从 data/cards-<cat>.json 补齐。
+/* 卡片渐进渲染：首屏只交付前几张，点「显示其余 N 条」再从 data/cards-<cat>.json 补齐。
+   补齐目标按卡片自带的 data-sub（分类页的二级 section）或 data-cat（首页/all 的分类 section）定位，
+   每个网格已有几张就跳过几张，所以二级分组后每张卡仍落回自己那一栏。
    追加后补绑收藏、重新登记筛选记录并重跑一次 apply()，筛选/排序对新增卡片立即生效。 */
 function initCatMore() {
   const buttons = Array.from(document.querySelectorAll('.cat-more'));
   if (!buttons.length) return;
+  const gridMap = (attr) => {
+    const map = new Map();
+    document.querySelectorAll('[' + attr + ']').forEach((sec) => {
+      const grid = sec.querySelector('.grid');
+      if (grid) map.set(sec.getAttribute(attr), grid);
+    });
+    return map;
+  };
+  const subGrids = gridMap('data-sub-section');
+  const catGrids = gridMap('data-cat-section');
   buttons.forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
       const cat = btn.dataset.cat || 'all';
       const base = btn.dataset.base || '';
-      const offset = Number(btn.dataset.offset || 0);
       const label = btn.textContent;
       btn.disabled = true;
       btn.textContent = '加载中…';
       fetch(base + 'data/cards-' + cat + '.json')
         .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then((all) => {
-          const rest = Array.isArray(all) ? all.slice(offset) : [];
-          const byCat = new Map();
-          rest.forEach((html) => {
-            const m = /data-cat="([^"]*)"/.exec(html);
-            const key = m ? m[1] : '';
-            if (!byCat.has(key)) byCat.set(key, []);
-            byCat.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
+          const list = Array.isArray(all) ? all : [];
+          const buckets = new Map();
+          list.forEach((html) => {
+            const sub = /data-sub="([^"]*)"/.exec(html);
+            const key = (sub && subGrids.has(sub[1])) ? 's:' + sub[1] : 'c:' + ((/data-cat="([^"]*)"/.exec(html) || [])[1] || '');
+            if (!buckets.has(key)) buckets.set(key, []);
+            buckets.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
           });
           const grids = [];
-          byCat.forEach((list, key) => {
-            const section = key ? document.querySelector('[data-cat-section="' + key + '"]') : null;
-            const grid = section ? section.querySelector('.grid') : (btn.closest('.cat-section') || document).querySelector('.grid');
+          buckets.forEach((cards, key) => {
+            const sub = key.slice(2);
+            const grid = key[0] === 's' ? subGrids.get(sub) : catGrids.get(sub);
             if (!grid) return;
-            grid.insertAdjacentHTML('beforeend', list.join(''));
+            const have = grid.querySelectorAll(':scope > .card').length;
+            const rest = cards.slice(have);
+            if (!rest.length) return;
+            grid.insertAdjacentHTML('beforeend', rest.join(''));
             grids.push(grid);
           });
           btn.hidden = true;
@@ -1580,6 +1594,27 @@ function initCatMore() {
         });
     });
   });
+}
+
+/* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */
+function initSubNav() {
+  const nav = document.querySelector('.catalog-subnav');
+  if (!nav || !('IntersectionObserver' in window)) return;
+  const links = Array.from(nav.querySelectorAll('a[href^="#"]'));
+  const pairs = links.map((a) => [a, document.getElementById(a.getAttribute('href').slice(1))]).filter((p) => p[1]);
+  if (!pairs.length) return;
+  const setCurrent = (active) => links.forEach((a) => {
+    if (a === active) a.setAttribute('aria-current', 'true');
+    else a.removeAttribute('aria-current');
+  });
+  const io = new IntersectionObserver((entries) => {
+    const hit = entries.filter((e) => e.isIntersecting)
+      .sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top)[0];
+    if (!hit) return;
+    const found = pairs.find((p) => p[1] === hit.target);
+    if (found) setCurrent(found[0]);
+  }, { rootMargin: '-140px 0px -55% 0px' });
+  pairs.forEach((p) => io.observe(p[1]));
 }
 
 /* 更新日志的类型筛选：只动 changelog.html 的时间轴（其他页无节点，直接返回）。
@@ -1643,6 +1678,7 @@ catalogFilter = initCatalogFilter();
 initTierFilter();
 initCardFav();
 initCatMore();
+initSubNav();
 initDemoUi();
 initDemoFocus();
 initRowFocus();

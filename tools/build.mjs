@@ -60,6 +60,8 @@ export function groupByCategory(terms) {
     if (!map.has(t.category)) map.set(t.category, []);
     map.get(t.category).push(t);
   }
+  // 分类内顺序：二级顺序 → 入门置顶 → 英文名字母序（同一个比较器，页面与 data/cards-*.json 才切得齐）
+  for (const [cat, list] of map) map.set(cat, orderTerms(cat, list));
   // 输出顺序按 CAT_ORDER 固定，未列出的分类按原顺序补在后面
   const ordered = new Map();
   for (const k of CAT_ORDER) if (map.has(k)) ordered.set(k, map.get(k));
@@ -67,14 +69,51 @@ export function groupByCategory(terms) {
   return ordered;
 }
 
+/* 二级分类清单：subcats.json（{ 一级: [{ slug, name }] }）是唯一来源，
+   数组顺序即分类页 section 与左侧目录的顺序（frontend 第一项固定「网页基础」）。 */
+const SUBCATS = JSON.parse(fs.readFileSync(path.join(ROOT, 'subcats.json'), 'utf8'));
+const SUB_NAME = (cat, sub) => ((SUBCATS[cat] || []).find((s) => s.slug === sub) || {}).name || sub;
+
+/* 入门置顶：清单里的词在它所在的二级分类里排到最前，其余仍按英文名字母序 */
+const STARTER = ['frontend', 'markdown', 'html', 'css', 'title-tag', 'favicon', 'dom', 'component', 'state', 'props', 'semantic-html', 'event-bubbling',
+  'flexbox', 'grid', 'form', 'input', 'button', 'modal', 'toast', 'pagination', 'card', 'table',
+  'design-token', 'color-palette', 'font-stack', 'contrast', 'responsive-web-design',
+  'prompt', 'ai-basics', 'context-window', 'ai-agent', 'api-key',
+  'user-story', 'mvp', 'ab-experiment', 'microcopy',
+  'api', 'rest', 'postgresql', 'transaction', 'cache-penetration', 'sql-injection', 'password-hashing',
+  'commit-message', 'git-branch', 'merge-conflict', 'code-review',
+  'unit-test', 'tdd', 'flaky-test',
+  'miniprogram', 'wxml', 'rpx', 'subpackage',
+  'npm', 'bundler', 'ci-cd', 'env-var', 'log-level', 'oncall', 'closure', 'event-loop'];
+const STARTER_RANK = new Map(STARTER.map((s, i) => [s, i]));
+
+function orderTerms(cat, list) {
+  const subs = SUBCATS[cat] || [];
+  const subRank = new Map(subs.map((s, i) => [s.slug, i]));
+  const key = (t) => [
+    subRank.has(t.sub) ? subRank.get(t.sub) : subs.length,
+    STARTER_RANK.has(t.slug) ? STARTER_RANK.get(t.slug) : STARTER.length,
+    String(t.en || t.slug).toLowerCase(),
+    String(t.slug),
+  ];
+  return [...list].sort((a, b) => {
+    const ka = key(a), kb = key(b);
+    for (let i = 0; i < ka.length; i += 1) {
+      if (ka[i] < kb[i]) return -1;
+      if (ka[i] > kb[i]) return 1;
+    }
+    return 0;
+  });
+}
+
 const CATEGORY_NAMES = {
   frontend: '前端', miniprogram: '小程序', backend: '后端', tooling: '技术栈',
-  ai: 'AI', product: '产品', design: '设计', git: 'Git', testing: '测试',
+  ai: 'AI', product: '产品', design: '设计', git: 'Git', testing: '测试', game: '游戏',
 };
 
 // 分类展示顺序：按初学者上手顺序固定，前端在最前，避免首屏落在后端接口类内容
 // 小程序紧跟前端：两者同属「界面怎么写」，新手读完前端接着读小程序最顺
-const CAT_ORDER = ['frontend', 'miniprogram', 'design', 'ai', 'product', 'tooling', 'backend', 'git', 'testing'];
+const CAT_ORDER = ['frontend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'backend', 'git', 'testing'];
 
 const UI_STRINGS = {
   zh: { brand: 'Vibe 术语词典', navTerms: '全部词条', navAll: '全部', navFav: '收藏', navTopics: '专题', navStyles: '设计风格',
@@ -1938,10 +1977,40 @@ function categoryPage(cat, terms, group, base) {
   const name = CATEGORY_NAMES[cat] || cat;
   const cats = dirCats(terms);
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' · ' + SITE_NAME, url: SITE + '/' + cat + '/', hasDefinedTerm: group.map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) };
-  const heading = '<header class="catalog-heading"><h1>' + name + ' <span class="cat-count-note">' + group.length + ' 个条目</span></h1></header>';
-  const sections = catalogSection({ slug: cat, name, list: group }, base, cat, CAT_CARDS);
-  const body = catalogShell(cats, base, heading, sections, { links: true, active: cat });
+  const heading = '<header class="catalog-heading"><h1>' + name + ' VibeCoding 术语</h1></header>';
+  const { html, shown } = subSections(cat, group, base);
+  const more = shown < group.length ? catMoreButton(cat, base, shown, group.length) : '';
+  const body = catalogShell(cats, base, heading, html + more, { links: true, active: cat, subnav: subNav(cat) });
   return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
+}
+
+/* 分类页正文：每个二级分类一个 section，h2 带条数。
+   首个二级先给 SUB_CARDS 张（入门词连成一屏），其余各 SUB_CARDS_REST 张，剩下的进 data/cards-<cat>.json。 */
+const SUB_CARDS = 6;
+const SUB_CARDS_REST = 4;
+function subSections(cat, group, base) {
+  const buckets = new Map((SUBCATS[cat] || []).map((s) => [s.slug, []]));
+  for (const t of group) if (buckets.has(t.sub)) buckets.get(t.sub).push(t);
+  const parts = [];
+  let shown = 0;
+  let first = true;
+  for (const s of SUBCATS[cat] || []) {
+    const list = buckets.get(s.slug);
+    if (!list.length) continue;
+    const cap = Math.min(list.length, first ? SUB_CARDS : SUB_CARDS_REST);
+    first = false;
+    shown += cap;
+    parts.push('<section class="subsec" id="sub-' + esc(s.slug) + '" data-sub-section="' + esc(s.slug) + '">'
+      + '<h2 class="subsec__title">' + esc(s.name) + '<span>' + list.length + ' 个条目</span></h2>'
+      + '<div class="grid" data-stagger>' + list.slice(0, cap).map((t) => catalogCard(t, base)).join('') + '</div></section>');
+  }
+  return { html: parts.join(''), shown };
+}
+
+/* 左侧目录：只列当前一级下的二级分类，锚到对应 section；第一项默认当前，滚动时由 main.js 接管 */
+function subNav(cat) {
+  const links = (SUBCATS[cat] || []).map((s, i) => '<a href="#sub-' + esc(s.slug) + '"' + (i === 0 ? ' aria-current="true"' : '') + '>' + esc(s.name) + '</a>');
+  return '<nav class="catalog-subnav" aria-label="二级分类">' + links.join('') + '</nav>';
 }
 
 // 兜底页文件名（导航与全站入口已移除其链接，页面本身保留）
@@ -1977,6 +2046,7 @@ function hanziOf(t) {
 }
 function cardDataAttrs(t) {
   return ' data-cat="' + esc(t.category || '') + '"'
+    + ' data-sub="' + esc(t.sub || '') + '"'
     + ' data-tier="' + esc(t.tier || '') + '"'
     + ' data-hanzi="' + hanziOf(t) + '"'
     + ' data-prereq="' + (t.prerequisites || []).length + '"'
@@ -2008,8 +2078,7 @@ function filterPanel(terms) {
 
 /* 卡片渐进渲染预算：服务端只渲染前若干张，其余写进 data/cards-<cat>.json 由前端按需补齐 */
 const HOME_CARDS = 12;   // 首页每个分类
-const CAT_CARDS = 24;    // 分类页
-const ALL_CARDS = 40;    // all.html 全页总量
+const ALL_CARDS = 40;    // all.html 全页总量（分类页按二级分组，见 SUB_CARDS）
 
 /* all.html 的 40 张按分类均分：每个分类 section 都非空，筛选时不会整段消失（apply() 会隐藏空 section） */
 function allSectionLimit(cats) {
@@ -2059,11 +2128,13 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   // 分类入口回到内容区顶部（与参考站同结构：顶部一行胶囊，侧栏只留筛选面板）
   const chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + sorted.map(chip).join('') + '</nav>';
   // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
-  // 首版筛选面板只在按钮模式的目录页（index/all）出现，links 模式的分类/search/favorites 页保持原样
+  // 首版筛选面板只在按钮模式的目录页（index/all）出现；分类页的侧栏放当前一级的二级目录
   const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
-  const sidebar = panel ? '<aside class="catalog-sidebar" aria-label="筛选">' + panel + '</aside>' : '';
+  const nav = (opts && opts.subnav) || '';
+  const aside = panel || nav;
+  const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + (panel ? '筛选' : '二级分类') + '">' + aside + '</aside>' : '';
   return '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout' + (panel ? '' : ' no-side') + '">'
+    + '<div class="catalog-layout catalog-directory-layout' + (aside ? '' : ' no-side') + '">'
     + sidebar
     + '<div class="grid-wrap">' + chipsRow + headingHtml + sectionsHtml + '</div></div></div>';
 }
