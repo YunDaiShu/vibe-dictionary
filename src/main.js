@@ -228,41 +228,56 @@ function filter(index, q) {
 
 /* 主题色：读写 localStorage，作用于 html[data-accent]；head 里的内联脚本已预置避免闪烁 */
 /* 主题色：6 组预设 + 任意自定义色；自定义走 --accent-custom，其余变量由 CSS color-mix 派生 */
+/* 主题色：12 组预设 + 色相滑杆自定义（hsl→hex，无原生取色器），预设存 slug、自定义存色相 */
 function initAccentMenu() {
   const KEY = 'vd:accent';
-  const CUSTOM_KEY = 'vd:accent-custom';
+  const HUE_KEY = 'vd:accent-hue';
   if (!document.querySelector('[data-accent-menu]')) return;
   const root = document.documentElement;
-  const applyCustom = (hex) => {
+  const hslToHex = (h, s, l) => {
+    const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const c = l / 100 - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+      return Math.round(255 * c).toString(16).padStart(2, '0');
+    };
+    return '#' + f(0) + f(8) + f(4);
+  };
+  const setPreview = (hex) => { const p = document.querySelector('[data-accent-preview]'); if (p) p.style.background = hex; };
+  const applyCustom = (hue) => {
+    const hex = hslToHex(hue, 62, 40);
     root.style.setProperty('--accent-custom', hex);
     root.setAttribute('data-accent', 'custom');
     document.querySelectorAll('.accent-dot').forEach((d) => d.setAttribute('aria-pressed', 'false'));
-    const input = document.querySelector('[data-accent-custom]');
-    if (input && input.value !== hex) input.value = hex;
+    const range = document.querySelector('[data-accent-hue]');
+    if (range && Number(range.value) !== Number(hue)) range.value = String(hue);
+    setPreview(hex);
   };
   const apply = (slug) => {
     root.style.removeProperty('--accent-custom');
     if (slug && slug !== 'orange') root.setAttribute('data-accent', slug);
     else root.removeAttribute('data-accent');
     document.querySelectorAll('.accent-dot').forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.accent === slug)));
+    setPreview(getComputedStyle(root).getPropertyValue('--accent').trim());
   };
-  const savedCustom = localStorage.getItem(CUSTOM_KEY);
+  const savedHue = localStorage.getItem(HUE_KEY);
   const saved = localStorage.getItem(KEY) || 'orange';
-  if (saved === 'custom' && savedCustom) applyCustom(savedCustom); else apply(saved);
+  if (saved === 'custom' && savedHue !== null) applyCustom(Number(savedHue)); else apply(saved);
 
   document.querySelectorAll('.accent-dot').forEach((dot) => {
     dot.addEventListener('click', () => {
       apply(dot.dataset.accent);
-      try { localStorage.setItem(KEY, dot.dataset.accent); localStorage.removeItem(CUSTOM_KEY); } catch (e) {}
+      try { localStorage.setItem(KEY, dot.dataset.accent); } catch (e) {}
       const menu = dot.closest('[data-accent-menu]');
       if (menu) menu.open = false;
     });
   });
-  const input = document.querySelector('[data-accent-custom]');
-  if (input) {
-    input.addEventListener('input', () => {
-      applyCustom(input.value);
-      try { localStorage.setItem(CUSTOM_KEY, input.value); localStorage.setItem(KEY, 'custom'); } catch (e) {}
+  const range = document.querySelector('[data-accent-hue]');
+  if (range) {
+    range.addEventListener('input', () => {
+      const hue = Number(range.value);
+      applyCustom(hue);
+      try { localStorage.setItem(HUE_KEY, String(hue)); localStorage.setItem(KEY, 'custom'); } catch (e) {}
     });
   }
 }

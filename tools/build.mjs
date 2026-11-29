@@ -533,7 +533,7 @@ function layout(opts) {
 function layoutHead(opts, t, locale, langAttr) {
   return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (opts.page ? ' data-page="' + opts.page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
-    + '<script>try{var a=localStorage.getItem("vd:accent"),c=localStorage.getItem("vd:accent-custom");if(a==="custom"&&c){document.documentElement.style.setProperty("--accent-custom",c);document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
+    + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
     + bingVerifyTag()
     + '<title>' + esc(opts.title) + '</title>\n'
@@ -577,7 +577,9 @@ function cssHead(opts) {
 function accentMenu() {
   const dots = ACCENTS.map(([slug, name, hex]) =>
     '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="主题色：' + name + '" title="' + name + '" aria-pressed="false" style="--dot:' + hex + '"></button>').join('');
-  const custom = '<label class="accent-custom" title="自定义颜色"><input type="color" data-accent-custom value="#b34700" aria-label="自定义主题色"><span>自定义</span></label>';
+  const custom = '<div class="accent-custom"><span class="accent-custom__preview" data-accent-preview aria-hidden="true"></span>'
+    + '<input type="range" min="0" max="360" step="1" value="24" data-accent-hue aria-label="自定义主题色：拖动选择色相">'
+    + '<span class="accent-custom__label">自定义</span></div>';
   return '<details class="accent-menu" data-accent-menu><summary aria-label="切换主题色" title="切换主题色"></summary>'
     + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + custom + '</div></details>';
 }
@@ -1871,7 +1873,12 @@ function styleCard(s, base) {
 const LOGO_MARK = '<span class="vh-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="lg" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a83f00"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M6 8h15.5L32 34.5 42.5 8H58L37.4 56.4c-1.5 3.2-2.9 4.6-5.4 4.6s-3.9-1.4-5.4-4.6L6 8zm26 30.4a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4z"/></svg></span>';
 
 /* 主题色预设：与 assets/components.css 第 34 节的 data-accent 块一一对应 */
-const ACCENTS = [["orange","品牌橙","#b34700"],["blue","海蓝","#1f5fbf"],["green","松绿","#2f7a45"],["purple","鸢尾紫","#6b3fa0"],["teal","孔雀青","#17707d"],["rose","胭脂红","#a3285c"]];
+const ACCENTS = [
+  ['orange', '品牌橙', '#b34700'], ['blue', '海蓝', '#1f5fbf'], ['green', '松绿', '#2f7a45'],
+  ['purple', '鸢尾紫', '#6b3fa0'], ['teal', '孔雀青', '#17707d'], ['rose', '胭脂红', '#a3285c'],
+  ['indigo', '靛蓝', '#3f4fa8'], ['amber', '琥珀', '#a86a00'], ['olive', '橄榄', '#6b7a2f'],
+  ['slate', '石板', '#4a5568'], ['plum', '梅子', '#8a2f6b'], ['forest', '墨绿', '#245c46'],
+];
 
 const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol></svg>\n';
 
