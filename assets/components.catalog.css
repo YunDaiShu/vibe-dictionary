@@ -1,10 +1,12 @@
 /* assets/components.catalog.css — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。
    要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。 */
 
+
+/* 卡片网格：三列，卡片里是「中文名 + 英文名 + 一句话 + 缩略演示」 */
 .card{ list-style: none; }
 
 
-
+/* 延伸阅读：一行一条，右边带出处 */
 
 /* 搜索页 */
 .srch{ display: block; margin-bottom: var(--sp-4); }
@@ -15,6 +17,20 @@
 
 .srch__input:focus{ outline: 2px solid var(--accent); outline-offset: 1px; }
 
+.thumb__label{ font-family: var(--font-mono); font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+.thumb__panel-title{ font-size: 10px; color: var(--text-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.thumb__line{ display: block; height: 6px; border-radius: 2px; background: var(--line); }
+
+.thumb__line--short{ width: 60%; }
+
+.thumb__row{ display: flex; justify-content: space-between; gap: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); padding: 2px 0; }
+
+.thumb--scope{ align-items: center; justify-content: center; gap: 6px; }
+
+.thumb__box{ padding: 6px 8px; border: 1px dashed var(--line-strong); border-radius: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); background: var(--surface); }
+
 .thumb__arrow{ color: var(--text-3); font-size: 10px; }
 
 
@@ -22,6 +38,10 @@
 .subsec__title{ display: flex; align-items: baseline; gap: var(--sp-3); font-family: var(--font-display); font-size: var(--fs-20); font-weight: 600; margin-bottom: var(--sp-3); }
 
 .subsec__title span{ font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-3); }
+
+
+/* ── 卡片编号徽标：用 CSS 计数器，按区块从 01 开始 ── */
+.card{ counter-increment: cardno; position: relative; }
 
 
 /* ── 专题页：分类切换条 + 一句话条目列表 ── */
@@ -63,7 +83,23 @@ html[data-page="home"] .catalog-sidebar{ position: sticky; top: 130px; padding-t
 
 .subsec{ margin-bottom: 30px; scroll-margin-top: 132px; }
 
-/* 首版筛选面板：侧栏顶部可折叠，令牌走 var(--border)/var(--accent-soft)，品牌橙只在选中态出现 */
+/* 侧栏快捷入口：小标题 + 紧凑链接列表，与上面的二级目录同列同规格 */
+.home-side{ margin-top: 18px; }
+
+.home-side__title{ margin: 0 0 6px; padding-left: 10px; font-size: 12px; letter-spacing: .08em; color: var(--text-3); }
+
+.home-side__list{ margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+
+.home-side__list a{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-size: 14px; text-decoration: none; transition: background .18s ease, color .18s ease; }
+
+.home-side__list a:hover{ background: var(--bg-soft); color: var(--text); }
+
+.home-side__list a span{ font-size: 11px; color: var(--text-3); }
+
+.home-side__list--latest a{ color: var(--text); }
+
+
+/* ── 19. 筛选面板（侧栏顶部可折叠，令牌走 var(--border)/var(--accent-soft)，品牌橙只在选中态出现）+ 自绘下拉 ── */
 html[data-page="home"] .filter-panel{ margin-bottom: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 13px; }
 
 html[data-page="home"] .filter-panel__summary{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 10px; border-radius: 8px; color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; list-style: none; }
@@ -106,6 +142,25 @@ html[data-page="home"] .filter-clear:disabled{ opacity: 0.45; cursor: default; }
 
 html[data-page="home"] .filter-clear:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* 自绘下拉（替代浏览器原生 select）：首字母等单项选择，行为由 main.js 加 aria-selected */
+.filter-menu{ position: relative; }
+
+.filter-menu__btn{ display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-2); font-size: 13px; cursor: pointer; list-style: none; }
+
+.filter-menu__btn::-webkit-details-marker{ display: none; }
+
+.filter-menu__btn span{ color: var(--text); font-weight: 600; }
+
+.filter-menu__panel{ position: absolute; left: 0; top: 40px; z-index: 40; width: 100%; max-height: 220px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); box-shadow: var(--shadow-card); display: grid; gap: 2px; }
+
+.filter-menu:not([open]) .filter-menu__panel{ display: none; }
+
+.filter-menu__opt{ padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 13px; text-align: left; cursor: pointer; }
+
+.filter-menu__opt:hover{ background: var(--bg-soft); color: var(--text); }
+
+.filter-menu__opt[aria-selected="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+
 html[data-page="home"] .catalog-heading{ margin: 18px 0 16px; }
 
 html[data-page="home"] .catalog-heading h1{ margin: 0; color: var(--text); font-size: 31px; font-weight: 720; line-height: 1.15; letter-spacing: -0.035em; }
@@ -133,7 +188,7 @@ html[data-page="home"] .card-demo > *{ opacity: 0.9; transition: opacity 0.25s e
 html[data-page="home"] .card:hover .card-demo > *{ opacity: 1; }
 
 
-/* 卡片演示紧凑版（card-demo 233px 内，纯展示 aria-hidden；参考站 card-demo 迷你 UI 同款密度） */
+/* ── 21. 卡片演示紧凑版（card-demo 233px 内，纯展示 aria-hidden；参考站 card-demo 迷你 UI 同款密度） ── */
 html[data-page="home"] .cd{ display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; min-height: 0; }
 
 html[data-page="home"] .cd--duo, html[data-page="home"] .cd--ws{ flex-direction: row; align-items: stretch; }
@@ -397,58 +452,8 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .log__vh{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 
-/* 28. 卡片补齐按钮 */
-.cat-more{ display: block; width: 100%; margin: 6px 0 0; padding: 12px 16px; border: 1px dashed var(--border); border-radius: 12px; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
-
-.cat-more:hover{ color: var(--brand); border-color: var(--brand); background: var(--bg); }
-
-.cat-more:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.cat-more:disabled{ opacity: 0.55; cursor: default; }
-
-.cat-more:disabled:hover{ color: var(--text-2); border-color: var(--border); background: transparent; }
-
-
-/* 30. 顶栏当前分类徽标 */
-.nav-cat{ font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
-
-
-/* ── 33. 首页侧栏快捷入口：小标题 + 紧凑链接列表，与筛选面板同列 ── */
-.home-side{ margin-top: 18px; }
-
-.home-side__title{ margin: 0 0 6px; padding-left: 10px; font-size: 12px; letter-spacing: .08em; color: var(--text-3); }
-
-.home-side__list{ margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
-
-.home-side__list a{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 8px; color: var(--text-2); font-size: 14px; text-decoration: none; transition: background .18s ease, color .18s ease; }
-
-.home-side__list a:hover{ background: var(--bg-soft); color: var(--text); }
-
-.home-side__list a span{ font-size: 11px; color: var(--text-3); }
-
-.home-side__list--latest a{ color: var(--text); }
-
-.filter-menu{ position: relative; }
-
-.filter-menu__btn{ display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 34px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-2); font-size: 13px; cursor: pointer; list-style: none; }
-
-.filter-menu__btn::-webkit-details-marker{ display: none; }
-
-.filter-menu__btn span{ color: var(--text); font-weight: 600; }
-
-.filter-menu__panel{ position: absolute; left: 0; top: 40px; z-index: 40; width: 100%; max-height: 220px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); box-shadow: var(--shadow-card); display: grid; gap: 2px; }
-
-.filter-menu:not([open]) .filter-menu__panel{ display: none; }
-
-.filter-menu__opt{ padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--text-2); font-size: 13px; text-align: left; cursor: pointer; }
-
-.filter-menu__opt:hover{ background: var(--bg-soft); color: var(--text); }
-
-.filter-menu__opt[aria-selected="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
-
-
-/* ── 39. 更新日志按参考站实测对齐（1256 视口）：版心 40px、栏宽 200/48、字号与间距逐项同值 ──
-   注意：既有规则写作 .log .log__x（权重 0,2,0），本节必须同样带 .log 前缀并在文末，才能覆盖 */
+/* 按参考站 1256 视口实测对齐：版心 40px、栏宽 200/48、字号与间距逐项同值。
+   注意：上面的基础规则写作 .log .log__x（权重 0,2,0），本节覆盖必须同样带 .log 前缀并排在其后 */
 .log{ max-width: none; padding: 0 40px; }
 
 .log .log__grid{ grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
@@ -510,7 +515,7 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .log .log__h1{ font-size: 26px; font-weight: 700; line-height: 1.7; margin: 0 0 6px; }
 
 
-/* ── 40. 更新日志要点图标：与站内按钮同款线条图标，按改动类型上色（不用系统 emoji） ── */
+/* 要点图标：与站内按钮同款线条图标，按改动类型上色（不用系统 emoji） */
 .log .log__ico{ display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 22px; color: var(--text-3); }
 
 .log .log__ico svg{ display: block; }
@@ -524,6 +529,22 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .log .log__rail-title{ display: inline-flex; align-items: center; gap: 5px; }
 
 .log .log__rail-title svg{ color: var(--text-3); flex: none; }
+
+
+/* 28. 卡片补齐按钮 */
+.cat-more{ display: block; width: 100%; margin: 6px 0 0; padding: 12px 16px; border: 1px dashed var(--border); border-radius: 12px; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease; }
+
+.cat-more:hover{ color: var(--brand); border-color: var(--brand); background: var(--bg); }
+
+.cat-more:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cat-more:disabled{ opacity: 0.55; cursor: default; }
+
+.cat-more:disabled:hover{ color: var(--text-2); border-color: var(--border); background: transparent; }
+
+
+/* 30. 顶栏当前分类徽标 */
+.nav-cat{ font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
 
 @media (max-width: 960px){
   .catalog-subnav{ flex-direction: row; flex-wrap: wrap; column-gap: 12px; }

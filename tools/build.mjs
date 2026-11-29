@@ -1280,14 +1280,8 @@ function termPageSections(t, base, d) {
 function termSecPart1(t, base, d) {
   return '<div class="detail">'
     + '<div class="detail-topbar">'
-    + '<nav class="detail-breadcrumb" aria-label="面包屑">'
-    + '<a class="detail-back-button" href="' + base + t.category + '/index.html" aria-label="返回' + d.catName + '">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
-    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
-    + '<span class="breadcrumb-separator">›</span>'
-    + '<a class="breadcrumb-link" href="' + base + t.category + '/index.html">' + d.catName + '</a>'
-    + '<span class="breadcrumb-separator">›</span>'
-    + '<span class="breadcrumb-current">' + esc(t.zh) + '</span></nav>'
+    + detailCrumbHtml(base, base + t.category + '/index.html', '返回' + d.catName,
+      '<a class="breadcrumb-link" href="' + base + t.category + '/index.html">' + d.catName + '</a>', t.zh)
     + '<div class="detail-topbar-actions">'
     + '<button type="button" class="favorite-button" data-fav-term="' + t.slug + '" aria-pressed="false" aria-label="收藏术语" title="收藏术语">'
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
@@ -1876,7 +1870,7 @@ function styleCard(s, base) {
 /* 站标：与 assets/favicon.svg 同一枚图形（丝带 V + 镂空缺口），页头与标签页图标保持同源 */
 const LOGO_MARK = '<span class="vh-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="lg" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a83f00"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M6 8h15.5L32 34.5 42.5 8H58L37.4 56.4c-1.5 3.2-2.9 4.6-5.4 4.6s-3.9-1.4-5.4-4.6L6 8zm26 30.4a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4z"/></svg></span>';
 
-/* 主题色预设：与 assets/components.css 第 34 节的 data-accent 块一一对应 */
+/* 主题色预设：与 assets/components.css 第 1 节的 data-accent 预设块一一对应 */
 const ACCENTS = [
   ['orange', '品牌橙', '#b34700'], ['blue', '海蓝', '#1f5fbf'], ['green', '松绿', '#2f7a45'],
   ['purple', '鸢尾紫', '#6b3fa0'], ['teal', '孔雀青', '#17707d'], ['rose', '胭脂红', '#a3285c'],
@@ -1960,14 +1954,7 @@ function stylePage(s, styles, base, terms) {
   // 套词条页外壳：.detail > 页内顶栏（面包屑）+ .detail-hero（h1 风格名 + 英文名 + 一句说明）+ 正文
   const body = '<div class="detail">'
     + '<div class="detail-topbar">'
-    + '<nav class="detail-breadcrumb" aria-label="面包屑">'
-    + '<a class="detail-back-button" href="' + base + 'styles/index.html" aria-label="返回风格库">'
-    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
-    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
-    + '<span class="breadcrumb-separator">›</span>'
-    + '<a class="breadcrumb-link" href="' + base + 'styles/index.html">风格库</a>'
-    + '<span class="breadcrumb-separator">›</span>'
-    + '<span class="breadcrumb-current">' + esc(s.zh) + '</span></nav>'
+    + detailCrumbHtml(base, base + 'styles/index.html', '返回风格库', '<a class="breadcrumb-link" href="' + base + 'styles/index.html">风格库</a>', s.zh)
     + '<div class="detail-topbar-actions">' + favButton('style:' + s.slug, '收藏风格 ' + s.zh) + '</div>'
     + '</div>'
     + '<nav class="detail-entry-navigation" aria-label="相邻风格">'
@@ -2141,6 +2128,19 @@ function catalogSection(cat, base, active, limit, noMore) {
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
     + '<div class="grid">' + cards + '</div>' + more + '</section>';
 }
+/* 页内顶栏面包屑（词条页 / 风格详情页共用）：返回按钮 + 根「术语词典」+ 中间层链接 + 末层文字。
+   与 crumbHtml 的区别只在 nav 类名（detail-breadcrumb 走页内顶栏样式），子元素类名同一套。 */
+function detailCrumbHtml(base, backHref, backAria, midHtml, currentLabel) {
+  return '<nav class="detail-breadcrumb" aria-label="面包屑">'
+    + '<a class="detail-back-button" href="' + backHref + '" aria-label="' + backAria + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
+    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + midHtml
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<span class="breadcrumb-current">' + esc(currentLabel) + '</span></nav>';
+}
+
 /* 全站统一面包屑：根固定为「术语词典」→ index.html，其后是当前层级 */
 function crumbHtml(base, items, opts) {
   const back = opts && opts.back;
