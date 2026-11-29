@@ -2218,15 +2218,36 @@ function homeShellHead(terms, groups, ld) {
 function homeShellMain(base, sideChips, sections, terms) {
   return '<main id="main" data-base="' + base + '">'
     + '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="筛选与快捷入口">' + filterPanel(terms) + homeSide(terms, base) + '</aside>'
     + '<div class="grid-wrap">'
     + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
-    + filterPanel(terms, { inline: true })
     + '<header class="catalog-heading"><h1>Vibe 术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
     + sections
     + '</div></div></div>'
     + '</main>\n';
+}
+
+/* 首页侧栏：快捷入口 + 最新更新（按 updated 取前 5 条），把左栏用起来 */
+function homeSide(terms, base) {
+  const latest = terms.slice().sort((a, b) => (a.updated < b.updated ? 1 : a.updated > b.updated ? -1 : (a.slug < b.slug ? -1 : 1))).slice(0, 5);
+  const latestItems = latest.map((t) => '<li><a href="' + base + 't/' + t.slug + '.html">' + esc(t.zh) + '</a></li>').join('');
+  return '<div class="home-side">'
+    + '<p class="home-side__title">浏览</p>'
+    + '<ul class="home-side__list">'
+    + '<li><a href="' + base + 'styles/index.html">风格库<span>' + STYLE_COUNT + '</span></a></li>'
+    + '<li><a href="' + base + 'motion/index.html">动效<span>' + MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0) + '</span></a></li>'
+    + '<li><a href="' + base + 'all.html">全部词条<span>' + terms.length + '</span></a></li>'
+    + '</ul>'
+    + '<p class="home-side__title">最新更新</p>'
+    + '<ul class="home-side__list home-side__list--latest">' + latestItems + '</ul>'
+    + '<p class="home-side__title">更多</p>'
+    + '<ul class="home-side__list">'
+    + '<li><a href="' + base + 'changelog.html">更新日志</a></li>'
+    + '<li><a href="' + base + 'about.html">关于本站</a></li>'
+    + '<li><a href="' + base + 'rss.xml">RSS 订阅</a></li>'
+    + '</ul></div>';
 }
 
 function homeShellFoot(scripts) {
