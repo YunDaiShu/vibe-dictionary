@@ -249,8 +249,10 @@ function initAccentMenu() {
     root.style.setProperty('--accent-custom', hex);
     root.setAttribute('data-accent', 'custom');
     document.querySelectorAll('.accent-dot').forEach((d) => d.setAttribute('aria-pressed', 'false'));
-    const range = document.querySelector('[data-accent-hue]');
-    if (range && Number(range.value) !== Number(hue)) range.value = String(hue);
+    const slider = document.querySelector('[data-accent-hue]');
+    const thumb = document.querySelector('[data-accent-thumb]');
+    if (slider) slider.setAttribute('aria-valuenow', String(hue));
+    if (thumb) thumb.style.left = (hue / 360) * 100 + '%';
     setPreview(hex);
   };
   const apply = (slug) => {
@@ -272,12 +274,35 @@ function initAccentMenu() {
       if (menu) menu.open = false;
     });
   });
-  const range = document.querySelector('[data-accent-hue]');
-  if (range) {
-    range.addEventListener('input', () => {
-      const hue = Number(range.value);
+  const slider = document.querySelector('[data-accent-hue]');
+  if (slider) {
+    const commit = (hue) => {
       applyCustom(hue);
       try { localStorage.setItem(HUE_KEY, String(hue)); localStorage.setItem(KEY, 'custom'); } catch (e) {}
+    };
+    const hueFromX = (clientX) => {
+      const r = slider.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+      return Math.round(ratio * 360);
+    };
+    slider.addEventListener('pointerdown', (e) => {
+      slider.setPointerCapture(e.pointerId);
+      commit(hueFromX(e.clientX));
+    });
+    slider.addEventListener('pointermove', (e) => {
+      if (e.buttons) commit(hueFromX(e.clientX));
+    });
+    slider.addEventListener('keydown', (e) => {
+      const cur = Number(slider.getAttribute('aria-valuenow') || 24);
+      const step = e.shiftKey ? 30 : 5;
+      let next = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = Math.min(360, cur + step);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = Math.max(0, cur - step);
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = 360;
+      if (next === null) return;
+      e.preventDefault();
+      commit(next);
     });
   }
 }
@@ -1445,7 +1470,10 @@ function initCatalogFilter() {
   if (!panel || !sections.length) return;
   const wrap = sections[0].parentElement;
   const chips = Array.from(document.querySelectorAll('[data-filter-cat]'));
-  const letterSelect = panel.querySelector('[data-filter-letter]');
+  const letterMenu = panel.querySelector('[data-filter-letter-menu]');
+  const letterLabel = panel.querySelector('[data-filter-letter-label]');
+  const letterButtons = letterMenu ? Array.from(letterMenu.querySelectorAll('[data-filter-letter]')) : [];
+  const letterSelect = letterButtons.length ? { options: letterButtons.map((b) => ({ value: b.dataset.filterLetter })) } : null;
   const hitsEl = panel.querySelector('[data-filter-hits]');
   const clearBtn = panel.querySelector('[data-filter-clear]');
   const TIER_RANK = { a: 0, b: 1, c: 2 };
@@ -1506,7 +1534,10 @@ function initCatalogFilter() {
     chips.forEach((ch) => ch.setAttribute('aria-pressed', String(ch.dataset.filterCat === state.cat)));
     panel.querySelectorAll('input[name="tier"]').forEach((i) => { i.checked = i.value === state.tier; });
     panel.querySelectorAll('input[name="sort"]').forEach((i) => { i.checked = i.value === state.sort; });
-    if (letterSelect) letterSelect.value = state.letter;
+    if (letterButtons.length) {
+      letterButtons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filterLetter === state.letter)));
+      if (letterLabel) letterLabel.textContent = state.letter === 'all' ? '全部' : state.letter;
+    }
     if (clearBtn) clearBtn.disabled = isDefault();
   }
   function apply() {
@@ -1562,13 +1593,15 @@ function initCatalogFilter() {
       writeUrl();
     });
   });
-  if (letterSelect) {
-    letterSelect.addEventListener('change', () => {
-      state.letter = letterSelect.value === 'all' ? 'all' : letterSelect.value.toUpperCase();
+  letterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.filterLetter;
+      state.letter = v === 'all' ? 'all' : v.toUpperCase();
       apply();
       writeUrl();
+      if (letterMenu) letterMenu.open = false;
     });
-  }
+  });
   if (clearBtn) {
     clearBtn.addEventListener('click', () => {
       state.cat = 'all';

@@ -578,7 +578,7 @@ function accentMenu() {
   const dots = ACCENTS.map(([slug, name, hex]) =>
     '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="主题色：' + name + '" title="' + name + '" aria-pressed="false" style="--dot:' + hex + '"></button>').join('');
   const custom = '<div class="accent-custom"><span class="accent-custom__preview" data-accent-preview aria-hidden="true"></span>'
-    + '<input type="range" min="0" max="360" step="1" value="24" data-accent-hue aria-label="自定义主题色：拖动选择色相">'
+    + '<span class="accent-hue" role="slider" tabindex="0" data-accent-hue aria-label="自定义主题色：色相" aria-valuemin="0" aria-valuemax="360" aria-valuenow="24"><span class="accent-hue__thumb" data-accent-thumb></span></span>'
     + '<span class="accent-custom__label">自定义</span></div>';
   return '<details class="accent-menu" data-accent-menu><summary aria-label="切换主题色" title="切换主题色"></summary>'
     + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + custom + '</div></details>';
@@ -2087,9 +2087,12 @@ function filterPanel(terms, opts) {
     + option('tier', 'all', '全部', true) + option('tier', 'a', 'A 精讲') + option('tier', 'b', 'B 标准') + option('tier', 'c', 'C 对照')
     + '</div></fieldset>'
     + '<fieldset class="filter-group"><legend>首字母</legend>'
-    + '<select class="filter-select" data-filter-letter aria-label="首字母"><option value="all">全部</option>'
-    + letters.map((L) => '<option value="' + L + '">' + L + '</option>').join('')
-    + '</select></fieldset>'
+    + '<details class="filter-menu" data-filter-letter-menu><summary class="filter-menu__btn" aria-label="首字母">首字母<span data-filter-letter-label>全部</span></summary>'
+    + '<div class="filter-menu__panel" role="listbox" aria-label="首字母">'
+    + '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="all" aria-selected="true">全部</button>'
+    + letters.map((L) => '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="' + L + '" aria-selected="false">' + L + '</button>').join('')
+    + '</div></details>'
+    + '</fieldset>'
     + '<fieldset class="filter-group"><legend>排序</legend><div class="filter-options">'
     + option('sort', 'intro', '入门优先', true) + option('sort', 'updated', '最近更新') + option('sort', 'alpha', '字母序')
     + '</div></fieldset>'
