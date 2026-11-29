@@ -344,6 +344,7 @@
 .foot__updated { margin: 0; font-size: var(--fs-13); }
 .foot__repo { display: inline-flex; align-items: center; min-height: 24px; font-size: var(--fs-13); color: var(--text-2); text-decoration: none; }
 .foot__repo:hover { color: var(--accent-strong); }
+
 @media (max-width: 1099px) {
   .foot__inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .foot__col--brand { grid-column: 1 / -1; }
@@ -2221,7 +2222,8 @@ html[data-page="term"] .toc a { display: block; padding: 4px 5px; border-radius:
 html[data-page="term"] .toc a:hover { color: var(--brand); background: var(--bg-soft); }
 html[data-page="term"] .toc a[aria-current="true"] { color: var(--brand); background: var(--brand-light); font-weight: 650; }
 html[data-page="term"] .toc a:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-@media (max-width: 1099px) {
+/* 1100-1259 区间侧轨会挤到正文，统一退成顶部横条 */
+@media (max-width: 1259px) {
   html[data-page="term"] .toc { position: static; width: auto; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   html[data-page="term"] .toc__title { display: none; }
   html[data-page="term"] .toc__list { display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
@@ -2394,3 +2396,25 @@ html[data-page="term"] .catalog-layout.no-side,
 .home-side__list a:hover { background: var(--bg-soft); color: var(--text); }
 .home-side__list a span { font-size: 11px; color: var(--text-3); }
 .home-side__list--latest a { color: var(--text); }
+
+/* ── 34. 主题色：6 组预设覆盖 --accent/--brand 系列（页面级块定义在前，这里靠顺序胜出） ── */
+html[data-accent="blue"]   { --accent:#1f5fbf; --accent-strong:#17479a; --accent-soft:#e4ecfb; --accent-line:#b9cdf2; --brand:#1f5fbf; --brand-hover:#17479a; --brand-light:#e4ecfb; }
+html[data-accent="green"]  { --accent:#2f7a45; --accent-strong:#235c34; --accent-soft:#e3f3e7; --accent-line:#b6dcc2; --brand:#2f7a45; --brand-hover:#235c34; --brand-light:#e3f3e7; }
+html[data-accent="purple"] { --accent:#6b3fa0; --accent-strong:#522f7d; --accent-soft:#efe7fb; --accent-line:#d3c2f0; --brand:#6b3fa0; --brand-hover:#522f7d; --brand-light:#efe7fb; }
+html[data-accent="teal"]   { --accent:#17707d; --accent-strong:#105662; --accent-soft:#e0f1f3; --accent-line:#aed7dd; --brand:#17707d; --brand-hover:#105662; --brand-light:#e0f1f3; }
+html[data-accent="rose"]   { --accent:#a3285c; --accent-strong:#7d1d46; --accent-soft:#fbe4ee; --accent-line:#f2bcd3; --brand:#a3285c; --brand-hover:#7d1d46; --brand-light:#fbe4ee; }
+html[data-mode="dark"][data-accent="blue"]   { --accent:#8fb6ff; --accent-strong:#b3ceff; --accent-soft:#16233a; --accent-line:#2b4368; --brand:#8fb6ff; --brand-hover:#b3ceff; --brand-light:#16233a; }
+html[data-mode="dark"][data-accent="green"]  { --accent:#86d6a0; --accent-strong:#a9e4bd; --accent-soft:#14261a; --accent-line:#2a4c33; --brand:#86d6a0; --brand-hover:#a9e4bd; --brand-light:#14261a; }
+html[data-mode="dark"][data-accent="purple"] { --accent:#c3a4f5; --accent-strong:#d6c1fa; --accent-soft:#211a30; --accent-line:#3d2f57; --brand:#c3a4f5; --brand-hover:#d6c1fa; --brand-light:#211a30; }
+html[data-mode="dark"][data-accent="teal"]   { --accent:#7dd3de; --accent-strong:#a3e3ec; --accent-soft:#122528; --accent-line:#245056; --brand:#7dd3de; --brand-hover:#a3e3ec; --brand-light:#122528; }
+html[data-mode="dark"][data-accent="rose"]   { --accent:#f79ab8; --accent-strong:#fbc0d3; --accent-soft:#2a1620; --accent-line:#5a2a3c; --brand:#f79ab8; --brand-hover:#fbc0d3; --brand-light:#2a1620; }
+
+.accent-menu { position: relative; }
+.accent-menu > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); }
+.accent-menu > summary::-webkit-details-marker { display: none; }
+.accent-menu > summary::after { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
+.accent-menu__panel { position: absolute; right: 0; top: 36px; z-index: 60; display: flex; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-card); }
+.accent-dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--dot); cursor: pointer; }
+.accent-dot:hover { transform: scale(1.08); }
+.accent-dot[aria-pressed="true"] { border-color: var(--text); }
+@media (max-width: 720px) { .accent-menu__panel { right: -40px; } }

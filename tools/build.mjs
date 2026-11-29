@@ -573,6 +573,13 @@ function cssHead(opts) {
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
+function accentMenu() {
+  const dots = ACCENTS.map(([slug, name, hex]) =>
+    '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="主题色：' + name + '" title="' + name + '" aria-pressed="false" style="--dot:' + hex + '"></button>').join('');
+  return '<details class="accent-menu" data-accent-menu><summary aria-label="切换主题色" title="切换主题色"></summary>'
+    + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + '</div></details>';
+}
+
 function navPrimaryInner(base, cur, termsLabel, catLabel) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
@@ -604,6 +611,8 @@ function layoutNav(opts, t, locale) {
     + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>中文</a>'
     + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>EN（' + EN_COUNT + ' 条）</a>'
     + '</div></details></div>'
+    + accentMenu()
+    + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>\n';
 }
@@ -1388,6 +1397,7 @@ function termPagePart1(t, all, base) {
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">中文</a><a href="' + base + 'en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>';
 }
@@ -1859,6 +1869,9 @@ function styleCard(s, base) {
 /* 站标：与 assets/favicon.svg 同一枚图形（丝带 V + 镂空缺口），页头与标签页图标保持同源 */
 const LOGO_MARK = '<span class="vh-logo-mark" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><defs><linearGradient id="lg" x1="10" y1="8" x2="54" y2="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7a1a"/><stop offset="1" stop-color="#a83f00"/></linearGradient></defs><path fill="url(#lg)" fill-rule="evenodd" d="M6 8h15.5L32 34.5 42.5 8H58L37.4 56.4c-1.5 3.2-2.9 4.6-5.4 4.6s-3.9-1.4-5.4-4.6L6 8zm26 30.4a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4z"/></svg></span>';
 
+/* 主题色预设：与 assets/components.css 第 34 节的 data-accent 块一一对应 */
+const ACCENTS = [["orange","品牌橙","#b34700"],["blue","海蓝","#1f5fbf"],["green","松绿","#2f7a45"],["purple","鸢尾紫","#6b3fa0"],["teal","孔雀青","#17707d"],["rose","胭脂红","#a3285c"]];
+
 const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol></svg>\n';
 
 function favButton(key, label) {
@@ -2210,6 +2223,7 @@ function homeShellHead(terms, groups, ld) {
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">中文</a><a href="en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>'
     + '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';

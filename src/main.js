@@ -226,6 +226,28 @@ function filter(index, q) {
   return scored.map((x) => x.t);
 }
 
+/* 主题色：读写 localStorage，作用于 html[data-accent]；head 里的内联脚本已预置避免闪烁 */
+function initAccentMenu() {
+  const menus = document.querySelectorAll('[data-accent-menu]');
+  if (!menus.length) return;
+  const KEY = 'vd:accent';
+  const apply = (slug) => {
+    if (slug) document.documentElement.setAttribute('data-accent', slug);
+    else document.documentElement.removeAttribute('data-accent');
+    document.querySelectorAll('.accent-dot').forEach((d) => d.setAttribute('aria-pressed', String(d.dataset.accent === slug)));
+  };
+  apply(localStorage.getItem(KEY) || 'orange');
+  document.querySelectorAll('.accent-dot').forEach((dot) => {
+    dot.addEventListener('click', () => {
+      const slug = dot.dataset.accent;
+      apply(slug);
+      try { localStorage.setItem(KEY, slug); } catch (e) {}
+      const menu = dot.closest('[data-accent-menu]');
+      if (menu) menu.open = false;
+    });
+  });
+}
+
 function initSearch() {
   const input = document.getElementById('searchInput');
   const listEl = document.getElementById('searchResults');
@@ -1689,6 +1711,7 @@ initMotionDemos();
 initToTop();
 initScrollReveal();
 initScrollProgress();
+initAccentMenu();
 initSearch();
 initFavoritesPage();
 initLogFilter();
