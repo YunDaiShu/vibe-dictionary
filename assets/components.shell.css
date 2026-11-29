@@ -1857,7 +1857,7 @@ html[data-mode="dark"][data-accent="rose"]{ --accent:#f79ab8; --accent-strong:#f
 /* 关闭时彻底隐藏：作者样式的 display 会覆盖 UA 对关闭 details 的 display:none，必须显式写 */
 .accent-menu:not([open]) .accent-menu__panel{ display: none; }
 
-.accent-menu__panel{ position: absolute; right: 0; top: 36px; z-index: 60; display: flex; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-card); width: max-content; max-width: calc(100vw - 24px); }
+.accent-menu__panel{ position: fixed; right: 16px; top: 58px; z-index: 60; display: flex; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-card); width: max-content; max-width: calc(100vw - 24px); }
 
 .accent-dot{ width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--dot); cursor: pointer; }
 
@@ -1946,6 +1946,17 @@ html[data-mode="dark"][data-accent="forest"]{ --accent:#7fc9a8; --accent-strong:
 /* 搜索框去掉浏览器原生清除按钮与装饰 */
 .srch__input::-webkit-search-cancel-button, .srch__input::-webkit-search-decoration,
 #searchInput::-webkit-search-cancel-button, #searchInput::-webkit-search-decoration{ -webkit-appearance: none; appearance: none; }
+
+
+/* ── 38. 圆形控件纠正：squircle 会把这些圆点压成圆角方块，显式改回纯圆 ── */
+.accent-dot, .accent-custom__preview, .accent-hue__thumb, .accent-hue{ corner-shape: round !important; }
+
+/* 纯圆：clip-path 不受 corner-shape 影响，保证任何浏览器都是正圆 */
+.accent-dot, .accent-custom__preview, .accent-hue__thumb{ border-radius: 50%; clip-path: circle(50%); }
+
+.accent-hue{ border-radius: 999px; }
+
+.accent-hue__thumb{ box-sizing: border-box; }
 
 
 @media (max-width: 1024px){ .cards{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
@@ -2199,9 +2210,15 @@ html[data-mode="dark"][data-accent="forest"]{ --accent:#7fc9a8; --accent-strong:
 @media (prefers-reduced-motion: reduce){ html[data-page="term"]{ scroll-behavior: auto; }}
 
 /* 窄屏导航折行后菜单靠左，面板改为左对齐展开，避免跑到视口外 */
-@media (max-width: 900px){ .accent-menu__panel{ right: auto; left: 0; }}
-
 @media (max-width: 720px){ .accent-menu__panel{ right: auto; left: 0; flex-wrap: wrap; max-width: calc(100vw - 32px); }}
+
+/* 窄屏主题色面板：固定定位 + 左右留白，避免 max-content 把页面撑宽 */
+@media (max-width: 720px){
+  .accent-menu__panel{ position: fixed; left: 12px; right: 12px; top: 58px; width: auto; max-width: none; justify-content: center; flex-wrap: wrap; }
+
+  .accent-custom{ width: 100%; justify-content: center; border-left: 0; padding-left: 0; margin-left: 0; }
+
+  .accent-hue{ width: 100%; max-width: 220px; }}
 
 
 /* ── 词条页两侧竖排邻词浮标（宽屏才有） ── */
