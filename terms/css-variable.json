@@ -1,0 +1,166 @@
+{
+  "slug": "css-variable",
+  "zh": "CSS 变量",
+  "en": "CSS Variable",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "自定义属性",
+    "变量替换"
+  ],
+  "aliasNotes": {
+    "自定义属性": "官方叫法，指 -- 开头那种属性"
+  },
+  "question": "同一个蓝色在三十个地方写死，现在要换品牌色该怎么改呢？",
+  "definition": "CSS 变量把取值存进一个名字，改一处就能让所有引用跟着变。",
+  "example": "把主色定义成变量，换主题时只改那一行，三十处引用自动跟着变。",
+  "prerequisites": [
+    "css",
+    "design-token"
+  ],
+  "prompts": {
+    "vague": "我们的蓝色散在几十个文件里，换品牌色要改到吐，有什么好办法吗？",
+    "precise": "目标：把重复的取值收成变量，换主题只改一处。边界：只整理颜色与间距这类重复值，不动布局结构；不要一次重写全部样式。验收：说明变量定义在哪一层影响范围最大；给出深色模式切换的写法；指出变量名起得含糊之后会怎样。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从散落的取值到一个名字",
+    "steps": [
+      {
+        "label": "找出重复值",
+        "caption": "同一个蓝在几十处出现，就是候选",
+        "target": "找",
+        "highlight": [
+          "find"
+        ]
+      },
+      {
+        "label": "起个说得清的名字",
+        "caption": "按用途起，别按颜色值起",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "定义在根上",
+        "caption": "全局都能用，局部还能覆盖",
+        "target": "作用域",
+        "highlight": [
+          "scope"
+        ]
+      },
+      {
+        "label": "换主题只改一处",
+        "caption": "暗色模式同名覆盖，引用全跟着变",
+        "target": "切换",
+        "highlight": [
+          "theme"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "变量定义在哪一层",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "根上定义",
+          "style": {
+            "background": "#1f6feb",
+            "height": "72px"
+          },
+          "note": "全站可用"
+        },
+        {
+          "label": "局部定义",
+          "style": {
+            "background": "#1f6feb",
+            "height": "44px"
+          },
+          "note": "只在这个容器"
+        },
+        {
+          "label": "暗色覆盖",
+          "style": {
+            "background": "#0b2a55",
+            "height": "72px"
+          },
+          "note": "同名换一套值"
+        }
+      ],
+      "tips": [
+        "写在根元素上，所有后代都能引用",
+        "写在容器上，只影响这一块，适合局部变体",
+        "暗色模式里重写同一批名字，引用自动生效",
+        "名字按用途起，换色时才不用改名"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "定义在根上，全站可用",
+      "body": "把主色、文字色、圆角、间距这类全局值写在根元素上，任何选择器里都能直接引用。定义得越靠上，能用到它的地方越多。",
+      "demo": {
+        "kind": "code",
+        "text": "--color-primary: #1f6feb;"
+      }
+    },
+    {
+      "title": "同名覆盖就是换主题",
+      "body": "深色模式不需要重写每个组件，只要在暗色条件下把同一批变量重新赋一次值。引用它们的地方会自动拿到新值，改动集中在一处。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "逐个组件改",
+            "width": "100%",
+            "value": "几十处"
+          },
+          {
+            "label": "重写一批变量",
+            "width": "15%",
+            "value": "一处"
+          }
+        ]
+      }
+    },
+    {
+      "title": "名字按用途起",
+      "body": "叫 --blue-500 时，把品牌色换成红色就得改名字；叫 --color-primary，颜色换了名字照样对。名字描述角色，取值描述颜色，两者别混。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "--color-primary",
+          "--color-text",
+          "--radius-card"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "想在暗色模式下整体换一套颜色，最省事的做法是什么？",
+    "options": [
+      "在暗色条件下重新定义同一批变量",
+      "给每个元素再写一套暗色样式",
+      "用脚本遍历所有元素逐个改颜色"
+    ],
+    "answer": 0,
+    "explain": "变量是延迟取值的，引用处拿到的是当前生效的那个值。只要在暗色条件下把同一批名字重新赋一次值，所有引用自动切换，组件的写法完全不用动。逐个元素改颜色既容易漏，也难维护。"
+  },
+  "further": [
+    {
+      "label": "MDN · 使用 CSS 自定义属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "把颜色、间距存进一个名字，换主题只改那一处。"
+}

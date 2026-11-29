@@ -1,0 +1,154 @@
+{
+  "slug": "lint-rule",
+  "zh": "Lint 规则",
+  "en": "Lint Rule",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "build",
+  "aliases": [
+    "检查条目",
+    "规范细则"
+  ],
+  "aliasNotes": {
+    "检查条目": "口语说法，指静态检查里的一条判断"
+  },
+  "question": "同一条规范，为什么在有的文件里报错、有的地方就不报呢？",
+  "definition": "Lint 规则是静态检查里的一条判断，带开关、严重级别与例外。",
+  "example": "禁止未使用变量这条规则，在测试目录里可以只警告，在源码里直接拦。",
+  "prerequisites": [
+    "lint",
+    "quality-gate"
+  ],
+  "prompts": {
+    "vague": "团队为规范天天吵，有人说要拦有人说太烦，这个怎么定啊？",
+    "precise": "目标：把口头规范落成一条条有开关的规则。边界：只调规则与级别，不改业务代码结构；不要一次全开。验收：说明规则、级别与例外三者的关系；给出上线一条新规则的步骤；指出一次性打开最大规则集会带来什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条规则怎么上线",
+    "steps": [
+      {
+        "label": "选一条真问题",
+        "caption": "挑那种漏了会出故障的写法",
+        "target": "选规则",
+        "highlight": [
+          "pick"
+        ]
+      },
+      {
+        "label": "先定成警告",
+        "caption": "跑一周看看有多少存量命中",
+        "target": "级别",
+        "highlight": [
+          "level"
+        ]
+      },
+      {
+        "label": "划清例外",
+        "caption": "测试、脚本目录可以放宽，写进配置",
+        "target": "例外",
+        "highlight": [
+          "except"
+        ]
+      },
+      {
+        "label": "清完存量再升级",
+        "caption": "归零后改成报错，别让它长期挂黄",
+        "target": "收紧",
+        "highlight": [
+          "tighten"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "同一套规则分目录生效",
+      "rules": [
+        {
+          "selector": "未使用变量（src/）",
+          "prop": "级别",
+          "value": "error",
+          "winner": true
+        },
+        {
+          "selector": "未使用变量（test/）",
+          "prop": "级别",
+          "value": "warn",
+          "winner": true
+        },
+        {
+          "selector": "console 输出（src/）",
+          "prop": "级别",
+          "value": "warn，暂不拦",
+          "winner": false
+        }
+      ],
+      "result": "规则一样，级别与范围不同，落地才不吵架",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "级别比规则数量重要",
+      "body": "两条报错的规则，比两百条警告有用得多。警告看多了就没人看，等于没有。先把少数几条升成报错，规范才真的被挡住。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "3 条报错",
+            "width": "20%",
+            "value": "会被修"
+          },
+          {
+            "label": "200 条警告",
+            "width": "100%",
+            "value": "直接无视"
+          }
+        ]
+      }
+    },
+    {
+      "title": "例外写进配置，别散在注释里",
+      "body": "逐行加豁免注释，半年后没人说得清哪些是真需要。把例外按目录或文件模式写进配置文件，一次看全，也方便定期清掉。",
+      "demo": {
+        "kind": "code",
+        "text": "overrides: [{ files: ['test/**'], rules: {...} }]"
+      }
+    },
+    {
+      "title": "一次只收紧一条",
+      "body": "同时打开十条规则，存量代码会一次爆出几百个错误，团队的第一反应是关掉整份配置。一条一条来，每条都清完存量，才不会反弹。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一条上线",
+          "清完存量",
+          "再上一条"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "上线一条新规则就直接设成全仓报错，最常见的后果是什么？",
+    "options": [
+      "存量代码瞬间爆红，团队干脆关掉整条规则",
+      "代码质量立刻提升",
+      "构建速度变快"
+    ],
+    "answer": 0,
+    "explain": "存量代码很难为零，一次全开就会产生大片红叉，挡住所有人的合并。压力之下最常见的处理是把规则关掉，规范从此失效。先设警告、清一段、再升级，才能真的落地。"
+  },
+  "further": [
+    {
+      "label": "ESLint · 规则与级别配置",
+      "url": "https://eslint.org/docs/latest/use/configure/rules"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "规则要带级别和例外，一条一条收紧，才拦得住又不招恨。"
+}

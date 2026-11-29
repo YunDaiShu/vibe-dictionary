@@ -1,0 +1,136 @@
+{
+  "slug": "rate-limit-header",
+  "zh": "限流响应头",
+  "en": "Rate Limit Header",
+  "tier": "b",
+  "category": "backend",
+  "sub": "api",
+  "aliases": [
+    "配额响应头",
+    "重试提示头"
+  ],
+  "aliasNotes": {
+    "配额响应头": "指返回剩余次数的那几个头"
+  },
+  "question": "接口被限流了，客户端该等多久，难道只能一直瞎试吗？",
+  "definition": "限流响应头告诉调用方配额多少、还剩多少、什么时候可以再来。",
+  "example": "返回剩余次数与重置时间，客户端就不用一秒一次地硬撞接口。",
+  "prerequisites": [
+    "rate-limit",
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "我们接口被限流了，客户端还在猛重试，怎么让它知道要等多久啊？",
+    "precise": "目标：让调用方知道配额状态与等待时间。边界：只补响应头与错误码，不改限流算法；不要在响应体里塞内部实现细节。验收：说明三个关键响应头各自表示什么；给出一段被拒时的响应示例；指出客户端不看重置时间会带来什么后果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求的配额账",
+    "steps": [
+      {
+        "label": "窗口开始",
+        "caption": "这一分钟有一百次额度",
+        "target": "配额",
+        "highlight": [
+          "limit"
+        ]
+      },
+      {
+        "label": "每请求减一",
+        "caption": "剩余量随每次响应返回",
+        "target": "递减",
+        "highlight": [
+          "remain"
+        ]
+      },
+      {
+        "label": "超限就拒",
+        "caption": "返回 429，别让它继续等",
+        "target": "拒绝",
+        "highlight": [
+          "reject"
+        ]
+      },
+      {
+        "label": "给出等待时间",
+        "caption": "多少秒后可以再来，写清楚",
+        "target": "重试",
+        "highlight": [
+          "retry"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "被限流时的响应",
+      "method": "GET",
+      "path": "/v1/orders",
+      "requestHeaders": [
+        "Authorization: Bearer ***",
+        "Accept: application/json"
+      ],
+      "status": "429 Too Many Requests",
+      "response": "{\n  \"error\": \"rate_limited\",\n  \"limit\": 100,\n  \"remaining\": 0,\n  \"reset\": 42\n}",
+      "note": "同时返回 Retry-After: 42，客户端照这个值退避"
+    }
+  },
+  "points": [
+    {
+      "title": "给剩余量，也给重置时间",
+      "body": "只说「超限了」，客户端只能瞎猜。把上限、剩余与重置秒数一起返回，它就能算出该退避多久，也不会在临界点上疯狂试探。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "上限",
+          "剩余",
+          "重置秒数"
+        ]
+      }
+    },
+    {
+      "title": "429 要配等待提示",
+      "body": "返回 429 却不给时间，等于把选择权交给客户端，多数实现会立刻重试，把限流变成雪崩。加一个明确的等待秒数，行为立刻规矩。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "给了等待秒数",
+            "width": "20%",
+            "value": "乖乖等"
+          },
+          {
+            "label": "只说超限",
+            "width": "100%",
+            "value": "立刻重试"
+          }
+        ]
+      }
+    },
+    {
+      "title": "客户端要按提示退避",
+      "body": "服务端给了时间，客户端还按固定间隔猛撞，等于白给。收到 429 就按提示等待，并加一点随机抖动，避免所有客户端同一秒一起回来。",
+      "demo": {
+        "kind": "code",
+        "text": "wait = retryAfter + random(0, 1) 秒"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "被限流之后客户端立刻重试，最可能的结果是什么？",
+    "options": [
+      "继续被拒，白耗连接与配额",
+      "马上就能成功",
+      "服务端会自动放宽限制"
+    ],
+    "answer": 0,
+    "explain": "限流是按时间窗口算的，窗口没走完，再快的重试也只会继续吃拒绝，还可能让服务端多花一次判断。按响应里给的等待秒数退避，再叠加随机抖动，才是能等到配额回来的做法。"
+  },
+  "further": [
+    {
+      "label": "RFC 6585 · 429 状态码",
+      "url": "https://www.rfc-editor.org/rfc/rfc6585.html"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "告诉调用方还剩几次、多少秒后能再来，它就不会瞎撞。"
+}

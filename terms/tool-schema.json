@@ -1,0 +1,167 @@
+{
+  "slug": "tool-schema",
+  "zh": "工具参数定义",
+  "en": "Tool Schema",
+  "tier": "b",
+  "category": "ai",
+  "sub": "agent",
+  "aliases": [
+    "工具入参",
+    "参数结构"
+  ],
+  "aliasNotes": {
+    "工具入参": "指模型要填的那几个字段"
+  },
+  "question": "明明把工具给了模型，它却总把参数填错，问题出在哪呢？",
+  "definition": "工具参数定义用结构描述每个字段的类型与必填，模型照着填。",
+  "example": "把日期字段标成字符串并给一个例子，比只写「日期」两个字少一半错。",
+  "prerequisites": [
+    "function-calling",
+    "output-schema"
+  ],
+  "prompts": {
+    "vague": "工具给它了，它老把日期和金额填反，是不是我描述得不清楚啊？",
+    "precise": "目标：把工具参数写清楚，让模型少填错。边界：只改参数定义，不改工具实现；不要指望模型自己猜格式。验收：说明类型、必填、示例三样各自解决什么错；给出一个能直接用的参数定义片段；指出参数名和用户日常说法不一致时会怎样。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个能填对的参数定义",
+    "steps": [
+      {
+        "label": "起个直白的名字",
+        "caption": "check_in_date 比 date 更不容易混",
+        "target": "命名",
+        "highlight": [
+          "name"
+        ]
+      },
+      {
+        "label": "写清类型",
+        "caption": "字符串、数字、布尔，别留模糊地带",
+        "target": "类型",
+        "highlight": [
+          "type"
+        ]
+      },
+      {
+        "label": "标出必填与可选",
+        "caption": "少填一个字段和填错一个字段，修法完全不同",
+        "target": "必填",
+        "highlight": [
+          "req"
+        ]
+      },
+      {
+        "label": "给一个示例值",
+        "caption": "2026-11-29 比「日期」说得多",
+        "target": "示例",
+        "highlight": [
+          "eg"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "工具的入参表",
+      "url": "tools.example.com",
+      "title2": "create_order 的参数",
+      "field": {
+        "label": "工具名",
+        "value": "create_order"
+      },
+      "head": [
+        "参数",
+        "类型",
+        "必填"
+      ],
+      "rows": [
+        [
+          "check_in_date",
+          "string 2026-11-29",
+          "是"
+        ],
+        [
+          "amount",
+          "number 不含货币符号",
+          "是"
+        ],
+        [
+          "note",
+          "string 可为空",
+          "否"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "试调用",
+          "primary": true
+        }
+      ],
+      "hint": "参数名越像用户的说法，越不容易填错",
+      "states": [
+        {
+          "hint": "上次调用：amount 传了「¥120」，校验失败"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "类型写清，别留模糊地带",
+      "body": "把金额写成数字、日期写成字符串，模型就不用猜。凡是靠猜的地方都会偶尔猜错，而工具一错就是一次失败的调用和一屏报错。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "string 日期",
+          "number 金额",
+          "boolean 开关"
+        ]
+      }
+    },
+    {
+      "title": "必填与可选要分开",
+      "body": "少填一个必填字段和填错一个字段，修法完全不同。把必填项压到最少，剩下的尽量给默认值，模型出错的机会就少一截。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "必填 3 个",
+            "width": "30%",
+            "value": "出错少"
+          },
+          {
+            "label": "必填 9 个",
+            "width": "95%",
+            "value": "常缺项"
+          }
+        ]
+      }
+    },
+    {
+      "title": "参数名要像人话",
+      "body": "模型按字面理解参数名。叫 date 它可能填「明天」，叫 check_in_date 并给一个示例值，它就知道要写日期格式。名字是最便宜的说明书。",
+      "demo": {
+        "kind": "code",
+        "text": "check_in_date: \"2026-11-29\""
+      }
+    }
+  ],
+  "quiz": {
+    "question": "模型频繁把日期填成「明天」这种口语，最有效的改法是？",
+    "options": [
+      "给字段加格式说明，并附一个示例值",
+      "把工具删掉，改成纯聊天",
+      "让用户自己在表单里填"
+    ],
+    "answer": 0,
+    "explain": "模型不知道你要什么格式时会挑最自然的表达，而「明天」在参数里就是错值。补一句格式说明加一个真实示例值，等于给了它一个可以照抄的模板，比反复重试有效得多。"
+  },
+  "further": [
+    {
+      "label": "Anthropic · 工具使用",
+      "url": "https://docs.anthropic.com/en/docs/build-with-claude/tool-use"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "参数写得越像说明书，模型填错的次数越少。"
+}

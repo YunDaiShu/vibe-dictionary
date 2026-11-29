@@ -1,0 +1,149 @@
+{
+  "slug": "ci-cache",
+  "zh": "CI 缓存",
+  "en": "CI Cache",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "build",
+  "aliases": [
+    "流水线缓存",
+    "依赖复用"
+  ],
+  "aliasNotes": {
+    "流水线缓存": "指流水线之间共享的那份留存"
+  },
+  "question": "每次跑流水线都要重装一遍依赖，这十几分钟能省掉吗？",
+  "definition": "CI 缓存把依赖与中间产物存下来，下次运行直接复用，省掉重复劳动。",
+  "example": "依赖目录按锁文件哈希做键存起来，锁文件没变就几秒钟恢复完。",
+  "prerequisites": [
+    "ci-cd",
+    "build-cache"
+  ],
+  "prompts": {
+    "vague": "流水线每次都要装一遍依赖，十几分钟全花在等它，这个能省吗？",
+    "precise": "目标：把可复用的部分存起来，缩短每次运行时间。边界：只处理依赖与构建产物，不改流水线阶段；不要缓存带密钥的文件。验收：说明缓存键该怎么组；给出命中与不命中时日志的差别；指出把不该缓存的东西存进去会带来什么后果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次运行里的缓存往返",
+    "steps": [
+      {
+        "label": "算出键",
+        "caption": "锁文件哈希加运行环境，一起当键",
+        "target": "键",
+        "highlight": [
+          "key"
+        ]
+      },
+      {
+        "label": "命中就恢复",
+        "caption": "几秒钟拿回上次装好的目录",
+        "target": "命中",
+        "highlight": [
+          "hit"
+        ]
+      },
+      {
+        "label": "没命中就重装",
+        "caption": "装完顺手存一份给下次",
+        "target": "未命中",
+        "highlight": [
+          "miss"
+        ]
+      },
+      {
+        "label": "盯命中率",
+        "caption": "命中率掉了，说明键设计有问题",
+        "target": "观察",
+        "highlight": [
+          "rate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "带缓存的流水线",
+      "stages": [
+        {
+          "label": "恢复缓存",
+          "detail": "键 = 锁文件哈希"
+        },
+        {
+          "label": "安装依赖",
+          "detail": "命中则秒过"
+        },
+        {
+          "label": "构建与测试",
+          "detail": "正常执行"
+        }
+      ],
+      "panelTitle": "运行日志",
+      "log": [
+        "Cache restored from key: linux-node-v3-8f2ac1",
+        "依赖目录已存在，跳过安装（1.2s）",
+        "npm ci 未执行",
+        "构建 42s，测试 31s"
+      ],
+      "result": "这一次省下的是安装依赖的 90 秒"
+    }
+  },
+  "points": [
+    {
+      "title": "键要跟着输入变化",
+      "body": "缓存键由影响结果的输入组合而成：锁文件哈希、操作系统、运行时版本。写成一个固定字符串，锁文件换了还会拿回旧依赖，报错很难解释。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "按锁文件哈希",
+            "width": "22%",
+            "value": "命中且安全"
+          },
+          {
+            "label": "固定字符串",
+            "width": "95%",
+            "value": "命中但过期"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别把密钥与临时文件存进去",
+      "body": "缓存能被同一仓库的其他任务读到。把凭证、构建出来的配置、日志一起塞进去，等于把秘密留在公共存储里，还很难追查。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "只存依赖与产物",
+          "凭证走密钥管理",
+          "定期清旧缓存"
+        ]
+      }
+    },
+    {
+      "title": "看命中率，不只看总时长",
+      "body": "总时长受网络与机器影响，波动很大。命中率掉下来，说明键里混进了每次都变的东西，比如时间戳或分支名，这时优化键比加机器有效。",
+      "demo": {
+        "kind": "code",
+        "text": "key: os-runtime-hash(lockfile)"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "把缓存键写成一个固定不变的字符串，最可能发生什么？",
+    "options": [
+      "锁文件换了仍复用旧依赖，出现难以解释的报错",
+      "缓存永远不命中",
+      "构建会变慢但不会出错"
+    ],
+    "answer": 0,
+    "explain": "键固定就意味着永远是同一个缓存，即使依赖清单已经变了也会把旧目录恢复回来。表现是本机能跑、流水线报错，或者缺了一个新加的包。让键包含锁文件哈希，输入一变就自动换一份缓存。"
+  },
+  "further": [
+    {
+      "label": "GitHub Actions · 缓存依赖",
+      "url": "https://docs.github.com/en/actions/using-workflows/caching-dependencies-to-speed-up-workflows"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "把装好的依赖按锁文件存一份，下次直接拿回来，别每次重装。"
+}

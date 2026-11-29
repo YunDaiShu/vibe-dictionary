@@ -1,0 +1,149 @@
+{
+  "slug": "cache-invalidation",
+  "zh": "缓存失效",
+  "en": "Cache Invalidation",
+  "tier": "b",
+  "category": "backend",
+  "sub": "consistency",
+  "aliases": [
+    "清缓存",
+    "缓存过期策略"
+  ],
+  "aliasNotes": {
+    "清缓存": "口语说法，指让旧缓存不再被读"
+  },
+  "question": "数据明明改了，为什么用户那边还是旧的，非得刷新一次才变呢？",
+  "definition": "缓存失效是在数据变化时让旧缓存不再被使用，避免读到过期内容。",
+  "example": "改完价格立刻删掉对应缓存键，下一次请求自然回源读到最新数据。",
+  "prerequisites": [
+    "cache",
+    "cache-key"
+  ],
+  "prompts": {
+    "vague": "运营改了价格，用户看到的还是老价格，每次都要手工清缓存，烦死了。",
+    "precise": "目标：让改动后的数据尽快被读到。边界：只讨论失效方式与时机，不改缓存结构；不要靠人工清缓存救急。验收：说明删除与更新两种做法的差别；给出一个能覆盖多处引用的失效写法；指出先写库后删缓存之间的空档会读到什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "改一次价格之后",
+    "steps": [
+      {
+        "label": "写入新数据",
+        "caption": "先落库，事务提交完成",
+        "target": "写库",
+        "highlight": [
+          "db"
+        ]
+      },
+      {
+        "label": "删掉缓存键",
+        "caption": "删比改更稳，避免并发写覆盖",
+        "target": "删除",
+        "highlight": [
+          "del"
+        ]
+      },
+      {
+        "label": "下次请求回源",
+        "caption": "读不到就查库，再写回缓存",
+        "target": "回源",
+        "highlight": [
+          "back"
+        ]
+      },
+      {
+        "label": "防住穿透",
+        "caption": "没人查的键也别让请求全砸到库",
+        "target": "兜底",
+        "highlight": [
+          "guard"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "一次改价的完整链路",
+      "stages": [
+        {
+          "label": "写库",
+          "detail": "价格 99 → 89"
+        },
+        {
+          "label": "删缓存",
+          "detail": "product:1042"
+        },
+        {
+          "label": "回源回填",
+          "detail": "下次读到 89 并写回"
+        }
+      ],
+      "panelTitle": "缓存日志",
+      "log": [
+        "UPDATE products SET price=89 WHERE id=1042",
+        "DEL product:1042",
+        "GET product:1042 → miss",
+        "回填 product:1042 = 89"
+      ],
+      "result": "用户刷新不再需要，读到的一定是新价格"
+    }
+  },
+  "points": [
+    {
+      "title": "删缓存比改缓存稳",
+      "body": "并发下两个请求同时写缓存，容易把旧值写回去。删掉让下次请求自己回源，虽然多一次查询，但不会写进错的东西。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "直接删",
+            "width": "22%",
+            "value": "不会写错"
+          },
+          {
+            "label": "改缓存",
+            "width": "90%",
+            "value": "并发会写回旧值"
+          }
+        ]
+      }
+    },
+    {
+      "title": "所有相关键都要能算出来",
+      "body": "同一条数据的缓存常常有多个维度：按编号、按列表、按筛选条件。只删掉一个，其余仍返回旧值。写代码时就把这些键的生成规则固定下来。",
+      "demo": {
+        "kind": "code",
+        "text": "product:1042 · list:new · cat:book"
+      }
+    },
+    {
+      "title": "空档期要接受或补偿",
+      "body": "写库与删缓存之间有一个极短的窗口，这期间读到的可能还是旧值。对价格这类敏感数据，可以延迟再删一次，或者干脆容忍并加上版本校验。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "容忍窗口",
+          "延迟双删",
+          "带版本校验"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "改了价格只删掉按编号缓存，另有两个按列表与筛选条件生成的键，会发生什么？",
+    "options": [
+      "列表页与筛选页仍然显示旧价格",
+      "三个缓存会自动一起失效",
+      "数据库会报错"
+    ],
+    "answer": 0,
+    "explain": "缓存是按键独立的，删掉一个不影响其他。用户从列表页进来看到的还是旧价，点进详情页才变，这种不一致最难排查。写缓存前先把同一数据的多种键整理成固定规则，改一处时全部覆盖。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP 缓存",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "数据一变就让旧缓存作废，别让人手工清来清去。"
+}

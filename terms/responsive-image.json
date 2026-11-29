@@ -1,0 +1,158 @@
+{
+  "slug": "responsive-image",
+  "zh": "响应式图片",
+  "en": "Responsive Image",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "performance",
+  "aliases": [
+    "多尺寸图片",
+    "自适应图"
+  ],
+  "aliasNotes": {
+    "自适应图": "口语说法，指按屏幕挑尺寸"
+  },
+  "question": "同一张图，手机上下载了桌面那么大的一张，这不是白花流量吗？",
+  "definition": "响应式图片按屏幕宽度或像素密度，从多份尺寸里挑最合适的一份。",
+  "example": "手机只用四百像素宽的图，桌面才拿一千六百像素的那份，流量差四倍。",
+  "prerequisites": [
+    "html",
+    "image"
+  ],
+  "prompts": {
+    "vague": "手机上打开特别慢，是不是图太大了，可我不敢压缩怕糊啊？",
+    "precise": "目标：给一张图准备多份尺寸，让浏览器自己挑。边界：只改图片标签与资源，不动布局；不要用脚本手动换图。验收：说明宽度描述与尺寸描述各管什么；给出一份可以直接抄的写法；指出漏了尺寸描述会出现什么后果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "浏览器怎么挑那张图",
+    "steps": [
+      {
+        "label": "列出候选",
+        "caption": "同一画面准备好几份尺寸",
+        "target": "候选",
+        "highlight": [
+          "set"
+        ]
+      },
+      {
+        "label": "告诉它显示多宽",
+        "caption": "不写这句，浏览器只能保守挑大的",
+        "target": "尺寸",
+        "highlight": [
+          "sizes"
+        ]
+      },
+      {
+        "label": "它自己选",
+        "caption": "按屏幕宽度和像素密度匹配",
+        "target": "选择",
+        "highlight": [
+          "pick"
+        ]
+      },
+      {
+        "label": "回头量一遍",
+        "caption": "在真机网络下面看下载量",
+        "target": "验证",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一张图的下载量",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "只用大图",
+          "style": {
+            "width": "100%"
+          },
+          "value": "1.8 MB",
+          "note": "手机上很浪费"
+        },
+        {
+          "label": "多尺寸自适应",
+          "style": {
+            "width": "26%"
+          },
+          "value": "0.4 MB",
+          "note": "画面一样清楚"
+        }
+      ],
+      "tips": [
+        "只用一份大图最省事，也最费流量",
+        "备好几份之后，手机只拿小的那份",
+        "小图放大到桌面会糊，所以不能只留一份",
+        "两种设备各测一次，才敢说做对了"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "多份尺寸比一张巨图省事",
+      "body": "常见做法是准备三份：四百、八百、一千六百像素宽。看着麻烦，但手机流量能省下大半，首屏时间也跟着降。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "1600px 原图",
+            "width": "100%",
+            "value": "1.8 MB"
+          },
+          {
+            "label": "400px 小图",
+            "width": "22%",
+            "value": "0.4 MB"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别漏了显示宽度",
+      "body": "只列候选、不写它实际显示多宽，浏览器为了保险会挑大的那份，等于白做。尺寸描述这一行是省流量的关键，也是最常被忘的一行。",
+      "demo": {
+        "kind": "code",
+        "text": "srcset=\"a-400.jpg 400w, a-800.jpg 800w\" sizes=\"100vw\""
+      }
+    },
+    {
+      "title": "预留宽高防跳动",
+      "body": "图片没写宽高比时，加载完成会把下面的内容顶下去，用户正准备点的按钮就跑了。写上宽高或者比例，布局从一开始就占好位置。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "写宽高",
+          "写比例",
+          "占好位置"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "只写了多份候选尺寸，却漏掉显示宽度那一行，会怎样？",
+    "options": [
+      "浏览器保守地挑较大的那份，省流量白做",
+      "页面直接报错不显示图片",
+      "图片会变成黑白的"
+    ],
+    "answer": 0,
+    "explain": "浏览器要在下载之前决定拿哪份，而它只能靠显示宽度推算。这行缺失时它不知道这张图在页面上占多宽，为了不糊只能挑大的。补上之后，手机才会真的拿到小图。"
+  },
+  "further": [
+    {
+      "label": "MDN · 响应式图片",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn/HTML/Multimedia_and_embedding/Responsive_images"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "准备几份尺寸，让浏览器按屏幕挑最小的够用那份。"
+}

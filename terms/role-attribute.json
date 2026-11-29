@@ -1,0 +1,154 @@
+{
+  "slug": "role-attribute",
+  "zh": "角色属性",
+  "en": "ARIA Role",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "a11y",
+  "aliases": [
+    "元素角色",
+    "角色声明"
+  ],
+  "aliasNotes": {
+    "元素角色": "指读屏把它当成什么来念"
+  },
+  "question": "读屏软件把图标按钮念成「图片」，它是靠什么判断的呢？",
+  "definition": "角色属性告诉辅助技术这个元素是什么，决定它被念成什么。",
+  "example": "给图标按钮补上按钮角色和名称，读屏才会念出「搜索，按钮」。",
+  "prerequisites": [
+    "semantic-html",
+    "name-role-value"
+  ],
+  "prompts": {
+    "vague": "有用户说我们的图标按钮用读屏念出来是「图片」，该怎么补啊？",
+    "precise": "目标：让辅助技术正确识别元素身份。边界：只补角色与名称，不改视觉样式；不要用角色去掩盖本该换标签的地方。验收：说明原生标签自带角色时为什么不该再声明；给出一个图标按钮的完整写法；指出乱加角色会让用户听到什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "身份从哪来，名字从哪来",
+    "steps": [
+      {
+        "label": "原生标签自带角色",
+        "caption": "按钮标签天然就是按钮，不用再声明",
+        "target": "原生",
+        "highlight": [
+          "native"
+        ]
+      },
+      {
+        "label": "普通容器没有角色",
+        "caption": "div 只会被念成普通文本块",
+        "target": "缺失",
+        "highlight": [
+          "miss"
+        ]
+      },
+      {
+        "label": "声明角色",
+        "caption": "告诉读屏「这是一颗按钮」",
+        "target": "声明",
+        "highlight": [
+          "decl"
+        ]
+      },
+      {
+        "label": "再补一个名字",
+        "caption": "光有角色没名字，念出来只有「按钮」",
+        "target": "名称",
+        "highlight": [
+          "name"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "三种写法的身份与名称",
+      "rules": [
+        {
+          "selector": "<button> 搜索</button>",
+          "prop": "角色",
+          "value": "按钮（自动）",
+          "winner": true
+        },
+        {
+          "selector": "<div> 图标 </div>",
+          "prop": "角色",
+          "value": "无，被念成普通文本",
+          "winner": false
+        },
+        {
+          "selector": "<div role=\"button\" aria-label=\"搜索\">",
+          "prop": "角色",
+          "value": "按钮（手动声明）",
+          "winner": true
+        }
+      ],
+      "result": "角色加名称齐全，读屏才会念「搜索，按钮」",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "原生标签优先",
+      "body": "能用按钮标签就别用 div 加角色。原生标签自带键盘行为、焦点顺序和默认样式，手动声明的角色只改了「被念成什么」，行为还得你自己补。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "原生按钮",
+          "原生链接",
+          "原生输入框"
+        ]
+      }
+    },
+    {
+      "title": "角色要配名字",
+      "body": "只有角色没有名称时，读屏会念「按钮」然后沉默，用户不知道这颗按钮干什么。图标按钮尤其容易漏，因为屏幕上只有一个小图形。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只有角色",
+            "width": "40%",
+            "value": "不知用途"
+          },
+          {
+            "label": "角色加名称",
+            "width": "95%",
+            "value": "一听就懂"
+          }
+        ]
+      }
+    },
+    {
+      "title": "角色补不了行为",
+      "body": "声明成按钮之后，键盘的空格与回车并不会自动生效，你得自己监听。所以「换个标签」通常比「加个角色」省事，也更不容易漏。",
+      "demo": {
+        "kind": "code",
+        "text": "role=\"button\" 还需要自己处理 Enter 与空格"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "给一个 div 加上按钮角色之后，键盘按空格能触发吗？",
+    "options": [
+      "不能，按键行为还要自己补",
+      "能，浏览器会自动补上",
+      "能，只要再改一下样式"
+    ],
+    "answer": 0,
+    "explain": "角色只影响辅助技术如何描述这个元素，不会带来原生按钮的键盘行为。用户按空格没有反应，体验反而更糟。能换成原生按钮标签就换；确实换不了，再把按键处理补上。"
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA 角色参考",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Roles"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "它决定读屏把你念成什么，配上名字才说得完整。"
+}

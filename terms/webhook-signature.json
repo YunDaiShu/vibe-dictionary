@@ -1,0 +1,137 @@
+{
+  "slug": "webhook-signature",
+  "zh": "Webhook 验签",
+  "en": "Webhook Signature",
+  "tier": "b",
+  "category": "backend",
+  "sub": "security",
+  "aliases": [
+    "回调验签",
+    "签名校验"
+  ],
+  "aliasNotes": {
+    "回调验签": "指收到回调时先验一遍来源"
+  },
+  "question": "别人往我们的回调地址狂发假请求，怎么确认是真是假呢？",
+  "definition": "Webhook 验签是用共享密钥对回调内容算签名，收到后比对是否一致。",
+  "example": "对方用密钥对时间戳加请求体算一串值放进请求头，你算一遍看是否相同。",
+  "prerequisites": [
+    "webhook",
+    "secret-rotation"
+  ],
+  "prompts": {
+    "vague": "我们的回调接口谁都能调，万一有人伪造一条支付成功，怎么防啊？",
+    "precise": "目标：让伪造的回调无法通过校验。边界：只讨论验签与重放防护，不改业务处理；不要用白名单地址代替签名。验收：说明签名为什么要带时间戳；给出验签的比对顺序；指出只比对内容不比对时间会漏掉什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条回调怎么被验明正身",
+    "steps": [
+      {
+        "label": "取原始请求体",
+        "caption": "先别解析，解析后空格顺序会变",
+        "target": "原文",
+        "highlight": [
+          "raw"
+        ]
+      },
+      {
+        "label": "按约定拼串",
+        "caption": "时间戳加请求体，用共享密钥算一遍",
+        "target": "算签",
+        "highlight": [
+          "sign"
+        ]
+      },
+      {
+        "label": "和请求头比",
+        "caption": "用等长比对，别用普通字符串比较",
+        "target": "比对",
+        "highlight": [
+          "cmp"
+        ]
+      },
+      {
+        "label": "再看时间戳",
+        "caption": "太旧的就是重放，直接拒掉",
+        "target": "防重放",
+        "highlight": [
+          "replay"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一条合法的回调请求",
+      "method": "POST",
+      "path": "/webhook/payment",
+      "requestHeaders": [
+        "X-Signature: t=1764374400,v1=5d41402abc4b2a76",
+        "X-Timestamp: 1764374400",
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK（验签通过）",
+      "response": "{\n  \"ok\": true,\n  \"order\": \"A1042\",\n  \"status\": \"paid\"\n}",
+      "note": "签名不符或时间戳超 5 分钟，一律返回 401"
+    }
+  },
+  "points": [
+    {
+      "title": "签名必须带时间戳",
+      "body": "只对内容算签名，攻击者截获一条合法请求后可以无限次重放。把时间戳拼进待签内容，超过几分钟就拒掉，重放才失效。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "签名含时间戳",
+            "width": "20%",
+            "value": "重放无效"
+          },
+          {
+            "label": "只签内容",
+            "width": "95%",
+            "value": "可无限重放"
+          }
+        ]
+      }
+    },
+    {
+      "title": "用原始字节算签名",
+      "body": "先解析成对象再算签名，字段顺序与空格都可能变，算出来的值跟对方永远对不上。签名要拿收到的原始请求体算。",
+      "demo": {
+        "kind": "code",
+        "text": "hmac(secret, timestamp + '.' + rawBody)"
+      }
+    },
+    {
+      "title": "比对要等长，失败也要记",
+      "body": "普通字符串比较会在第一个不同字符处提前返回，理论上能被时间差利用。用等长比对，并且把验签失败单独记下来，异常暴增往往是有人在试。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "等长比对",
+          "失败记日志",
+          "异常暴增要告警"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "验签时只比对内容哈希、不带时间戳，会漏掉什么攻击？",
+    "options": [
+      "把一条合法请求重复发送的重放攻击",
+      "网络丢包",
+      "数据库慢查询"
+    ],
+    "answer": 0,
+    "explain": "同一条合法请求的内容与哈希永远成立，攻击者截获后可以反复发送，每次都通过校验。把时间戳拼进待签内容并设一个容忍窗口，过期的请求就算签名正确也拒绝，重放才真正无效。"
+  },
+  "further": [
+    {
+      "label": "RFC 2104 · HMAC 规范",
+      "url": "https://www.rfc-editor.org/rfc/rfc2104.html"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "用共享密钥算一遍签名再加时间戳，假的进不来，旧的也不好使。"
+}

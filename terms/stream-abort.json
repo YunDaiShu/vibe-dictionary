@@ -1,0 +1,137 @@
+{
+  "slug": "stream-abort",
+  "zh": "中断生成",
+  "en": "Stream Abort",
+  "tier": "b",
+  "category": "ai",
+  "sub": "ai-basics",
+  "aliases": [
+    "停止生成",
+    "取消请求"
+  ],
+  "aliasNotes": {
+    "停止生成": "界面上那颗按钮的名字"
+  },
+  "question": "点了停止生成，模型是真的停下来了，还是只是我看不见了呢？",
+  "definition": "中断生成是由客户端掐断连接，服务端随即停止继续产出内容。",
+  "example": "发现它一开始就答偏了立刻点停止，后面那一大段 token 的钱就省下来了。",
+  "prerequisites": [
+    "streaming-response",
+    "token-cost"
+  ],
+  "prompts": {
+    "vague": "它一开始答偏我就想掐掉重来，直接点停止会不会其实还在扣钱啊？",
+    "precise": "目标：把停止做对，既省钱又不留半截状态。边界：只处理这一条请求；不要影响同时进行的其他请求。验收：说明客户端断开后服务端会怎样；给出中断后必须清理的三样东西；指出中断与超时在日志里该怎么区分。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次中断的完整路径",
+    "steps": [
+      {
+        "label": "开始流式",
+        "caption": "连接打开，第一个字先到",
+        "target": "开始",
+        "highlight": [
+          "open"
+        ]
+      },
+      {
+        "label": "发现偏题",
+        "caption": "读了三十个字就知道方向不对",
+        "target": "判断",
+        "highlight": [
+          "judge"
+        ]
+      },
+      {
+        "label": "掐断连接",
+        "caption": "客户端主动断开，服务端停止产出",
+        "target": "中断",
+        "highlight": [
+          "abort"
+        ]
+      },
+      {
+        "label": "清理半截状态",
+        "caption": "半截的 JSON、loading、重试计数都要复位",
+        "target": "收尾",
+        "highlight": [
+          "clean"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "被中断的那次请求",
+      "method": "POST",
+      "path": "/v1/messages",
+      "requestHeaders": [
+        "Accept: text/event-stream",
+        "signal: AbortController",
+        "max_tokens: 2000"
+      ],
+      "status": "499 客户端关闭请求",
+      "response": "data: {\"delta\":\"这个问题的答案可以分为\"}\n[用户已中断]\n[服务端停止继续生成]",
+      "note": "日志里记成用户中断，不计入失败率"
+    }
+  },
+  "points": [
+    {
+      "title": "断开就是停",
+      "body": "多数服务端在连接断开后就会停止继续生成，后面的部分不再计费。真正多花钱的是「让它说完再丢掉」，所以要停就早点停，别等结尾。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "立刻中断",
+            "width": "18%",
+            "value": "只付这些"
+          },
+          {
+            "label": "等它说完",
+            "width": "100%",
+            "value": "全额照付"
+          }
+        ]
+      }
+    },
+    {
+      "title": "中断也要收拾现场",
+      "body": "半截的 JSON 解析不下去，按钮还停在加载中，重试计数还挂着。断的时候顺手把这三样复位，用户才不会看到一段卡死的界面。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "半截 JSON",
+          "加载状态",
+          "重试计数"
+        ]
+      }
+    },
+    {
+      "title": "别把中断当失败",
+      "body": "用户主动停止和网络超时在日志里长得像，混在一起会让错误率虚高，还会把真正的问题淹掉。给它单独一个状态，告警才看得准。",
+      "demo": {
+        "kind": "code",
+        "text": "status = aborted_by_user：不计入错误率"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "用户点了停止生成，日志里最应该记成什么？",
+    "options": [
+      "用户主动中断，单独一类状态",
+      "请求失败，计入错误率",
+      "什么都不用记"
+    ],
+    "answer": 0,
+    "explain": "主动中断是正常操作，不是系统故障。如果把它算进失败率，错误率会随用户耐心波动，真正需要排查的超时会淹没在噪声里。单独记一类，既能统计用户耐心，又不污染可用性指标。"
+  },
+  "further": [
+    {
+      "label": "MDN · AbortController",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/AbortController"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "它答偏时你可以掐断，省下的是后半段真金白银的 token。"
+}

@@ -1,0 +1,154 @@
+{
+  "slug": "composite-index",
+  "zh": "联合索引",
+  "en": "Composite Index",
+  "tier": "b",
+  "category": "backend",
+  "sub": "database",
+  "aliases": [
+    "复合索引",
+    "多列索引"
+  ],
+  "aliasNotes": {
+    "复合索引": "同一个意思的另一种叫法"
+  },
+  "question": "同样是两个字段，为什么换一下顺序查询就慢了十倍呢？",
+  "definition": "联合索引把两个字段按顺序合成一条，顺序决定能用到哪一段。",
+  "example": "按「用户加时间」建索引，查某用户最近订单就能顺着索引走下去。",
+  "prerequisites": [
+    "index-db",
+    "query-plan"
+  ],
+  "prompts": {
+    "vague": "我给两个字段都单独建了索引，可带两个条件的查询还是很慢，为什么啊？",
+    "precise": "目标：让多条件查询用上一条联合索引。边界：只讨论索引字段与顺序，不改业务 SQL 语义；不要见字段就建索引。验收：说明最左前缀为什么让顺序变得重要；给出一个能覆盖这种查询的索引设计；指出范围条件放在中间会截断什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "设计一条联合索引",
+    "steps": [
+      {
+        "label": "先看等值条件",
+        "caption": "user_id = ? 这种最该放最左",
+        "target": "等值",
+        "highlight": [
+          "eq"
+        ]
+      },
+      {
+        "label": "再排范围条件",
+        "caption": "created_at > ? 放在后面",
+        "target": "范围",
+        "highlight": [
+          "range"
+        ]
+      },
+      {
+        "label": "范围之后不再有用",
+        "caption": "后面的列只能回表再筛",
+        "target": "截断",
+        "highlight": [
+          "cut"
+        ]
+      },
+      {
+        "label": "看执行计划确认",
+        "caption": "真的走索引了才算数",
+        "target": "验证",
+        "highlight": [
+          "plan"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "两种字段顺序，两种命运",
+      "rules": [
+        {
+          "selector": "index (user_id, created_at)",
+          "prop": "查询 user_id = ? AND created_at > ?",
+          "value": "两列都用上",
+          "winner": true
+        },
+        {
+          "selector": "index (created_at, user_id)",
+          "prop": "查询 user_id = ? AND created_at > ?",
+          "value": "只用上 created_at",
+          "winner": false
+        },
+        {
+          "selector": "user_id 单列索引",
+          "prop": "同一查询",
+          "value": "能定位用户，但范围还要回表",
+          "winner": false
+        }
+      ],
+      "result": "字段一样，顺序不同，能走的路就不同",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "最左前缀决定起点",
+      "body": "联合索引只有在用到最左那一列时才有入口。查询里没有最左列，整条索引就用不上，这跟建了几列没关系。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "带上最左列",
+            "width": "18%",
+            "value": "直接定位"
+          },
+          {
+            "label": "只用右边列",
+            "width": "100%",
+            "value": "整表扫"
+          }
+        ]
+      }
+    },
+    {
+      "title": "范围条件放到最后",
+      "body": "一旦遇到范围比较，索引后面那几列就基本用不上了。所以等值条件放前面、范围条件放后面，是联合索引最实用的一条排法。",
+      "demo": {
+        "kind": "code",
+        "text": "index (user_id, status, created_at)"
+      }
+    },
+    {
+      "title": "别给每列都单建",
+      "body": "三个字段各建一个索引，多半不如一条按顺序排好的联合索引。索引越多，写入越慢、占的空间越大，收益却常常重叠。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "等值在前",
+          "范围在后",
+          "单列索引别重复"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "查询条件是 user_id = ? AND created_at > ?，索引该怎么建最合适？",
+    "options": [
+      "index (user_id, created_at)",
+      "index (created_at, user_id)",
+      "只给 created_at 建单列索引"
+    ],
+    "answer": 0,
+    "explain": "等值条件放最左能直接定位到一小段，后面的时间范围再在这段里筛。反过来把时间放最左，范围会立刻铺开，user_id 那一列基本用不上。只建时间单列索引则要扫过所有用户的数据。"
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · 多列索引",
+      "url": "https://www.postgresql.org/docs/current/indexes-multicolumn.html"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "等值列放最左，范围列放后面，一条索引顶三条。"
+}

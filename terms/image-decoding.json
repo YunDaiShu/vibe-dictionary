@@ -1,0 +1,147 @@
+{
+  "slug": "image-decoding",
+  "zh": "图片解码",
+  "en": "Image Decoding",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "performance",
+  "aliases": [
+    "解码时机",
+    "异步解码"
+  ],
+  "aliasNotes": {
+    "异步解码": "指 decoding=async 那个属性"
+  },
+  "question": "明明图都下完了，滚动到那一屏还是卡一下，是什么在拖慢呢？",
+  "definition": "图片解码是把下载好的压缩数据还原成像素，这一步同样占主线程时间。",
+  "example": "同一屏放六张大图，边解码边渲染就会掉帧，先解好再画就顺了。",
+  "prerequisites": [
+    "image-format",
+    "reflow-repaint"
+  ],
+  "prompts": {
+    "vague": "图都加载完了，滚到那一块还是会顿一下，是不是我代码写得有问题啊？",
+    "precise": "目标：把解码挪到不影响滚动的位置。边界：只处理图片解码与排布，不改整体布局；不要为了顺畅把图全删。验收：说明下载完成与解码完成是两件事；给出两种能减轻卡顿的写法；指出一次性插入大量图片时最先崩的地方。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从文件到像素的四步",
+    "steps": [
+      {
+        "label": "下载",
+        "caption": "把压缩过的文件拿回来",
+        "target": "下载",
+        "highlight": [
+          "dl"
+        ]
+      },
+      {
+        "label": "解码",
+        "caption": "还原成像素，这一步要占主线程",
+        "target": "解码",
+        "highlight": [
+          "decode"
+        ]
+      },
+      {
+        "label": "布局",
+        "caption": "确定它占多大位置",
+        "target": "布局",
+        "highlight": [
+          "layout"
+        ]
+      },
+      {
+        "label": "绘制",
+        "caption": "把像素画到屏幕上",
+        "target": "绘制",
+        "highlight": [
+          "paint"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "六张大图同屏",
+      "panes": [
+        {
+          "title": "边解码边画",
+          "tone": "bad",
+          "lines": [
+            "滚动到这一屏：连续掉帧",
+            "每张图解码十几毫秒，六张排队"
+          ],
+          "note": "用户感到明显的顿"
+        },
+        {
+          "title": "提前解码",
+          "tone": "good",
+          "lines": [
+            "进入视口前先解好",
+            "滚动时只剩绘制"
+          ],
+          "note": "滚动基本顺滑"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "下载完不等于能画",
+      "body": "文件到了只是第一步，还得解码成像素才能显示。卡顿往往发生在解码那一刻，而不是下载那一刻，所以看网络面板看不出问题。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "已下载",
+          "已解码",
+          "已绘制"
+        ]
+      }
+    },
+    {
+      "title": "把解码标成异步",
+      "body": "给图片加上异步解码的标记，浏览器会挑合适的时机解，不挡住当下的滚动与点击。改动只有一行，收益在有大量图片的页面上很明显。",
+      "demo": {
+        "kind": "code",
+        "text": "<img src=\"a.jpg\" decoding=\"async\" loading=\"lazy\">"
+      }
+    },
+    {
+      "title": "别一次插几十张",
+      "body": "长列表里一次性把几十张图塞进页面，浏览器要连着解几十次，再快的机器也会掉帧。分批插入或者按需渲染，是更根本的修法。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次插 40 张",
+            "width": "100%",
+            "value": "明显掉帧"
+          },
+          {
+            "label": "分 5 批插",
+            "width": "25%",
+            "value": "基本平稳"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "图片在网络面板里显示已下载完成，滚动时仍然卡顿。最可能的原因是什么？",
+    "options": [
+      "解码阶段在主线程上占用时间",
+      "下载其实还没开始",
+      "图片格式不被支持"
+    ],
+    "answer": 0,
+    "explain": "下载和解码是两个阶段。文件到本地只是拿到了压缩数据，必须解码成像素才能画出来，而解码会占用主线程。在网络面板看不出问题，要用性能面板看主线程那段长任务，才知道卡在哪。"
+  },
+  "further": [
+    {
+      "label": "MDN · img 的 decoding 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decoding"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "图下完了还得解码，卡顿常常发生在解码那一瞬间。"
+}

@@ -1,0 +1,136 @@
+{
+  "slug": "deprecation",
+  "zh": "弃用策略",
+  "en": "Deprecation",
+  "tier": "b",
+  "category": "backend",
+  "sub": "api",
+  "aliases": [
+    "下线计划",
+    "停止维护"
+  ],
+  "aliasNotes": {
+    "下线计划": "强调它是一段时间表，不是一次删除"
+  },
+  "question": "老接口还有人用，直接删会炸，那该怎么安全地停掉呢？",
+  "definition": "弃用策略是让旧接口逐步退场的安排：先标记、再观察、最后移除。",
+  "example": "先在响应头里标弃用并给出替代地址，等调用量降到零再删除。",
+  "prerequisites": [
+    "api-versioning",
+    "semver"
+  ],
+  "prompts": {
+    "vague": "有个老接口我们想删掉，可不知道还有谁在用，怎么查怎么停啊？",
+    "precise": "目标：把旧能力安全退场，不惊动还在用的调用方。边界：只讨论标记与下线节奏，不改新接口设计；不要直接删。验收：说明标记弃用与真正移除之间要留什么步骤；给出一个能主动告知调用方的方式；指出只看文档不看调用日志会漏掉什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从标记到移除的四个阶段",
+    "steps": [
+      {
+        "label": "标记弃用",
+        "caption": "文档与响应头同时标注，附替代方案",
+        "target": "标记",
+        "highlight": [
+          "mark"
+        ]
+      },
+      {
+        "label": "盯调用量",
+        "caption": "按调用方分组看还有谁在用",
+        "target": "观察",
+        "highlight": [
+          "watch"
+        ]
+      },
+      {
+        "label": "主动通知",
+        "caption": "给还在用的账号发邮件与站内信",
+        "target": "通知",
+        "highlight": [
+          "notify"
+        ]
+      },
+      {
+        "label": "到期移除",
+        "caption": "调用量归零或期限到了再删",
+        "target": "移除",
+        "highlight": [
+          "remove"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "一个被标记弃用的响应",
+      "method": "GET",
+      "path": "/v1/orders?legacy=1",
+      "requestHeaders": [
+        "Authorization: Bearer ***",
+        "User-Agent: partner-app/2.3"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"data\": [...],\n  \"warnings\": [\n    \"此接口将于 2027-03-01 停用\",\n    \"请改用 /v2/orders\"\n  ]\n}",
+      "note": "响应头同时带 Deprecation 与替代地址"
+    }
+  },
+  "points": [
+    {
+      "title": "标记与移除之间要有时间",
+      "body": "标记当天就删，等于没标记。中间那段观察期是给调用方改代码的，通常至少留三个月，跨年结算的系统还要更长。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "留 3 个月",
+            "width": "25%",
+            "value": "来得及改"
+          },
+          {
+            "label": "标记即删除",
+            "width": "100%",
+            "value": "直接炸"
+          }
+        ]
+      }
+    },
+    {
+      "title": "主动通知，别等人发现",
+      "body": "文档里写一句弃用，实际没人会看。按调用日志找出还在用的账号，发邮件加站内信，附上改法与截止日期，才是真的通知。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "响应头标注",
+          "邮件通知",
+          "站内公告"
+        ]
+      }
+    },
+    {
+      "title": "看日志，不看文档",
+      "body": "文档里写着「已无调用」经常是猜的。按账号维度统计真实调用量，才知道最后那几条请求是谁发的，也才敢按下删除。",
+      "demo": {
+        "kind": "code",
+        "text": "SELECT caller, count(*) FROM api_log WHERE path='/v1/orders'"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "决定下线一个老接口时，最不该做的是什么？",
+    "options": [
+      "直接删除，指望调用方自己发现",
+      "先标弃用并通知已知调用方",
+      "按账号统计调用量再决定时间"
+    ],
+    "answer": 0,
+    "explain": "直接删除会让还在跑的对接方瞬间报错，而他们往往并不知道你在做下线。先标记、再通知、最后按调用量归零删除，这条路径慢但不会把别人的业务放在风险里。"
+  },
+  "further": [
+    {
+      "label": "RFC 9745 · Deprecation 响应头",
+      "url": "https://www.rfc-editor.org/rfc/rfc9745.html"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "先标记、再通知、盯着调用量，最后才敢删。"
+}

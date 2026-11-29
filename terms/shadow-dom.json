@@ -1,0 +1,154 @@
+{
+  "slug": "shadow-dom",
+  "zh": "Shadow DOM",
+  "en": "Shadow DOM",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "影子树",
+    "样式隔离树"
+  ],
+  "aliasNotes": {
+    "影子树": "指宿主内部那棵独立的树"
+  },
+  "question": "引了别人的组件，它把我全局的按钮样式也改乱了，能隔开吗？",
+  "definition": "Shadow DOM 给一段结构单独的样式作用域，内外互不影响。",
+  "example": "组件里的按钮改了样式，页面上的按钮纹丝不动，因为它们在两棵树上。",
+  "prerequisites": [
+    "web-component",
+    "css-specificity"
+  ],
+  "prompts": {
+    "vague": "我引了第三方组件，结果我全局的按钮样式把它也改了，怎么隔开啊？",
+    "precise": "目标：让组件样式不外泄、外部样式不入侵。边界：只讨论影子树与样式边界，不改组件功能；不要把所有东西都塞进去。验收：说明哪些样式能穿过去、哪些不能；给出一个带插槽的最小结构；指出影子树里拿不到全局样式时会踩什么坑。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "把组件关进自己的样式世界",
+    "steps": [
+      {
+        "label": "建一个宿主",
+        "caption": "页面上先有一个占位的自定义元素",
+        "target": "宿主",
+        "highlight": [
+          "host"
+        ]
+      },
+      {
+        "label": "挂一棵影子树",
+        "caption": "组件内部结构都放进去",
+        "target": "影子树",
+        "highlight": [
+          "tree"
+        ]
+      },
+      {
+        "label": "内部样式封闭",
+        "caption": "外部类名进不来，内部样式不出去",
+        "target": "封闭",
+        "highlight": [
+          "seal"
+        ]
+      },
+      {
+        "label": "用插槽留出口",
+        "caption": "需要外部塞内容的地方留 slot",
+        "target": "插槽",
+        "highlight": [
+          "slot"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "同一条规则在两棵树上的命运",
+      "rules": [
+        {
+          "selector": "页面全局 .btn",
+          "prop": "background",
+          "value": "品牌绿",
+          "winner": true
+        },
+        {
+          "selector": "影子树内 .btn",
+          "prop": "background",
+          "value": "次要灰",
+          "winner": true
+        },
+        {
+          "selector": "页面全局 .btn 想改进影子树",
+          "prop": "background",
+          "value": "被样式边界拦下",
+          "winner": false
+        }
+      ],
+      "result": "两套按钮各用各的，谁也不影响谁",
+      "currentByStep": [
+        0,
+        2,
+        1,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "样式默认不互通",
+      "body": "影子树内部只认自己的样式表，外部的类名选择器进不去；反过来，内部写的样式也不会漏到页面上。这一层隔离不需要起前缀，也不会被优先级打架牵连。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "外部进不来",
+          "内部不出去",
+          "不用起前缀"
+        ]
+      }
+    },
+    {
+      "title": "插槽是唯一的出口",
+      "body": "需要在组件里显示外部内容时，靠插槽把节点投进去。这是有意留的接口，除此之外不要指望从外面改内部结构。",
+      "demo": {
+        "kind": "code",
+        "text": "<slot name=\"footer\"></slot>"
+      }
+    },
+    {
+      "title": "主题色要靠可继承的变量",
+      "body": "关进去之后全局字体和颜色都进不来。想让组件跟随主题，把颜色和字体做成可继承的自定义属性，从宿主传进去，而不是硬编码。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "写死颜色",
+            "width": "100%",
+            "value": "换主题就错"
+          },
+          {
+            "label": "传变量进去",
+            "width": "20%",
+            "value": "跟着变"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "组件放进影子树之后，页面上设置的全局字体不再生效，原因是什么？",
+    "options": [
+      "外部选择器命中不到影子树内部，需要用可继承的变量把值传进去",
+      "浏览器有缺陷，换个浏览器就好",
+      "字体文件没有下载完整"
+    ],
+    "answer": 0,
+    "explain": "样式边界是双向的：外部选择器根本匹配不到影子树里的节点，所以全局字体规则自然失效。解决办法是把字体、颜色这类需要跟随主题的值做成可继承的自定义属性，在宿主上设置，让它自然传进去。"
+  },
+  "further": [
+    {
+      "label": "MDN · 使用 Shadow DOM",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_shadow_DOM"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "组件自带一堵墙，里面外面各用各的样式，互不打扰。"
+}

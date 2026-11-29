@@ -1,0 +1,137 @@
+{
+  "slug": "cors-header",
+  "zh": "跨域响应头",
+  "en": "CORS Header",
+  "tier": "b",
+  "category": "backend",
+  "sub": "api",
+  "aliases": [
+    "允许来源头",
+    "预检响应头"
+  ],
+  "aliasNotes": {
+    "允许来源头": "指那个声明谁可以访问的头"
+  },
+  "question": "前端说跨域被拦了，后端加一个头就能解决吗？",
+  "definition": "跨域响应头是服务端用来声明谁可以访问自己资源的几行声明。",
+  "example": "只放行自家三个域名，而不是回一个星号把所有人都放进来。",
+  "prerequisites": [
+    "cors",
+    "preflight"
+  ],
+  "prompts": {
+    "vague": "前端说跨域报错，让我在后端加个头，随便加个星号就行吗？",
+    "precise": "目标：只放行该放行的来源，并让预检通过。边界：只改响应头，不改鉴权逻辑；不要用星号代替白名单。验收：说明四个关键响应头各自管什么；给出带凭证请求时的注意事项；指出把请求里的来源原样回显会带来什么风险。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次带预检的跨域请求",
+    "steps": [
+      {
+        "label": "浏览器先问一句",
+        "caption": "发一个预检请求，问能不能这么调",
+        "target": "预检",
+        "highlight": [
+          "pre"
+        ]
+      },
+      {
+        "label": "服务端回允许头",
+        "caption": "声明允许的来源、方法与头",
+        "target": "允许",
+        "highlight": [
+          "allow"
+        ]
+      },
+      {
+        "label": "带凭证要写明来源",
+        "caption": "星号与凭证不能同时用",
+        "target": "凭证",
+        "highlight": [
+          "cred"
+        ]
+      },
+      {
+        "label": "加 Vary 防串缓存",
+        "caption": "同一地址对不同来源回答不同",
+        "target": "缓存",
+        "highlight": [
+          "vary"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "预检请求与它的回答",
+      "method": "OPTIONS",
+      "path": "/api/orders",
+      "requestHeaders": [
+        "Origin: https://shop.example.com",
+        "Access-Control-Request-Method: POST",
+        "Access-Control-Request-Headers: content-type"
+      ],
+      "status": "204 No Content",
+      "response": "Access-Control-Allow-Origin: https://shop.example.com\nAccess-Control-Allow-Methods: GET, POST\nAccess-Control-Allow-Headers: content-type\nAccess-Control-Max-Age: 600\nVary: Origin",
+      "note": "来源必须在白名单里，否则这行就不会出现"
+    }
+  },
+  "points": [
+    {
+      "title": "星号与凭证不能共存",
+      "body": "带 cookie 的请求要求服务端写明具体来源。写了星号，浏览器会直接拒绝整个响应，无论服务端多宽容。需要凭证就维护一份来源白名单。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "明确来源 + 凭证",
+            "width": "20%",
+            "value": "能用"
+          },
+          {
+            "label": "星号 + 凭证",
+            "width": "95%",
+            "value": "被拒"
+          }
+        ]
+      }
+    },
+    {
+      "title": "别把来源原样回显",
+      "body": "为了避免报错，有的实现把请求里的来源直接复制进允许头，等于对所有人开放。这已经不只是跨域问题，而是把接口交给了任意网站。",
+      "demo": {
+        "kind": "code",
+        "text": "白名单比对通过才回写 Origin，否则不下发这行头"
+      }
+    },
+    {
+      "title": "加 Vary: Origin 防串缓存",
+      "body": "同一地址对不同来源回不同的头，中间缓存若把它们当成同一份内容，A 网站可能拿到 B 网站的授权结果。加上这一行，缓存才按来源分开存。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "白名单",
+          "写明来源",
+          "Vary: Origin"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "带 cookie 的跨域请求，服务端把允许来源写成星号，会怎样？",
+    "options": [
+      "浏览器拒绝响应，凭证请求必须写明具体来源",
+      "请求正常通过",
+      "只有 GET 请求通过"
+    ],
+    "answer": 0,
+    "explain": "带凭证时浏览器要求服务端明确说明信任哪个来源，星号等于「谁都可以」，与凭证的风险不相容，所以整条响应被丢掉。解决办法是维护来源白名单，命中才回写具体来源。"
+  },
+  "further": [
+    {
+      "label": "MDN · 跨源资源共享（CORS）",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS"
+    }
+  ],
+  "updated": "2026-11-29",
+  "summary": "按白名单写明允许谁访问，别用一个星号把门全开。"
+}
