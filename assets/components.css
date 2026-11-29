@@ -2413,8 +2413,12 @@ html[data-mode="dark"][data-accent="rose"]   { --accent:#f79ab8; --accent-strong
 .accent-menu > summary { list-style: none; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); }
 .accent-menu > summary::-webkit-details-marker { display: none; }
 .accent-menu > summary::after { content: ""; width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
-.accent-menu__panel { position: absolute; right: 0; top: 36px; z-index: 60; display: flex; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-card); }
+/* 关闭时彻底隐藏：作者样式的 display 会覆盖 UA 对关闭 details 的 display:none，必须显式写 */
+.accent-menu:not([open]) .accent-menu__panel { display: none; }
+.accent-menu__panel { position: absolute; right: 0; top: 36px; z-index: 60; display: flex; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-card); width: max-content; max-width: calc(100vw - 24px); }
 .accent-dot { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--dot); cursor: pointer; }
 .accent-dot:hover { transform: scale(1.08); }
 .accent-dot[aria-pressed="true"] { border-color: var(--text); }
-@media (max-width: 720px) { .accent-menu__panel { right: -40px; } }
+/* 窄屏导航折行后菜单靠左，面板改为左对齐展开，避免跑到视口外 */
+@media (max-width: 900px) { .accent-menu__panel { right: auto; left: 0; } }
+@media (max-width: 720px) { .accent-menu__panel { right: auto; left: 0; flex-wrap: wrap; max-width: calc(100vw - 32px); } }
