@@ -1,0 +1,56 @@
+{
+  "slug": "virtual-dom",
+  "question": "Patching the real nodes directly works fine, so why does a framework compute a whole virtual tree first?",
+  "definition": "A virtual DOM describes the interface with plain objects, diffs the old and new trees, then writes only the changes back to real nodes.",
+  "example": "One comparison in the console shows what it is doing for you. Put the caret into an input inside a list, then assign innerHTML to the container once: document.activeElement moves off that input and onto body, the new node's value is an empty string, and the old and new nodes compare false with ===. Every reference you were holding dies with the rebuild, and focus, typed input and scroll position go with it. A virtual DOM takes that question off your hands. You describe what this screen should look like, the framework compares two plain object trees, and only the spots that changed are written back to the real DOM. React's list rendering guide adds one hard rule on top: keys must be unique among siblings, and when the data comes from a database you use the primary key directly.",
+  "summary": "Plain objects describe the interface, the framework diffs two trees and writes back only what changed; keys have to follow the data, and on a page that never updates again the diff is pure cost.",
+  "prompts": {
+    "vague": "Everyone says a virtual DOM is faster, but it does an extra pass before touching anything. Faster than what, exactly?",
+    "precise": "Goal: show that a virtual DOM buys predictable updates, not raw speed. Boundaries: stay inside this one layer; no framework selection; the conclusion has to map onto a real screen. Acceptance: say what hand-written work it replaces; give the three steps of one update; name the case where it ends up slower."
+  },
+  "points": [
+    {
+      "title": "What it replaces is hand-written updates",
+      "body": "The check is two steps. Put focus into an input inside a list, assign innerHTML to the container once, then read document.activeElement. It was that input a moment ago and it is body now; document.getElementById('inner').value is an empty string; the old and new nodes compare false with ===. One wholesale rebuild pushes the whole question of which nodes can stay back to you, and missing it once costs focus, input and scroll position. Once a framework takes over, that question stops being answered separately by every update and starts being answered by one comparison pass."
+    },
+    {
+      "title": "A wrong key makes the diff pointless",
+      "body": "Real failure: the key is the array index. Insert a row at the top and row i's key becomes i+1, so the framework decides the position changed occupant, reuses that DOM node where it sits and rewrites only its content. Anything that lives on the node rather than in the data, an uncontrolled input or an expanded panel or a CSS animation's progress, stays put while the data moves down a row, so the half-filled input on screen no longer belongs to the record the user is reading. Switch to a business id and the key follows the data, so an insert only touches the inserted row. React's documentation makes it a hard rule: keys must be unique among siblings and may repeat across arrays."
+    },
+    {
+      "title": "The cost shows up in the extreme",
+      "body": "Compare both on one requirement. On a page that renders once and never updates, this mechanism walks n nodes in each tree on every update when maybe one attribute actually lands in the DOM, whereas el.textContent = '...' touches that one node and has no comparison step at all. So the payoff scales with update frequency: the more list filtering, form wiring and partial refresh you have, the more hand-written work it saves, and on a single-render page it is only an extra pass. You do not have to guess which side your page is on. Read document.querySelectorAll('*').length in the console, then count how many nodes one interaction really changes; the wider the gap between those two numbers, the more the comparison is worth."
+    }
+  ],
+  "flow": {
+    "title": "One data change through to a screen update",
+    "steps": [
+      {
+        "label": "State changes",
+        "caption": "The data moved; the screen has not."
+      },
+      {
+        "label": "Build a new tree",
+        "caption": "Plain objects describe the new structure."
+      },
+      {
+        "label": "Diff the two",
+        "caption": "Compare level by level and find the changed spots."
+      },
+      {
+        "label": "Write to real nodes",
+        "caption": "Touch only the few places that differ."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a virtual DOM actually solve?",
+    "options": [
+      "Making updates predictable and scheduled in one place",
+      "Making every page faster",
+      "Writing fewer lines of code"
+    ],
+    "answer": 0,
+    "explain": "Making every page faster mistakes the means for the result: an extra comparison pass costs time, on a purely static page it only adds overhead, and what it buys is predictability rather than absolute speed. Writing fewer lines of code misses in a different direction: a short template is syntax sugar, hand-written string concatenation of the same logic is just as short, and it steps around the constraints that keys and diffing impose. What actually gets solved is where to change, decided in one place instead of once per update, so a hand-written pass neither misses a spot nor replaces untouched nodes along with the ones that really moved."
+  }
+}

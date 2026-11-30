@@ -1,5 +1,33 @@
 # 更新记录
 
+## 0.15.0 — 修 3 处自相矛盾、重写第十批、英文 111 条
+
+### 修掉 3 处"词条自己反对自己"（第三类缺陷）
+
+前几类缺陷是拼接痕迹（同一事实两个值）、判据冲突（同一概念两套标准）。这一类更隐蔽：**词条的论证与它的演示/示例互相拆台**，两段各自都合法，`check.mjs` 全部放行。
+
+1. `error-code`：`points[2]` 论证「提示文案必须由客户端决定，服务端只给机器可读的码」，但 `flow.mock` 演示的恰恰是服务端返回 `"message": "订单已超时"`。已把 mock 从 `network` 改成 `duo` 两栏对照：左边服务端响应只有 `{ "code": "ORDER_EXPIRED" }` 且注明"响应里没有任何给人看的句子"，右边客户端文案表按码映射。论点一个字没改，改的是演示——让它支持论点而不是反驳。
+2. `type-scale-ratio`：一条教"用 1.2 倍比值生成字号阶梯"的词条，示意梯级却是 12 / 16 / 21 / 28（16×1.2=19.2，21 不属于任何一档）。已按它自己教的方法重算（16 / 19 / 23 / 28），并把正文里 1.067 那组取整结果从 `16/17/18/19/20`（四像素内五档，与自己的判据矛盾）改成 `16/17/18/19/21`，同时把"分界在 1.2 左右"这种含糊判断换成可算的判据：**相邻两档至少差 2 像素，按基准反推需要多大比值**（16 要 1.125、12 要 1.167）。
+3. `circular-import`：报错引号写成双引号（Node 实际输出单引号）、`example` 写死"b.mjs 第 2 行"（行号会漂）、同一条命令两种写法（`madge --circular src` 与 `npx madge --circular src/`）。三处都已按实测统一。
+
+### 内容
+
+- 重写第十批 13 条：scroll-snap、view-transition、rate-limit-algo、retry、multi-target-build、vite、type-measure、vertical-rhythm、model-routing、refusal-policy、funnel、protected-branch、test-data-isolation。存量模板填充句 170 → **157**。
+- 一手来源：MDN `scroll-snap-type`/`scroll-snap-stop`/`@view-transition`、Stripe 的限流文章（令牌桶 + 集中式 Redis 桶）、AWS 的 timeout/retry/backoff with jitter、Metro 的 `.ios.js → .native.js → .js → .jsx` 解析顺序、Vite 的 `cacheDir` 默认值与 `--force`、WCAG 2.2 的 1.4.8（西文 80 / CJK 40）与 C20、8-Point Grid、OpenRouter 的路由排序、OWASP LLM09、PostHog 的漏斗口径、pytest fixtures 与 pytest-randomly。
+- 顺手换掉 5 条不可达或主题不对口的外链（`practicaltypography.com` 连不上、`platform.openai.com/docs/models` 403、`nngroup.com/articles/conversion-rate/` 404、`docs.taro.zone` 证书错误、`martinfowler.com/bliki/TestDouble.html` 主题不对）。
+
+### 英文
+
+- 111 条（15%）。本批 10 条：virtual-dom、scroll-anchoring、pagination-api、rate-limit、code-splitting、hmr、letter-spacing、line-height、temperature、snapshot-test。
+- 中文侧 3 处修复中，`error-code` 与 `type-scale-ratio` 有英文孪生，已按同一口径同步（`circular-import` 的英文本来就是正确的，这次是中文向英文看齐）。
+
+### 顺手修的一处坏自测题
+
+`line-height` 的自测题是坏的：`question` 问「1.5 和 150% 差在哪」，三个选项却是「1.7–1.9 / 1.1–1.2 / 2.5 以上」（属于另一个问题），而 `explain` 在反驳「完全没有区别」「百分比不能用于 line-height」两个**不在选项里**的说法。三者来自两套不同的题。已按 `explain` 的实际论证回填选项（它本来就在反驳那两个具体说法），题目与解析未动。
+
+这类缺陷 `check.mjs` 拦不住：题目、三个选项、解析**各自都是合法字符串**，`options.length === 3` 满足，`answer` 也是合法下标——**所有字段都合法，只是它们不在回答同一个问题**。自查办法是把 question、三个选项、explain 当一句话连起来读一遍。
+
+`;
 ## 0.14.0 — 重写第九批、英文 101 条、修一处数据损坏并加守卫
 
 ### 修掉一处数据损坏（并加了守卫）

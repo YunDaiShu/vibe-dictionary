@@ -1,0 +1,56 @@
+{
+  "slug": "scroll-anchoring",
+  "question": "The user taps load more and the list jumps somewhere else. What moved, and how do you hold the place?",
+  "definition": "Scroll anchoring holds the visible position steady while content above or below it changes.",
+  "example": "Scroll to row 20 inside a scroll container, then insert ten rows at the top with insertAdjacentHTML('afterbegin', ...), 200px worth. Scroll anchoring moves scrollTop from 400 to 600 on its own and the eye stays on the same row. Run the same insert against a container with overflow-anchor: none and scrollTop stays at 400 while the row being read is pushed ten rows down. MDN is blunt about the default on its overflow-anchor page: scroll anchoring is enabled in every browser that supports it, and this property exists to switch it off.",
+  "summary": "Append downward whenever you can; if you have to insert above, either trust the browser's anchoring or add the inserted height to scrollTop, and check first that somebody did not switch anchoring off.",
+  "prompts": {
+    "vague": "Halfway down the feed the user taps load more and the list jumps up, so they lose their place and stop reading. How do I fix it?",
+    "precise": "Goal: keep the viewport position stable while content changes. Boundaries: only this list; do not touch the loading logic; no scroll library. Acceptance: explain why it jumps; give two ways to hold the position; show the user still sitting on the same item after loading."
+  },
+  "points": [
+    {
+      "title": "Append downward by default",
+      "body": "The check does not need eyes on the screen. Pick a point at the top-left of the scroll container, read the row underneath it with document.elementFromPoint(x, y) and note that row's identifier, then trigger load more and read the same point again. The same row means the line of sight never moved; a different row means the reader has already lost where they were. That check drops straight into a regression script and beats watching for it. Appending passes for free, because new content grows below the viewport and nothing above the anchor changes height by a pixel."
+    },
+    {
+      "title": "Inserting above needs compensation",
+      "body": "One experiment settles the difference. Same insert, default settings: scrollTop goes from 400 to 600 and the first row is still row 20. Set the container's overflow-anchor to none and repeat: scrollTop stays at 400 while the first row becomes row 10, so the line of sight slid up by exactly the 200px that was inserted. That leaves two routes for content inserted above. Trust the browser's anchoring, or add the new height to scrollTop yourself around the insert. The trap in the second route is timing: the height has to be measured right after the insert, and with no placeholder reserved for images that measurement comes back as 0."
+    },
+    {
+      "title": "The browser anchors on its own",
+      "body": "The whole behaviour rests on one sentence on MDN: scroll anchoring is on by default in every browser that supports it, which is why overflow-anchor is normally reached for only when something genuinely breaks and has to be turned off. That sentence also fixes the order of investigation. When something jumps, read getComputedStyle(container).overflowAnchor first. If it comes back none, go find who wrote it, because a global reset or a scroll component's default can switch it off on your behalf, and blaming the browser instead wastes the afternoon. The spec name is worth remembering too: CSS Scroll Anchoring Module Level 1."
+    }
+  ],
+  "flow": {
+    "title": "How the viewport holds while content changes",
+    "steps": [
+      {
+        "label": "Reader is mid-list",
+        "caption": "The viewport position is the coordinate they are reading at."
+      },
+      {
+        "label": "Content lands above",
+        "caption": "Every pixel inserted above pushes the viewport down by the same amount."
+      },
+      {
+        "label": "Load more appends below",
+        "caption": "Appending at the end leaves the visible area untouched."
+      },
+      {
+        "label": "Compensate when needed",
+        "caption": "An insert above has to be paid back as scroll distance."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which loading pattern never causes a jump?",
+    "options": [
+      "Appending to the end of the list",
+      "Inserting at the top of the list",
+      "Clearing the list and re-rendering"
+    ],
+    "answer": 0,
+    "explain": "Inserting at the top always changes the height above the viewport: as much as goes in, that is how far the text being read moves down, unless you add to scrollTop yourself or lean on the browser's anchoring to do it. That is not a sometimes problem, it is every time. Clearing and re-rendering misses by more: the container collapses to zero height first, the scroll position is clamped to 0 right there, and a re-render cannot climb back to the old row, so it is not a jump but a return to the top. Appending at the end is safe because it only changes total height below the viewport, and nothing above the anchor moves."
+  }
+}

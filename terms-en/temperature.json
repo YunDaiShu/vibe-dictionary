@@ -1,0 +1,56 @@
+{
+  "slug": "temperature",
+  "question": "Ask the same question twice and the answers differ noticeably. Is the model unreliable?",
+  "definition": "The temperature parameter controls how random the output is: lower is steadier, higher is more varied.",
+  "example": "Send one extraction task twice and diff the two outputs. At temperature 0 the only differences are incidental whitespace. At 0.9 the wording changes, the field order changes, and an extra sentence of explanation may appear or disappear. The mechanism is easy to state: a low temperature sharpens the probability distribution, so the model is more likely to pick the same token every time. The survey on controllable text generation puts it directly, that greedy search always takes the highest-probability token and is equivalent to setting the temperature to 0, and that low temperatures sharpen the distribution while high ones flatten it.",
+  "summary": "Temperature governs how far the output wanders, not whether it is right: push extraction and classification toward 0, creative work toward 0.9, and get the parameter into the request body before arguing about the value.",
+  "prompts": {
+    "vague": "I want the same result every time but the answers keep drifting. Is there a setting for that?",
+    "precise": "Goal: explain what temperature does to stability and recommend values. Boundaries: same model; this parameter only; correctness must not be traded away. Acceptance: give a value per task type; explain why low temperature is reproducible; show one prompt at two temperatures."
+  },
+  "points": [
+    {
+      "title": "It moves variety, not correctness",
+      "body": "Start from something you can repeat: send one prompt twice, and at temperature 0 the two outputs are nearly identical word for word while at 0.9 they diverge in both phrasing and structure. The mechanism is stated most economically in the survey on controllable text generation, where low temperature sharpens the probability distribution and high temperature flattens it, and greedy search, meaning taking the highest-probability token each step, is equivalent to temperature 0. So this parameter never governs whether the answer is right, only whether two answers match, and a factual task gets a low value to stop the model hopping between equally plausible candidates."
+    },
+    {
+      "title": "The value has to reach the request body",
+      "body": "The real failure is that the parameter never arrived. Two shapes are common. One writes please answer with temperature 0 into the message text, so the model reads a sentence while the server keeps using its default. The other gets the field name or the nesting level wrong, and an SDK or gateway drops it silently. Both look identical from outside: however the value is adjusted, the two outputs still differ. Print the request body you actually send, or capture one curl -i request and response, and confirm the field sits at the top level with the value you wrote rather than only in your source."
+    },
+    {
+      "title": "Set it per task, not once globally",
+      "body": "One global constant cannot serve every feature. Inside a single application, field extraction and classification want output that parses the same way every time, so a value near 0 is the least trouble, while naming, copywriting and brainstorming want exactly the variation that a value near 0.9 supplies. The difference is not in the model but in the error budget: the first loses an entire parse on one wrong character, the second only needs one good result in ten tries. To audit your own code, list the temperature at every call site first. If they are all the same constant, nobody ever tuned it per task."
+    }
+  ],
+  "flow": {
+    "title": "One prompt at two temperatures",
+    "steps": [
+      {
+        "label": "Low, around 0.2",
+        "caption": "Almost always the likeliest token, so output stays steady."
+      },
+      {
+        "label": "High, around 0.9",
+        "caption": "Less likely tokens get picked and the phrasing wanders."
+      },
+      {
+        "label": "Code wants the low end",
+        "caption": "Names and structure have to be predictable."
+      },
+      {
+        "label": "Naming wants the high end",
+        "caption": "Variety only pays when you want options."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A model has to return JSON in a fixed shape. Which way should temperature go?",
+    "options": [
+      "Low, to stop the format drifting",
+      "High, to add creativity",
+      "It makes no difference to format"
+    ],
+    "answer": 0,
+    "explain": "Higher for creativity points the wrong way: a format requirement means the error budget is close to zero, a single stray comma fails the whole parse, and a higher temperature makes the model likelier to hop between possible structures, so the chance of drift goes up. Unrelated to format separates two things that are joined: format is part of the output space, temperature decides which point in that space gets picked this time, and the same prompt at 0 and at 0.9 will differ in field order and in whether an extra explanatory sentence appears. If it has to parse reliably, go toward 0."
+  }
+}

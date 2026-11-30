@@ -1,0 +1,56 @@
+{
+  "slug": "pagination-api",
+  "question": "List pages get slower the deeper you go. Is that too much data, or the wrong pagination?",
+  "definition": "A pagination API returns data in pages or by cursor so that one call never pulls the whole table.",
+  "example": "Build a 200,000-row events table, 20 rows per page, and set OFFSET to 0, 20,000, 100,000 and 190,000 in turn. Five runs each, median, on in-memory SQLite through Node's node:sqlite: 0.01, 0.11, 0.51 and 0.97 ms, rising linearly with the offset. Four keyset queries of the form WHERE id > ? ORDER BY id LIMIT 20 all come back at 0.01 ms, no matter how deep the page. The reason needs no guessing; the PostgreSQL documentation says it on the LIMIT and OFFSET page: the rows skipped by OFFSET still have to be computed on the server, so a large OFFSET is likely to be inefficient.",
+  "summary": "Never hand back a hundred thousand rows in one call; on deep pages swap position for a sort value with a cursor, and keep offset pagination only for the admin screens that really need page numbers.",
+  "prompts": {
+    "vague": "Our list endpoint gets slower the further you page, and page one hundred takes seconds. What do I change?",
+    "precise": "Goal: move offset pagination to cursor pagination and state the tradeoff. Boundaries: only this one list endpoint; no schema change; keep the response shape compatible. Acceptance: explain why offset pagination degrades; give the cursor request and response; compare both on a deep page."
+  },
+  "points": [
+    {
+      "title": "Deeper pages are slower by construction",
+      "body": "Put the magnitude next to the wording. In that measurement the deepest page is about 97 times slower than the first, while the keyset form never moves at all; the documentation's conclusion is the same thing in plain words, that rows skipped by OFFSET still have to be computed on the server, so a large OFFSET is likely to be inefficient. In an in-memory database the gap is still microseconds, because every row is already in memory. On a real table that walks an index, fetches from the heap and sits behind a network, every skipped row really is read, so the gap widens along with the data distribution. Deep pages being slow is therefore not too much data; it is all the rows in front of the page being scanned for nothing."
+    },
+    {
+      "title": "A cursor needs a stable sort",
+      "body": "Real failure: ORDER BY created_at DESC when created_at is only precise to the second. Three records written in the same second can come back in a different relative order on two runs, so the first item of page two turns out to be the last item of page one and the user sees a duplicate. The mirror case is worse, a record that vanishes between the two pages and cannot be found by paging to the bottom. Cursor pagination replaces position with the sort value of the last row on the previous page, and that only works if the value is unique: use the pair (created_at, id) with a condition of WHERE (created_at, id) < (?, ?), or simply order by the primary key alone."
+    },
+    {
+      "title": "Settle the jump-to-page requirement first",
+      "body": "The two requirements are not the same thing, so separate them before choosing. An admin console wants jump to page 37, which a cursor cannot give, because you would first need the boundary values of the 36 pages before it and no human pages through to get there. A user-facing feed wants keep reading downward, which a cursor fits exactly, and newly inserted rows do not shift the whole page. Two endpoints over the same data is the usual answer: offset with a maximum page depth for the console, a cursor for the feed. To audit your own API, look for a numeric page parameter in the request; if it is there, something is already relying on jumping, so do not cut it over in one move."
+    }
+  ],
+  "flow": {
+    "title": "How the two pagination styles differ",
+    "steps": [
+      {
+        "label": "Offset pagination",
+        "caption": "LIMIT 20 OFFSET 20000 has to count its way there first."
+      },
+      {
+        "label": "Cursor pagination",
+        "caption": "Start after the last row of the previous page."
+      },
+      {
+        "label": "The response carries the cursor",
+        "caption": "The client sends it back to ask for the next page."
+      },
+      {
+        "label": "The cost is no jump to page",
+        "caption": "Next and previous only, never straight to page 37."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is offset pagination slow on a deep page?",
+    "options": [
+      "The database scans and throws away all the rows in front of the page",
+      "The network transfer gets bigger",
+      "The front end renders more slowly"
+    ],
+    "answer": 0,
+    "explain": "A bigger transfer is wrong because the transfer never changed: LIMIT 20 returns 20 rows whether the page is the first or the hundredth, so the byte count is identical and what got slow happened on the server before anything was returned. Slow rendering moves the cost to the other end: drawing 20 rows costs the same at any depth, and this latency shows up before the response even arrives. The real expense is that OFFSET makes the database locate the Nth row first. Rows that get skipped are not returned, but they still have to be read and computed, and that bill grows with the depth of the page."
+  }
+}

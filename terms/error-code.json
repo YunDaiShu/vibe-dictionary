@@ -10,7 +10,7 @@
   ],
   "aliasNotes": {},
   "canonical": "http-status",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "question": "前端只知道「请求失败」，怎么让它准确提示用户该做什么？",
   "definition": "错误码体系用稳定编号表达失败原因，供客户端分支处理。",
   "example": "RFC 9457 给的形状是这样的：HTTP/1.1 403 Forbidden，Content-Type: application/problem+json，body 里 {\"type\":\"https://example.com/probs/out-of-credit\",\"title\":\"You do not have enough credit.\",\"detail\":\"Your current balance is 30, but that costs 50.\"}。状态码让网关与缓存知道这一类该怎么处理，type 与 detail 才是客户端写分支、界面拼文案的依据。",
@@ -52,7 +52,7 @@
       },
       {
         "label": "文案由客户端决定",
-        "caption": "服务端给码，界面文案可有可无",
+        "caption": "服务端只给码，文案由客户端查表映射",
         "target": "分工",
         "highlight": [
           "copy"
@@ -60,17 +60,30 @@
       }
     ],
     "mock": {
-      "kind": "network",
-      "title": "业务错误码长什么样",
-      "method": "POST",
-      "path": "/api/orders",
-      "requestHeaders": [
-        "Content-Type: application/json",
-        "Authorization: Bearer eyJ…"
-      ],
-      "status": "400 Bad Request",
-      "response": "{ \"code\": \"ORDER_EXPIRED\", \"message\": \"订单已超时\" }",
-      "note": "状态码说类别，错误码说原因；客户端按 ORDER_EXPIRED 给出重试入口"
+      "kind": "duo",
+      "title": "同一次失败：服务端只给码，文案在客户端",
+      "panes": [
+        {
+          "title": "服务端响应",
+          "tone": "good",
+          "lines": [
+            "HTTP/1.1 400 Bad Request",
+            "{ \"code\": \"ORDER_EXPIRED\" }",
+            "响应里没有任何给人看的句子"
+          ],
+          "note": "只出机器可读的码"
+        },
+        {
+          "title": "客户端文案表",
+          "tone": "good",
+          "lines": [
+            "ORDER_EXPIRED → 订单已过期，请重新下单",
+            "ORDER_NOT_OWNER → 这笔订单不属于当前账号",
+            "表里查不到 → 兜底「操作失败，请重试」"
+          ],
+          "note": "按码查表，改口径不用发版服务端"
+        }
+      ]
     }
   },
   "points": [

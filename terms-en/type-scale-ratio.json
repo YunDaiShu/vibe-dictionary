@@ -2,8 +2,8 @@
   "slug": "type-scale-ratio",
   "question": "I need sizes between 12 and 40. How do I pick the steps in between instead of choosing them by hand?",
   "definition": "A type scale ratio generates the steps by multiplication, so neighbouring levels stay visibly apart.",
-  "example": "Start at 16 and multiply by 1.25: 16 → 20 → 25 → 31.25 → 39.06, rounded to five steps at 16 / 20 / 25 / 31 / 39, and body text to main heading spans 2.4×. Run the same four steps at 1.067, a minor second, and you land on 16 / 17 / 18 / 19 / 20, five steps inside 4 pixels, which is no scale at all. One starting point and one number changed gives opposite outcomes, which is why the ratio matters more than how many steps you name.",
-  "summary": "Multiply upward from the base by one fixed ratio: 1.2 for dashboards, 1.5 or more for marketing pages, and anything below 1.2 drops neighbouring steps inside 2 pixels.",
+  "example": "Start at 16 and multiply by 1.25: 16 → 20 → 25 → 31.25 → 39.06, rounded to five steps at 16 / 20 / 25 / 31 / 39, and body text to main heading spans 2.4×. Rounded to the nearest integer, the same four steps at 1.067 give, a minor second, and you land on 16 / 17 / 18 / 19 / 21, five steps inside 4 pixels, which is no scale at all. One starting point and one number changed gives opposite outcomes, which is why the ratio matters more than how many steps you name.",
+  "summary": "Multiply upward from the base by one fixed ratio: 1.2 for dashboards, 1.5 or more for marketing pages, and round to whole pixels: 1.2 for dashboards, 1.5 for marketing pages, and the test is at least 2 pixels between steps — a 16 base needs 1.125 to get there.",
   "prompts": {
     "vague": "Our font sizes are 13, 14, 15, 17 and there is obviously no hierarchy in it.",
     "precise": "Goal: rebuild the font scale from a fixed ratio. Boundaries: only one page's sizes change; the layout stays; keep the readability floor. Acceptance: explain the trade-off in ratio size; give the five step values; point out where neighbouring steps fall below two pixels."
@@ -11,7 +11,7 @@
   "points": [
     {
       "title": "The gap has to be enough",
-      "body": "Substitute the ratio and the arithmetic decides for you: 16 times 1.2 is 19.2, a 3.2-pixel gap that holds up; times 1.067 is 17.07, a 1.07-pixel gap that holds up nowhere. The dividing line sits around 1.2, because below it neighbouring steps fall within 2 pixels, and it gets worse as the sizes get smaller, since 12 times 1.067 is only 0.8 pixels apart. So work from the bottom: settle whether the small end has usable steps first, then multiply upward, rather than starting at the heading and dividing down."
+      "body": "Substitute the ratio and the arithmetic decides for you: 16 times 1.2 is 19.2, a 3.2-pixel gap that holds up; times 1.067 is 17.07, a 1.07-pixel gap that holds up nowhere. One criterion settles it: neighbouring steps must differ by at least 2 pixels. Work backwards from the base to see what ratio that demands — from 16 you need 1.125 to reach 18.0, and from 12 you need 1.167 to reach 14.0, so the smaller the base, the larger the ratio has to be."
     },
     {
       "title": "A larger ratio is more dramatic",
@@ -31,7 +31,7 @@
       },
       {
         "label": "Choose the ratio",
-        "caption": "Between 1.2 and 1.333 covers most cases."
+        "caption": "Between 1.2 and 1.5, pick the one the page needs."
       },
       {
         "label": "Multiply upward",

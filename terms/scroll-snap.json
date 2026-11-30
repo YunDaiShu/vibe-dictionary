@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "overflow",
-  "updated": "2026-11-25",
+  "updated": "2026-12-02",
   "question": "横向卡片滑到一半停住，怎么让它每次停在一张卡上？",
   "definition": "滚动吸附让滚动停止时自动对齐到指定位置，实现整页翻页感。",
-  "example": "容器设 scroll-snap-type，子项设 snap-align。 实现「滚动吸附」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "300px 宽的卡片放进 900px 的横向容器：轨道上写 scroll-snap-type: x mandatory，每张卡写 scroll-snap-align: start，松手必停在某张卡的左边缘。想确认这两行各自管什么，把卡片上的 scroll-snap-align 删掉再滑一次——只剩轨道的 scroll-snap-type，松手停在哪儿全凭惯性，手感和完全没写吸附一样。MDN 的 scroll-snap-type 词条把分工写得明确：这个属性设在滚动容器上，定的是方向与严格程度；对齐点归子项的 scroll-snap-align 管。卡在这里的人，多半是把两半边写到了同一层。",
   "prerequisites": [
     "flexbox",
     "css-nesting"
@@ -89,7 +89,7 @@
   "points": [
     {
       "title": "容器与子项都要写",
-      "body": "只在容器上声明吸附、子项不写对齐点，浏览器算不出停在哪里，滚动行为与没写一样。 这一条的验收标准：把「容器与子项都要写」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "在控制台问两句话就能定案：getComputedStyle(track).scrollSnapType 与 getComputedStyle(card).scrollSnapAlign，两个都不能是 none。这里还埋着一个默认值——MDN 写明只写轴（x 或 y）时，严格程度取 proximity，意思是「可能吸附」，要不要停由浏览器按滚动参数自己判断；要每次都停，必须显式写 mandatory。所以「加了 scroll-snap-type 却还乱停」的现场只有两种：严格程度漏了，或者子项那一半压根没写。",
       "demo": {
         "kind": "code",
         "text": ".track { scroll-snap-type: x mandatory } .card { scroll-snap-align: start }"
@@ -97,7 +97,7 @@
     },
     {
       "title": "mandatory 可能卡住内容",
-      "body": "内容比容器高时，强制吸附会让部分内容看不到。 这一条的验收标准：把「mandatory 可能卡住内容」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "强制吸附的坑用键盘走得出来：把焦点移进轨道，一路 Tab 到最后一张卡，看容器是否把它滚进视野；再把某张卡的内容撑到超过容器高度，用滚轮走一遍，掐在两张卡中间的那段文字就再也读不到。更精细的一档是 scroll-snap-stop——MDN 说它决定滚动时「能否越过」吸附点，写成 always 之后一次滑动只能停一格，长列表里想快速掠过的用户会被一格一格挡回来。两个属性分开调，比直接把 mandatory 降级成 proximity 精确得多。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -116,13 +116,13 @@
     },
     {
       "title": "减少动效要尊重",
-      "body": "开启减少动效的用户对吸附动画更敏感，应关闭或用极短时长。 这一条的验收标准：把「减少动效要尊重」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "系统里开了「减少动效」的人对整屏横移尤其敏感，检查分两步走。先在样式表里搜 prefers-reduced-motion，看吸附容器附近有没有对应的降级块——一条全局降级管不到后加的组件，那种组件往往自带滚动容器。再打开开发者工具的 Rendering 面板，把 prefers-reduced-motion 强制成 reduce 刷一次页面：如果吸附同时挂了 scroll-behavior: smooth，这一下应该退回瞬间跳转，而不是继续滑半屏。降级要验的是「跳得干脆」，不是「跳得好看」。",
       "demo": {
         "kind": "chips",
         "items": [
-          "proximity",
-          "留内边距",
-          "监听 reduce"
+          "prefers-reduced-motion: reduce",
+          "scroll-behavior: auto",
+          "键盘 Tab 走一遍"
         ]
       }
     }
@@ -135,15 +135,19 @@
       "只需子项设置"
     ],
     "answer": 0,
-    "explain": "吸附由两层配合完成：容器声明沿哪个方向吸附、是否强制；子项声明自己对齐到哪个位置。只写一边，浏览器算不出吸附点，滚动行为与完全没写一样，这也是最常见的不生效原因。 回到「滚动吸附」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「两者都设 scroll-snap-type」错在属性归属：scroll-snap-type 只认滚动容器，写到卡片上是无效声明，浏览器既不报错也不生效，表现就像「设了没用」。「只需子项设置」错在反方向：子项的 scroll-snap-align 只声明自己对到哪儿，没有容器给出轴与严格程度，浏览器根本不知道要不要吸附，行为与一个字都没写完全一致。吸附点是两层合起来才成立的，容器定轴与严格程度，子项定对齐位置。"
   },
   "further": [
     {
       "label": "MDN · scroll-snap-type",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/scroll-snap-type"
+    },
+    {
+      "label": "MDN · scroll-snap-stop",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-snap-stop"
     }
   ],
-  "summary": "滑一下正好停在整张卡片上，像翻页一样。 用「滚动吸附」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "summary": "卡片滑完一张就停住，靠的是容器上的 scroll-snap-type 配子项上的 scroll-snap-align；严格程度不写等于 proximity，要每次都停得写明 mandatory。",
   "motion": {
     "id": "carousel",
     "label": "轮播：位移用 transform，停在整张卡片上"

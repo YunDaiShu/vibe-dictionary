@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "exception-boundary",
-  "updated": "2026-12-01",
+  "updated": "2026-12-02",
   "question": "两个模块互相 import，运行时有一个是 undefined，为什么？",
   "definition": "循环依赖指模块相互引用，加载顺序决定谁能拿到已初始化的值。",
-  "example": "a.mjs 顶上 import { b } from \"./b.mjs\"，b.mjs 顶上 import { a } from \"./a.mjs\"。从 a.mjs 进入时，a 先开始执行，遇到 import 转去执行 b；b 此刻就要读 a 的绑定，而 a 还没跑到那行赋值，Node 直接抛 ReferenceError: Cannot access \"a\" before initialization，栈里指到 b.mjs 第 2 行。把 b 里那句改成在函数体内读取，同一个例子立刻打印 a ok AB。",
+  "example": "a.mjs 顶上 import { b } from \"./b.mjs\"，b.mjs 顶上 import { a } from \"./a.mjs\"。从 a.mjs 进入时，a 先开始执行，遇到 import 转去执行 b；b 此刻就要读 a 的绑定，而 a 还没跑到那行赋值，Node 直接抛 ReferenceError: Cannot access 'a' before initialization，栈里指到 b.mjs 那一层。把 b 里那句改成在函数体内读取，同一个例子立刻打印 a ok AB。",
   "prerequisites": [
     "exception-boundary",
     "dev-server"
@@ -89,7 +89,7 @@
   "points": [
     {
       "title": "顺序决定结果",
-      "body": "这段能自己跑一遍验证：两个文件互相 import，各自在顶层 export const，从其中一个进入，报错是 ReferenceError: Cannot access \"a\" before initialization，堆栈指向后执行的那个文件。原因是 ES 模块先建立引用再求值——绑定在模块开始执行前就已存在，但 const 在赋值前处于暂时性死区，读取它就抛。换成 export function 声明就不会错：函数声明在模块求值前已经初始化，循环引用照常能跑。",
+      "body": "这段能自己跑一遍验证：两个文件互相 import，各自在顶层 export const，从其中一个进入，报错是 ReferenceError: Cannot access 'a' before initialization，堆栈指向后执行的那个文件。原因是 ES 模块先建立引用再求值——绑定在模块开始执行前就已存在，但 const 在赋值前处于暂时性死区，读取它就抛。换成 export function 声明就不会错：函数声明在模块求值前已经初始化，循环引用照常能跑。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -120,7 +120,7 @@
     },
     {
       "title": "构建工具会警告",
-      "body": "打包器的循环依赖提示经常被刷过去，它其实正是这类报错的直接线索——构建日志里出现 Circular dependency between chunk 或 Circular import 时，那对文件就是嫌疑对象。想单独扫一遍可以用 madge --circular src，它会列出所有成环的路径，比翻构建日志快得多。查出来之后的修法有两种：把双方都用到的那部分抽成第三个模块，或者把依赖方向掰成单向——重构优于延迟取值，因为前者消灭了环，后者只是让它不发作。",
+      "body": "打包器的循环依赖提示经常被刷过去，它其实正是这类报错的直接线索——构建日志里出现 Circular dependency between chunk 或 Circular import 时，那对文件就是嫌疑对象。想单独扫一遍可以用 npx madge --circular src/，它会列出所有成环的路径，比翻构建日志快得多。查出来之后的修法有两种：把双方都用到的那部分抽成第三个模块，或者把依赖方向掰成单向——重构优于延迟取值，因为前者消灭了环，后者只是让它不发作。",
       "demo": {
         "kind": "code",
         "text": "npx madge --circular src/"
@@ -135,7 +135,7 @@
       "打包器有 bug"
     ],
     "answer": 0,
-    "explain": "「变量名写错」错在报错形态不对：名字写错是 ReferenceError: x is not defined，而这里说的是 Cannot access \"a\" before initialization，两者在控制台里一眼能分清，后者说明名字找得到、只是还没赋值。「打包器有 bug」错在这是规范规定的行为：ES 模块先建立引用再求值，const 在赋值前处于暂时性死区，任何打包器都得照这个语义执行。根因是加载顺序——B 在 A 执行完之前就读取了 A 的导出。"
+    "explain": "「变量名写错」错在报错形态不对：名字写错是 ReferenceError: x is not defined，而这里说的是 Cannot access 'a' before initialization，两者在控制台里一眼能分清，后者说明名字找得到、只是还没赋值。「打包器有 bug」错在这是规范规定的行为：ES 模块先建立引用再求值，const 在赋值前处于暂时性死区，任何打包器都得照这个语义执行。根因是加载顺序——B 在 A 执行完之前就读取了 A 的导出。"
   },
   "further": [
     {

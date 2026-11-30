@@ -1,0 +1,56 @@
+{
+  "slug": "letter-spacing",
+  "question": "The characters in a large heading crowd each other. Which knob is that, and which way does it turn?",
+  "definition": "Letter spacing is the extra space between characters: tighten it as type gets larger, loosen it slightly on small caps.",
+  "example": "Set the heading's letter-spacing to -0.02em and getComputedStyle(h1).letterSpacing returns -0.64px, because at 32px the 0.02em works out to 0.64px. That computed value is the receipt proving the token landed. On the same 32px Latin heading line the width drops from 205.77px to 197.45px, 8.32px off the line, and only then do the letters read as one block.",
+  "summary": "Large type wants tighter tracking and Chinese wants only a slight negative value on headings; non-zero letter spacing switches the ligatures off, so do not use it to fake justification.",
+  "prompts": {
+    "vague": "Once I scale a heading up the characters start touching and it looks wrong. Is that letter spacing? Do the small sizes need it too?",
+    "precise": "Goal: set a spacing value for headings and one for small type, with the direction justified. Boundaries: spacing only, no size or line-height changes; treat Latin and Chinese separately; leave the weight alone. Acceptance: give both em values; explain why large type tightens; compare the heading before and after."
+  },
+  "points": [
+    {
+      "title": "It runs opposite to type size",
+      "body": "The check reads the computed value, not the source. getComputedStyle(el).letterSpacing resolves em into pixels, so a 32px heading with -0.02em reports -0.64px: you write a ratio and the browser shows pixels, and only when those agree is the token really in use rather than overridden by a higher-specificity rule. The same check catches a unit mistake for free. Writing -0.02 with no unit invalidates the whole declaration, the computed value falls back to normal, and the difference is almost invisible by eye even though the design intent is entirely gone."
+    },
+    {
+      "title": "Chinese needs more care",
+      "body": "Chinese needs more care, and the reason is arithmetic. On a line of fourteen Han characters at 16px, taking the spacing from 0 to 0.04em widens the line from 224px to 232.97px, which is exactly 14 times 0.64px. In Latin text that 0.64px lands in whitespace that is already between letters, but in Chinese it lands on the edges of square glyphs whose spacing is tight to begin with, so a two-character compound reads as two separate characters instead of one word. For Chinese, stay with a slight negative value at most, where that same line measures 219.53px at -0.02em, and pull back to 0 rather than adding more."
+    },
+    {
+      "title": "Do not fake justification with it",
+      "body": "Using letter spacing to force a line out to the full measure has a price written into the documentation: MDN's letter-spacing page says plainly that when letter spacing is non-zero the browser no longer applies discretionary ligatures, the liga and clig features normally governed by font-variant-ligatures. So to make one line fit, you break the fi and fl joins in the Latin text, and each line gets broken differently. If the goal is alignment, change the width with font-stretch, change the line breaking, or change the container width, because letter spacing quietly changes the glyphs themselves on the way past."
+    }
+  ],
+  "flow": {
+    "title": "The same line at three spacings",
+    "steps": [
+      {
+        "label": "Default at 0",
+        "caption": "At large sizes the gaps read as too wide."
+      },
+      {
+        "label": "Tighten to -0.02em",
+        "caption": "The heading pulls into one block."
+      },
+      {
+        "label": "Loosen to 0.04em",
+        "caption": "Only for small caps on labels, never body text."
+      },
+      {
+        "label": "The rule",
+        "caption": "Tighter as type grows, slightly looser as it shrinks."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which way does letter spacing go on a 32px heading?",
+    "options": [
+      "Slightly tighter, a negative value",
+      "Clearly looser, a positive value",
+      "Leave it at 0"
+    ],
+    "answer": 0,
+    "explain": "Looser is backwards: the larger the type, the more the default gaps read as space, so adding more only pulls the heading apart, and those positive values belong to 12px uppercase labels, not to headings. Leaving it at 0 treats a default as neutral: a 32px line set at 0 measures 205.77px, and taken to -0.02em it measures 197.45px, which is where it starts to look like one group. Tightening as size increases is also why spacing is normally written in em and not in px."
+  }
+}

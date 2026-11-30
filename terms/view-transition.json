@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "scroll-snap",
-  "updated": "2026-11-25",
+  "updated": "2026-12-02",
   "question": "两个页面之间想做一个过渡动画，只能自己写一遍飞入飞出吗？",
   "definition": "视图转场让浏览器自动为新旧两帧做过渡，跨页面也能用。",
-  "example": "同名元素自动从旧位置移动到新位置。 实现「视图转场」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "列表页的产品卡写 view-transition-name: card-42，详情页的大图写同一个名字，点进去时浏览器会把新旧两帧里同名的元素当成同一个东西，卡片自己飞过去变大。跨文档这条路只要一条 at-rule：两个页面各自写 @view-transition { navigation: auto }。MDN 的 @view-transition 词条把前提列得很硬——新旧两个文档必须同源，导航类型得是 traverse、push 或 replace，push 与 replace 还必须由用户点了页面内容触发，浏览器界面自己发起的导航不算。",
   "prerequisites": [
     "scroll-snap",
     "paint"
@@ -99,7 +99,7 @@
   "points": [
     {
       "title": "跨文档也能用",
-      "body": "加一行 @view-transition 声明即可，无需 JS。 这一条的验收标准：把「跨文档也能用」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "验收这一步不用写测试，直接数文档：新旧两个页面的样式里都得有那条 @view-transition { navigation: auto }，少一边就只有一个文档参与，过渡不会发生。接着故意撞一次前提——从一个子域跳到另一个，或者中间过一跳跨域的登录页，按 MDN 列的条件这时应该干脆没有动画。这个反例值得做，它一次验两件事：跨域时降级是干净的，且控制台没有留下被吞掉的错误。",
       "demo": {
         "kind": "code",
         "text": "@view-transition { navigation: auto }"
@@ -107,7 +107,7 @@
     },
     {
       "title": "同名才配对",
-      "body": "列表卡片与详情标题同名，才会被视为同一个元素。 这一条的验收标准：把「同名才配对」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "配对的规矩 MDN 写得很死：每个已渲染元素的 view-transition-name 必须唯一，两个元素同时同名，ViewTransition.ready 会 reject，整段过渡被跳过。现场表现就是「偶尔没有动画」，还很难复现。查法是在控制台把页面里所有非 none 的名字收出来看有没有重复——用 [...document.querySelectorAll('*')].map(el => getComputedStyle(el).viewTransitionName).filter(n => n !== 'none')，再比一次去重前后的长度。列表页最容易撞：每张卡都想叫 card，正确的写法是带上 id 拼成 card-42。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -119,7 +119,7 @@
     },
     {
       "title": "要能降级",
-      "body": "不支持时只是没有动画，功能必须照常。 这一条的验收标准：把「要能降级」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "MDN 这个 at-rule 的页头挂的是「Baseline：部分主流浏览器还没有」，于是降级不是可选项而是必答题：功能本身不能依赖动画存在。两条查法——在控制台读 CSS.supports('view-transition-name: none') 判断这一层能力在不在；再在动画被跳过的环境里走完整路径，确认跳转、滚动位置、表单状态都还对。最常见的坏降级是「过渡里顺手做了状态同步」，动画一旦被跳过，状态也就跟着没同步。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -145,15 +145,19 @@
       "放在相同位置"
     ],
     "answer": 0,
-    "explain": "浏览器按名字把旧帧与新帧里的元素配对：名字一样的，才会被视为「同一个东西移动了位置」，从而产生连续过渡。类名、位置、层级都不参与配对，所以命名必须唯一且新旧一致。 回到「视图转场」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「使用相同的类名」错在配对的键不是 class：浏览器只认 view-transition-name 这个独立属性，类名一致、标签一致都不参与配对，何况类名还会在改样式时被顺手换掉，拿它当锚点等于把动画绑在样式重构上。「放在相同位置」错在因果颠倒：配对发生在位置计算之前，先得知道哪两个元素是同一个东西，才谈得上算出它从哪儿移动到哪儿；位置重合只是配对成功后的结果。名字一致是唯一的配对依据，而且同一时刻只能有一个元素用这个名字。"
   },
   "further": [
     {
-      "label": "MDN · View Transitions",
+      "label": "MDN · @view-transition",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@view-transition"
+    },
+    {
+      "label": "MDN · View Transition API",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/View_Transition_API"
     }
   ],
-  "summary": "从列表点进详情，卡片自己飞过去变大，不用手写一套动画。 用「视图转场」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "summary": "跨页面点进详情，卡片自己飞过去变大——前提是两个文档都写了 @view-transition、彼此同源，且要配对的两个元素 view-transition-name 一致。",
   "motion": {
     "id": "shared",
     "label": "共享元素转场：同一个元素在两个位置之间连续移动"

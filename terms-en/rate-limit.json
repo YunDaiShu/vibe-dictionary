@@ -1,0 +1,56 @@
+{
+  "slug": "rate-limit",
+  "question": "A script is hammering one endpoint and the database is about to give out. What stops it before it gets there?",
+  "definition": "A rate limit caps how many requests a window allows and rejects or queues whatever exceeds the cap.",
+  "example": "Give the login endpoint a budget of 60 requests per minute, implement it as a fixed window, and the boundary misbehaves. Fire 120 requests between second 59.5 and second 60.5: the window flips exactly once inside that second, both counters start from zero, and all 120 get through. The quota says 60 and 120 went out. Send the same burst at a token bucket with capacity 60 that refills one token per second and 60 pass. The blocked half gets a 429, and RFC 6585 is restrained about that code: the response SHOULD explain the situation, and it MAY carry Retry-After so the caller knows how long to wait.",
+  "summary": "A budget of 60 per minute has to land on the right dimension, a token bucket avoids the doubled allowance at window edges, and the rejection is a 429 with Retry-After.",
+  "prompts": {
+    "vague": "Someone is hitting my API with a script, tens of thousands of requests, and the database is maxed out. How do I block it without changing the business code?",
+    "precise": "Goal: rate limit the critical endpoints and say how a limited client should behave. Boundaries: rate limiting only, no business changes; separate the user and IP dimensions; normal traffic must not notice. Acceptance: state the dimension and the window length; give the status code and headers on the rejection; say how long the client should back off."
+  },
+  "points": [
+    {
+      "title": "The dimension decides who gets hurt",
+      "body": "Real failure, and it is about the dimension: the service sits behind Nginx, so code reading req.ip gets the reverse proxy's address and every request looks like it came from the same place. Per-IP 60 requests per minute silently becomes 60 requests per minute site-wide, one person's script takes out the whole company, and that is how a new rate limit usually hurts its own team first. The check is to print both values and compare: req.ip against req.headers['x-forwarded-for']. If the first is always the gateway address, trusted proxies are not configured, and the limit has been counting the wrong object all along."
+    },
+    {
+      "title": "A token bucket is smoother than a fixed window",
+      "body": "Put the difference on one burst. A 60-second window with a budget of 60 per minute, and 120 requests squeezed into the second that straddles the boundary: the fixed window passes 120 and the token bucket passes 60. The fixed window's problem is not arithmetic, it is that it slices time into natural windows and hands a fresh full allowance to each side, so near a boundary two allowances are naturally available. A bucket spreads the same budget into one token per second and holds at most 60, so it still allows the burst that arrives after a quiet minute, while the total across the minute never doubles."
+    },
+    {
+      "title": "A rejection should look like one",
+      "body": "The rejection has text behind it. RFC 6585 defines 429 as the user having sent too many requests in a given amount of time, says the response SHOULD explain the situation and MAY include Retry-After to say how long to wait, and MDN describes the same code in the same terms: the number of requests in a given time frame exceeded what was allowed. So one curl -i is enough to check an implementation: is the status 429, and is there a Retry-After header. Somebody will write the rejection as a 500, and clients treat a 500 as a broken service and retry immediately, which doubles the pressure at exactly the wrong moment."
+    }
+  ],
+  "flow": {
+    "title": "How one request gets turned away",
+    "steps": [
+      {
+        "label": "Request reaches the gateway",
+        "caption": "Count first, decide afterwards."
+      },
+      {
+        "label": "Inside the window",
+        "caption": "Let it through and report the remaining budget in a header."
+      },
+      {
+        "label": "Over the threshold",
+        "caption": "Answer 429 without entering the business logic."
+      },
+      {
+        "label": "Client backs off",
+        "caption": "Wait for the Retry-After window, then try again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which status code belongs on a rate-limited response?",
+    "options": [
+      "429 Too Many Requests",
+      "500 Internal Server Error",
+      "200 with a failure field in the body"
+    ],
+    "answer": 0,
+    "explain": "500 says the server itself broke, and a client that sees a 5xx normally retries at once or shows an error, which adds another round of pressure to a system already under load, while the 5xx lands in monitoring as a fault signal and turns rate-limit noise into an outage alert. A 200 with a failure field ignores the audience: status codes are read by everything in the middle, CDNs, gateways, client libraries and dashboards, and a field you invented in the body is only understood by your own code, so retry, caching and alerting all get it wrong. 429 exists for exactly this case, and pairing it with Retry-After is what tells the caller how long to wait."
+  }
+}

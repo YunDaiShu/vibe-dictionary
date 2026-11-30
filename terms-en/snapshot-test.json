@@ -1,0 +1,56 @@
+{
+  "slug": "snapshot-test",
+  "question": "One style change and twenty tests fail. Do all of them really have to be inspected by hand?",
+  "definition": "A snapshot test stores rendered output as a baseline and compares every later run against it.",
+  "example": "Change one padding value and three tests fail: the snapshot diff starts at the line holding the card div and the style classes are what moved. The right handling is to read all three diffs, confirm that only padding-related classes changed and the structure did not, and then update. Jest's documentation warns about a separate trap: since Jest 20 a test run in CI never writes new snapshots unless --updateSnapshot is passed explicitly, so the classic green locally, red in CI comes down to a new component that has no baseline yet.",
+  "summary": "A snapshot records what the output looks like, and it counts as a check only while someone reads each diff; CI will not write a baseline for you, and a bulk update is not a fix.",
+  "prompts": {
+    "vague": "Our snapshot tests go red constantly and everyone just updates them to get green. Is there any point keeping them?",
+    "precise": "Goal: make the snapshot tests do real work instead of being updated blindly. Boundaries: only this one snapshot; no component restructuring; a failure has to be confirmed by a person. Acceptance: say which changes justify an update; give a method for reading a diff; name the snapshots that should not exist."
+  },
+  "points": [
+    {
+      "title": "It tests that output stays put",
+      "body": "What this tests is the stability of the output, and Jest's documentation says so itself: snapshots should be committed alongside the code that changes them and read as part of code review. That requirement explains the boundary from the other side. A snapshot that will be read seriously has to cover output where a change should stop somebody, and a component restyled three times a week fails the test three times a week, so review becomes a run of clicks on update and the check decays into a ritual."
+    },
+    {
+      "title": "Read the baseline changes one by one",
+      "body": "The real failure is a screenful of red in CI: twenty failures, all of them snapshots, and someone in a hurry runs -u across the lot and clicks through the confirmation. That waves through both what changed and what changed wrongly, and two of those twenty had started rendering an amount as 0. The check is not complicated. Before updating, look at how many lines of the .snap files the git diff touches and how many components they belong to, then read them. One padding change moving ten components' snapshots means the baseline stopped comparing anything a while ago."
+    },
+    {
+      "title": "A snapshot is not an assertion",
+      "body": "The two answer different questions. A snapshot says the output differs from last time; an assertion says whether the output is correct. Change a table from three columns to five and the snapshot fails, updates, and goes green, while expect(rows).toHaveLength(3) stays red until the assertion or the code changes, and that is the kind of check you cannot update out of the way. So a test file holding only snapshots is really recording what the output looks like today, not checking what it should look like, and a suite wants both, each covering its own half."
+    }
+  ],
+  "flow": {
+    "title": "Judging a diff when one appears",
+    "steps": [
+      {
+        "label": "Render the output",
+        "caption": "The structure is serialized to text and stored."
+      },
+      {
+        "label": "Compare on the next run",
+        "caption": "Any difference against the baseline fails the test."
+      },
+      {
+        "label": "A person confirms",
+        "caption": "Only an intended change earns an update."
+      },
+      {
+        "label": "Bulk updates defeat the point",
+        "caption": "Updating everything is the same as turning the check off."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How do snapshot tests most often stop working?",
+    "options": [
+      "Failures get bulk-updated until the baseline follows the code",
+      "The snapshot files get too large",
+      "A component has too few snapshots"
+    ],
+    "answer": 0,
+    "explain": "File size mistakes volume for the cause: a snapshot of any size can still be compared, being large only makes it hard to read, and the consequence of hard to read is that nobody reads it rather than that the check has failed. Too few components has nothing to do with whether the check works: ten components whose snapshots are read carefully beat a hundred that are updated automatically. What actually kills it is the mass update, because the baseline then follows the code wherever it goes, and from that day the test can only ever say that something changed, never that something broke."
+  }
+}

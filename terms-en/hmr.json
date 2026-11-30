@@ -1,0 +1,56 @@
+{
+  "slug": "hmr",
+  "question": "One line of CSS means a full page reload and the half-filled form is gone. Can it swap just that part?",
+  "definition": "Hot module replacement swaps a modified module at runtime and keeps the page state alive.",
+  "example": "Change one line of CSS and that block updates as you save, the three values already typed into the form are still there, and the scroll position has not moved. The Network panel shows no new document request for the whole thing, only one WebSocket message, which is how you know the page was never reloaded. Vite's documentation states the same thing on its features page: it offers an HMR API built on native ESM, and frameworks use it to get instant updates without a page reload and without clearing application state.",
+  "summary": "Hot replacement swaps the module that changed, and what it saves is walking back to the state you were in; change a module's boundary and it falls back to a full reload, and in a production build none of it exists.",
+  "prompts": {
+    "vague": "Every style change reloads the whole page and wipes the form I was filling in, which makes this slow to work on.",
+    "precise": "Goal: describe what hot replacement can and cannot do. Boundaries: local development only; production build untouched; check what the current tooling supports first. Acceptance: contrast it with a full reload; name the changes that still force a reload; explain why state survives."
+  },
+  "points": [
+    {
+      "title": "What it saves is context",
+      "body": "The check is whether the page actually reloaded. Filter the Network panel to Doc, change one line of style and look again: no new document request means the swap path ran, and a new one means a full reload that was merely fast enough to go unnoticed. A second signal is the log line count in the console, because a full reload clears it and a hot swap does not. Those two beat any feeling of speed, and they also explain the times when a change appears to do nothing at all."
+    },
+    {
+      "title": "Not every change can be swapped",
+      "body": "Real failure: the module's exported names or its parameter counts changed. Replacement works on module boundaries, so once a boundary moves the whole chain that depends on it is invalid and the tool can only fall back to a full reload. The form empties, the scroll jumps to the top, the panel that was just opened closes, and the working state you had built up is gone. Renaming a file is another common trigger: the old module disappears and the fallback runs too. So what hot replacement buys is the time spent changing internals; when you change an interface shape, save what you care about first."
+    },
+    {
+      "title": "Keep it out of production",
+      "body": "The boundary is that this belongs to the dev server alone. Vite's HMR API page is explicit about the entry point: manual HMR hangs off a special object, import.meta.hot, and only the dev server installs it. The same page lists dev-only events, such as vite:beforeFullReload firing just before the page is about to reload. So a guard like if (import.meta.hot) { ... } gets stripped from the build, while calling it unconditionally throws in production. After a build, search the output for import.meta.hot: finding nothing is the evidence that the block never made it in."
+    }
+  ],
+  "flow": {
+    "title": "What happens after one save",
+    "steps": [
+      {
+        "label": "File saved",
+        "caption": "The dev server sees the change."
+      },
+      {
+        "label": "Only that module recompiles",
+        "caption": "Nothing else has to be rebuilt."
+      },
+      {
+        "label": "Push and swap",
+        "caption": "The new module reaches the page and replaces the old one."
+      },
+      {
+        "label": "State stays",
+        "caption": "No reload, so input and scroll are still where they were."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the practical value of hot replacement?",
+    "options": [
+      "Swapping the changed module keeps the current page state, so work in progress is not interrupted",
+      "It makes the build faster",
+      "It shrinks the bundle"
+    ],
+    "answer": 0,
+    "explain": "A faster build is the wrong direction: hot replacement happens after the build, inside the browser, so the build takes exactly as long as before and some tools even spend a little more time computing module boundaries. Shrinking the bundle has it backwards, because none of this reaches the bundle at all: a production build has no dev server and no WebSocket channel, and the guard plus tree-shaking removes the code. What is really saved is restoring context, since a full reload clears the form, resets the scroll and loses the route, and you have to walk back to the step you were on."
+  }
+}

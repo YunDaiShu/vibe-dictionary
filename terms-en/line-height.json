@@ -1,0 +1,56 @@
+{
+  "slug": "line-height",
+  "question": "The same paragraph reads airy in one place and stifling in another. What decides that?",
+  "definition": "Line height is the vertical space one line of text occupies, and it sets the reading rhythm of long text.",
+  "example": "Two divs look the same height while what they pass down differs. With a 20px parent at line-height: 1.5 both computed values are 30px, yet a 10px child receives 15px, recomputed at its own font size, whereas a parent written as 150% hands that child 30px, because the fixed length computed on the parent is inherited as-is. MDN's line-height page puts this under the advice to prefer unitless numbers, and the reason it gives is exactly that inheritance surprise.",
+  "summary": "Write body line height as a unitless number and hold the floor at 1.5 times the font size; the gap between paragraphs belongs to margins, so do not let line height cover both jobs.",
+  "prompts": {
+    "vague": "Readers tell me my articles are tiring. Is the line spacing too tight, and what value should it actually be?",
+    "precise": "Goal: pick a body line height and defend it. Boundaries: line height only, no size or letter-spacing changes; long-form first; mobile readability kept. Acceptance: give three candidate values and their effect; explain why long text needs more than a caption; confirm no overflow at 375px."
+  },
+  "points": [
+    {
+      "title": "A ratio, not a pixel value",
+      "body": "The check is to measure a small descendant. Set line-height: 1.5 on the parent in the console and read getComputedStyle(child).lineHeight, which is 15px when the child's font size is 10px; then change the parent to 150% and the same child reports 30px. Both values computed identically on the parent, and the difference is whether a ratio or a finished length travels down the tree. That is why body text gets a unitless number, and why the 24px someone leaves in a comment is the counterexample: change the font size and it does not follow."
+    },
+    {
+      "title": "Long text leans on it harder",
+      "body": "The floor is not a matter of taste. WCAG 2.1 success criterion 1.4.12 Text Spacing asks for a line height of at least 1.5 times the font size in body text, and MDN's line-height page points the same way with a minimum of 1.5 for body content, on the grounds that low-vision readers and readers with dyslexia both depend on it. On 16px body text that is a 24px line. Across three thousand words that floor decides whether the piece can be read at all, while in a two-line card caption the difference is nearly invisible."
+    },
+    {
+      "title": "Paragraph gaps are a different job",
+      "body": "Line height and paragraph spacing should not share one value. Push line-height from 1.5 to 2 to let paragraphs breathe and every line inside them loosens as well, so what a reader feels is a paragraph coming apart rather than paragraphs being separated. The difference is which element owns the vertical space: between lines it is line-height, between paragraphs it is margin, and the two are not on the same scale, since paragraph gaps are normally much larger than line gaps. One look with the paragraph boxes painted is enough, and if the gap between paragraphs is about the same as the gap between lines, then line height is doing the work margins were supposed to do."
+    }
+  ],
+  "flow": {
+    "title": "The same paragraph at three line heights",
+    "steps": [
+      {
+        "label": "1.2 is cramped",
+        "caption": "Lines sit too close and the eye slips down a row."
+      },
+      {
+        "label": "1.8 reads comfortably",
+        "caption": "The long-form default: ten lines without strain."
+      },
+      {
+        "label": "2.4 is loose",
+        "caption": "Fine for a short caption, scattered across a long read."
+      },
+      {
+        "label": "How to choose",
+        "caption": "Smaller type and longer lines both want a larger ratio."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "One rule says line-height: 1.5, another says 150%. Where do they behave differently?",
+    "options": [
+      "The unitless 1.5 is inherited as a factor and recomputed at the child's own font size",
+      "They behave identically everywhere on the page",
+      "A percentage is not a legal value for line-height"
+    ],
+    "answer": 0,
+    "explain": "Identical everywhere only holds on the parent: both compute to 30px there, and what travels down differs, since 1.5 passes a multiplier that each child recomputes while 150% becomes a fixed length on the parent and is inherited as that length. The claim that a percentage is illegal is simply wrong, it is accepted, and its meaning is a one-time calculation against the parent's own font size rather than a recomputation per user. Measured: with a 20px parent, a 10px child gets 15px from 1.5 and 30px from 150%."
+  }
+}
