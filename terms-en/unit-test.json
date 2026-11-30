@@ -1,0 +1,56 @@
+{
+  "slug": "unit-test",
+  "question": "People keep telling me this function needs a unit test. What is the test actually checking?",
+  "definition": "A unit test is an automated check on one function or module by itself, with no network, no database and no clock in the picture.",
+  "example": "A price formatter gets its assertions, then somebody fat-fingers toFixed(2) into toFixed(1) and runs the suite again. node --test goes from a column of passes to actual ¥0.0 against expected ¥0.00, and the exit code moves from 0 to 1. That exit code is the part that matters. A reviewer who reads a number and a reviewer who reads a red build are doing two different jobs, and only the second one happens at 02:00 with nobody in the room.",
+  "summary": "It covers whether one function works out its own answer correctly, not whether two services work together correctly. Anything spanning processes or a database belongs to an integration test; pour the whole chain into a unit test and it gets slow enough that nobody runs it, then gets deleted.",
+  "prompts": {
+    "vague": "I have never written a test. A colleague says start with a unit test for this price function. What makes one useful?",
+    "precise": "Goal: three assertions on one pure function, covering a normal value, a boundary and bad input. Boundaries: no test framework; the implementation does not change; this one function only. Acceptance: the three assertions run and pass; breaking the function deliberately makes the suite fail; the command to run it is in the README."
+  },
+  "points": [
+    {
+      "title": "Test behaviour, not implementation",
+      "body": "The test is to refactor without changing behaviour: split the function in two, swap the loop for a map, run the suite. Red means the test was pinned to the inside. expect(mock.calledOnce).toBe(true) is the usual shape of the mistake, and it nails the call order so hard that the next person to restructure the function has to rewrite the test along with it. A test file for a pure function should not import a mocking library at all."
+    },
+    {
+      "title": "Edges matter more than the happy path",
+      "body": "formatPrice(1999) returning ¥19.99 is not a claim anyone doubts, and after toFixed(2) becomes toFixed(1) that assertion fails loudly: expected ¥19.99, actual ¥20.0. formatPrice(0) is the sneaky one, because an actual value of ¥0.0 survives a glance and only the assertion that insists on ¥0.00 catches it. An empty string, a zero, a negative and a very long input each get a case, for exactly that reason: no one clicks through them by hand."
+    },
+    {
+      "title": "Break the code and watch it go red",
+      "body": "Two minutes of work. Run the suite green, change one line of the implementation on purpose, run it again. In the run above the exit code went from 0 to 1 and the count from pass 2 fail 0 to pass 0 fail 2, with the failure pointing at the assertion instead of at a log to read through. Mutation testing is the same idea at scale, breaking the source at random and counting how many breaks the suite kills. The breaks that survive mark assertions you do not actually have."
+    }
+  ],
+  "flow": {
+    "title": "The parts of one unit test",
+    "steps": [
+      {
+        "label": "Set the input",
+        "caption": "Fix the arguments so the expected answer is not in doubt."
+      },
+      {
+        "label": "Call the function",
+        "caption": "One call, with nothing else going on around it."
+      },
+      {
+        "label": "Assert the output",
+        "caption": "Compare what came back against what should have come back."
+      },
+      {
+        "label": "Cover the edges",
+        "caption": "An empty value, a zero, a negative, one case each."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How do you tell whether a unit test is worth keeping?",
+    "options": [
+      "Break the implementation on purpose and see whether the test fails",
+      "Count how many lines it takes",
+      "Watch how fast it runs"
+    ],
+    "answer": 0,
+    "explain": "Breaking the code and watching the suite catch it is the only way to show the assertion is asserting. Line count measures length, and a 30-line assertion can pin one field while a 3-line one pins a normal value and a boundary together. Speed measures speed, and what usually slows a unit test down is a database or a network call it should not have, which is a question about whether it is still a unit test. A fast test that stays green when the code breaks is worth nothing."
+  }
+}

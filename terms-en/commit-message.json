@@ -1,0 +1,56 @@
+{
+  "slug": "commit-message",
+  "question": "The history is a wall of update and fix, and six months on nobody can tell what changed. What is a commit message meant to say?",
+  "definition": "A commit message records what a change did and why, for whoever reads the history later.",
+  "example": "A search page showed a blank strip where the empty state belonged. The commit reads fix(search): show an empty state when nothing matches. The body says the result list was never rendered when the count was zero. A line under that points at the issue where the report lives. Six months on, the question is not what those lines do, because the diff answers that. It is why anybody bothered, and the message is the only place that answer was ever written down.",
+  "summary": "What the change did and why it had to happen, in one line plus a body. Six months from now it is the only thing that says what a commit was for.",
+  "prompts": {
+    "vague": "Our commit log is all update. When something breaks we cannot find which change did it. How do we fix that?",
+    "precise": "Goal: a message format a team will still follow in three months. Boundaries: message format only; no change to the branch workflow; no rewriting history. Acceptance: the format itself plus two real examples from this repository; why the title stays short and the body carries the reason; one past incident findable with it."
+  },
+  "points": [
+    {
+      "title": "Say why, not how",
+      "body": "The diff already states what changed, line by line, and it stays readable long after the message has been skimmed and forgotten. What the diff cannot say is why the change had to happen, which alternatives were turned down, and what was knowingly left for later. That reason is the one thing in the repository with no other source."
+    },
+    {
+      "title": "Short title, detailed body",
+      "body": "A history list shows the title and nothing else, so a title longer than one line is a title nobody reads in full: one sentence, under 50 characters, starting with a verb. The body has the room, and the body is where the root cause goes, because whoever reads it in six months was not in the room when the decision was made."
+    },
+    {
+      "title": "Granularity is rollback ability",
+      "body": "Three unrelated changes in one commit can only come back out as a block, and the two worth keeping go with the one that broke. One change per commit is not tidiness for its own sake: it is the difference between reverting a line and reverting an afternoon. The test is blunt, and it is the same test for the message and the commit: if it cannot be said in one sentence, it is carrying more than one change."
+    }
+  ],
+  "flow": {
+    "title": "What a useful commit message contains",
+    "steps": [
+      {
+        "label": "The title says what",
+        "caption": "One line, under 50 characters, starting with a verb."
+      },
+      {
+        "label": "The body says why",
+        "caption": "Not what changed, which the diff covers, but the reason it had to."
+      },
+      {
+        "label": "Reference the issue",
+        "caption": "So the discussion and the context sit one click away."
+      },
+      {
+        "label": "One thing per commit",
+        "caption": "A commit mixing three changes cannot be reverted on its own."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a commit message most need, and most often leave out?",
+    "options": [
+      "Why the change was made",
+      "Which lines of code changed",
+      "Which editor was used"
+    ],
+    "answer": 0,
+    "explain": "The diff already reports what changed, so repeating it adds nothing to the record. Only the motive is unrecoverable: why this way, what else was weighed, what was knowingly left undone. That is exactly what decides, a year later, whether a block of code can be deleted, and without it the only method left is guessing."
+  }
+}

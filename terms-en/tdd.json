@@ -1,0 +1,56 @@
+{
+  "slug": "tdd",
+  "question": "Does writing the test before the code actually change what you end up with?",
+  "definition": "Test-driven development runs a red, green, refactor loop, and the failing test comes before any code that passes.",
+  "example": "A refund function. First the assertion: a ¥30 order refunded twice comes back as ¥0.00 the second time. Run it and it fails on a function that does not exist yet, which is the point of the run. Then the smallest thing that makes it pass, which turns out to be a clamp at zero. Then the refactor, with the test standing guard while the internals move around. Three loops in, the edge cases are the code, instead of something a reviewer finds in the diff two days before release.",
+  "summary": "Write a test that fails, then the least code that makes it pass, then clean up with the test still green. Learning to watch red first is what separates a check that guards behaviour from a signature collected afterwards.",
+  "prompts": {
+    "vague": "We write our tests after the code. Coverage is decent but the tests never seem to catch anything.",
+    "precise": "Goal: use the red, green, refactor loop to make one test earn its place. Boundaries: one function; no architecture change; run the suite at every step. Acceptance: say what writing the test first exposed; give the concrete action at each of the three steps; name the situation where TDD is the wrong tool."
+  },
+  "points": [
+    {
+      "title": "The red step cannot be skipped",
+      "body": "A test nobody has watched fail may be asserting nothing at all, and a green run cannot tell you which kind you have. Watching it fail first proves the test is bound to the behaviour: it moved when the implementation was missing, so it will move when the implementation breaks. Skip that step and the test becomes an approval written after the fact, still green while everything underneath it changes."
+    },
+    {
+      "title": "The test is the requirement, made runnable",
+      "body": "Writing the assertion first forces the shape of the answer into words before any code gets to quietly choose one: what goes in, what comes out, what happens at zero. That is a design decision taken early, and it is far cheaper to change in a test than in an implementation that already has three callers built on top of it."
+    },
+    {
+      "title": "The wrong tool while the design is still moving",
+      "body": "Write the test first once the interface is settled enough to name. During exploration the requirement is the thing being discovered, and pinning it in a test locks the direction before anyone knows whether the direction is right. Prototype first, then bring the loop in when the shape stops changing underneath you."
+    }
+  ],
+  "flow": {
+    "title": "Red, green, refactor",
+    "steps": [
+      {
+        "label": "Write the test",
+        "caption": "It fails on the first run, and that failure is the whole point."
+      },
+      {
+        "label": "Write the smallest implementation",
+        "caption": "Just enough to go green, with nothing speculative in it."
+      },
+      {
+        "label": "Refactor",
+        "caption": "Restructure the internals while the test stays green."
+      },
+      {
+        "label": "Next loop",
+        "caption": "One small goal per cycle, then go round again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does TDD insist you watch the test fail first?",
+    "options": [
+      "It proves the test is bound to the behaviour rather than passing on its own",
+      "It records how long the run took",
+      "It makes the coverage number look better"
+    ],
+    "answer": 0,
+    "explain": "A test that has never gone red may not be asserting anything: it runs the code and reports success. Seeing it fail proves a real constraint exists between the test and the implementation, which is what makes the later green mean something. Reverse the order and the test turns into an after-the-fact approval, silent on the day the code breaks."
+  }
+}

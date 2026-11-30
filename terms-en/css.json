@@ -1,0 +1,56 @@
+{
+  "slug": "css",
+  "question": "I changed one colour and half the page updated while the other half will not budge. Why?",
+  "definition": "CSS decides what each piece of content looks like: colour, type size, spacing and position all live here.",
+  "example": "Every button on the site is described in one place: how round the corners are, how much padding sits inside, what shade it turns when pressed. Edit that and a dozen buttons change together, which is the whole value. It is also what drives people up the wall, because the same button can be governed by three sheets at once and only one of them gets to render. Get that wrong and you are left with the classic complaint: my edit is correct and the page is not. Checking is plain work. Open the developer tools, pick the element, and read which rules struck the others out. The winner is either further down the list or more specific.",
+  "summary": "CSS is a list of styling instructions written for the browser. Keep each value in one place so one edit lands everywhere; when an edit does nothing, find the rule that won instead of forcing a stronger one.",
+  "prompts": {
+    "vague": "The button colour is wrong. Change that spot for me.",
+    "precise": "Goal: point every primary button at the accent colour variable that already exists. Boundaries: colour only, no change to size or corner radius; no new stylesheet, no inline styles. Acceptance: the buttons match across the list page, the detail page and the dialog; pressed and disabled still read as different from rest; contrast rechecked in dark mode."
+  },
+  "points": [
+    {
+      "title": "One value, written once",
+      "body": "Colours, gaps and type sizes that keep coming back belong in one place as variables, so a change of brand colour is one edit. The same blue typed into ten files means ten rounds of search and replace next time, and at least two of them will be missed. This is the reason design tokens exist: not to save keystrokes, but to leave one place where the decision is written down."
+    },
+    {
+      "title": "A struck-through rule is a clue",
+      "body": "When the page refuses to move, the browser is not broken; another rule won. Hover the element in the developer tools and the struck-through declarations are the losers, with the winner usually last in the list. Following that line takes minutes. Guessing takes half an hour of edits that change nothing and make the next person's job worse."
+    },
+    {
+      "title": "Do not put out fires with the biggest gun",
+      "body": "An inline style or a forced override takes effect immediately, and three of them make the sheet unmaintainable: the next change needs something even stronger, and after that nobody dares touch it. The rule is to find the rule that won and change that one. It is slower the first time, and it is the only version that still works on the fourth change."
+    }
+  ],
+  "flow": {
+    "title": "Three rules competing for one button",
+    "steps": [
+      {
+        "label": "The general rule",
+        "caption": "Written once, and every button on the site eats it."
+      },
+      {
+        "label": "A more specific rule",
+        "caption": "The rule written in more detail wins, whatever order the file is in."
+      },
+      {
+        "label": "The inline one",
+        "caption": "Highest priority and least reasonable, and nothing above it can argue."
+      },
+      {
+        "label": "Back to a variable",
+        "caption": "One source left, so one edit lands everywhere at once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The edit is saved and the page looks identical. What is the first move?",
+    "options": [
+      "Read the developer tools to see which rule won and which got struck out",
+      "Add an inline style on top and force the value through",
+      "Rewrite the whole stylesheet from scratch"
+    ],
+    "answer": 0,
+    "explain": "A declaration that does not apply is almost always beaten by a rule that is more specific or later in the cascade, and the developer tools mark the losing ones as struck through. Walk to the winner and change that one place. Forcing an override works today, pushes the problem one layer out, and leaves the next editor with two rules to untangle instead of one."
+  }
+}

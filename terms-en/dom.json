@@ -1,0 +1,56 @@
+{
+  "slug": "dom",
+  "question": "I added a task and the page now shows two, but View Source still shows one. Which of them is real?",
+  "definition": "The DOM is the tree the browser parses HTML into, and scripts can add to it, remove from it and change what is in it.",
+  "example": "The server sends a page with one task in the list. A script inserts a second one and two appear on screen. View Source still shows one, because View Source is a recording of the bytes the server sent, not a window onto the tree. The Elements panel in the developer tools is that window: the list has two children there, and the second one arrived after load. Neither view is lying. They answer different questions, and working out which one you are reading is most of the job when a page misbehaves.",
+  "summary": "The browser turns HTML into a tree it can change. Adding, removing or rewriting anything on screen is an edit to that tree; the source text you fetched and the tree you are looking at are two different objects and will not match.",
+  "prompts": {
+    "vague": "I added a task with a script. It is on the screen, but View Source cannot find it. Is the thing I see the same as the source?",
+    "precise": "Goal: explain the difference between the source and the DOM, and show how to verify it in the developer tools. Boundaries: concepts and a verification method only; no framework; do not suggest View Source as a way to inspect the page. Acceptance: a two-line example that reproduces the gap, plus which panel to open and how many items should be in it."
+  },
+  "points": [
+    {
+      "title": "The source is the raw material",
+      "body": "View Source is the text the server sent, and nothing you click will ever change it. Reload and the same text comes back. It is the right place to look when you need to know what came over the wire and whether a piece of markup was ever there; it is the wrong place to look when you need to know what the user is currently facing."
+    },
+    {
+      "title": "The tree is the live state",
+      "body": "Scripts work on a tree held in memory. It carries whatever got inserted, removed or rewritten since the page loaded, and a refresh throws all of it away and starts again from the same text. The Elements panel shows this tree as it stands right now, nesting and all, which makes it the only view that answers what is on the screen."
+    },
+    {
+      "title": "The two disagree, and that is the evidence",
+      "body": "Every difference between the source and the tree is a record of a script having run. That turns the gap into a tool: an element in the panel but not in the source was inserted after load, and one in the source but not the panel was replaced or removed. Deciding which of the two you are debugging, before you start, is the step people skip and then spend an hour on."
+    }
+  ],
+  "flow": {
+    "title": "From HTML bytes to a running tree",
+    "steps": [
+      {
+        "label": "The server returns HTML",
+        "caption": "One static text, with one task in the list."
+      },
+      {
+        "label": "The browser parses it",
+        "caption": "Each tag becomes a node, and broken markup is repaired on the way in."
+      },
+      {
+        "label": "A script inserts a node",
+        "caption": "The tree gains a child. The text the server sent does not change."
+      },
+      {
+        "label": "The Elements panel",
+        "caption": "It shows the current tree, not the original text, and not a copy of it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A script has just inserted a node. Where do you see it?",
+    "options": [
+      "The Elements panel in the developer tools",
+      "View Page Source",
+      "The browser cache"
+    ],
+    "answer": 0,
+    "explain": "The Elements panel renders the live DOM: parsed, repaired, and updated by every script that has run. View Page Source keeps handing back the HTML the server sent, so a mismatch between the two is expected rather than a bug. Reading the source while chasing a scripting problem sends you looking at a page that has not existed since the moment it loaded."
+  }
+}

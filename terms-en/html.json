@@ -1,0 +1,56 @@
+{
+  "slug": "html",
+  "question": "The page an AI wrote for me is full of words wrapped in angle brackets. What are they actually saying?",
+  "definition": "HTML uses tags to state what each piece of content is, and the browser lays the page out from what the tags claim.",
+  "example": "A product page says what it is, block by block: this one is the title, that one is the price, here is the size dropdown, and the button at the bottom adds it to a cart. A tag is that claim written around the content, and it is how the browser knows whether to draw a heading or a button. Two things follow. Screen readers navigate by those claims, so a block labelled as a plain box is a page a blind user cannot skim. Search engines read the same claims to work out what the page is about. Asking for real heading tags and a real button tag costs one sentence of prompting now and saves a rewrite later.",
+  "summary": "HTML is where a page writes down what each piece of content is. Get that right and screen readers, keyboards and search engines all follow; how it looks is a separate job.",
+  "prompts": {
+    "vague": "Build me a product page. Just make it look decent.",
+    "precise": "Goal: the page structure of a product detail page, with a title, a price, a size choice and an add-to-cart button. Boundaries: structure only, no styles and no scripts; heading tags for the headings and a button tag for the button, not a row of meaningless boxes standing in for them. Acceptance: the content still reads in order with styles turned off; a screen reader announces the heading and the button; the page holds exactly one level-one heading."
+  },
+  "points": [
+    {
+      "title": "Structure first, styling after",
+      "body": "HTML answers what this is; styles answer what it looks like. Mixed together, the usual result is a screen of boxes with no meaning in them, and the structure falls apart the moment a style changes. Let the AI write the structure, read it until you can follow it, then ask for the styling. The rework count drops noticeably, because every argument about the look happens on top of a page that already makes sense."
+    },
+    {
+      "title": "A heading is not enlarged bold text",
+      "body": "Blow up a line and bold it and it looks like a heading to you, but a screen reader has no idea it is one, so a user jumping between sections finds nothing to land on. A real heading tag covers the look, the keyboard and the search engine at once, and a page usually wants a single level-one heading so the outline has one top."
+    },
+    {
+      "title": "If it can be clicked, do not draw it",
+      "body": "A clickable box works with a mouse and is invisible to a keyboard, because focus never lands on it. It is one of the most frequent findings in an accessibility audit. A real button tag brings Enter, Space and the focus ring along at no cost, and you write no script at all. Swapping the box for the tag is a one-line change; finding it in an audit is a sprint."
+    }
+  ],
+  "flow": {
+    "title": "How the browser reads the page",
+    "steps": [
+      {
+        "label": "Start from the structure",
+        "caption": "A tag is a label stuck onto a block of content saying what it is."
+      },
+      {
+        "label": "Then the ranking",
+        "caption": "Heading tags decide what leads the page and what sits underneath."
+      },
+      {
+        "label": "Then the controls",
+        "caption": "A button and an input need real tags, or the keyboard never reaches them."
+      },
+      {
+        "label": "Styling comes last",
+        "caption": "What it looks like is a separate question, and it stays separate."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a clickable box the wrong control for add to cart?",
+    "options": [
+      "A keyboard and a screen reader cannot tell it is a button",
+      "A box cannot be given a background colour",
+      "A box cannot be tapped on a phone"
+    ],
+    "answer": 0,
+    "explain": "The browser only gives real button elements the Enter and Space keys, the focus ring, the disabled state and a spoken role. A box takes a background colour and a finger just fine, which is exactly why the problem survives review: it looks right and works for whoever is holding a mouse. A keyboard user cannot focus it and a screen reader reports no role at all."
+  }
+}

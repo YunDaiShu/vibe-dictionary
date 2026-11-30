@@ -1,5 +1,23 @@
 # 更新记录
 
+## 0.8.0 — 重写第三批、英文三条学习路径贯通、老总论补齐
+
+### 内容
+
+- 重写第三批 13 条：css-container-query、css-nesting、font-fallback、context-compression、chain-of-thought、feature-rollout、metric-tree、activation、churn、lockfile、semver、cdn、cache-penetration。存量模板填充句 261 → **248**。
+- 本批外部事实全部落到一手来源：CSS 嵌套与 `@container` 的落地版本（MDN BCD）、`font-display` 各档的可视期（CSS Fonts Level 4）、思维链在 GSM8K 上的 17.9% → 56.9%（Wei et al. 2022）与自一致性的 56.5% → 74.4%（Wang et al. 2022）、长上下文里答案落在中段时的准确率下降（Liu et al. 2023, arXiv:2307.03172）、npm lockfileVersion 3 与 `npm ci` 的同步报错、node-semver 的五条范围语义（含本地实跑 `satisfies` 验证）。布隆过滤器那 0.77% 误判是本机实跑出来的（12.5KB、1 万 key、7 个哈希）。
+- 修掉一处原文事实错误：`css-nesting` 原写"变量与混入仍需工具"，但自定义属性 `var()` 2017 年就是原生能力；改成"真正还没被原生补上的是混入与编译期循环，`@apply` 提案已被放弃"。
+- 补齐三条**老总论**的学习路径：`frontend`（html → css → dom）、`miniprogram`（h5 → wxml → wxss）、`product`（user-story → priority-score → mvp）。这三条是提层的老词条，此前 `prerequisites` 只有 1–2 个且正文没有"先看三条"那句，而它们恰好是各自分类的第一屏——新人看到的第一个总论，反而是唯一没有出发点的。改动严格限于 `prerequisites` 数组与正文那一句。
+
+### 英文
+
+- 41 条（6%）。本批 10 条不是随手挑的，而是**沿着总论点名的路径补断点**：html、css、dom（frontend 路径）、design-token、contrast、grid（design 路径）、unit-test、tdd、flaky-test（testing 路径）、commit-message（git 路径首站）。
+- 结果：frontend、design、testing 三条路径在英文侧**首尾贯通**——读者从总论顺着"先看这三条"走到底，不会掉回中文页。git 路径还缺 git-branch 与 merge-conflict。
+
+### 发现的缺陷（已排期）
+
+英文重写顺带照出 4 处 `check.mjs` 查不出来的中文内容硬伤，已确认待修：`grid` 的 `prompts.precise` 尾部挂着两句上一版残留的"实现时…"；`grid` 的 `summary` 是两段不同总结拼在一起；`unit-test` 的 `summary` 整段在讲集成测试；`contrast` 同一页出现 11.5 / 12 / 12.4 三个"高对比"数字。
+
 ## 0.7.0 — 重写第二批（最显眼位置）、英文扩到 31 条
 
 ### 内容

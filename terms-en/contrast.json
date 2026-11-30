@@ -1,0 +1,56 @@
+{
+  "slug": "contrast",
+  "question": "I copied the light grey straight off the design and someone says it fails. Fails what?",
+  "definition": "Contrast ratio is the brightness difference between text and its background, and it decides whether the text can be read at all.",
+  "example": "Dark grey #333333 on the warm white #f7f4ee comes out at about 11.5:1. Light grey #9a948a on the same background is 2.7:1, which is the difference between a paragraph you read and a paragraph you give up on halfway. The awkward case sits next to the line: #767066 measures 4.47:1 on that white, a rounding error short of the 4.5 body text needs. An eye finds nothing wrong with any of the three, which is why the number is worth working out.",
+  "summary": "Contrast is the brightness gap between text and what is behind it. Fall short and the text is unreadable, small text first. It is a number you calculate rather than a judgement you vote on.",
+  "prompts": {
+    "vague": "I made the secondary text light grey because it looked refined, and a colleague says it is hard to read. Is there an objective standard for this?",
+    "precise": "Goal: bring the secondary text up to a contrast ratio that passes accessibility standards. Boundaries: text colour only, no change to type size or layout; keep the palette; no tooling or libraries. Acceptance: the ratio before and after; body text at 4.5:1 or better and secondary text at 3:1 or better; a statement of how it was measured."
+  },
+  "points": [
+    {
+      "title": "The threshold is computed, not a matter of taste",
+      "body": "WCAG 2.1 sets the floor for body text at 4.5:1 and relaxes it to 3:1 for large type, in success criterion 1.4.3. One formula sits behind that: the lighter colour's relative luminance plus 0.05, divided by the darker colour's relative luminance plus 0.05, after each sRGB channel has been converted to relative luminance. The colour picker in the developer tools shows the ratio for whatever you select, and it is a more reliable reading than the design file."
+    },
+    {
+      "title": "Light grey is where it slips through",
+      "body": "Secondary text, timestamps and input placeholders are the three places that most often fail, because all three were designed to look quiet. Measure those separately instead of only checking the body copy, which gets read a thousand times and therefore gets fixed, while the other three are set once and never looked at again. Placeholders are the dangerous one: sit one a shade off the background and a user reads a filled-in default, skips the field, and submits an empty value."
+    },
+    {
+      "title": "Do not verify in light mode only",
+      "body": "A dark theme swaps values on the same variables, so every ratio has to be worked out again or the result swings from invisible to glaring. The reason is in the formula, which compares two luminances rather than two colours that happen to look fine together. #333333 has 11.5:1 on warm white and 1.47:1 on the near-black #14130f. #888888 is 5.2:1 on that near-black and too weak the moment it goes back on the white. Body, secondary and links are three separate groups, and each one gets its own pass per theme."
+    }
+  ],
+  "flow": {
+    "title": "One grey, three ratios",
+    "steps": [
+      {
+        "label": "Too light",
+        "caption": "A ratio of 2.1, where small text is barely legible."
+      },
+      {
+        "label": "Just passing",
+        "caption": "4.6, and body copy can live with it."
+      },
+      {
+        "label": "Around 12",
+        "caption": "Headings and anything that must not be missed."
+      },
+      {
+        "label": "How to measure",
+        "caption": "From the luminance values, not by holding two colours next to each other."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the lowest contrast ratio body text is allowed to have?",
+    "options": [
+      "4.5 : 1",
+      "2 : 1",
+      "10 : 1"
+    ],
+    "answer": 0,
+    "explain": "4.5:1 is the floor for body text, and the larger the type the further the floor drops, to 3:1 for headings. The other two fail in opposite directions. 2:1 sits far below the line, where small text stops being readable. 10:1 treats a floor as if it were a target, which would call a great deal of perfectly compliant design a failure for not being better than it had to be."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "grid",
+  "question": "Four cards to a row, and every alignment problem disappeared the moment the list became a grid. Why?",
+  "definition": "Grid layout is a two-dimensional model that places items by row and by column at the same time.",
+  "example": "A card list laid out as four adaptive columns. Every card in a row ends up the same height without being asked, the space between cards is one number, and at 375 px the columns step down from four to two to one with no scrollbar across the bottom. Built by hand, the same list needs a row of floats, a fixed height patched into whichever card has the longest title, and a clearfix whose purpose nobody remembers.",
+  "summary": "Tracks from minmax, row alignment for free, spacing from gap. A grid holds rows and columns at once, which is why card walls, form alignment and page skeletons all lean on it.",
+  "prompts": {
+    "vague": "Lay out a card list for me. Four to a row, fewer on a narrow screen.",
+    "precise": "Goal: an adaptive card grid. Boundaries: grid only; four columns at full width; no library. Acceptance: the column count steps down as the width does; cards in a row are the same height; spacing is even; one column on a phone; nothing overflows sideways."
+  },
+  "points": [
+    {
+      "title": "Tracks come from minmax",
+      "body": "repeat(auto-fit, minmax(280px, 1fr)) gives each column a floor width and lets auto-fit work out how many of those fit, so the count follows the container instead of a list of breakpoints. Four columns with the pixels written in cannot shrink, are the first thing to overflow on a narrow screen, and are the wrong place to begin a responsive layout."
+    },
+    {
+      "title": "Row alignment costs nothing",
+      "body": "Cards in a row are the same height whatever is inside them, because the row is sized by its track rather than by whichever card happens to be tallest. Flex and floats need that height added by hand, plus a stack of compatibility code that a grid never asks for. One row of equal cards is a small thing to get free, and it is the small thing that shows up in every screenshot review."
+    },
+    {
+      "title": "Spacing is gap",
+      "body": "One gap value covers both axes, taken from the same spacing scale the rest of the page uses, and the engine does the arithmetic at the edges where hand-written margins double up. Margins drift the moment a card is inserted or reordered: the column that used to line up is one gutter out, and nothing in the stylesheet explains why."
+    }
+  ],
+  "flow": {
+    "title": "Laying out one adaptive grid",
+    "steps": [
+      {
+        "label": "Set the columns",
+        "caption": "Decide how many tracks there are and how wide each may get."
+      },
+      {
+        "label": "Place the items",
+        "caption": "Cards fall into rows and columns and line up with their neighbours."
+      },
+      {
+        "label": "Respond to the width",
+        "caption": "The column count steps down as the space does."
+      },
+      {
+        "label": "Check it",
+        "caption": "Look for overflow and for anything out of line before calling it done."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which column definition holds up best for an adaptive card grid?",
+    "options": [
+      "auto-fit with a minmax floor width",
+      "Four columns with the pixels written in",
+      "Percentages stitched together with floats"
+    ],
+    "answer": 0,
+    "explain": "minmax sets the narrowest a column may get and auto-fit decides how many of those fit, so the count is derived from the space instead of being maintained by hand. Fixed columns and floats both have to be rewritten per breakpoint, and floats need clearing on top of that. The grid arrives at the same result in one declaration and keeps it as the container changes."
+  }
+}

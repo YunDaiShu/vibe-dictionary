@@ -1,0 +1,56 @@
+{
+  "slug": "flaky-test",
+  "question": "The same test passes and fails on identical input, and a rerun fixes it. Can it just stay like that?",
+  "definition": "A flaky test returns a different verdict on the same input, and it teaches a team to scroll past red.",
+  "example": "A test formats a deadline in local time and asserts the string. It runs at 09:00 and passes. It runs at 23:50 with the machine set three hours ahead and fails, with nothing in the code changed. Or it passes alone and fails in the full suite because the case before it left three rows in a shared table. The evidence always has the same shape: green, green, red, green, and no diff to look at in between.",
+  "summary": "Same test, same input, different answer. Left alone, everyone learns to rerun instead of investigate, and by then a red build no longer carries any information at all.",
+  "prompts": {
+    "vague": "A few of our cases fail at random and everyone has got into the habit of clicking rerun.",
+    "precise": "Goal: find the three usual sources of random failure and handle one case. Boundaries: one case only; no change to the product code; collect the failure samples first. Acceptance: name the three sources of uncertainty; give the order in which to quarantine and repair; state what happens to the team if it is left in place for a month."
+  },
+  "points": [
+    {
+      "title": "Random failure destroys trust in the suite",
+      "body": "Once rerunning is the habit, a genuine failure gets rerun away along with the rest, and red stops carrying information. The damage is not the occasional flake, it is the reflex, and the reflex takes about three weeks to set in. A suite sitting at 92% that nobody reads is worth less than a smaller one where red still means something happened."
+    },
+    {
+      "title": "Time and order cause most of them",
+      "body": "Freeze the clock, let every case build its own data, and most of the uncertainty goes. What is left is usually a dependency on something outside the process: a network call, a fixed port, the host machine's timezone. Each of those has a fix. None of those fixes is running it again and hoping, which is the only one that costs nothing today and everything in a month."
+    },
+    {
+      "title": "Quarantine first, repair second",
+      "body": "A flaky case left in the must-pass set does its damage every day it stays there, so it comes out first, clearly marked, and gets repaired with the failure samples in hand. Deleting it is the other way to be wrong: the case was probably covering something real, which is what makes the hour worth spending. Order matters more than speed here, because the habit grows while the fix is being worked out."
+    }
+  ],
+  "flow": {
+    "title": "Why one case fails at random",
+    "steps": [
+      {
+        "label": "Time and randomness",
+        "caption": "The current clock, an unseeded random value, a shuffle in whatever order it likes."
+      },
+      {
+        "label": "Shared state",
+        "caption": "Data another case left behind, or the order the files happened to load in."
+      },
+      {
+        "label": "Outside dependencies",
+        "caption": "A network call, a port already taken, the host machine's clock."
+      },
+      {
+        "label": "Quarantine, then repair",
+        "caption": "Out of the main pipeline first, then traced back to a cause."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the worst part of a flaky test?",
+    "options": [
+      "The team learns to rerun instead of investigate",
+      "The minutes it wastes",
+      "The memory it holds"
+    ],
+    "answer": 0,
+    "explain": "Once red is unreliable, everyone reruns before reading, and that habit forms within a few weeks. Real failures hide inside it and surface in production, where the price is far higher than a broken build. The wasted minutes and the memory are real but small; what is lost is the signal itself, and it does not come back on its own once people have stopped trusting it."
+  }
+}
