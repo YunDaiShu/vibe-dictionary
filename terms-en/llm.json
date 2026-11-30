@@ -1,0 +1,56 @@
+{
+  "slug": "llm",
+  "question": "The same question twice gives the same answer in different words. Is it forgetting what it just said?",
+  "definition": "A large language model is a program that has read a lot of text and predicts the next token from everything before it.",
+  "example": "Ask whether to carry an umbrella in Shanghai on 30 November and it does not check a forecast. It scores the words that could come next, picks one, and keeps going from there.",
+  "summary": "It continues text one token at a time and samples each one. Wording shifts between runs; the facts are yours to supply and check.",
+  "prompts": {
+    "vague": "I want it to stop making things up. Would a politer question, with please be accurate in it, help?",
+    "precise": "Goal: make the answers stable and checkable. Boundaries: no piling on polite wording, no demand that it guarantee correctness, no facts you expect it to have memorised. Acceptance: three runs on one input produce the same structure; every factual claim is quoted from material you supplied, and anything absent from it is answered not enough information; temperature, length limit and banned phrasings each set in one place."
+  },
+  "points": [
+    {
+      "title": "It is continuing text, not looking anything up",
+      "body": "What sits inside the model is a very large set of numbers, not a table of facts. A sentence sounds accurate because text close to it appeared often in training, not because a check ran before it came out."
+    },
+    {
+      "title": "The context is the whole of its input",
+      "body": "The same word means different things in different sentences, and the model has only the window you filled plus its own parameters. A clear instruction with the source material in the same conversation does more than a longer, friendlier question."
+    },
+    {
+      "title": "Temperature decides steady or surprising",
+      "body": "Near 0 it keeps taking the highest-scoring token: same input, same output, and a pull toward the stock phrase. Raise it and the second and third candidates get picked sometimes, which reads livelier and drifts off topic more often. Structured output wants the low end."
+    }
+  ],
+  "flow": {
+    "title": "How one answer gets assembled",
+    "steps": [
+      {
+        "label": "The prompt becomes tokens",
+        "caption": "Text is cut into vocabulary pieces, maybe 1,800 of them for two pages. The model sees ids, never letters."
+      },
+      {
+        "label": "Each layer updates the guess",
+        "caption": "Every layer refines which token comes next, weighting the last few words more than a line from the top."
+      },
+      {
+        "label": "The whole vocabulary gets scored",
+        "caption": "The last step puts a number on every token in the vocabulary. Most of those numbers are near zero."
+      },
+      {
+        "label": "One token is sampled, then the loop runs again",
+        "caption": "The chosen token is appended to the input and the pass repeats until an end-of-sequence token comes out."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "One prompt, two runs, different wording. What explains it?",
+    "options": [
+      "It samples the next token rather than always taking the best one",
+      "It forgets the conversation between two calls",
+      "The server rewrites your question before sending it"
+    ],
+    "answer": 0,
+    "explain": "Each token is drawn from a distribution, so with temperature above 0 the runner-up gets chosen sometimes and the sentence diverges. Nothing drops the earlier turns of the same conversation, and the prompt you typed is what reaches the model. Set temperature to 0 to compare."
+  }
+}

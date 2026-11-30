@@ -1,0 +1,56 @@
+{
+  "slug": "url",
+  "question": "Changing the part after the # sends no request and reloads nothing. Who reads that part, and why does the server never see it?",
+  "definition": "A URL is an address split into five parts, and each part is read by a different party.",
+  "example": "In https://shop.example.com/orders/SO-20261128-0417?tab=items#refund the path names one order, tab=items filters it on the server, and #refund never leaves the browser.",
+  "summary": "Five parts with five owners: the scheme says how to connect, the host says which machine, the path names the thing, the query narrows it, the fragment stays in the browser.",
+  "prompts": {
+    "vague": "I put tab=items after the # and the backend reports that it never arrived. Is something dropping my parameter?",
+    "precise": "Goal: put each piece of state in the segment whose reader uses it. Boundaries: no server route changes, nothing left in the fragment, no hand-built query strings. Acceptance: the Network panel shows path and query in the request line and no fragment anywhere; editing only the fragment produces no new request; say which party reads each of the five parts."
+  },
+  "points": [
+    {
+      "title": "Every segment has an owner",
+      "body": "The browser reads the scheme and the fragment, DNS turns the host into an IP, and the server reads the path and the query. Knowing which part belongs to whom tells you in advance whether a change can be made in the address bar or needs code on the other side."
+    },
+    {
+      "title": "Path is the resource, query is the condition",
+      "body": "Writing /orders/paid/2026-11 creates a resource per combination, and the route table outgrows its keep within a month. /orders?status=paid&month=2026-11 keeps one resource and one filter, and the handler stays readable."
+    },
+    {
+      "title": "The fragment does not leave the browser",
+      "body": "Nothing after the # goes into the request. In-page anchors and client-side routing can use it freely; server logs, analytics and query parameters cannot, so anything the backend needs to know has to live before the hash."
+    }
+  ],
+  "flow": {
+    "title": "One address, from bar to server",
+    "steps": [
+      {
+        "label": "Split into parts",
+        "caption": "Scheme picks the protocol, the host goes to DNS to become an IP, path and query stay as text."
+      },
+      {
+        "label": "Build the request line",
+        "caption": "GET /orders/SO-20261128-0417?tab=items, with shop.example.com in the Host header. The fragment is already gone."
+      },
+      {
+        "label": "The server reads its own parts",
+        "caption": "The path selects the handler, the query arrives as parameters, and there is no field for the fragment anywhere in the request."
+      },
+      {
+        "label": "The browser finishes the job",
+        "caption": "After layout it looks for an element with id refund and scrolls to it. Changing only the fragment re-runs this step alone."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In https://shop.example.com/orders?tab=items#refund, which part never reaches the server?",
+    "options": [
+      "#refund, the fragment",
+      "?tab=items, the query string",
+      "shop.example.com, the host name"
+    ],
+    "answer": 0,
+    "explain": "The browser consumes the fragment locally, so it appears in no request header and in no server log. The query string is part of the request line and the host goes into the Host header, which is why state the server needs cannot be kept after the hash."
+  }
+}

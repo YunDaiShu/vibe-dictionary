@@ -1,0 +1,56 @@
+{
+  "slug": "version-control",
+  "question": "I broke a file and want last Wednesday back. Do I have to dig through backups?",
+  "definition": "Version control records every change to a set of files, so any earlier state can be named and restored.",
+  "example": "The commit from Wednesday 16:12 replaced the shipping cost formula. Today refunds come out 2.30 short: six lines differ and the rounding moved to the wrong step. Reverting it in a new commit leaves both records in place.",
+  "summary": "Every change becomes a snapshot you can name, so last week is one command away and the reason for each edit is written down.",
+  "prompts": {
+    "vague": "I am afraid of breaking things, so I copy the file to plan_final_v2 before every change. That is version control too, right?",
+    "precise": "Goal: get this directory under version control so each change is recorded and reversible. Boundaries: this directory only, no dependency folders or build output, no unrelated edits sharing one commit. Acceptance: each commit message says what changed and why; last week version can be checked out and diffed against today with the difference named; one revert rehearsed, and the revert itself shows up as a commit rather than erasing history."
+  },
+  "points": [
+    {
+      "title": "A commit is a snapshot, not a patch",
+      "body": "Each commit records the state of the whole tree at that moment, which is why last Wednesday takes one checkout instead of an afternoon of undoing. Nothing in the working copy moves until you ask for it."
+    },
+    {
+      "title": "History is written for people",
+      "body": "A log full of update and fix is readable only by the person who typed it. One sentence on the reason, one purpose per commit, and no build output dragged along, is the difference between a history and an archive nobody opens."
+    },
+    {
+      "title": "Two ways back, two different situations",
+      "body": "A new commit that undoes the change keeps history append-only, so anyone who already pulled sees no conflict. Moving the commit away and force-pushing belongs to work that never left your machine; on a shared branch it makes every clone disagree with the remote."
+    }
+  ],
+  "flow": {
+    "title": "How an edit becomes recoverable history",
+    "steps": [
+      {
+        "label": "Edit the files",
+        "caption": "Four files touched, 2 lines added, 9 removed. The working copy shows exactly which before anything is recorded."
+      },
+      {
+        "label": "Save it as one commit",
+        "caption": "One purpose, one sentence: round the shipping cost after the split, not before. That message is what someone reads in six months."
+      },
+      {
+        "label": "Read the history",
+        "caption": "Who touched that line, when, and in which commit. The Wednesday 16:12 entry answers most of the question by itself."
+      },
+      {
+        "label": "Go back to a version",
+        "caption": "Check out the old file, diff it against today, then decide: revert it with a new commit, or keep it and fix forward."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A commit is already on the remote and it turns out to be wrong. Which undo fits?",
+    "options": [
+      "A revert commit that reverses it",
+      "reset --hard and force-push over it",
+      "Delete the remote repository and push it again"
+    ],
+    "answer": 0,
+    "explain": "A revert adds one commit that undoes the change, so history only grows and everyone who already pulled stays in sync. A force-push rewrites records other people hold locally, which leaves their clones disagreeing with the remote, and rebuilding the repository throws the whole history away at once."
+  }
+}

@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "We copy the cart count into three components and they drift out of sync.",
     "precise": "Goal: one source of truth per value. Boundaries: cart count only; no new library; keep components presentational. Acceptance: show where the value lives; how writes happen; what re-renders and why."
+  },
+  "points": [
+    {
+      "title": "Try the smallest thing that works",
+      "body": "Two or three consumers want a context or one module-level value, not a framework. Adding a store to a page with a single shared number buys an indirection layer and a new way for the value to go stale."
+    },
+    {
+      "title": "Do not move what one component owns",
+      "body": "Draft text in an input, an open panel, a hovered row: one component owns those, and lifting them into a global store means every keystroke now runs through a subscriber list. Local state got simpler for a reason."
+    },
+    {
+      "title": "One direction is easier to trace",
+      "body": "Data flows down and events flow up, with a single place that writes. Let three components write the same value and every bug becomes a question of which write landed last."
+    }
+  ],
+  "flow": {
+    "title": "From passing props to one shared value",
+    "steps": [
+      {
+        "label": "The value starts at the top",
+        "caption": "The cart count lives in the page component, and the header and checkout both want it."
+      },
+      {
+        "label": "Every layer adds a stop",
+        "caption": "Layout, wrapper, modal: each passes a prop it never reads. Rename the field and four files change."
+      },
+      {
+        "label": "Lift it out of the tree",
+        "caption": "One context at the nearest shared ancestor, or one module value. The layers in between stop carrying anything."
+      },
+      {
+        "label": "One write, every reader updates",
+        "caption": "Add to cart writes once. The badge and the checkout total both re-render from that value."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When does a page actually need centralized state?",
+    "options": [
+      "Components in different branches share a value that changes often",
+      "The page has more than three components",
+      "The page contains a form"
+    ],
+    "answer": 0,
+    "explain": "The test is how far the value has to travel and how often it moves, not how many components exist. A value passed between two neighbours belongs in their parent; lifting it only adds a layer that makes the next change harder to follow."
   }
 }

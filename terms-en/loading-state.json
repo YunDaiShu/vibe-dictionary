@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "People double-submit our form because the button looks dead for a second.",
     "precise": "Goal: make progress visible and prevent duplicate actions. Boundaries: one form; no optimistic UI; keep keyboard access. Acceptance: show the state change; say what happens on failure; explain why a spinner alone is not enough."
+  },
+  "points": [
+    {
+      "title": "Enter the state on the click, not on the response",
+      "body": "If the button changes only after the network answers, the dead half second between is where the second click lands. Disabling in the same tick as the event handler is what actually prevents the duplicate."
+    },
+    {
+      "title": "Not every wait needs a spinner",
+      "body": "A request that returns in 60ms has no wait worth drawing, and a spinner that flashes for 60ms reads as a glitch. Hold progress for about a second, and keep the button disabled from the first millisecond regardless."
+    },
+    {
+      "title": "The end has to be visible",
+      "body": "Success needs a confirmation that stays on screen long enough to read. Failure needs the reason, the input still intact, and a way to try again. A screen that stops at \"saving\" leaves people with no idea whether the save happened."
+    }
+  ],
+  "flow": {
+    "title": "The seconds after a click",
+    "steps": [
+      {
+        "label": "The click",
+        "caption": "The waiting state paints before the await: the same tick as the handler, not after the response."
+      },
+      {
+        "label": "Repeat clicks are dropped",
+        "caption": "A disabled button plus an in-flight flag, because Enter on a focused form still submits through a disabled pointer."
+      },
+      {
+        "label": "The wait",
+        "caption": "After about a second the progress shows. If the call normally takes 300ms, that spinner never appears."
+      },
+      {
+        "label": "The result",
+        "caption": "Saved: confirm and re-enable. Failed: say what broke, keep what was typed, offer a retry."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When should the button enter its waiting state?",
+    "options": [
+      "The moment of the click, before the request leaves",
+      "When the response comes back",
+      "After five seconds without an answer"
+    ],
+    "answer": 0,
+    "explain": "The waiting state exists to block repeat actions and report that work started. Entering it on the response means the gap was wide open, which is exactly where the third click lands and the duplicate submit happens."
   }
 }

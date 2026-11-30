@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "Our client retries every failure. Sometimes that causes a storm. How should it decide?",
     "precise": "Goal: retry only what can succeed on retry. Boundaries: one endpoint; no gateway changes; log every retry. Acceptance: classify 4xx versus 5xx; name the two codes that must never be retried blindly; show the retry rule you would ship."
+  },
+  "points": [
+    {
+      "title": "The number is for machines",
+      "body": "The gateway, the retry middleware, the CDN and the error-rate panel all branch on it before anyone reads the body. Send every failure as a 200 and the retry logic stops retrying, the cache stores the failure, and the dashboard stays flat while users complain."
+    },
+    {
+      "title": "4xx is the caller, 5xx is us",
+      "body": "A 400 means the same bytes will fail again, so a retry is wasted. A 503 may clear in two seconds and deserves one retry with backoff. File the two families under the wrong number and the fix goes to whoever was paged instead of whoever caused it."
+    },
+    {
+      "title": "A 200 with an error inside breaks the layers",
+      "body": "Now every client has to parse the body before it knows whether the call worked, and every layer that cannot parse your JSON assumes success. The status line is the only part all of them understand."
+    }
+  ],
+  "flow": {
+    "title": "Which number comes back",
+    "steps": [
+      {
+        "label": "Caller sends the request",
+        "caption": "Path, method and credential. Nothing about the outcome is known yet."
+      },
+      {
+        "label": "The gateway decides first",
+        "caption": "Routing, rate limits and auth: a 401 or 403 can end the call before any application code runs."
+      },
+      {
+        "label": "The service answers",
+        "caption": "200 or 201 when it worked, 404 for a missing resource, 422 for bad fields, 500 when it crashed."
+      },
+      {
+        "label": "The client branches on it",
+        "caption": "2xx read the body, 4xx change the call, 5xx wait and retry once. Retrying a 400 just repeats it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A logged-out user calls an endpoint that needs a session. Which status code fits?",
+    "options": [
+      "401",
+      "200 with an error message in the body",
+      "500"
+    ],
+    "answer": 0,
+    "explain": "401 says the request is unauthenticated, and 403 says it is authenticated but not allowed. Wrapping the failure in a 200 hides it from the retry logic, the caches and the error-rate panel, none of which read your body."
   }
 }

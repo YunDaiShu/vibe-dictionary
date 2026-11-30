@@ -1,5 +1,24 @@
 # 更新记录
 
+## 0.5.0 — 分类总论、英文扩容到 21 条
+
+### 内容
+
+- 新增 7 条**分类总论**词条：后端、设计、技术栈、Git、测试、游戏开发、产品。每条回答四件事——这个领域管什么、为什么存在、由哪几块组成、先看哪三条（给出真实 slug 链接）。此前 10 个分类里有 7 个没有"这类词本身是什么"的词条，技术栈 / Git / 测试 / 游戏四个分类连一条 A 层都没有，合计 160 条词没有任何入门台阶。
+- `subcats.json` 新增 7 个 `intro`（入门）首组：后端、设计、技术栈、Git、产品、测试、游戏。分类页按二级分组渲染、第一组才给 6 张卡，不加首组总论进不了第一屏。测试与游戏两个分类也必须加：`testing/basics` 里 `unit-test`、`tdd` 在 STARTER 名单里恒排前，`game/game-basics` 按字母序会被 `Ad Monetization` 压过。
+- 「前端」「小程序」两条总论由 `tier b` 提为 `a`（它们本来就在各自分类的第一组，提层是为了让首页「难度 = 入门」筛选也认它们）。
+- 十个分类的第一屏现在都是总论：前端、小程序、设计、AI 基础、游戏开发、产品、技术栈、后端、Git、测试。
+
+### 英文
+
+- 英文词条 13 → **21**：补全 9 条半页（cookie、cors、empty-state、http-status、index-db、loading-state、rest、state-management、token 此前缺 `points`/`flow`/`quiz` 三块），新增 8 条（json、url、deploy、llm、pull-request、version-control、readme、devtools）。
+- `check.mjs` 新增英文守卫：8 个字段齐全、`points` 恰 3 条、`flow.steps` 3–6、`quiz.options` 恰 3 且 `answer` 合法、slug 必须在 `terms/` 里存在、**面向读者的文字不许出现汉字**。此前 `terms-en/` 一个字都不校验，9 条半页就这样待着没人拦。守卫已实证会红。
+
+### 工程
+
+- 词条 735 → 742，sitemap 820 → 835，CSS gzip 42.8KB 不变。
+- `subcats.json` 在 README 里被误标为"生成"，实际是唯一手写来源（`build.mjs` 只读它），文档已更正。
+
 ## 0.4.0 — CI 跑浏览器测试、404 兜底页、预填反馈入口
 
 ### 工程

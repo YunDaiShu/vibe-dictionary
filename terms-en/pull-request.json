@@ -1,0 +1,60 @@
+{
+  "slug": "pull-request",
+  "question": "The branch is not merged. How does a colleague review it without touching main?",
+  "definition": "A pull request is one branch of changes laid out on a page for review, with checks running beside it.",
+  "example": "#142 changed 3 files, +86 -41. CI ran 412 unit tests in 1m42s, the preview was up at 14:07, and two reviewers left a comment each. The merge button stayed grey until the second round of commits.",
+  "summary": "One branch, one page: a line-by-line diff, the checks, the preview URL. Merging is the last step, not the reason it exists.",
+  "prompts": {
+    "vague": "I finished locally. Can I just push to main? It is only three files, and we can fix it later if something breaks.",
+    "precise": "Goal: land this change as a reviewable, revertable request. Boundaries: no direct pushes to main, no unrelated reformatting in the same request, no merging past a red check. Acceptance: the branch name shows the scope; the description covers what changed, how it was verified and where the risk is; checks green and one reviewer before merge; branch deleted afterwards and main shows a single commit for this change."
+  },
+  "points": [
+    {
+      "title": "Comments live on the line",
+      "body": "The diff is a list you can attach a remark to, and the check results and preview URL sit on the same page. Concurrency on line 87 discussed next to line 87 is still readable six months later, which a chat thread is not."
+    },
+    {
+      "title": "Three sentences in the description",
+      "body": "What changed, how it was verified, where the risk sits. That saves the reviewer from rebuilding your intent out of the diff. A description that says small cleanup moves the whole conversation into the comment box, and the review time goes to background questions."
+    },
+    {
+      "title": "A red check is a gate, not decoration",
+      "body": "If a failing check can still be merged, the check is teaching people to ignore it. It rots two ways: one test that has been red for months with nobody assigned, or a manual merge-anyway click. Both make the next real failure look like noise."
+    }
+  ],
+  "flow": {
+    "title": "A request from opened to merged",
+    "steps": [
+      {
+        "label": "Push a branch that names the scope",
+        "caption": "fix/order-amount-cents tells the branch list what this is before anyone opens the diff."
+      },
+      {
+        "label": "Open it and write the description",
+        "caption": "Three lines: what, how it was verified, where it could break. Half the review round trips end here."
+      },
+      {
+        "label": "Wait for the checks",
+        "caption": "Tests, build and preview attach to the same request. 412 tests in 1m42s; fix the red one before asking for a review."
+      },
+      {
+        "label": "Take the comments one commit at a time",
+        "caption": "Each note gets its own commit. Three fixes folded into one commit only makes the next pass harder to read."
+      },
+      {
+        "label": "Merge and delete the branch",
+        "caption": "The request stays as the record of why the amount became integer cents. The branch has nothing left to do."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The request is open. Can you push more commits to it?",
+    "options": [
+      "Yes, pushing to the same branch updates the request",
+      "No, you have to close it and open a new one",
+      "Yes, but it forks into a separate request with a new number"
+    ],
+    "answer": 0,
+    "explain": "The request tracks the branch, not one commit, so a new push refreshes the diff and re-runs the checks while the existing comments stay where they were. Closing and reopening throws away that discussion, and a second request for the same branch is not what the forge does."
+  }
+}

@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "Our API has endpoints like /getUserList and /doDelete. Is that a problem?",
     "precise": "Goal: move verbs out of the path. Boundaries: one resource; keep old routes working for a release; no auth changes. Acceptance: list the five mappings; show the new URLs; explain what changes for caching and idempotency."
+  },
+  "points": [
+    {
+      "title": "The path names the thing, the method names the act",
+      "body": "In /getProducts the verb sits in the URL and every call becomes a POST, so the method column says nothing. Caches, gateways and retry rules read the method first, which is why deleting with a POST quietly loses all three."
+    },
+    {
+      "title": "Methods carry promises",
+      "body": "GET and HEAD promise no side effects, PUT and DELETE promise that sending them twice lands in the same place. Break that and a retry middleware turns one request into three, or a crawler starts changing data."
+    },
+    {
+      "title": "A style, not a law",
+      "body": "For endpoints only your team calls, whatever you agree on works. Once a gateway, a CDN or an outside client sits in front, the conventions stop being taste: caching, retries and error handling all assume them. Put /v1/ in the path so a breaking change gets a new door."
+    }
+  ],
+  "flow": {
+    "title": "The same job, two ways to write it",
+    "steps": [
+      {
+        "label": "Verbs in the path",
+        "caption": "/getProduct, /deleteProduct, /createOrder, all sent as POST. Every URL is an action and the method tells you nothing."
+      },
+      {
+        "label": "Nouns plus methods",
+        "caption": "GET /products?page=2 lists, POST /products creates, PATCH /products/7 edits one field."
+      },
+      {
+        "label": "Deletes get their own method",
+        "caption": "DELETE /products/7 says what it does in the method, so a retry layer can tell what is safe to send twice."
+      },
+      {
+        "label": "Version in the path",
+        "caption": "/v1/products/7 today. When the shape changes, /v2/ runs beside it until the last caller moves."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In REST style, how do you delete product 7?",
+    "options": [
+      "DELETE /products/7",
+      "POST /deleteProduct?id=7",
+      "GET /products/delete/7"
+    ],
+    "answer": 0,
+    "explain": "The resource is the noun and the deletion is the method. Hiding the verb in a POST body or a query string takes the meaning away from the layers that read methods, so caching and retry decisions lose their only signal, and a GET that deletes is worse still."
   }
 }

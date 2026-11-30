@@ -71,6 +71,46 @@ for (const t of terms) {
 }
 say('字段合规', problems.length === 0 ? '全部通过' : problems.length + ' 处问题');
 
+// 英文词条守卫：terms-en/<slug>.json 是英文页唯一的输入，缺一块就少一个区块，页面上是半页空白。
+// 这段守卫之前一个字都没有，9 条只有前五个字段的半页就这么待着，没人拦。逐条断言，写错就红。
+const EN_REQUIRED = ['slug', 'question', 'definition', 'example', 'summary', 'prompts', 'points', 'flow', 'quiz'];
+const EN_DIR = path.join(ROOT, 'terms-en');
+const enFiles = fs.existsSync(EN_DIR) ? fs.readdirSync(EN_DIR).filter((f) => f.endsWith('.json')).sort() : [];
+let enBad = 0;
+const enFail = (file, msg) => { enBad++; problems.push('terms-en/' + file + '：' + msg); };
+// 遍历对象里所有字符串值：读者能看到的字都在这里，中文混进来按这一条抓
+const enStrings = (v, out = []) => {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) v.forEach((x) => enStrings(x, out));
+  else if (v && typeof v === 'object') Object.values(v).forEach((x) => enStrings(x, out));
+  return out;
+};
+const HAN = /[\u4e00-\u9fa5]/;
+for (const f of enFiles) {
+  let e;
+  try { e = JSON.parse(fs.readFileSync(path.join(EN_DIR, f), 'utf8')); }
+  catch (err) { enFail(f, '不是合法 JSON（' + err.message + '）'); continue; }
+  for (const key of EN_REQUIRED) if (!(key in e)) enFail(f, '缺少字段 ' + key);
+  if (e.slug && f !== e.slug + '.json') enFail(f, '文件名与 slug 不一致（' + e.slug + '）');
+  // slug 不在 terms/ 里，build.mjs 就不会生成英文页，写了等于没写
+  if (e.slug && !slugs.has(e.slug)) enFail(f, 'slug 「' + e.slug + '」在 terms/ 里不存在，英文页永远不会生成');
+  const epr = e.prompts || {};
+  if (!epr.vague || !epr.precise) enFail(f, 'prompts 必须同时有 vague 与 precise');
+  if (!Array.isArray(e.points) || e.points.length !== 3) enFail(f, 'points 必须恰好 3 条，实际 ' + (Array.isArray(e.points) ? e.points.length : '缺失'));
+  else if (e.points.some((p) => !p || !p.title || !p.body)) enFail(f, '每条 points 都要有 title 与 body');
+  const est = (e.flow && e.flow.steps) || [];
+  if (!Array.isArray(est) || est.length < 3 || est.length > 6) enFail(f, 'flow.steps 必须 3-6 步，实际 ' + (Array.isArray(est) ? est.length : '缺失'));
+  else if (est.some((s) => !s || !s.label || !s.caption)) enFail(f, '每步 flow 都要有 label 与 caption');
+  const eq = e.quiz || {};
+  if (!eq.question) enFail(f, 'quiz.question 不能为空');
+  if (!Array.isArray(eq.options) || eq.options.length !== 3) enFail(f, 'quiz.options 必须恰好 3 个，实际 ' + (Array.isArray(eq.options) ? eq.options.length : '缺失'));
+  else if (!Number.isInteger(eq.answer) || eq.answer < 0 || eq.answer > 2) enFail(f, 'quiz.answer 必须是 0/1/2 的整数且指向存在的选项，实际 ' + JSON.stringify(eq.answer));
+  if (!eq.explain || !eq.explain.trim()) enFail(f, 'quiz.explain 不能为空');
+  const han = enStrings(e).filter((s) => HAN.test(s));
+  if (han.length) enFail(f, '面向读者的文字里有 ' + han.length + ' 处中文汉字：「' + han[0].slice(0, 24) + '」');
+}
+say('英文词条合规', enFiles.length + ' 条' + (enBad === 0 ? '全部合规' : ' · ' + enBad + ' 处问题'));
+
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
 const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));

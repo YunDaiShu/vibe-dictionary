@@ -1,8 +1,8 @@
 # Vibe 术语词典
 
-735 条 AI 与开发术语的中文说明。每条都是一句话解释、一个能点开看的例子、两档可以直接抄给 AI 的提示词，外加一道三选一的自测。
+742 条 AI 与开发术语的中文说明。每条都是一句话解释、一个能点开看的例子、两档可以直接抄给 AI 的提示词，外加一道三选一的自测。
 
-![词条 735](https://img.shields.io/badge/terms-735-b34700)
+![词条 742](https://img.shields.io/badge/terms-742-b34700)
 ![许可 MIT + CC BY 4.0](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY%204.0-2a251d)
 [![CI](https://github.com/yundaishu/vibe-dictionary/actions/workflows/ci.yml/badge.svg)](https://github.com/yundaishu/vibe-dictionary/actions/workflows/ci.yml)
 
@@ -38,9 +38,9 @@
 
 | 页面 | 路径 | 内容 |
 | --- | --- | --- |
-| 首页目录 | `index.html` | 735 条按 10 个一级分类分组（59 个二级分类），左边分类导航带条数，侧栏有筛选与排序 |
+| 首页目录 | `index.html` | 742 条按 10 个一级分类分组（66 个二级分类），每个分类的第一组是「入门」，先回答这个分类在管什么；左边分类导航带条数，侧栏有筛选与排序 |
 | 起步路线 | `start.html` | 三条路线串起 28 条已有词条：先看网页怎么来的，再学怎么把需求说清楚，最后把一处改动落到自己项目上 |
-| 分类页 | `<分类>/index.html` | 前端 204、小程序 10、设计 129、AI 81、游戏 24、产品 47、技术栈 84、后端 104、Git 27、测试 25 |
+| 分类页 | `<分类>/index.html` | 前端 204、小程序 10、设计 130、AI 81、游戏 25、产品 48、技术栈 85、后端 105、Git 28、测试 26 |
 | 词条页 | `t/<slug>.html` | 735 个词条页，正文直接写在静态 HTML 里；另有 7 个别名跳转页 |
 | 全部词条 | `all.html` | 一页列完，按字母索引 |
 | 风格库 | `styles/index.html` 与 `styles/<slug>.html` | 52 种成体系的视觉方向，每种带一个真实排版样例 |
@@ -50,7 +50,7 @@
 | 支持本站 | `support.html` | 成本结构与「不做什么」：不接广告、不卖词条位置、不做付费墙；收款渠道未开通时不渲染假按钮 |
 | 兜底页 | `404.html` | 任意没命中的地址都落到这一页：说明地址没了，再给三条出路（站内搜索 / 起步路线 / 全部词条）。不进 sitemap |
 
-另外有 13 条英文词条放在 `en/`，还有 `rss.xml`、`sitemap.xml`（820 条 URL）和 `robots.txt`。
+另外有 21 条英文词条放在 `en/`（每条与中文版同源，`terms-en/` 有守卫校验字段完整与不混中文），还有 `rss.xml`、`sitemap.xml`（835 条 URL）和 `robots.txt`。
 
 ![风格库](docs/styles.png)
 
@@ -129,8 +129,8 @@ IndexNow 已经自动接入了，不用手动 POST。仓库根目录的 `<key>.t
 
 ```text
 Vibe Dictionary/
-├── terms/                 735 个词条 JSON，一条一个文件
-├── terms-en/              13 条英文词条 JSON
+├── terms/                 742 个词条 JSON，一条一个文件
+├── terms-en/              21 条英文词条 JSON
 ├── styles/                52 个风格 JSON，加一个 related-terms.json（相关术语映射，不算风格）
 ├── src/main.js            交互层，管复制、步进、自测、暗色切换、搜索、收藏
 ├── assets/tokens.css      颜色、间距、圆角、字号令牌
@@ -142,13 +142,13 @@ Vibe Dictionary/
 ├── tools/test-viewport.mjs 基准视口与回归视口实测
 ├── tools/test-ui.mjs      交互实测
 ├── tools/serve.mjs        本地静态服务器
-├── t/                     生成的 735 个词条页，加 7 个别名跳转页
+├── t/                     生成的 742 个词条页，加 7 个别名跳转页
 ├── ai/ backend/ design/   生成的 10 个分类页
 │   frontend/ game/ git/
 │   miniprogram/ product/
 │   testing/ tooling/
 ├── styles/*.html          生成的 52 个风格页
-├── en/                    生成的英文首页与 13 个英文词条页
+├── en/                    生成的英文首页与 21 个英文词条页
 ├── index.html             生成的首页目录
 ├── all.html               生成的全部词条
 ├── search.html            生成的搜索页
@@ -159,9 +159,9 @@ Vibe Dictionary/
 ├── support.html           生成的支持页（成本、不做什么、收款入口开关）
 ├── index.json             生成的搜索索引
 ├── categories.json        生成的分类与条数
-├── subcats.json           生成的二级分类（10 个一级分类共 59 个）
+├── subcats.json           二级分类的唯一手写来源（10 个一级分类共 66 个，各分类首组为「入门」）
 ├── data/start.json        起步路线的手写内容源（data/ 下其余 cards-*.json 是构建产物）
-├── sitemap.xml            生成的 820 条 URL
+├── sitemap.xml            生成的 835 条 URL
 ├── rss.xml                生成的订阅源
 ├── docs/                  文档配图
 ├── LICENSE                代码许可（MIT）

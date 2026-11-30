@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "We set a cookie on login but the API does not see it on the next call.",
     "precise": "Goal: make the cookie travel correctly. Boundaries: same-site API; no token migration; keep logout working. Acceptance: name the three attributes that matter; explain SameSite in one line; say why HttpOnly blocks JavaScript access."
+  },
+  "points": [
+    {
+      "title": "The browser sends it for you, which cuts both ways",
+      "body": "No code attaches the cookie: the browser does it on every request to that host. That convenience is also the opening, because a page on another site can make your browser hit yours. SameSite is the knob: Strict sends nothing cross-site, Lax (the default) only on top-level navigation, None always but only with Secure."
+    },
+    {
+      "title": "HttpOnly takes the value away from scripts",
+      "body": "With the flag set, document.cookie returns nothing for that cookie, so a script injected into the page cannot read the session and post it somewhere else. It closes one exit, not all of them: injected code can still act as the user inside the page."
+    },
+    {
+      "title": "Small, and it rides on every request",
+      "body": "The limit is around 4KB per cookie, and the whole thing travels in a header on each request, including the ones for images and fonts. Putting a profile or a permission list in there makes every request heavier and every leak worse. Keep an opaque id and look the rest up on the server."
+    }
+  ],
+  "flow": {
+    "title": "One cookie from login to the next request",
+    "steps": [
+      {
+        "label": "Login sets it",
+        "caption": "The response carries Set-Cookie: sid=abc123; Max-Age=604800. The browser stores it against the host and nothing else has to happen."
+      },
+      {
+        "label": "Every later request carries it",
+        "caption": "The Cookie header goes out on requests to that host, tabs, images and fetch calls alike."
+      },
+      {
+        "label": "Flags decide who can touch it",
+        "caption": "HttpOnly keeps scripts out, Secure keeps it off plain HTTP, SameSite keeps other sites from spending it on your behalf."
+      },
+      {
+        "label": "The server reads the id, not the data",
+        "caption": "sid points at a row on the server. The cookie itself says nothing about who you are."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which flag stops page JavaScript from reading the cookie value?",
+    "options": [
+      "HttpOnly",
+      "Secure",
+      "SameSite"
+    ],
+    "answer": 0,
+    "explain": "HttpOnly keeps the cookie on the HTTP channel, so document.cookie returns nothing for it. Secure only limits it to HTTPS transport and SameSite only limits cross-site sending. Three flags, three separate risks, and none of them replaces another."
   }
 }

@@ -7,5 +7,50 @@
   "prompts": {
     "vague": "Our frontend calls the staging API and gets a CORS error, but Postman works.",
     "precise": "Goal: make the cross-origin call legal. Boundaries: one origin; no proxy layer; keep credentials working. Acceptance: explain why curl is unaffected; list the headers needed; say what changes when cookies are involved."
+  },
+  "points": [
+    {
+      "title": "The block is in the browser, not on the network",
+      "body": "curl gets a 200 with a body, and so would your page if a browser were not in the way. The response arrived; the browser refuses to hand it to the script. That is why the server log shows a successful request while the console shows a red line."
+    },
+    {
+      "title": "Only the response can open it",
+      "body": "Access-Control-Allow-Origin, plus Access-Control-Allow-Methods and Access-Control-Allow-Headers for the preflight. A proxy on your side moves where the request comes from, but it cannot make the browser skip the check it does on the way back."
+    },
+    {
+      "title": "Credentials rule out the wildcard",
+      "body": "Once cookies are involved the browser rejects an asterisk outright. Allow-Origin has to name the exact origin, Allow-Credentials has to be true, and the string has to match scheme, host and port character for character."
+    }
+  ],
+  "flow": {
+    "title": "How a cross-origin call gets permission",
+    "steps": [
+      {
+        "label": "The page calls another origin",
+        "caption": "localhost:3000 asking api.example.com differs in host, so the browser treats it as cross-origin."
+      },
+      {
+        "label": "Simple requests skip ahead",
+        "caption": "GET or POST with safelisted headers goes straight out. Anything else waits for a preflight."
+      },
+      {
+        "label": "OPTIONS asks first",
+        "caption": "The browser sends the method and headers it wants to use, and the server answers with the permissions and a 204."
+      },
+      {
+        "label": "Only then the real request",
+        "caption": "A refused preflight means the POST never leaves. A simple request leaves, but its response never reaches the script."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A cross-origin call is blocked. Which fix is real?",
+    "options": [
+      "Have the server return headers that allow that origin",
+      "Turn off the same-origin policy in the browser",
+      "Load the response through an image tag instead"
+    ],
+    "answer": 0,
+    "explain": "The browser applies the check and only the response can pass it. A flag that disables the policy exists on one developer machine and cannot ship to users, and an image tag gets the bytes without ever giving your code the data."
   }
 }

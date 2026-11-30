@@ -1,0 +1,56 @@
+{
+  "slug": "deploy",
+  "question": "The code is merged. What still has to happen before anyone can call it deployed?",
+  "definition": "Deploying means putting a built artifact into an environment and moving traffic onto it.",
+  "example": "Built on 28 November at 14:07, 3.6.9 goes onto four hosts, traffic switches over, and /healthz answers 200. The same build sitting in staging for six hours the day before was never a deploy.",
+  "summary": "Ship a versioned artifact, point the entry at it, then ask it whether it is serving. Rollback is a pointer, not a rebuild.",
+  "prompts": {
+    "vague": "I dragged the dist folder onto the server with FTP and overwrote the old www directory. That counts as deployed, right?",
+    "precise": "Goal: get 3.6.9 from build to production with a way back left in the same operation. Boundaries: release scripts and directory layout only, no application code, no hand copying, no nginx edits on the side. Acceptance: each version in its own directory with the last three listable; one manual switch and one manual rollback, the rollback under 60 seconds; /healthz and the home page both answer 200 and the version on the page reads 3.6.9."
+  },
+  "points": [
+    {
+      "title": "What runs in production is an artifact, not a source tree",
+      "body": "A build you can recreate and compare can be swapped in one move. A directory someone edited by hand cannot be rolled back to, and nobody can say afterwards which commit is actually live."
+    },
+    {
+      "title": "The test is how fast you can go back",
+      "body": "One host failing to start is routine, so the measure is not the success rate but the undo time. Versioned directories behind a single pointer make rollback one line and a few seconds; copying files over the old ones makes it a redeploy of code that is gone from the box."
+    },
+    {
+      "title": "Two requests decide when it is done",
+      "body": "A running process and a listening port are not the same as serving users. The health check, the home page and the version string on it tell you whether traffic is on the new build; without those three looks, nobody knows until the first complaint."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from commit to live",
+    "steps": [
+      {
+        "label": "Build from one commit",
+        "caption": "One commit in, one tarball out: 3.6.9, tagged with the commit hash, reproducible next week."
+      },
+      {
+        "label": "Unpack beside the running version",
+        "caption": "/srv/app/releases/3.6.9 lands next to 3.6.8, which keeps serving. Nothing gets overwritten."
+      },
+      {
+        "label": "Move the pointer",
+        "caption": "/srv/app/current becomes a symlink to 3.6.9 and the service reloads. Rolling back repoints it at 3.6.8."
+      },
+      {
+        "label": "Ask it two questions",
+        "caption": "/healthz must answer 200 and the home page must show 3.6.9. Anything else and the pointer goes back now, not after a bug report."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The files are on the server and the process restarted. Is the deploy finished?",
+    "options": [
+      "No, a real request still has to reach the new version",
+      "Yes, the copy finished without errors",
+      "Yes, a restart means the new code is running"
+    ],
+    "answer": 0,
+    "explain": "A started process proves only that it did not crash. It does not prove the entry points at the new directory or that the build can reach the database, so two requests and the version string are what turn a copy into a deploy. Skip them and the first signal is a user report."
+  }
+}

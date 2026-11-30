@@ -1,0 +1,56 @@
+{
+  "slug": "json",
+  "question": "I added one comment to a JSON body to test something and the whole parse failed. Why is the format that strict?",
+  "definition": "JSON is a text format for data: keys and values, held together by double quotes and commas.",
+  "example": "An amount sent as a bare 128.50 parses as the number 128.5, and the trailing zero is gone. Invoice APIs send \"128.50\" as a string and let the client format it.",
+  "summary": "Names and strings in double quotes, commas between items, and nothing else: no comments, no trailing comma, no unquoted keys.",
+  "prompts": {
+    "vague": "I fixed one field by hand, added two comments to remember why, and now JSON.parse throws. Is the endpoint broken?",
+    "precise": "Goal: turn the edited block into text that parses, keeping field names and values. Boundaries: no YAML, no regex repair, no comments left behind. Acceptance: JSON.parse succeeds; the response header reads application/json in the Network panel; every line you changed is named with the rule it broke."
+  },
+  "points": [
+    {
+      "title": "Half of JavaScript, none of its manners",
+      "body": "JSON copied its shape from JavaScript object literals and left the conveniences behind. Unquoted keys, single quotes, comments and a trailing comma all run inside a script tag and all fail a strict parser, which is why hand-edited data breaks on a machine that never saw the script."
+    },
+    {
+      "title": "The parser decides the type, not you",
+      "body": "A quoted value comes out a string and an unquoted one comes out a number. Add 12.30 to the string \"128.50\" and the screen shows 128.5012.3, which is why money travels as a string and gets formatted at the edge, after the arithmetic."
+    },
+    {
+      "title": "No dates, no order",
+      "body": "There is no date type: a timestamp is a string until something converts it. There is also no promise about key order, so reading a field by position rather than by name breaks the day the server builds the object in a different order."
+    }
+  ],
+  "flow": {
+    "title": "One payload from server to screen",
+    "steps": [
+      {
+        "label": "Serialised to text",
+        "caption": "The server turns its object into characters. This step alone decides whether the output is valid JSON."
+      },
+      {
+        "label": "Over the wire",
+        "caption": "Sent as application/json. Escaped quotes survive the trip; a raw newline inside a string does not."
+      },
+      {
+        "label": "Parsed into values",
+        "caption": "One bad character fails the whole document, not the line it sits on, so the error message points at a position."
+      },
+      {
+        "label": "Fields are read",
+        "caption": "A clean parse says nothing about types. amount may be the string \"128.50\" or the number 128.5; check before adding."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is valid JSON?",
+    "options": [
+      "{\"id\": 1024, \"tag\": \"paid\"}",
+      "{id: 1024, tag: 'paid'}",
+      "{\"id\": 1024, \"tag\": \"paid\",}"
+    ],
+    "answer": 0,
+    "explain": "Key names need double quotes, string values need double quotes, and the last item takes no comma behind it. The second line looks familiar because JavaScript allows it as an object literal, and the third fails on the comma alone even though every quote is right."
+  }
+}
