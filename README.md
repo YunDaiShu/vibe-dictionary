@@ -50,7 +50,7 @@
 | 支持本站 | `support.html` | 成本结构与「不做什么」：不接广告、不卖词条位置、不做付费墙；收款渠道未开通时不渲染假按钮 |
 | 兜底页 | `404.html` | 任意没命中的地址都落到这一页：说明地址没了，再给三条出路（站内搜索 / 起步路线 / 全部词条）。不进 sitemap |
 
-另外有 61 条英文词条放在 `en/`（每条与中文版同源，`terms-en/` 有守卫校验字段完整与不混中文；十个分类的总论都有英文版，各条按「先看哪三条」给出学习顺序），还有 `rss.xml`、`sitemap.xml`（875 条 URL）和 `robots.txt`。
+另外有 71 条英文词条放在 `en/`（每条与中文版同源，`terms-en/` 有守卫校验字段完整与不混中文；十个分类的总论都有英文版，各条按「先看哪三条」给出学习顺序），还有 `rss.xml`、`sitemap.xml`（885 条 URL）和 `robots.txt`。
 
 ![风格库](docs/styles.png)
 
@@ -130,7 +130,7 @@ IndexNow 已经自动接入了，不用手动 POST。仓库根目录的 `<key>.t
 ```text
 Vibe Dictionary/
 ├── terms/                 742 个词条 JSON，一条一个文件
-├── terms-en/              61 条英文词条 JSON
+├── terms-en/              71 条英文词条 JSON
 ├── styles/                52 个风格 JSON，加一个 related-terms.json（相关术语映射，不算风格）
 ├── src/main.js            交互层，管复制、步进、自测、暗色切换、搜索、收藏
 ├── assets/tokens.css      颜色、间距、圆角、字号令牌
@@ -148,7 +148,7 @@ Vibe Dictionary/
 │   miniprogram/ product/
 │   testing/ tooling/
 ├── styles/*.html          生成的 52 个风格页
-├── en/                    生成的英文首页与 61 个英文词条页
+├── en/                    生成的英文首页与 71 个英文词条页
 ├── index.html             生成的首页目录
 ├── all.html               生成的全部词条
 ├── search.html            生成的搜索页
@@ -161,7 +161,7 @@ Vibe Dictionary/
 ├── categories.json        生成的分类与条数
 ├── subcats.json           二级分类的唯一手写来源（10 个一级分类共 66 个，各分类首组为「入门」）
 ├── data/start.json        起步路线的手写内容源（data/ 下其余 cards-*.json 是构建产物）
-├── sitemap.xml            生成的 875 条 URL
+├── sitemap.xml            生成的 885 条 URL
 ├── rss.xml                生成的订阅源
 ├── docs/                  文档配图
 ├── LICENSE                代码许可（MIT）

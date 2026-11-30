@@ -1,0 +1,56 @@
+{
+  "slug": "dev-server",
+  "question": "Opening my HTML file by double-clicking breaks modules and API calls. Why does a server fix that?",
+  "definition": "A dev server answers over local HTTP, so modules, API calls and path rules behave the way they will in production.",
+  "example": "Double-click index.html and the first line in the console reads Access to script at file:///…/src/main.js from origin 'null' has been blocked by CORS policy. The address bar starts with file, the page's origin is null, so a module request has no origin to come from and fetch cannot leave either. Start a server in the project root and the same page becomes http://127.0.0.1:8100/: modules load, the API is same-origin, the console is empty. Nothing in the files changed. Only the protocol did.",
+  "summary": "A local HTTP server gives the page an origin, which is what modules and API calls need to follow the normal rules. Add no-store while you are there and a refresh shows the version you just saved.",
+  "prompts": {
+    "vague": "I double-click index.html to look at it and the console says the module failed to load. What is going on?",
+    "precise": "Goal: explain what a local server gives you that opening the file does not. Boundaries: local preview only; production deployment untouched; the simplest implementation available. Acceptance: the two limits of the file:// protocol; how to start the server; what the port and the cache each change."
+  },
+  "points": [
+    {
+      "title": "A module needs an origin",
+      "body": "The difference between file and http is not that one runs and the other does not; it is how the browser decides where the page came from. Under the file protocol there is no host, so the origin is null, and module scripts and fetch, everything governed by the same-origin policy, is refused outright. A local server hands the page a real origin, and it gets the MIME type right on the way: a module script has to arrive as text/javascript, and when the type is wrong the browser declines to execute it and mentions strict MIME type checking in the console."
+    },
+    {
+      "title": "The cache will lie to you",
+      "body": "You edit, refresh, and nothing moves. The first instinct is that the build is broken, but a 304 or a local strong cache is handing you the old file, and after three edits that all look dead you start doubting the editor instead. A single Cache-Control: no-store header on the dev server removes that whole layer of noise; this site's own tools/serve.mjs writes exactly that in its response headers on line 17. Without it, tick Disable cache in the developer tools. Same effect, except it only applies to tabs with the panel open."
+    },
+    {
+      "title": "Port conflicts are the normal case",
+      "body": "Start a second server on the same port and Node throws Error: listen EADDRINUSE: address already in use 0.0.0.0:8100, with the top of the stack pointing into the net module's listen. The first time you see it, it reads like a bug in your own code. Almost always the previous process is still running in the background: find its PID with netstat -ano and end it with taskkill. Moving to another port for now, node tools/serve.mjs 8101, keeps the work moving, but do not do it twice in a row, or next week neither you nor anyone else knows where the server is."
+    }
+  ],
+  "flow": {
+    "title": "One page, two ways to open it",
+    "steps": [
+      {
+        "label": "Double-click the file",
+        "caption": "The file:// protocol: modules and cross-origin requests are both refused."
+      },
+      {
+        "label": "Start a local server",
+        "caption": "http://127.0.0.1:8100, and the normal rules apply."
+      },
+      {
+        "label": "Fetch by path",
+        "caption": "Relative paths and directory indexes resolve the way the deployed site resolves them."
+      },
+      {
+        "label": "Send no-store",
+        "caption": "Refresh after an edit shows the edit, because nothing is being cached."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Opening the HTML file directly makes the module fail to load. What is the cause?",
+    "options": [
+      "Under the file protocol the module request has no valid origin and the browser blocks it",
+      "The file encoding is wrong",
+      "The machine is short of memory"
+    ],
+    "answer": 0,
+    "explain": "A wrong encoding looks nothing like this: it shows up as garbled characters and replacement symbols inside the script, while a blocked module is a request refused by policy, and the console names CORS and the origin null outright. Memory trouble does not match the shape of the error either, since it crashes the tab or reloads it rather than pointing at one script URL. What happens is that under the file protocol the page's origin is null, so the module request has no valid origin and the same-origin policy keeps it outside."
+  }
+}

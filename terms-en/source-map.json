@@ -1,0 +1,56 @@
+{
+  "slug": "source-map",
+  "question": "The production error gives me one position inside a minified bundle. How do I get back to my own file and line?",
+  "definition": "A source map records which part of a built file came from which part of the source, so an error position can be translated back.",
+  "example": "A production stack frame reads app.9f3c.js:1:48213 and means nothing. With sourcemaps on at build time, the third entry of the map's sources array is src/components/cart.tsx, and resolving that frame turns it into src/components/cart.tsx:42:9; line 42 is the expression that reads undefined.total. Without the map the same location is a guess, or an hour of reformatting the bundle and reading it in pieces to work out which stretch is which component.",
+  "summary": "The line and column correspondence between the bundle and the source, so a production error points at a file and a line. The cost is that the map carries the source itself, so it can only live in private and it has to match the build it describes.",
+  "prompts": {
+    "vague": "Every production error points into minified code. Reading it is hopeless. How do I get the real file and line back?",
+    "precise": "Goal: make production errors resolve to a source line. Boundaries: the map files only; the source stays private; the release process is not redesigned. Acceptance: how the map is produced and stored; how it is kept private; one production error traced back to a specific line."
+  },
+  "points": [
+    {
+      "title": "A map is not a public file",
+      "body": "Many teams deploy the .map alongside the bundle, on the grounds that it makes errors readable. That amounts to publishing the source. The map carries a sourcesContent field, defined exactly that way in the source map specification ECMA-426, and it holds the original source in full, so opening the .map opens the repository. Produce the map and do not deploy it, or put it behind an authenticated route on the server. If it genuinely has to be deployed, switch sourcesContent off and keep only the line and column mapping, so a reader gets positions rather than prose."
+    },
+    {
+      "title": "The version has to line up",
+      "body": "A map belongs to one build. Resolve last month's error with today's map and the line numbers point into unrelated code, which is worse than no map because it looks like an answer. Report the build version together with the error and fetch the map by that version when you resolve it. One direct check exists: take the timestamp of the error, then compare the build hash in the deploy record with the file names in the map directory. If the two do not match, what you are holding is two different sets."
+    },
+    {
+      "title": "It buys locating, not speed",
+      "body": "The question a map answers is whether the position can be found at all, not whether it can be found slightly faster. With a map the first frame names a file and a line, and someone is reading the code within twenty minutes. Without one, the bundle gets reformatted, somebody guesses which stretch belongs to which module, and an hour later they are still reading minified variable names. That is why it sits on the release checklist: a build shipped without its map cannot be reconstructed afterwards, because that version's scene is already gone."
+    }
+  ],
+  "flow": {
+    "title": "How a map gets used",
+    "steps": [
+      {
+        "label": "Produce it at build time",
+        "caption": "Emit the .map next to the bundle and keep the original source inside it."
+      },
+      {
+        "label": "Keep it out of public",
+        "caption": "The map contains the source, so nobody outside the team downloads it."
+      },
+      {
+        "label": "Send the build ID with the error",
+        "caption": "The client reports the stack together with the version it was running."
+      },
+      {
+        "label": "Resolve on your side",
+        "caption": "Match the version, feed the stack through its map, and read out a source position."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why should a source map not sit in a public static directory?",
+    "options": [
+      "It contains the original source, so publishing it publishes the code",
+      "The file is too large",
+      "Browsers do not support it"
+    ],
+    "answer": 0,
+    "explain": "Size is no argument: a .map is usually a few times the bundle, a static directory is full of images far larger, and gzip takes care of most of the rest. Browser support is the opposite of the claim, since the browser is exactly what reads the map to show the original source in the Sources panel, and the sourceMappingURL comment at the end of the bundle exists for that. The real problem is that sourcesContent holds the source in full, so deploying the map to a public directory publishes the repository."
+  }
+}

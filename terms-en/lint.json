@@ -1,0 +1,56 @@
+{
+  "slug": "lint",
+  "question": "A colleague says I should run lint before committing. What is it actually looking at?",
+  "definition": "Lint finds suspicious code and inconsistencies by reading the source, without running it.",
+  "example": "One line stands on its own: fetch('/api/orders'), with no await in front of it and no catch behind it. The request goes out, nothing handles the rejection, and the promise hangs there until the user clicks through to the next page and something somewhere dies as an unhandled rejection. A static check marks that line in about two seconds. Waiting for production logs means waiting until a real user reaches that page.",
+  "summary": "It picks out suspicious code without running it. Turn on the rules that turn into production exceptions, a missing await or an undefined variable, leave spacing to the formatter, and run it once locally and once in CI.",
+  "prompts": {
+    "vague": "I do not really see what lint is for. It seems to report a pile of style complaints that I then have to go and fix.",
+    "precise": "Goal: separate the checks that prevent bugs from the ones that are taste, and wire both into the pipeline. Boundaries: no heavyweight rule set; only rules that catch errors; formatting goes to the formatter. Acceptance: three rules that prevent bugs; the division of labour between formatter and linter; a missing await caught by a real run."
+  },
+  "points": [
+    {
+      "title": "Only turn on rules that catch bugs",
+      "body": "Start with one easily missed fact: ESLint's --max-warnings defaults to -1, and the official CLI documentation puts it as Number of warnings to trigger nonzero exit code - default: -1, which is to say warnings have no ceiling and never affect the exit code. Whatever number of warnings you enable, the pipeline stays green and nobody reads them. So either promote the rules that prevent errors to error, or pass --max-warnings 0 in CI so the build turns red the moment one appears."
+    },
+    {
+      "title": "Leave layout to the formatter",
+      "body": "The division of labour is clearest in --fix. What it rewrites on its own is mostly quotes, indentation and trailing commas, which changes how the file looks and not what it does, so the formatter can own all of it and no one needs to read the diff. What needs a person stays: a missing await, an exception swallowed in a catch, a condition written backwards. Those cannot be fixed automatically, and they are what a linter is for. Mix both jobs into one tool and a few hundred warnings bury the three that mattered."
+    },
+    {
+      "title": "Run it locally and in CI",
+      "body": "Only in CI and the feedback waits for a push. Only locally and a single --no-verify walks straight past it. Both sides together close the loop: locally through an editor plugin or a pre-commit hook so the problem stops before the commit, and in CI the same command again, which is the only thing that catches I did not install it on my machine. Then read the exit code instead of the end of the log. Zero is the only pass, and a || true left in the script quietly converts it into a permanent one."
+    }
+  ],
+  "flow": {
+    "title": "What each kind of rule is for",
+    "steps": [
+      {
+        "label": "Rules that catch bugs",
+        "caption": "A missing await, an undefined variable, a duplicate key: the ones that really do break."
+      },
+      {
+        "label": "Rules about layout",
+        "caption": "Quotes, semicolons, indentation: hand them to the formatter and stop reading them."
+      },
+      {
+        "label": "Run before the commit",
+        "caption": "Blocking it locally costs seconds; waiting for CI costs a push and a context switch."
+      },
+      {
+        "label": "Let CI have the last word",
+        "caption": "The same command runs again, so a skipped local hook does not become a merged bug."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is worth turning on?",
+    "options": [
+      "A missing await, and a variable that does not exist",
+      "Single quotes everywhere",
+      "No line longer than 80 characters"
+    ],
+    "answer": 0,
+    "explain": "Quotes are layout: let the formatter rewrite them once and the question never comes back, so keeping it as a check only adds one more line of noise to every commit. The 80 character limit sits in the same tier and often fights readability, since a long URL or a regular expression forced across two lines is harder to read than the long line was. A missing await and an undefined variable are the kind that actually fail at runtime, which means they can become a production exception, while the other two can only ever look untidy."
+  }
+}

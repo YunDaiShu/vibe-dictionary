@@ -1,0 +1,56 @@
+{
+  "slug": "revert-commit",
+  "question": "One commit shipped something broken and there are five commits after it. How do I cancel that one?",
+  "definition": "A revert creates an inverse commit, cancelling the original change while leaving the history intact.",
+  "example": "After a release, merge 8d699b0 turns out to be the problem, and five commits are queued behind it, so a reset is off the table. git revert HEAD answers error: commit … is a merge but no -m option was given. and then fatal: revert failed with exit code 128, because a merge has two parents and git has no way to know which one is the baseline for the diff. Add -m 1, run it again, and it produces a new commit, Revert \"merge feature\", that removes the file that merge brought in. Nothing behind it moves.",
+  "summary": "Undo one commit's changes without rewriting history: a new inverse commit cancels them and the commits that followed stay where they are. A merge commit cannot be reverted until you say which parent to measure against.",
+  "prompts": {
+    "vague": "Something I merged last week caused a problem, but there are five commits on top of it, so I cannot simply go back. What do I do?",
+    "precise": "Goal: cancel one commit and leave everything after it alone. Boundaries: one commit only; the branch structure untouched; checks run afterwards. Acceptance: how revert differs from reset; the command and what to do about conflicts; proof that the later commits survived."
+  },
+  "points": [
+    {
+      "title": "It moves forward, not back",
+      "body": "Revert and reset differ in direction. Revert appends an inverse commit at the tip, so the original stays exactly where it was and anyone reading the log can see which release was taken back and when. Reset moves the branch pointer backwards, the skipped commits disappear from the history, and every other clone of that branch now diverges from it. On a shared branch this stops being a matter of taste: after a reset the push has to be forced, and a forced push turns the commits everyone else already pulled into orphans."
+    },
+    {
+      "title": "A reset leaves a mess behind",
+      "body": "The scene after resetting a branch that was already pushed is recognisable. At the moment of the force push everyone has to re-synchronise, and whoever does not pushes the deleted commits straight back the next time they push, so the thing you removed reappears. If somebody has branched off one of those deleted commits, merging that branch brings the whole batch back onto the mainline. Undoing a single pushed commit is the one case where revert is the only route that does not involve asking everyone to start over."
+    },
+    {
+      "title": "The revert needs checking too",
+      "body": "A revert is a change like any other, so it gets the same checks before it ships. Two shapes at the command line: a plain commit is git revert with the hash and nothing else, while a merge commit needs -m 1, the first parent, meaning the mainline as it stood before the merge. Leave it out and you get fatal: revert failed; pick the wrong parent and the revert cancels the mainline side of the merge instead. Afterwards confirm two things: the top of git log --oneline -3 is the new Revert line, and git show --stat HEAD matches the scope you expected to lose."
+    }
+  ],
+  "flow": {
+    "title": "Revert against reset",
+    "steps": [
+      {
+        "label": "Find the commit",
+        "caption": "Locate it by hash or by the pull request that introduced it."
+      },
+      {
+        "label": "Create the inverse commit",
+        "caption": "The content is cancelled and the history keeps moving forward."
+      },
+      {
+        "label": "Expect a conflict",
+        "caption": "If a later commit touched the same lines, the revert has to be resolved like any merge."
+      },
+      {
+        "label": "Run the checks, then ship",
+        "caption": "The revert is a change of its own and needs the same verification as the thing it cancels."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A commit is already on a shared branch. Which way should it be undone?",
+    "options": [
+      "A revert, which adds an inverse commit",
+      "A reset, which rewrites the history",
+      "Delete the branch and recreate it"
+    ],
+    "answer": 0,
+    "explain": "A reset puts the cost on everybody else: the branch pointer moves back and has to be force pushed, and everyone who pulled the branch diverges on their next sync and has to clean it up by hand. Deleting and recreating the branch loses control of the scope, because every commit on it disappears at once, so one commit gets undone by throwing away four others and telling everyone to clone again. A revert adds one inverse commit, the history keeps running forward, no other commit is disturbed, and the only price is one extra line in the log."
+  }
+}

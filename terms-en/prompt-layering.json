@@ -1,0 +1,56 @@
+{
+  "slug": "prompt-layering",
+  "question": "My prompt keeps growing and every edit breaks something else. Is there a way to organise it?",
+  "definition": "Prompt layering writes the role, the rules, the reference material and the task as separate parts, each editable on its own.",
+  "example": "An eight-hundred-word prompt written top to bottom turns one small wish into an afternoon: change the output to a Markdown table, read the whole thing to be sure, and discover that an earlier line still says plain text only. Two rules now disagree and the model follows whichever came last. Split into four layers, the same edit lands in one paragraph of the rules layer, the other three are untouched, and the diff is two lines long, so a reviewer sees exactly which constraint moved.",
+  "summary": "Identity, rules, material and task written as four layers, each one changeable and checkable alone. Mixed into a single block, one edit means re-reading the whole thing and picking a fight with a rule you forgot was there.",
+  "prompts": {
+    "vague": "Our prompt is about eight hundred words. Changing one rule means reading all of it, and it still breaks something somewhere else.",
+    "precise": "Goal: split the prompt into four layers and state where each edit may land. Boundaries: one task's prompt only; the model stays the same; each layer checkable on its own. Acceptance: what belongs in each of the four layers; the order to check when editing; which layer wins when two of them conflict."
+  },
+  "points": [
+    {
+      "title": "Layers make an edit findable",
+      "body": "The difference between one block and four layers only shows up at the second edit. In the block, every change means re-reading the whole text hunting for the rule you are about to contradict; in the layers, the change occupies one layer and the diff can be counted. The order carries meaning too. Identity sets the tone, rules carry the prohibitions and the output format, material supplies this session's context, and the task says what this round is for. The later a layer sits, the more often it changes, and moving a stable layer drags every downstream task along with it."
+    },
+    {
+      "title": "Put the stable layers first",
+      "body": "There is an engineering reason as well as a reading one. Mainstream models cache on the prompt prefix, so one changed character near the front invalidates everything behind it and the whole stretch is billed again. Identity and rules therefore go first, and nothing that varies between calls goes inside them: one timestamp is enough to empty the cache, and a request ID is worse. The check is the cached tokens column in the usage report. With the stable layers in front it should hold at a steady number; the day it drops to zero, somebody put a variable into the rules layer."
+    },
+    {
+      "title": "When they fight, rules win",
+      "body": "The classic incident is one subject written down twice. The rules layer says to answer in French whatever happens; the material layer has an English document pasted in; the model answers in English, following whatever sat closest. Decide the priority before it decides for you: rules beat material, and the task beats material. Then test it, because reading the prompt will not tell you. Take three inputs you already know pull in different directions, run each one once, and watch which instruction each answer obeys."
+    }
+  ],
+  "flow": {
+    "title": "What goes in each of the four layers",
+    "steps": [
+      {
+        "label": "Identity",
+        "caption": "Who it is and who it works for; the layer that sets tone and almost never moves."
+      },
+      {
+        "label": "Rules",
+        "caption": "What is forbidden and what shape the output takes, written so it can be checked later."
+      },
+      {
+        "label": "Material",
+        "caption": "The context for this call: the document, the log, the schema it has to work from."
+      },
+      {
+        "label": "Task",
+        "caption": "What this round has to produce, and the one thing that changes most between calls."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does prompt layering actually buy you?",
+    "options": [
+      "An edit can be traced to one layer, so the rest of the prompt is not rewritten and no other rule gets damaged on the way",
+      "A shorter prompt",
+      "A faster model"
+    ],
+    "answer": 0,
+    "explain": "A shorter prompt is not what happens: the four layers usually add up to about the same number of words, and sometimes a few more once each boundary is written out, so what is saved is edit cost rather than length. A faster model is not it either, since structure and layer count do nothing to inference speed while the input tokens stay the same. What is actually bought is locality: the change occupies one layer, it cannot quietly overwrite a constraint that lives elsewhere, and both the review and the rollback shrink to that layer."
+  }
+}

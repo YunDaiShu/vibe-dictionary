@@ -1,0 +1,56 @@
+{
+  "slug": "paint",
+  "question": "I changed nothing but an opacity value. Why does the whole page seem to be redrawn?",
+  "definition": "Paint turns the finished layout into pixels, and compositing stacks the layers in order to produce what shows on screen.",
+  "example": "Take one button animating from left: 0 to left: 120px. In the Performance panel every frame carries a long purple Layout bar and a green Paint bar. Change it to transform: translateX(120px) and the same animation leaves only a short compositing bar. Divide 1000 by 60 and the budget is 16.7 milliseconds per frame at 60 frames a second; one layout plus one repaint eats that easily. Turn on Paint flashing in the Rendering panel and the difference is visible: with left the button flashes green across its whole area, with transform it does not flash at all.",
+  "summary": "Paint turns layout into pixels and compositing stacks the layers up. An animation that moves only transform and opacity skips layout and paint, so it pays the compositing bill and nothing else.",
+  "prompts": {
+    "vague": "The animation stutters, so I put transform on every element I could find and it still stutters. What am I missing?",
+    "precise": "Goal: explain what layout, paint and compositing each cost. Boundaries: optimise this one animation only; no design changes; look at frame rate and layer count first. Acceptance: which changes reach which step; the version of the animation that stays on the compositor; the reason too many layers make it worse."
+  },
+  "points": [
+    {
+      "title": "Layout, then paint, then composite",
+      "body": "The property you change decides the step. Width, height, margin, padding and font-size move geometry, so layout has to run again. Colour, corner radius and shadow change pixels only, which means paint without layout. transform and opacity can be handed to the compositor thread. The costs differ by an order of magnitude and the order never reverses: layout always drags a paint behind it, while a paint never forces a layout. You do not have to memorise which property sits in which tier. Change it in the developer tools and look at the recording for a Layout bar."
+    },
+    {
+      "title": "Animate transform and opacity by default",
+      "body": "The check is a three-second recording: look along the Frames row for long frames that drop below 60, then compare the number of Layout bars between the two versions of the animation. While writing, treat transform and opacity as the safe zone and assume every other property paints until the recording says otherwise. When geometry genuinely has to move and the frame rate still matters, reach for FLIP: measure where the element ends up, invert that into a single transform offset, and the browser only has to composite the result."
+    },
+    {
+      "title": "More layers is not more speed",
+      "body": "Adding will-change: transform to two hundred list rows reads like advance planning and buys two problems. Each promoted layer holds GPU memory, and a phone has little of it, so past a certain count the frames drop and the region can go black. Compositing cost also climbs with the number of layers, so the scrolling you were protecting gets worse. A layer is a resource, not a switch: give it to the few elements actually moving, and take it back when the animation ends. The cheapest version of that advice is to skip will-change entirely and let the transform animation promote on its own."
+    }
+  ],
+  "flow": {
+    "title": "Which step a change reaches",
+    "steps": [
+      {
+        "label": "Change geometry",
+        "caption": "A new width, height or position forces a layout, and layout is the expensive one."
+      },
+      {
+        "label": "Repaint pixels",
+        "caption": "A new colour or shadow redraws the affected area without moving anything."
+      },
+      {
+        "label": "Composite only",
+        "caption": "When just a layer's offset or opacity moves, the work stays off the main thread."
+      },
+      {
+        "label": "Too many layers",
+        "caption": "Video memory and compositing cost both rise, and the animation gets slower, not faster."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An animation keeps dropping frames. Which property should you reach for first?",
+    "options": [
+      "transform and opacity, which normally reach only the compositor",
+      "width and height",
+      "margin and padding"
+    ],
+    "answer": 0,
+    "explain": "Width and height are geometry: change one and the layout has to be recomputed, which forces a repaint afterwards, so both steps land on the main thread and the 16.7 millisecond budget rarely survives them. Margin and padding sit in the same tier, because they change the size and position of the box and trigger the same layout. transform and opacity only affect the layer's offset and transparency in the compositing stage, work the compositor thread can do on its own, so the animation keeps moving even while the main thread is busy."
+  }
+}

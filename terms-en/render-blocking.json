@@ -1,0 +1,56 @@
+{
+  "slug": "render-blocking",
+  "question": "The page stays white for several seconds even though every request came back 200. Why is nothing on screen?",
+  "definition": "A render-blocking resource is one the browser must download and parse before it can paint the first frame.",
+  "example": "In the Network panel every request finishes by 380ms; in the Performance panel First Contentful Paint is marked at 2.9s, and in between the browser is holding the HTML with a white screen. On the Main track Parse HTML is chopped apart by a script with no defer, so parsing stops and waits for the download and the execution. Add defer, record again, and Parse HTML becomes one unbroken bar with FCP around 700ms. Critical CSS works the same way: until that 180KB stylesheet in the head arrives, the browser does not put down the first frame.",
+  "summary": "The first screen waits on any CSS and synchronous script that has to download and parse before the first frame. Inline the styles it needs and defer the scripts, and the white screen stops tracking how fast the network is.",
+  "prompts": {
+    "vague": "The page is white for three or four seconds and every resource in the network panel says 200. Is something holding up the paint, and how do I find it?",
+    "precise": "Goal: identify what blocks the first paint and remove the block. Boundaries: no business logic changes; the CSS stays complete; scripts only get deferred or inlined in the critical part. Acceptance: a list of blocking resources; the fix for each; first-visible numbers before and after; a Lighthouse or Performance panel screenshot."
+  },
+  "points": [
+    {
+      "title": "A finished request is not a painted frame",
+      "body": "Lay the Network timeline and the Performance FCP marker on top of each other and the two columns of numbers say whose problem it is: requests all done inside 400ms with FCP at 2.8s means the render path, not the network. Lighthouse lists it for you under Eliminate render-blocking resources, one URL per line with the milliseconds each is roughly costing, so fix the first entry in its order and record again. The Rendering panel's Paint flashing gives the same answer without numbers: turn it on and watch when the first content actually shows up."
+    },
+    {
+      "title": "Inline the critical CSS, with a fallback",
+      "body": "The usual fix puts the first screen's styles inline in the HTML and loads the rest asynchronously. That async trick is often written as media=\"print\" onload=\"this.media='all'\", and it does deliver non-blocking. The price shows up the day the inline handler is blocked by a Content Security Policy or throws: that stylesheet is then never fetched at all, and the visitor gets a page with no styling, which is harder to diagnose than a white screen because it looks like a design fault. Pair the link with a plain one inside noscript, and open the page once with JavaScript disabled before calling it done."
+    },
+    {
+      "title": "Keep the scripts out of the head",
+      "body": "Three placements differ in exactly one thing: whether parsing waits. A bare script in the head stops the parse, waits for the download, then replays it. defer downloads in parallel and runs after the document is parsed, in source order, so dependencies still hold. async runs the moment its download lands, first one home goes first, which is why scripts that depend on each other cannot use it. And type=\"module\" already has defer semantics, which is why a modern bundle sitting in the head does not block parsing at all."
+    }
+  ],
+  "flow": {
+    "title": "Where the white screen comes from",
+    "steps": [
+      {
+        "label": "A synchronous stylesheet",
+        "caption": "No first frame is drawn until the big CSS in the head has arrived and been parsed."
+      },
+      {
+        "label": "A synchronous script",
+        "caption": "A script in the head interrupts parsing, and the document sits half-built while it downloads."
+      },
+      {
+        "label": "Inline the critical styles",
+        "caption": "What the first screen needs goes into the HTML; the rest loads without holding the paint."
+      },
+      {
+        "label": "Defer the scripts",
+        "caption": "defer or type=module: download in parallel, run after parsing, leave the first frame alone."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Every resource returned 200 and the page still stayed white for seconds. Most likely cause?",
+    "options": [
+      "A render-blocking stylesheet or a synchronous script",
+      "Images that are too large",
+      "A slow server"
+    ],
+    "answer": 0,
+    "explain": "Large images are not the answer because images do not block the first paint by default: unless one sits above the fold and shifts the layout, the browser draws what it already has and the image fills in later, so the page is never blank. A slow server produces a different symptom, a long TTFB with the first request hanging in the Network panel, while here every request finished quickly with 200. Only blocking CSS and a synchronous script fit: the browser holds the HTML and cannot paint, because the stylesheet has not arrived and parsing is stuck behind a script."
+  }
+}

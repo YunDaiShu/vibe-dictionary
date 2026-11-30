@@ -1,0 +1,56 @@
+{
+  "slug": "git-stash",
+  "question": "I am halfway through a change and have to switch branches for a hotfix. Where do the edits in progress go?",
+  "definition": "Stash puts uncommitted work away, leaves the working tree clean, and hands the work back when you ask for it.",
+  "example": "Halfway through an edit, you have to switch branches for a bug. git stash prints Saved working directory and index state WIP on main: 080b1c0 first pass and the working tree is clean at once. git stash list holds one entry, stash@{0}: WIP on main: 080b1c0 first pass, which records the commit it was taken from rather than a time. Two entries with the same message can only be told apart by stash@{0} and stash@{1}, and the newer one has the smaller number.",
+  "summary": "Uncommitted edits go onto a stack on your own machine, the tree comes back clean, and you pick the work up again later. It never reaches the history, it never reaches a colleague, and a brand new file is left behind unless you say otherwise.",
+  "prompts": {
+    "vague": "I am in the middle of some code and suddenly need to switch over and fix an urgent bug. What happens to what I have changed?",
+    "precise": "Goal: move the half-finished work aside safely and be certain it comes back. Boundaries: the current working tree only; no committing unfinished code; confirm no untracked file is left behind. Acceptance: how it differs from a commit; the commands to set aside, list and restore; the operation that loses work."
+  },
+  "points": [
+    {
+      "title": "It never enters the history",
+      "body": "Stash and commit differ in two places, history and visibility. After git stash, git log --oneline gains nothing at all: the record sits in refs/stash and hangs off no branch. A commit moves the branch forward and then wants pushing and reviewing. The price of that lightness is reach: the stack is local to this machine and this clone, so another checkout cannot see it. That makes stash a place to park work for an afternoon, not a backup, and a stash that has sat there for a week is generally a stash nobody remembers."
+    },
+    {
+      "title": "pop deletes the record",
+      "body": "git stash pop applies the changes and deletes the entry in the same move, printing an extra Dropped refs/stash@{0} when it works. git stash apply applies them and keeps the record, which means applying twice hands you the same edits twice and leaves the cleanup to you. When you want a way back, use apply, check the tree, and then git stash drop once you are satisfied. One detail: pop does not delete anything when it hits a conflict. The changes land in the working tree, the stash is still there, and that is not the moment to drop it."
+    },
+    {
+      "title": "New files are not included",
+      "body": "A file you have just created is outside the stash by default. With nothing but a new file in the tree, git stash answers No local changes to save, and git status --short still lists that filename with a question mark. People read that as put away, carry on, and the file follows them onto the other branch, where it lands on top of a directory somebody else restructured. A mix of edits and new files is more misleading still: the edits to tracked files are taken and the new file stays. Read status first, and add -u when the new files have to go along."
+    }
+  ],
+  "flow": {
+    "title": "From putting the work aside to getting it back",
+    "steps": [
+      {
+        "label": "Set the changes aside",
+        "caption": "The working tree returns to a clean state, and the edits wait on the stack."
+      },
+      {
+        "label": "Switch and work",
+        "caption": "The branch is free for the urgent job, with nothing half-finished travelling along."
+      },
+      {
+        "label": "Look at what is on the stack",
+        "caption": "git stash list, and pick the entry you actually want back."
+      },
+      {
+        "label": "Restore and carry on",
+        "caption": "pop hands the changes back and deletes the entry; apply leaves it in place."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the important difference between git stash pop and git stash apply?",
+    "options": [
+      "pop deletes the entry after restoring it, apply leaves the entry on the stack",
+      "apply is faster",
+      "pop only works on the branch you are on"
+    ],
+    "answer": 0,
+    "explain": "Speed is not a difference: both merge the stored changes back into the working tree, and the time depends on how large the changes are and whether they conflict, not on which command you typed. The idea that pop is tied to the current branch is wrong too, because a stash records the commit it came from rather than a branch, so it can be applied or popped anywhere, which is exactly why it gets used to carry work across branches, including onto branches it should never have reached. One real difference remains: pop deletes the entry, apply keeps it."
+  }
+}

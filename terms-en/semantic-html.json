@@ -1,0 +1,56 @@
+{
+  "slug": "semantic-html",
+  "question": "A reviewer says my markup is nothing but divs and wants semantic tags. Does a user ever notice the difference?",
+  "definition": "Semantic HTML uses elements such as header, nav and main to say what each block of content is for.",
+  "example": "Change a div class=\"nav\" to a nav element and the proof is not in a screenshot. Select it in the Elements panel and the Accessibility subpanel answers with Computed Role: generic while it is a div, navigation once it is a nav, and the page's landmark list grows from one entry to two. Form areas behave the same way: a div onclick=\"save()\" never enters the Tab order and Enter does nothing, so it needs a tabindex and a keydown check before it matches what a button gives for free.",
+  "summary": "Swap a wall of divs for header, nav and main so screen readers and search engines know what each block does. The bill arrives in the stylesheet: every selector that names a tag has to be rewritten, or the layout falls apart on the spot.",
+  "prompts": {
+    "vague": "My page is built entirely out of divs and it looks fine. A colleague keeps saying it should be semantic. Is there a benefit beyond tidiness?",
+    "precise": "Goal: convert a div-only block of a page to semantic elements. Boundaries: tag names only, no styling or layout changes; no framework; class names stay as they are. Acceptance: a before-and-after tag table; what the screen reader and the search engine each gain; a screenshot identical to the one taken before the change."
+  },
+  "points": [
+    {
+      "title": "Check the role, not the screenshot",
+      "body": "Select the element, open the Accessibility subpanel, read Computed Role. A div is generic, a nav is navigation, a button is button, an a carrying an href is link. That panel is the only self-check available without installing a screen reader, and a full page takes about two minutes to walk through it. Then look one step further and confirm the node is still in the accessibility tree: retag an element whose parent carries aria-hidden or display: none and nothing changes, because the subtree is dropped before the role is ever read."
+    },
+    {
+      "title": "A button is not a link",
+      "body": "The gap between div onclick and button is not ceremony. The div is not in the Tab order, Enter does not fire it, and it has no pressed state; closing that gap means a tabindex, a keydown handler and focus styles, and three additions are three chances to miss one. The reverse mistake appears just as often: an a wrapping an onclick handler is announced as a link, so the reader expects a new page and braces for one. One question settles the choice. Does the click change the address? Use an a. Does it only change what is on screen? Use a button."
+    },
+    {
+      "title": "Semantics drag the styles along",
+      "body": "The trap is the stylesheet, which does not fail loudly. Old code selects div.nav or div.header > ul; retag that div as nav and the rules stop matching, the navigation falls from a row into a column, and neither the build nor the console says a word. Find those selectors first with grep -rn \"div\\.\\(nav\\|header\\|main\\)\" styles/ and rewrite them to class-only forms like .nav. Afterwards call getComputedStyle on one element that had a layout rule: if display still holds its old value, the swap did not touch styling."
+    }
+  ],
+  "flow": {
+    "title": "Two ways to build the same navigation bar",
+    "steps": [
+      {
+        "label": "All divs",
+        "caption": "Nothing in the markup tells the browser or the screen reader that this block is navigation."
+      },
+      {
+        "label": "Switch to nav and a",
+        "caption": "The block becomes a landmark and each item becomes something you can tab to and open."
+      },
+      {
+        "label": "Keep the heading order",
+        "caption": "One h1 per page and no jumps from h2 to h4, because the outline is read rather than looked at."
+      },
+      {
+        "label": "Use button for actions",
+        "caption": "Enter fires it and it can take focus; a div can be taught the same, with more code than the swap is worth."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three candidates for a first fix. Which one loses something a user has today?",
+    "options": [
+      "A clickable div that should be a button",
+      "A section that should be a div",
+      "An h2 that should be a div"
+    ],
+    "answer": 0,
+    "explain": "Turning a section back into a div runs the wrong way: the section already carries meaning, and the swap removes a landmark and a jump target with nothing gained in return. Turning an h2 into a div quietly deletes the heading as well, so that line drops out of the document outline and a reader who navigates by heading skips the whole section. The clickable div concentrates the loss: it cannot take focus, Enter does nothing, and a screen reader announces nothing in particular, all three at once, and one tag name returns all three."
+  }
+}

@@ -1,5 +1,33 @@
 # 更新记录
 
+## 0.11.0 — 重写第六批、英文 71 条、修 stack-trace 与 guardrails
+
+### 内容
+
+- 重写第六批 13 条（按分类均匀补，每类取文档顺序最靠前的脏卡）：error-message-level、compositing-layer、password-hashing、authz-review、change-window、config-center、few-shot、ai-agent、breakpoints、image-ratio、regression-test、issue-template、debounce。存量模板填充句 222 → **209**。
+- 这一批核实了一件值得记的事：**tier 为 a 的 61 条里已无一条带模板句**；十个分类页前 12 张卡也已全部干净，最早一张脏卡分别出现在 backend #14、ai #13、testing #13、tooling #13、git #13、product #16、frontend #18、design #19（game 与 miniprogram 一条都没有）。也就是说高曝光区确实清完了，剩下的是长尾。
+- 一手证据：OWASP 密码存储手册的三组参数（Argon2id 19 MiB/2 迭代、bcrypt ≥10、PBKDF2 600,000 次）、OWASP 授权手册的 Deny by Default、12factor 的 config、Anthropic 对 agent 与 workflow 的区分、Bootstrap 5.3.3 源码里的五档断点、WICG 的位移公式、GitHub Issue Forms 的 `required`/`dropdown`/`upload`、lodash 的 debounce 语义。本地实测：md5 1.30 µs/次（771,286/s）vs PBKDF2 600,000 次 87.3 ms，两者差 67,154 倍。
+- 顺手修了一个死链：`regression-test` 的 `further` 原来指向 `martinfowler.com/bliki/RegressionTest.html`（curl 404），改成 `articles/practical-test-pyramid.html`（200）。
+
+### 修掉 2 条词条的结构缺陷
+
+1. `stack-trace`：`summary` 是拼接事故（同一句出现两次，中间夹 `。，`），`example` 是四条独立规范被压进一个字符串。重写后事实一条不丢，规范条文压成尾句。另外 `zh` 从「堆栈信息」统一为「堆栈跟踪」（与 `en` 的 `Stack Trace` 对齐），旧名加进 `aliases` 并注明。
+2. `guardrails`：全文对"几层"有四种说法（`definition` 输入+输出、`prompts` 输入/输出/工具、`flow` 四步含模型层、`points[0]` 说提示词是三层里的一层）。以 `definition`、`prompts`、`summary`、`quiz` 的多数口径定为**三层 = 输入 / 输出 / 工具**，`flow` 从四步改为三步，「模型层」的内容降级并入要点正文（提示词在模型内部，不算独立的一道校验）。
+3. **英文侧同步**：`terms-en/guardrails.json` 原来也是四步 + "The prompt is one of the three layers"，已按同一口径改成三步并把那句话重写。中英现在讲的是同一件事。
+
+### 英文
+
+- 71 条（10%）。本批 10 条把 `/start` 第三条路线（把改动落到自己项目）翻到 8/10，仍缺 `commit-granularity` 与 `smoke-test`。
+- 这批的中文原文里带大量本地实测输出（`Saved working directory and index state WIP on main: 080b1c0`、`Dropped refs/stash@{0}`、`No local changes to save`、`EADDRINUSE` 原文、ESLint `--max-warnings` 默认 `-1`、CORS 原文、ECMA-426），英文版逐字保留，只把用户自己的提交主题（`初版`、`合并 feature`）译成英文——它们是使用者数据而非工具输出，且"英文页不出现汉字"是硬约束。
+
+### 已知待修（后续批次）
+
+- `paint` 的 `question` 问「只改透明度为什么整页重画」，但三条要点讲的是重排/重绘/合成的顺序与 transform 优化，没有回答这个具体问题。
+- `git-stash` 的中文名「暂存改动」与 Git 的「暂存区（index）」撞词，读者找 index 会撞上这条。
+- `revert-commit` 的三条要点分工偏斜：P1/P2 都在讲 revert vs reset，可操作的 `-m 1`/`--stat` 全挤在 P3。
+- `dev-server` 正文写死「本站 `tools/serve.mjs` 第 17 行」，脚本一动就静默失效。
+- `change-window` 的 `further` 指向 `sre.google/sre-book/release-engineering/`，本机 curl 不可达（既有链接，未被本批内容依赖）。
+
 ## 0.10.0 — 重写第五批、英文 61 条（五条路径全贯通）、修 3 处缺陷
 
 ### 内容
