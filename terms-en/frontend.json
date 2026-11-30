@@ -1,0 +1,56 @@
+{
+  "slug": "frontend",
+  "question": "People keep saying frontend and backend at me. When I get an AI to build a page, which side is that?",
+  "definition": "The frontend is the layer of page code a user can see and click. It turns machine state into an interface and taps into requests.",
+  "example": "A parcel tracking page: the field where the number goes, the search button, the spinner while it waits, then one card per delivery event. All of that is the frontend. It turns number received, looking it up and 3 events found into something a person can read. Whether the parcel is yours and where it is at 14:07 are answers the backend computes and hands over. The test is easy: change a label, a gap or a shade of grey and you are in the frontend; change the rule that decides an answer and you are not.",
+  "summary": "The frontend is the layer a user sees and clicks: it turns machine state into an interface and taps into requests. Rules and data stay on the backend and get computed again there.",
+  "prompts": {
+    "vague": "Make me a page where I type a tracking number and see where the parcel is. Just make it look normal.",
+    "precise": "Goal: a page that takes a tracking number and shows delivery progress, used mostly on a phone. Boundaries: this layer only, data hardcoded; no real API, no framework, no UI library. Acceptance: no sideways scroll at 375 px wide; tapping search shows a loading state before any result; a miss shows a readable message instead of an empty page."
+  },
+  "points": [
+    {
+      "title": "The page owns usable, the server owns correct",
+      "body": "Frontend work is translation: what to say when the lookup succeeds, what to say when it fails, what to show when the request takes 2,400 ms. Backend work is getting the facts right. Mix the two and a wrong calculation keeps coming back as a wording problem, and the same sentence gets rewritten five times without the number moving."
+    },
+    {
+      "title": "One screen has more states than one endpoint",
+      "body": "The same data usually needs four states drawn: nothing yet, waiting, here it is, and it failed. Ship only the here-it-is version and the other three arrive as a white screen or a spinner that never resolves. Naming all four in the request you hand an AI is cheaper than patching them in one at a time."
+    },
+    {
+      "title": "Decisions do not belong in the page",
+      "body": "Whether this discount applies, whether this order can be returned: written into the page, the rule ships to the user along with the page. The frontend can give a friendly hint, but the real check has to run again on the server. Start with html, then css, then dom; by the third one the page stops being a picture and becomes something you can change on purpose."
+    }
+  ],
+  "flow": {
+    "title": "What one tap passes through",
+    "steps": [
+      {
+        "label": "Take the input",
+        "caption": "Answer the keystroke right away, so the finger is not left waiting in silence."
+      },
+      {
+        "label": "Send the request",
+        "caption": "One user action becomes one request, with the number already checked for shape."
+      },
+      {
+        "label": "Wait, and say so",
+        "caption": "The frontend does not compute here. It shows the wait and keeps the layout from jumping."
+      },
+      {
+        "label": "Draw the answer",
+        "caption": "Only once the data lands does it decide what to show and how to word it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is frontend work?",
+    "options": [
+      "Laying the delivery events out as cards that are easy to scan",
+      "Deciding whether this order can still be returned",
+      "Deciding how many units are left in the warehouse"
+    ],
+    "answer": 0,
+    "explain": "Layout, wording, loading and failure messages are all translations of machine state into something a person reads, which is the frontend. Whether a return is allowed is a rule and how many are left is a fact; both have to be computed on the server, and the page can at most repeat the answer in a friendlier sentence."
+  }
+}

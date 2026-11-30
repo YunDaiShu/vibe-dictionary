@@ -1,0 +1,56 @@
+{
+  "slug": "backend",
+  "question": "My colleague says this part needs a backend. What does a backend even do, and does my little tool need one?",
+  "definition": "The backend is the code that runs on a server the user never sees. It computes answers, stores data and decides who is allowed to do what.",
+  "example": "Tap book this room in a hotel app and the button and the price tag are the frontend. Everything that decides whether the booking happens sits behind them: is tomorrow still free for this room, move it from open to booked, total the deposit and the extra bed, check the order belongs to the account that is signed in. Miss any one of those and the page offers a room nobody can actually book. The part people forget is 30 taps in the same second: the check and the write have to land in one transaction, or the same room sells twice.",
+  "summary": "The backend is the layer nobody sees: lookup, calculation, storage and permission checks all happen on a server. The page says what happened; the backend decides what is true.",
+  "prompts": {
+    "vague": "Make me a booking feature. If I can click it and it creates an order, that is good enough.",
+    "precise": "Goal: a server-side endpoint that books one room, no payment yet. Boundaries: only this room's stock and its orders; no membership tiers, no refunds, no message queue, and overselling is handled with a database transaction. Acceptance: two simultaneous bookings for the same room produce exactly one success; a repeated request id produces one order; a failure returns a reason a person can read instead of a bare 500."
+  },
+  "points": [
+    {
+      "title": "Being right beats looking right",
+      "body": "One wrong number on the server and every price, stock count and balance on screen is wrong, and no amount of polish rescues it. The question to ask of any piece of logic is whether the server has to be the one deciding: money, stock, permissions, other people's data. The page can show a hint, but the real check runs again on the server."
+    },
+    {
+      "title": "A rule gets computed in exactly one place",
+      "body": "Discounts, purchase limits, return windows: written into the page, the answer ships to whoever wants to change it. Compute them on the server and the page only has to phrase the result politely. When the web page, the mini program and the app all need the same rule, one place changes and the three cannot drift apart."
+    },
+    {
+      "title": "Slow and wrong both hide in this layer",
+      "body": "All the user feels is that nothing happened. A query that misses an index takes a 190 ms request to 1.8 s, and ten rewrites of frontend copy will not bring it back. After launch, watch response time and error rate first, then decide what to optimise. Read these three in order: api for how other people call you, data-modeling for what the data is shaped like, transaction for whether a half-finished write can be taken back."
+    }
+  ],
+  "flow": {
+    "title": "What one booking request passes through",
+    "steps": [
+      {
+        "label": "Accept the request",
+        "caption": "The page turns a tap into a request; the server works out who is asking before deciding whether they get in."
+      },
+      {
+        "label": "Run the rules",
+        "caption": "Is the room still there, is this account allowed to book it, can it book two: all of it is decided here."
+      },
+      {
+        "label": "Write to the database",
+        "caption": "Room state and the order change inside one transaction, so a failure halfway takes both back."
+      },
+      {
+        "label": "Answer the page",
+        "caption": "An order number on success, a reason a person can read on failure. Internal traces stay inside."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which decision has to happen on the backend?",
+    "options": [
+      "Whether this coupon is still claimable",
+      "Which spinner animation plays while it loads",
+      "Whether the button row wraps on a phone"
+    ],
+    "answer": 0,
+    "explain": "Whether a coupon is claimable depends on how many are left, whether this account already claimed one and whether the campaign has ended; only the server holds all of that, and the page is working from a copy that may already be stale. Animation and layout change how it looks, not who ends up with a coupon."
+  }
+}

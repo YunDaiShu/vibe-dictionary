@@ -1,0 +1,56 @@
+{
+  "slug": "tech-stack",
+  "question": "Everyone says pick the stack first. What is actually in a stack, and what goes wrong if I pick badly?",
+  "definition": "A tech stack is one configured set of tools that carries a project from writing code all the way to running it in production.",
+  "example": "Thursday, 17:40. The error rate climbs from 0.31% to 3.2%. The person on call opens four dashboards and finds that the logging module was bolted on a month ago by someone in a hurry, its numbers do not agree with the metrics dashboard, and the build carries no version, so nobody can name which release went out in the last half hour. None of those pieces looks like much on its own. Together they turn a bad half hour into everybody scrolling chat history.",
+  "summary": "A tech stack is the whole set of tools from writing code to running it: runtime, dependencies, build, release, observability. Its value is that the same code behaves the same anywhere, and the choice is really a two-year maintenance bill.",
+  "prompts": {
+    "vague": "Set up a project skeleton for me. Use whatever the newest tools are, just install them.",
+    "precise": "Goal: one tool set for a three-person team that has to last two years, covering dependencies, build, release and observability. Boundaries: choices stay inside those four stages; no platform that needs a dedicated maintainer; lock major versions instead of chasing the newest; secrets come from environment variables and never from code. Acceptance: a new hire reaches a running local copy in three commands from the README; artifact filenames carry a hash that maps back to a commit; a failed release rolls back to the previous version in under 5 minutes; logs and error rate are visible on one dashboard."
+  },
+  "points": [
+    {
+      "title": "One mismatch becomes mismatches everywhere",
+      "body": "Runtime version, dependency versions, the build artifact, the production configuration. Get one of the four wrong and it runs locally and fails in production. The value of a stack is consistency: the same commit produces the same result on any machine. With three people packaging three different ways, the first ten minutes of every incident go to agreeing on what everyone is looking at."
+    },
+    {
+      "title": "Choosing a tool is a maintenance bill",
+      "body": "The first week with a new tool is always pleasant; the bill arrives later. How long until the team is productive, can the error messages be searched, will anyone still maintain it in two years. Standing up a dedicated owner for a tool a three-person team touches once a quarter rarely pays. Picking the boring tool the team already knows is usually the cheaper call."
+    },
+    {
+      "title": "Version and configuration must have an answer",
+      "body": "The first question in any production incident is which version is running. Hashed artifacts, tagged images and a configuration history get you to a specific commit inside ten minutes. Read these three in order: npm for how dependencies get in, bundler for what the artifact turns into, ci-cd for who runs the steps. Learn installing before packaging, and packaging before automating a release."
+    }
+  ],
+  "flow": {
+    "title": "One merge, from commit to live",
+    "steps": [
+      {
+        "label": "Fix the language and runtime",
+        "caption": "This is the foundation; change it and every layer above it changes with it."
+      },
+      {
+        "label": "Lock the dependencies",
+        "caption": "A lock file makes three machines install the same set, so a bug can be reproduced instead of described."
+      },
+      {
+        "label": "Build a traceable artifact",
+        "caption": "A content hash in the filename tells you at a glance which release production is running."
+      },
+      {
+        "label": "Someone watches after release",
+        "caption": "Logs, error rate, an on-call name. Leave one out and there is nobody to catch the next bad hour."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these keeps works on my machine from turning into broken in production?",
+    "options": [
+      "Pinning dependencies in a lock file and installing only from it",
+      "Letting everyone install the newest version of each dependency",
+      "Writing the production configuration straight into the code"
+    ],
+    "answer": 0,
+    "explain": "When local and production install from one dependency list, the differences collapse to a few variables and a bug can be reproduced. Letting each machine resolve its own versions puts different minor versions on two machines, which produces identical error messages with no identifiable cause; baking configuration into the code makes one artifact fail the moment the environment changes."
+  }
+}

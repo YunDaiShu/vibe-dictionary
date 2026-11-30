@@ -1,0 +1,56 @@
+{
+  "slug": "miniprogram",
+  "question": "My boss wants a mini program. How is that different from a normal mobile web page?",
+  "definition": "A mini program is a small app that runs inside a platform's app instead of being installed. You scan or search, it opens, you use it.",
+  "example": "A restaurant wants ordering without asking anyone to install an app. A customer searches inside WeChat, opens the mini program, picks dishes, pays, and leaves: nothing was downloaded and no icon joined the home screen. The sign-in is a platform identity and the payment runs through the platform's checkout, so neither the account nor the till was built from scratch. The screens still had to be written the mini program way, in its own files and its own syntax, and dropping the existing web page in did not work.",
+  "summary": "A mini program is a small app living inside a platform's app: no install, scan and use, one page built from four files, sign-in and payment borrowed from the platform. The trade is that the platform sets the limits.",
+  "prompts": {
+    "vague": "Build the shop a mini program so people can order food. It is basically a web page, right?",
+    "precise": "Goal: a mini program where a customer picks dishes and pays, opened by scanning a code inside the platform. Boundaries: ordering only, no membership tiers, no delivery tracking; pages written in the platform's own files rather than an embedded web page; no capability the platform does not expose. Acceptance: the first package stays inside the platform's size limit; sign-in returns an identity with no form to fill; a payment returns a result the page can display; an order survives closing and reopening the app."
+  },
+  "points": [
+    {
+      "title": "It lives inside someone else's app",
+      "body": "The phone already has the platform installed, so there is nothing to download and no home screen icon; a scan is enough. The price is that it only lives there: outside that app it does not open, and it cannot claim a launcher entry. Decide where users come from before building. Shared links and search inside the platform fit well; users opening it whenever they like is a reason to have a real web page or app."
+    },
+    {
+      "title": "Four files make one page",
+      "body": "A page is usually four files sharing a name: markup for the structure, styles for the look, logic for data and interaction, and a config file for the title, pull-to-refresh and the like. The mistake beginners make is putting the tap handler into the markup as an attribute and passing a function name; markup describes what something looks like, and functions belong in the logic file."
+    },
+    {
+      "title": "Sign-in and payment are borrowed",
+      "body": "No sign-up form, no password reset, no SMS codes: the platform hands over an identifier for the account. Payment goes through the platform's checkout, so the money never passes through your code. What that saves is a pile of tedious work; what it costs is a ceiling set by the platform, and a capability the platform has not opened cannot be added, only routed around. Read these three in order: h5 for what a mobile web page already gives you, then wxml for the markup and wxss for the styles this platform wants instead."
+    }
+  ],
+  "flow": {
+    "title": "What happens when a user opens one",
+    "steps": [
+      {
+        "label": "Find the way in",
+        "caption": "Search inside the platform or scan a code; there is no home screen icon to tap."
+      },
+      {
+        "label": "Fetch the first package",
+        "caption": "The platform enforces a size limit, so the package downloads before anything can render."
+      },
+      {
+        "label": "Render the page",
+        "caption": "Markup, styles and logic come from their own files, in the platform's own syntax."
+      },
+      {
+        "label": "Call the platform",
+        "caption": "Sign-in, payment and sharing are requests to the platform, and the answer comes back as data."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What most separates a mini program from a mobile web page?",
+    "options": [
+      "It runs inside the platform's app and takes its abilities from the platform",
+      "It is a web page with a new name and identical code",
+      "It can only show text and images and cannot take payment"
+    ],
+    "answer": 0,
+    "explain": "The screens are rendered with web-like technology, but a mini program has to work through the platform's components and interfaces: identity, payment and sharing all come from the platform, and package size and navigation depth are set by it. So it is not a web page under a new name, and it is certainly not text and images only, since payment and interaction are where it is strongest."
+  }
+}

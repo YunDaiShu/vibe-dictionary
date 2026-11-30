@@ -1,0 +1,56 @@
+{
+  "slug": "game-dev",
+  "question": "People say making a game is not the same as making a web page. What is actually different?",
+  "definition": "Game development keeps input, physics, sound and picture in step inside every frame, so a thumb moving shows up on screen almost immediately.",
+  "example": "In a runner level, the moment a finger swipes left the character has to start turning on the next frame; three frames late and the player calls it sluggish. A frame at 60 per second is 16.7 ms, and physics, animation, audio and rendering all have to fit inside it. Measured before any work was done, one frame took 33.2 ms, which is 30 frames per second. After batching the textures that were being rebuilt every frame and cutting the repeated asset loads, it came down to 13.9 ms and the same swipe felt immediate.",
+  "summary": "Game development lines up picture, sound and input inside every frame: grab the touch, move and collide, draw, and leave some slack. It owns responsiveness and frame rate; whether the game is fun is a design call.",
+  "prompts": {
+    "vague": "Make me a little runner game where the character dodges things. It just needs to feel okay.",
+    "precise": "Goal: one playable runner level with swipe steering that holds 60 frames per second on a four-year-old phone. Boundaries: one level, placeholder art, no menus, no saving, no ads and no analytics. Acceptance: a frame stays under 16.7 ms measured across 300 frames; input shows up on the next frame; no asset is loaded twice in a run; nothing on the way in takes longer than 1 second."
+  },
+  "points": [
+    {
+      "title": "It answers for every frame",
+      "body": "The promise is that this second's work happens on time: was the input picked up, is the position right, did the frame get drawn. Whether it is fun is a design judgement and no machine settles it. The test for whether something is game-dev work is whether it has to finish inside this frame or can be thought about slowly."
+    },
+    {
+      "title": "The frame budget is a hard constraint",
+      "body": "Battery and heat put a ceiling on a phone. Holding 60 frames per second leaves 16.7 ms per frame, and the more the scene holds the less time physics and rendering each get. Write the budget down before the content, rather than cutting content after the frame rate falls."
+    },
+    {
+      "title": "Feel comes from the next frame's reply",
+      "body": "Players judge responsiveness by how long after their thumb moves something changes. A small offset or a click on the same frame does more for the feel than a perfect position landing two frames later. Read these three in order: game-loop for the order things advance inside a frame, collision-detection for when a hit counts, asset-loading for where the stutter comes from. The loop first; everything else hangs off it."
+    }
+  ],
+  "flow": {
+    "title": "What one frame holds",
+    "steps": [
+      {
+        "label": "Take the input",
+        "caption": "Sample the touch once per frame and keep it, even if this frame has no time to act on it."
+      },
+      {
+        "label": "Advance position and collisions",
+        "caption": "Move, then test for overlaps, in a fixed order so a fast frame cannot skip a hit."
+      },
+      {
+        "label": "Get this frame's assets ready",
+        "caption": "Reuse what is already on the GPU; a texture rebuilt every frame is where the budget disappears."
+      },
+      {
+        "label": "Draw, and keep some slack",
+        "caption": "Aim to finish in 13.9 ms so a busy frame still lands inside 16.7."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A player says the controls feel laggy. What should be measured first?",
+    "options": [
+      "How many frames pass between the touch and a visible change",
+      "Whether the character design is appealing enough",
+      "Whether the difficulty curve is too flat"
+    ],
+    "answer": 0,
+    "explain": "Responsiveness is measurable: input is sampled once per frame and the picture answers a frame later, so more frames in between read as drag. Character appeal is an art direction question and the difficulty curve is level design; both shape how a game is rated, but neither explains a thumb moving with nothing following it."
+  }
+}

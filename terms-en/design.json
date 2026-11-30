@@ -1,0 +1,56 @@
+{
+  "slug": "design",
+  "question": "Someone said my page is badly designed. What is actually wrong, and where does design stop?",
+  "definition": "Design decides how an interface looks and how it feels to click through. It owns legibility and effort, not whether the numbers are right.",
+  "example": "A trade-in page went live on 12 August. Not one word of copy changed; three things did. The button grew from 32 px tall to 44 px, so a thumb can hit it. The 88 CNY original moved to 14 px grey while the 39 CNY trade-in price went to 22 px near-black, so size and colour carry the ranking. The failure message stopped saying operation failed and started saying only 3 left, switch to 2. A week later add-to-cart sat at 5.37%, up from 4.12%. Same data, same endpoints; only the layer a person sees and taps had moved.",
+  "summary": "Design owns how an interface looks and how it feels to use: hierarchy, spacing, contrast, states. It turns what the machine computed into something a person can read, and does not compute it.",
+  "prompts": {
+    "vague": "Make this page look better. It feels off somehow, so just fix it up.",
+    "precise": "Goal: give this card a clear order so the price is the first thing read. Boundaries: type size, colour, spacing and corner radius only; no copy changes, no flow changes, and no colour values outside the existing design variables. Acceptance: the price is the most prominent element above the fold; body text against its background clears 4.5:1; every tap target is at least 44 px on a phone; at 375 and 1440 px wide the hierarchy still holds when the two screenshots sit side by side."
+  },
+  "points": [
+    {
+      "title": "It owns legible and reachable",
+      "body": "Design gets the right thing seen first and the clickable thing found second. It does not decide whether the order can be returned or how many are left in stock; those are facts computed somewhere else. Ask of any change whether it alters how a person reads the page or how a machine arrives at an answer."
+    },
+    {
+      "title": "Fix the cheapest layer first",
+      "body": "When conversion stalls, changing type sizes costs about a tenth of what reworking the information architecture costs, and the architecture costs a fraction of replacing the design language. Solve it with spacing and type before touching layout, and with layout before a new visual system. Change one thing per release, or the next dashboard cannot tell you which one worked."
+    },
+    {
+      "title": "States and failures need design too",
+      "body": "Any one spot on screen has at least four looks: not started, waiting, holding content, failed. Draw only the content one and the rest arrive as a white page or a spinner that never resolves. Start with design-token so colours and spacing have names, then contrast so the text can be read, then grid so the blocks know where they sit. Variables before palette; the other order means rewriting everything at the end."
+    }
+  ],
+  "flow": {
+    "title": "One price line, three passes",
+    "steps": [
+      {
+        "label": "Put the content in first",
+        "caption": "It works, every line is the same size, and the ranking is left for the reader to guess."
+      },
+      {
+        "label": "Set hierarchy and space",
+        "caption": "The price grows, line height tightens, padding becomes one value, and the eye gets somewhere to land."
+      },
+      {
+        "label": "Add colour and state",
+        "caption": "The accent colour goes on the number that matters; everything else steps back in grey."
+      },
+      {
+        "label": "Design the awkward cases",
+        "caption": "A long total, a sold-out item, a request in flight: decide what each looks like before launch, not after."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is design work?",
+    "options": [
+      "Greying out the sold-out button so it cannot be tapped, and saying when it restocks",
+      "Working out how many units are left in this batch",
+      "Deciding whether this account qualifies for the trade-in"
+    ],
+    "answer": 0,
+    "explain": "How many are left is a fact held by the stock system and eligibility is a campaign rule; both have to be computed correctly on the server. Design turns that answer into something a person can read and act on: a dead button says you cannot buy now, and a restock date says what to do next."
+  }
+}

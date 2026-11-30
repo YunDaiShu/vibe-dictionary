@@ -1,0 +1,56 @@
+{
+  "slug": "testing",
+  "question": "Why do I have to run tests every time I change one line? What are they actually protecting?",
+  "definition": "Testing is a set of repeatable checks that prove a change did not break what already worked. It answers whether the thing is still right, not whether it is any good.",
+  "example": "Wednesday, 14:20: the money rounding changed from half-up to round-up and one order charged a cent too much. The 312 cases ran before merge, went red in 4 minutes 12 seconds, and the failing case printed the input 0.005 next to the expectation 0.01. Fixing it took ten minutes. Without those checks the same cent would have come back at 21:40 as the seventh support screenshot, with six orders already paid at the wrong price.",
+  "summary": "Testing is repeatable checks that prove old behaviour still works: write down the input and the expectation, run it before every merge, look at whatever went red. It measures correct, not pretty, and finding the problem earlier is the whole point.",
+  "prompts": {
+    "vague": "Write some tests for this, I guess. Whatever you think needs testing.",
+    "precise": "Goal: checks around the money-rounding helper that would have caught Wednesday's cent. Boundaries: that helper and its callers only; no browser runs, no snapshot tests, no case that depends on today's date. Acceptance: the 0.005 case fails before the fix and passes after it; the whole set finishes under 5 seconds; a failure prints the input and the expectation, not just the case name."
+  },
+  "points": [
+    {
+      "title": "It asks whether it still works",
+      "body": "A test answers whether behaviour that used to work still does. It does not answer whether the feature should exist or whether it reads well; whether a button is understandable and a flow is pleasant are things only a person can judge. The split is simple: if the result is a right or wrong that can be computed, it can be a test; if it needs a human call, it cannot."
+    },
+    {
+      "title": "The later it is found, the more it costs",
+      "body": "The same mistake costs 30 seconds to catch locally, about 4 minutes after a merge, and three hours once it arrives as a support ticket with a screenshot and manual reconciliation. What testing buys is moving the discovery earlier, and every step earlier makes the repair cheaper."
+    },
+    {
+      "title": "A flaky test is worse than none",
+      "body": "A case that passes today and fails tomorrow, twice, and the team starts scrolling past the red. Then a real failure gets dismissed as noise. Isolate a flaky test, work out whether it waits too little or cleans up too little, fix it, put it back. Read these three in order: unit-test for the smallest check, tdd for writing the check before the code, flaky-test for the cases that pass and fail on the same input. Learn to write one honest case before arguing about which comes first."
+    }
+  ],
+  "flow": {
+    "title": "One run before a merge",
+    "steps": [
+      {
+        "label": "Set the input and the expectation",
+        "caption": "0.005 has to come back as 0.01: written down, not remembered."
+      },
+      {
+        "label": "Let the machine run it",
+        "caption": "312 cases in 4 minutes 12 seconds, on every merge, with nobody deciding to check."
+      },
+      {
+        "label": "Read the ones that went red",
+        "caption": "The failure names the input and the expectation, so the problem is obvious before debugging starts."
+      },
+      {
+        "label": "Rerun only what failed",
+        "caption": "Fix the two red cases, then run the whole set once more before merging."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these belongs in an automated test?",
+    "options": [
+      "When the input is 0.005, the amount must come back as 0.01",
+      "Which button colour on the login page stands out more",
+      "Whether the campaign copy reads warmly"
+    ],
+    "answer": 0,
+    "explain": "An input and an expectation can both be written down as exact values, so a machine can compare them again and again and go red the moment one breaks. Colour and tone have no single right answer and only come from experience and real users; turning them into assertions freezes a preference into a gate nobody can pass."
+  }
+}

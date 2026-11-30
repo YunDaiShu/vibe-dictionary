@@ -1,5 +1,25 @@
 # 更新记录
 
+## 0.7.0 — 重写第二批（最显眼位置）、英文扩到 31 条
+
+### 内容
+
+- 重写第二批 13 条，选取标准是**新人最先看到的位置**：从生成页面里抓出各分类页前 12 张卡的顺序，与仍有模板句的 274 条求交集，得到 37 条"最显眼"的词条，取其中最靠前的 13 条——unit-test、acceptance-criteria（还在 /start 路线里）、rest、service-audit、radius、artifact-verify、competitor-analysis、asset-fingerprint、commit-convention、color-palette、merge-conflict、npm、backlog-grooming。
+- 补进的都是可核的东西：RFC 9110 §9.2.1/§9.2.2 对安全方法与幂等的定义、RFC 6585 的 429、Conventional Commits 1.0.0 的类型表、node-semver 的范围语义；本地实跑的真报错（`node --check` 的 `Unexpected token '<<'`、`git diff --check` 的 `leftover conflict marker`）；本站自己数出来的数（`border-radius` 199/82/12/113/48 处、178 个不同色值、56 条提交零不合规）。
+- 顺带修掉 `radius` 的示例：原文写"按钮 6px、卡片 10px、弹层 14px"，与本站自己的三档令牌（8/12/18px）不符——示例违反了词条自己教的规则，改成真实档位并写明"手写 13px 直接构建失败"。
+- 存量指标：模板填充句 274 → **261 条**。
+
+### 英文
+
+- 英文 21 → **31 条**：十个一级分类现在都有英文总论（frontend、backend、design、tech-stack、git、testing、game-dev、product-basics、miniprogram、product），每条把"先看哪三条"写成学习顺序，例如 frontend 是 html → css → dom，git 是 commit-message → git-branch → merge-conflict。
+- 去掉新文件里 60 个反引号：英文页是纯文本渲染，反引号会字面显示，且既有 21 条一个都没有。
+- 覆盖率 3% → 4%；sitemap 835 → 845。
+
+### 遗留
+
+- 中文侧三条老总论（前端、小程序、产品经理）的 `prerequisites` 只有 1–2 个，也没有"先看三条"那句——它们是提层的老词条，没经过新总论的模板。这三条恰好是各自分类第一屏，下一批补。
+- `terms-en/rest.json` 的要点二只写了 GET/HEAD，RFC 9110 §9.2.1 的完整安全方法集是 GET、HEAD、OPTIONS、TRACE；英文版是子集不算错，建议补一句。
+
 ## 0.6.0 — 重写 13 条模板填充词条，立下写法标准
 
 ### 内容

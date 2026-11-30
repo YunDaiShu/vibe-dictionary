@@ -1,0 +1,56 @@
+{
+  "slug": "git",
+  "question": "I broke the code and want it back the way it was. What is Git actually keeping for me?",
+  "definition": "Git records every change made to a project's files, which is what makes going back to an earlier state and merging someone else's work possible.",
+  "example": "At 16:12 yesterday a pricing label was edited wrong and shipped. Reverting it today with Git means finding that commit, seeing that it touched three lines, and taking back those three lines. A colleague's feature from the two hours in between stays exactly where it is. Without Git the same fix means typing from memory, missing one line, and causing a second incident on top of the first, with nobody able to say why the label read that way to begin with.",
+  "summary": "Git keeps the content, the time and the reason behind each change, one commit per change, so a rollback can take back only that one. Branches separate unfinished work, and only count if they merge back within a couple of days.",
+  "prompts": {
+    "vague": "Put this project into Git. Any repo will do, and the commit messages can be whatever.",
+    "precise": "Goal: a repository for an existing project, with the current code as the first commit and one commit per change after that. Boundaries: commits and branches only, no remote and no team workflow; no secrets and no build output, so the ignore list comes first. Acceptance: the first commit contains no node_modules and no key files; each commit holds exactly one change and its message says why; one command returns the tree to the state before any commit."
+  },
+  "points": [
+    {
+      "title": "One commit, one change",
+      "body": "Squeeze edits to nine files into one commit and undoing it means undoing all nine, including the ones somebody still wants. Split into three commits and rollback, review and blame all become a matter of picking a line. The test is blunt: if the commit message cannot be said in one sentence, the commit is too big."
+    },
+    {
+      "title": "Rollback cost is set by granularity",
+      "body": "Nine changes in one commit means hand-picking the eight to keep and testing all of it again, which is 40 minutes instead of one. Split into three and one revert takes back one change and leaves the rest alone. The smaller the pieces, the more you keep when something goes wrong."
+    },
+    {
+      "title": "Branches isolate work, they do not store it",
+      "body": "A branch keeps unfinished work away from what is live, and it is worth having only if it merges back within a couple of days. A branch left alone for two weeks collects conflicts nobody wants to resolve. Read these three in order: commit-message for whether the history can be read, git-branch for how work is kept apart, merge-conflict for how the two lines get joined again. Get the message right first; branching before that means cleaning up history forever."
+    }
+  ],
+  "flow": {
+    "title": "One change, from working tree into history",
+    "steps": [
+      {
+        "label": "Look at what changed",
+        "caption": "Read the diff before deciding which lines belong in this commit."
+      },
+      {
+        "label": "Stage only that part",
+        "caption": "Unrelated edits wait for the next commit, so each one stays a single change."
+      },
+      {
+        "label": "Say why it changed",
+        "caption": "The reason goes in the message, because whoever reads it in six months was not in the room."
+      },
+      {
+        "label": "History grows by one",
+        "caption": "Every entry is a complete snapshot: it can be reverted on its own and cited on its own."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Something shipped broken and only one change has to come back out. Which approach costs least?",
+    "options": [
+      "That change was its own commit, so revert that commit",
+      "Roll the whole project back to yesterday and retype the parts worth keeping",
+      "Edit it back from memory and check afterwards for anything missed"
+    ],
+    "answer": 0,
+    "explain": "A commit that holds one change can be reverted whole while every other commit stays put, so both the blast radius and the risk stay small. Rolling everything back throws away two days of someone else's work, retyping means writing verified code a second time, and editing from memory misses one line and starts a fresh incident."
+  }
+}
