@@ -1,0 +1,56 @@
+{
+  "slug": "prompt-cache",
+  "question": "Every request carries the same long block of instructions. Can we stop paying full price for it?",
+  "definition": "Prompt caching bills a repeated prefix once, cutting the cost of long prompts sharply.",
+  "example": "The same two-thousand-character block of system rules resent from scratch on every request: rules, examples and constraints byte for byte identical, yet billed in full every time. Add cache markers and the fixed prefix is written to the cache once, and each request after that pays only for the small part that changes. The hit condition is hard: the prefix has to be character for character identical, so changing one space restarts the whole thing. The AWS Bedrock prompt caching documentation puts this among its notes, and a prefix altered in a later request is a cache miss.",
+  "summary": "Resending the same long prompt is expensive: put the fixed content first and leave it untouched, because only the prefix is cached and everything after it bills as usual.",
+  "prompts": {
+    "vague": "Our system prompt is very long and we resend it on every request, so the bill is high.",
+    "precise": "Goal: use a cached prefix to cut the repeated cost and state the hit condition. Boundaries: change the request structure once; do not touch business logic; measure the hit rate first. Acceptance: explain why the prefix must be exactly identical; give the ordering advice; say which edits invalidate the cache."
+  },
+  "points": [
+    {
+      "title": "Order decides the hit rate",
+      "body": "The cache compares prefixes from front to back, so content order directly decides how much of it can hit. Put the rules and long reference material first and the user question and temporary data last, and the cacheable portion is as large as it can be. Push variable content to the front instead, a timestamp in the first sentence for example, and every fixed byte behind it is void. In practice there is one metric to watch: the cache-read token count in the response, which should come out close to the length of the fixed prefix. If it sits at zero, start at the first sentence and find what is changing."
+    },
+    {
+      "title": "Identical means character for character",
+      "body": "A real failure: the prefix carries {{today}} as the current date, the code re-renders the template at midnight every day, the hit rate falls from ninety percent to single digits, the bill climbs, and the logs look perfectly normal because the requests themselves never fail. The same triggers turn up elsewhere: a user ID spliced into the system prompt, an editor auto-wrapping the example copy, a serializer reordering JSON keys. The test is direct: send two identical requests back to back, and the second one's cache-read count should be close to the prefix length. If it is not, the prefix is not really fixed."
+    },
+    {
+      "title": "The window is finite",
+      "body": "A cache has a lifetime, and the AWS Bedrock documentation gives three numbers: the TTL is 5 minutes for many models, with a 1-hour tier also available; at most 4 cache points per request; and the minimum prefix per cache point runs from 512 to 4096 tokens depending on the model. The TTL resets on every hit, so a pipeline that sends a request every few minutes hits often, while one that sends a request once a day is writing the cache almost every time. Below the minimum prefix the request still succeeds, that prefix simply does not get cached."
+    }
+  ],
+  "flow": {
+    "title": "What can be cached",
+    "steps": [
+      {
+        "label": "Fixed prefix first",
+        "caption": "System rules and long reference material go at the front."
+      },
+      {
+        "label": "Character for character",
+        "caption": "One extra space is already a different prefix."
+      },
+      {
+        "label": "Variable parts last",
+        "caption": "The user question and temporary data sit at the end."
+      },
+      {
+        "label": "A hit comes discounted",
+        "caption": "The repeated portion bills at the cached rate."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the key condition for a prompt cache hit?",
+    "options": [
+      "The request prefix has to be character for character identical",
+      "Longer content hits more easily",
+      "A bigger model hits more often"
+    ],
+    "answer": 0,
+    "explain": "Longer content hitting more easily is wrong on the condition: long content still needs an identical prefix and has to exceed the minimum token count before a hit is possible at all, and length on its own earns nothing. A bigger model hitting more often is wrong on the subject: the cache is a prefix-comparison mechanism at the API layer, and moving to a larger model does not turn two different prefixes into the same one."
+  }
+}

@@ -7,33 +7,33 @@
   ],
   "aliasNotes": "「自定义组件」指的是可复用的组件本身，本条的 zh 已改为「组件属性」，避免与小程序侧的 custom-component 混淆。[object Object]",
   "canonical": "component",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "points": [
     {
       "title": "属性是唯一入口",
-      "body": "组件内部不去查全局状态，需要什么由外部传进来。 这一条的验收标准：把「属性是唯一入口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "检查动作：在 DevTools 的 Console 里给组件传一个类型不对的值，看有没有警告。Vue 的 props 声明对象既是文档也是校验——类型不符会在控制台抛警告，缺了必填项同样会；小程序的 properties 也能声明 type 与 value，作用一样，把「外面传错了」在开发阶段变成一条看得见的日志，而不是等上线后有人来报「这张卡片是空的」。反过来，组件内部去读页面的 data 或全局变量，就没有任何一处会报错，因为那条路径根本不在契约里。",
       "demo": {
         "kind": "code",
-        "text": "properties: { item: { type: Object, value: {} } }"
+        "text": "properties: { item: { type: Object, value: null } }"
       }
     },
     {
       "title": "事件是唯一出口",
-      "body": "内部想改数据只能抛事件，由页面决定怎么改。 这一条的验收标准：把「事件是唯一出口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "查法很直接：在组件目录里搜有没有越界动父级的代码——小程序里搜 this.selectOwnerComponent、this.getPageById，任何一处出现都说明输出绕过了事件。正常写法是子组件只调 this.triggerEvent(\"change\", detail)，由页面在 bind:change 里决定怎么改数据；Vue 那边是同一个模型，子组件 emit 一个事件、父组件在模板上接住。出口只有一条时，谁改了数据、改成了什么，在页面的处理函数里一眼看得到；出口多一条，排查就得把整棵组件树翻一遍。",
       "demo": {
         "kind": "code",
-        "text": "this.triggerEvent('buy', { id: this.data.item.id })"
+        "text": "this.triggerEvent('change', { id })"
       }
     },
     {
       "title": "样式要隔离",
-      "body": "小程序组件默认样式隔离，不要依赖页面里的类名。 这一条的验收标准：把「样式要隔离」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "小程序给自定义组件留了 styleIsolation 这个开关，isolated 一档的语义就是内外 class 互不影响。这一条能实测：组件内部写 padding: 16px，页面里再写 .card { padding: 40px }，生效的是前者、后者毫无反应，说明隔离在起作用；反过来，页面里改一句样式就生效了，那多半是隔离被放行过。隔离不是洁癖，它保证三个页面各自加样式时不会把别人的卡片改歪——这也是样式只在组件里维护一份的前提。",
       "demo": {
         "kind": "chips",
         "items": [
-          "styleIsolation",
-          "不依赖页面类名",
-          "用组件内类名"
+          "结构一份",
+          "样式一份",
+          "页面只管传值"
         ]
       }
     }
@@ -46,12 +46,16 @@
       "直接读父页面 data"
     ],
     "answer": 0,
-    "explain": "属性是组件与外界唯一的输入契约：可被校验、被类型检查、被测试观察到。直接去读父页面的状态，组件就与那个具体页面绑死，换一处就复用不了，也测不出来。 回到「自定义组件」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「全局变量」错在它没有契约：组件不知道谁会写、什么时候写，也不知道值是什么类型，一处改动影响所有读它的组件，测试里还得先把全局状态伪造好才能跑。「直接读父页面 data」错在把组件和那一个页面焊死：换个页面就没有那份 data，卡片立刻变空白，复用的前提也就没了。属性是唯一说得清、能校验、能在测试里被观察到的入口。"
   },
   "further": [
     {
+      "label": "Vue · Props（单向数据流）",
+      "url": "https://cn.vuejs.org/guide/components/props.html"
+    },
+    {
       "label": "微信 · 自定义组件",
-      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/custom-component/"
+      "url": "https://developers.weixin.qq.com/miniprogram/dev/framework/custom-component/component-system.html"
     }
   ],
   "slug": "component-prop",
@@ -61,7 +65,7 @@
   "sub": "web-basics",
   "question": "小程序里同一段卡片代码在三个页面复制了三遍，改一次要改三处，怎么办？",
   "definition": "自定义组件把可复用的界面与逻辑封装成独立单元，对外只暴露属性。",
-  "example": "product-card 组件接收 item 属性，三个页面共用。 实现「自定义组件」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "同一个 product-card 在三个页面里各用一次：两个页面传了 item，第三个页面漏传，组件里 console.log(this.properties.item) 拿到 null，卡片渲染成一片空白，页面本身一点异常都没有。属性是这条链上唯一的输入——外面不知道组件内部有没有读 App.globalData，组件也不知道外面还有多少页面在用它。Vue 的中文文档把同一条规则叫「单向数据流」，并且补了一句：在子组件里改 prop，控制台会抛「prop 是只读的」警告。",
   "prerequisites": [
     "component",
     "miniprogram"
@@ -132,5 +136,5 @@
       ]
     }
   },
-  "summary": "把一块界面和它的逻辑封起来，对外只留几个属性。 用「自定义组件」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "一块界面要复用到三个页面：唯一的输入是属性、唯一的输出是事件，样式靠隔离挡住页面里的类名。"
 }

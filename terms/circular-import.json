@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "exception-boundary",
-  "updated": "2026-11-25",
+  "updated": "2026-12-01",
   "question": "两个模块互相 import，运行时有一个是 undefined，为什么？",
   "definition": "循环依赖指模块相互引用，加载顺序决定谁能拿到已初始化的值。",
-  "example": "A 引用 B、B 又引用 A，B 拿到的是未完成的 A。 实现「循环依赖」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "a.mjs 顶上 import { b } from \"./b.mjs\"，b.mjs 顶上 import { a } from \"./a.mjs\"。从 a.mjs 进入时，a 先开始执行，遇到 import 转去执行 b；b 此刻就要读 a 的绑定，而 a 还没跑到那行赋值，Node 直接抛 ReferenceError: Cannot access \"a\" before initialization，栈里指到 b.mjs 第 2 行。把 b 里那句改成在函数体内读取，同一个例子立刻打印 a ok AB。",
   "prerequisites": [
     "exception-boundary",
     "dev-server"
@@ -89,41 +89,41 @@
   "points": [
     {
       "title": "顺序决定结果",
-      "body": "谁先执行完，谁的导出才是可用的；另一个此时拿到的仍是未赋值的绑定。 这一条的验收标准：把「顺序决定结果」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "这段能自己跑一遍验证：两个文件互相 import，各自在顶层 export const，从其中一个进入，报错是 ReferenceError: Cannot access \"a\" before initialization，堆栈指向后执行的那个文件。原因是 ES 模块先建立引用再求值——绑定在模块开始执行前就已存在，但 const 在赋值前处于暂时性死区，读取它就抛。换成 export function 声明就不会错：函数声明在模块求值前已经初始化，循环引用照常能跑。",
       "demo": {
         "kind": "chips",
         "items": [
-          "加载顺序",
-          "部分初始化",
-          "常见 undefined"
+          "const 顶层取值 → 报错",
+          "function 调用时取值 → 正常",
+          "取决于谁先执行完"
         ]
       }
     },
     {
       "title": "延迟取值能绕过但不好",
-      "body": "在函数里再取值可以避开，但依赖关系仍然混乱。 这一条的验收标准：把「延迟取值能绕过但不好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "绕过的手法很便宜：把读取挪进函数体，等两个模块都执行完再取值，报错立刻消失——上面那个例子只改一行就从 ReferenceError 变成正常打印。代价是依赖关系依旧缠着：数据现在能拿到了，但谁是上游谁是下游依然说不清，一次无害的改动可能让某条调用链在某个入口下重新踩进死区。而且这种写法只在「被调用时才执行」的前提下成立，一旦有人把它当顶层常量用，问题原样回来。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "拆模块",
+            "label": "抽公共模块",
             "width": "25%",
-            "value": "彻底"
+            "value": "依赖变单向"
           },
           {
-            "label": "延迟取值",
+            "label": "函数内取值",
             "width": "100%",
-            "value": "掩盖问题"
+            "value": "问题只是被推迟"
           }
         ]
       }
     },
     {
       "title": "构建工具会警告",
-      "body": "打包时的循环依赖提示往往被刷过去，它其实是这类 undefined 报错的直接线索。 这一条的验收标准：把「构建工具会警告」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "打包器的循环依赖提示经常被刷过去，它其实正是这类报错的直接线索——构建日志里出现 Circular dependency between chunk 或 Circular import 时，那对文件就是嫌疑对象。想单独扫一遍可以用 madge --circular src，它会列出所有成环的路径，比翻构建日志快得多。查出来之后的修法有两种：把双方都用到的那部分抽成第三个模块，或者把依赖方向掰成单向——重构优于延迟取值，因为前者消灭了环，后者只是让它不发作。",
       "demo": {
         "kind": "code",
-        "text": "构建日志里搜 circular dependency"
+        "text": "npx madge --circular src/"
       }
     }
   ],
@@ -135,13 +135,17 @@
       "打包器有 bug"
     ],
     "answer": 0,
-    "explain": "ES 模块先建立引用再执行。当 A 在完成前就去加载 B，B 若立即读取 A 的导出，读到的是尚未赋值的绑定，于是得到 undefined。 回到「循环依赖」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「变量名写错」错在报错形态不对：名字写错是 ReferenceError: x is not defined，而这里说的是 Cannot access \"a\" before initialization，两者在控制台里一眼能分清，后者说明名字找得到、只是还没赋值。「打包器有 bug」错在这是规范规定的行为：ES 模块先建立引用再求值，const 在赋值前处于暂时性死区，任何打包器都得照这个语义执行。根因是加载顺序——B 在 A 执行完之前就读取了 A 的导出。"
   },
   "further": [
+    {
+      "label": "Node.js · ES 模块",
+      "url": "https://nodejs.org/api/esm.html"
+    },
     {
       "label": "Node.js · 模块",
       "url": "https://nodejs.org/api/modules.html"
     }
   ],
-  "summary": "两个文件互相引用，运行时有一个是 undefined。 用「循环依赖」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "两个文件互相 import 时，先执行完的那个才能被安全读取；要消灭 undefined 就抽公共模块，别只把取值挪进函数。"
 }

@@ -1,0 +1,56 @@
+{
+  "slug": "shadow",
+  "question": "Why do some cards look like they float while others look like a sheet of paper pressed flat?",
+  "definition": "A shadow imitates depth with blur and offset, and one or two layers are enough.",
+  "example": "The same white card given three treatments: no shadow, separated by a 1px border, the cleanest and the flattest; one layer of 0 2px 8px rgba(0,0,0,.08), where the card lifts off at once; or 0 0 40px rgba(0,0,0,.3), where the edges smear into a grey haze and it looks like a grubby sheet of paper. The difference is not the colour. It is whether the blur radius and the opacity are balanced as a pair.",
+  "summary": "The sense of floating comes from one or two layers whose parameters are balanced, with bigger blur taking lower opacity; dark mode usually needs a border instead of the same shadow turned darker.",
+  "prompts": {
+    "vague": "I added a shadow to a card and now it looks dirty, like a layer of grey smeared over it. How is a shadow supposed to be set?",
+    "precise": "Goal: reduce the shadow to one or two layers and explain what the parameters mean. Boundaries: change the shadow only, not the radius or the border; bring in no design library; keep it readable in both light and dark. Acceptance: give the y offset, blur and opacity for each layer; explain why a large blur needs low opacity; show a before and after screenshot of the layering."
+  },
+  "points": [
+    {
+      "title": "Two layers at most",
+      "body": "One layer's job is to draw the edge, and two layers' job is to state the distance. The near layer has a small offset and a small blur and separates the card from the background; the far layer has a larger offset, a larger blur and a lighter colour and says how far off the page it sits. Three layers or more is mostly stacking to compensate for the first two being unbalanced, and the edges pollute each other, most visibly on a dark background. To check, screenshot the shadow and zoom to 400 percent: a clean single fade at the edge is right, and two or three concentric grey bands mean too many layers."
+    },
+    {
+      "title": "The bigger the blur, the lighter it must be",
+      "body": "The CSS specification's definition of blur radius is checkable directly: the drawn shadow is to approximate applying a Gaussian blur to the shadow, with a standard deviation equal to half the blur radius, which is css-backgrounds-3 word for word. That means a 40px blur has a transition band of roughly 20px on each side, and the colour spreads over a far wider area than it appears to. At the same 30 percent opacity, an 8px blur shows a thin ring at the edge while a 40px blur is a broad wash of grey. Rule of thumb for the pairing: double the blur, halve the opacity."
+    },
+    {
+      "title": "Dark mode has to be recomputed",
+      "body": "A real failure: a 12 percent black shadow is just right in light mode, then the dark theme arrives and the whole card disappears, because a black shadow on a near-black background has no contrast and the sense of layering falls back entirely on borders. Dark mode is not the same parameters turned up a little, it usually changes the means: the background itself carries two or three levels of lightness, a 1px light border goes on top, rgba(255,255,255,.08) for instance, and the shadow keeps only the tightest layer or is dropped altogether."
+    }
+  ],
+  "flow": {
+    "title": "Three shadows on the same card",
+    "steps": [
+      {
+        "label": "No shadow",
+        "caption": "A border separates it, the weakest layering but the cleanest."
+      },
+      {
+        "label": "One soft layer",
+        "caption": "y 2px, 8px blur, enough and not dirty."
+      },
+      {
+        "label": "Two layers stacked",
+        "caption": "A tight near layer and a loose far layer are what read as real."
+      },
+      {
+        "label": "Too much turns dirty",
+        "caption": "40px blur at high opacity smears the edge into grey."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A shadow looks dirty. What is the most likely cause?",
+    "options": [
+      "A large blur radius combined with too high an opacity",
+      "The corner radius is too small",
+      "The border colour is too light"
+    ],
+    "answer": 0,
+    "explain": "The corner radius being too small is wrong on ownership: the radius decides whether the card's outline is square or round and has nothing to do with whether the shadow edge is clean, and a larger radius actually exposes more of the grey from a big blur. The border colour being too light is wrong in direction: a border is a 1px line, and its lightness only affects the hard edge between card and background, which does not spread into a wash of grey. There is exactly one way to look dirty, a large blur radius together with a high opacity, so the colour gets spread across a very wide area."
+  }
+}

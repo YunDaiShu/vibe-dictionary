@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "event-bubbling",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "列表有一千行，每行都绑点击事件会不会太浪费？",
   "definition": "事件委托把监听绑在父容器上，靠冒泡统一处理子元素事件。",
-  "example": "在列表容器上绑一次，用 target 判断点了哪一行。 实现「事件委托」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "一千行的列表只在容器上绑一次：list.addEventListener(\"click\", (e) => { const row = e.target.closest(\"li\"); ... })。之后用 innerHTML 又追加两百行，这两百行不用补绑就能点。换成 focus 就不成立了——MDN 的 focus 事件页写得很直接：「此事件不会冒泡」，委托收不到任何东西，得改用会冒泡的 focusin。",
   "prerequisites": [
     "event-bubbling",
     "virtual-dom"
@@ -99,7 +99,7 @@
   "points": [
     {
       "title": "靠冒泡工作",
-      "body": "事件从目标往上传，父容器才有机会接住。 这一条的验收标准：把「靠冒泡工作」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "检查动作：DevTools 的 Elements 面板选中列表容器，右侧 Event Listeners 里应当只有一条 click，子元素上是空的；再在回调里打印一次，看 e.target 与 e.currentTarget 分别是谁——前者是真正被点中的 <li> 或它里面的 <span>，后者永远是绑监听的那个容器。这两个分不清，就会写出「点行内文字不触发、点空白处反而触发」的 bug，稳妥的写法是用 closest() 把 target 往上收敛到那一行。MDN 的 closest() 页面在返回值一栏写明：沿祖先链找不到匹配元素就返回 null。",
       "demo": {
         "kind": "code",
         "text": "list.addEventListener('click', (e) => e.target.closest('li'))"
@@ -107,31 +107,31 @@
     },
     {
       "title": "动态内容天然受益",
-      "body": "新插入的行不需要再补绑监听，父容器一直在，事件冒泡上来就能处理。 这一条的验收标准：把「动态内容天然受益」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "真实失败场景：列表用字符串拼好再整体替换容器内容，行都是后插进来的。逐行绑定的那一版在渲染函数里给每个新行补 addEventListener，某个分支忘了补，那一行的删除按钮就成了死按钮——点下去没反应，控制台也不报错，因为根本没有监听器，也就没有异常可报。委托这一版不会有这个缺口：容器从首屏起就在，事件冒泡上来自然被接住。可量化的差别是监听器条数：一千行逐行绑定是 1001 条，委托是 1 条。",
       "demo": {
         "kind": "chips",
         "items": [
           "一次绑定",
-          "新增自动生效",
-          "解绑也简单"
+          "新增行自动生效",
+          "解绑只需一处"
         ]
       }
     },
     {
       "title": "不冒泡的事件不行",
-      "body": "focus、blur 等不冒泡，需要捕获阶段或直接绑定。 这一条的验收标准：把「不冒泡的事件不行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "边界写在文档原文里：MDN 的 focus 事件页第一句是「此事件不会冒泡，但随后触发的相关 focusin 事件会冒泡」。把 focus 挂到父容器上，委托一次都不会触发——不是偶尔漏，是压根没有事件冒上来；blur 与它的冒泡版 focusout 同理。要用委托就得换成冒泡的那一版，否则老实绑在元素本身，再配一个观察器给新元素补绑。判断一件事件能不能委托，先查它有没有冒泡版本，这一条既查得到也当场验得出来。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "click",
+            "label": "click（会冒泡）",
             "width": "20%",
             "value": "可委托"
           },
           {
-            "label": "focus",
+            "label": "focus（不冒泡）",
             "width": "100%",
-            "value": "不冒泡"
+            "value": "接不到"
           }
         ]
       }
@@ -145,13 +145,17 @@
       "子元素共享内存"
     ],
     "answer": 0,
-    "explain": "点击任意子元素时，事件会沿 DOM 树向上冒泡到父容器。把监听放在父容器上，就能用事件目标判断来源行，既避免绑定上千个监听，也不用为动态插入的行补绑。 回到「事件委托」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「浏览器会自动合并监听」错在浏览器没有这层优化：addEventListener 每调一次就是一条独立的监听记录，一千行绑一千次就是一千条，内存和触发时的遍历成本都照算，不存在自动去重。「子元素共享内存」错在说法不成立：子元素各自是独立的 DOM 节点，不会因为父容器上有监听就变轻一点。真正起作用的是冒泡——事件从目标元素沿 DOM 树往上冒到容器，容器用 e.target 判断来源行，一条监听就够。"
   },
   "further": [
     {
-      "label": "MDN · 事件冒泡",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Learn/JavaScript/Building_blocks/Events"
+      "label": "MDN · Element.closest()",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Element/closest"
+    },
+    {
+      "label": "MDN · focus 事件（不冒泡）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Element/focus_event"
     }
   ],
-  "summary": "一百行列表只绑一个点击事件，靠冒泡统一处理，不用绑一百个。 用「事件委托」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "一千行的列表只在容器上绑一条 click，用 e.target 加 closest 认出是哪一行；focus、blur 这类不冒泡的事件接不住，要换成 focusin、focusout。"
 }

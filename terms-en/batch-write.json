@@ -1,0 +1,56 @@
+{
+  "slug": "batch-write",
+  "question": "Ten thousand rows inserted one at a time takes ten minutes. How do I make it ten times faster?",
+  "definition": "Batch writing folds many inserts into a single round trip, cutting total time sharply.",
+  "example": "Ten thousand rows, one INSERT each: one round trip and one commit per row, so most of those ten-plus minutes is spent waiting on the network and on commit acknowledgements. Switch to one multi-value INSERT per 500 rows and the round trips drop from ten thousand to twenty, taking an order of magnitude off the elapsed time. The same localhost measurement shows the multiplier: five serial requests at a median of 1.58 ms, merged into one at 0.30 ms, a ratio of 5.3.",
+  "summary": "Row-at-a-time insertion is slow because of round trips and commits, not because the data is large; batch 500 to 1,000 rows and record each batch's starting row number so a failure can be replayed.",
+  "prompts": {
+    "vague": "Importing ten thousand rows takes fourteen minutes and users will not wait. How do I optimise it?",
+    "precise": "Goal: use batch writing to bring the elapsed time down and explain the tradeoff in batch size. Boundaries: optimise this one import only; do not change the table structure; a failure has to identify the exact row. Acceptance: explain where the row-at-a-time version loses its time; give the reasoning behind the batch size; point out what an oversized batch causes."
+  },
+  "points": [
+    {
+      "title": "Slow in the round trips, not the data",
+      "body": "Break down where ten thousand rows go: one round trip, one transaction commit and one log flush per statement. The data itself may only be a few MB, yet the fixed cost is billed per row. Measured on localhost: five serial requests 1.58 ms, merged into one 0.30 ms, a ratio of 5.3, and writing ten thousand rows one at a time multiplies that base by ten thousand. Confirm the bottleneck really is round trips before changing anything: insert 100 rows in one statement and then 1 row into the same table, and if the two take about the same time, round trips dominate and batching is worth doing."
+    },
+    {
+      "title": "Bigger batches are not free",
+      "body": "Batch size has a hard ceiling rather than a gut feel: the PostgreSQL limits page states that a single query caps at 65,535 parameters, and in the protocol that count is an Int16 field, as the protocol-message-formats document shows. At 10 fields per row that tops out at 6,553 rows, so a 50,000-row batch fails in the driver layer before it reaches the server. The other end is locks and memory: the whole batch runs inside one transaction, so the larger the batch the longer row locks are held and the more a failure-and-retry costs. Five hundred to one thousand rows is the range that keeps coming out best in practice."
+    },
+    {
+      "title": "A failure has to be locatable",
+      "body": "A real failure: row 3 of a 50,000-row batch holds a null that violates a not-null constraint, the whole batch rolls back, and the log says only not-null violation with no way to tell which row. Rerun and it fails identically, so the only route left is halving the batch over and over. The fix is to record batchIndex and the starting row number for each batch, write the batch's whole row range into the log when it fails, and replay only that batch. Progress then advances per batch, and the user can see which one it is on."
+    }
+  ],
+  "flow": {
+    "title": "Row by row versus in batches",
+    "steps": [
+      {
+        "label": "Insert row by row",
+        "caption": "One round trip and one commit for every row."
+      },
+      {
+        "label": "Merge into a batch",
+        "caption": "500 rows per commit."
+      },
+      {
+        "label": "Wrap it in a transaction",
+        "caption": "The batch either lands whole or fails whole."
+      },
+      {
+        "label": "Keep failures findable",
+        "caption": "Record the batch and the row number so it can be replayed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the main reason batch writing is faster?",
+    "options": [
+      "It collapses many round trips and commits into a few",
+      "The database builds a special index for batch statements",
+      "The data gets compressed"
+    ],
+    "answer": 0,
+    "explain": "A special index for batch statements is wrong on mechanism: writing more VALUES does not make the database create an index, the plan is still a plain insert, and index maintenance is unchanged or heavier because there are more entries to keep. The data getting compressed is wrong in direction: batch writing compresses nothing, each statement is larger and there is more log, so the footprint per unit of data can even be slightly higher. All of the speedup comes from compressing ten thousand round trips and commits into twenty."
+  }
+}

@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "http-status",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "前端只知道「请求失败」，怎么让它准确提示用户该做什么？",
   "definition": "错误码体系用稳定编号表达失败原因，供客户端分支处理。",
-  "example": "ORDER_NOT_FOUND 与 ORDER_EXPIRED 分开编号。 实现「错误码体系」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "RFC 9457 给的形状是这样的：HTTP/1.1 403 Forbidden，Content-Type: application/problem+json，body 里 {\"type\":\"https://example.com/probs/out-of-credit\",\"title\":\"You do not have enough credit.\",\"detail\":\"Your current balance is 30, but that costs 50.\"}。状态码让网关与缓存知道这一类该怎么处理，type 与 detail 才是客户端写分支、界面拼文案的依据。",
   "prerequisites": [
     "http-status",
     "pagination-api"
@@ -76,41 +76,41 @@
   "points": [
     {
       "title": "状态码表达类别",
-      "body": "429、401、404 这些交给网关与缓存判断。 这一条的验收标准：把「状态码表达类别」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "分工写在规范里：RFC 9110 把状态码按首位分成 1xx 到 5xx 五类，4xx 是请求方的问题、5xx 是服务端的问题；RFC 9457 在其上补了一层机器可读的成员，3.1 节依次定义了 type、status、title、detail、instance，媒体类型是 application/problem+json。抓一次响应就能对上：Content-Type 对不对、body 里有没有这些键。缺了 type，客户端只能拿 title 做字符串匹配，title 改一个字，所有分支一起失效。",
       "demo": {
         "kind": "chips",
         "items": [
-          "4xx 调用方",
-          "5xx 服务方",
-          "错误码补细节"
+          "status 分类别",
+          "type 定原因",
+          "detail 给人看"
         ]
       }
     },
     {
       "title": "错误码要稳定",
-      "body": "客户端按错误码写分支，服务端一改名这些分支全部失效，只能增不能改。 这一条的验收标准：把「错误码要稳定」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "真实失败场景：客户端按 ORDER_EXPIRED 弹「订单已过期，请重新下单」，服务端某次重构把它改名成 ORDER_TIMEOUT，语义没变，那句提示从此永远不出现——用户只看到兜底的「操作失败」，而服务端日志一片正常，没有任何错误可查。可查的防线有两处：网关或测试里有没有一条「历史码仍可识别」的用例，以及码表本身有没有版本。规范侧的底线是只增不改：旧码留在表里标废弃，新码另起编号。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "只增不改",
+            "label": "码只增不改",
             "width": "20%",
-            "value": "兼容"
+            "value": "客户端分支不坏"
           },
           {
-            "label": "随意改名",
+            "label": "随手改名",
             "width": "100%",
-            "value": "客户端崩"
+            "value": "分支全废"
           }
         ]
       }
     },
     {
       "title": "文案交给客户端",
-      "body": "服务端给码与兜底文案，界面可自行组织措辞。 这一条的验收标准：把「文案交给客户端」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "查法：拉一份接口响应，看 message 字段里写的是什么。写「操作失败，请联系管理员」的，等于把文案锁死在服务端——多语言、A/B、各端口径都改不动；写英文句子再让前端匹配的，坑更深，因为匹配逻辑会跟着那句话的措辞一起漂。RFC 9457 里 title 是稳定的短标题、detail 是给人看的补充说明，两者都不该被当成判断条件，判断只按 type 或自己的业务码。",
       "demo": {
         "kind": "code",
-        "text": "{ code: 'ORDER_EXPIRED', message: '订单已超时' }"
+        "text": "{\"title\":\"You do not have enough credit.\",\"detail\":\"Your current balance is 30, but that costs 50.\"}"
       }
     }
   ],
@@ -122,13 +122,17 @@
       "错误码更好看"
     ],
     "answer": 0,
-    "explain": "400 只说明请求有问题，无法区分是格式写错、订单已过期还是重复提交。错误码提供稳定的具体原因，客户端才能据此给出针对性提示；只靠状态码，前端只能弹一句「操作失败」。 回到「错误码体系」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「状态码不够长」错在把信息量当成了长度：404、409、422 都是三位数，加长到六位也表达不出「订单已过期」和「订单不属于你」的差别，差别在语义维度上，不在码位多少。「错误码更好看」错在它跟可维护性无关：好不好看并不影响客户端能不能写分支，起作用的是码稳定、语义单一、能被机器读到。状态码只说明这一类的处理方式，具体原因得靠错误码。"
   },
   "further": [
     {
-      "label": "Google API · 错误模型",
-      "url": "https://cloud.google.com/apis/design/errors"
+      "label": "IETF · RFC 9457 问题详情",
+      "url": "https://www.rfc-editor.org/rfc/rfc9457.html"
+    },
+    {
+      "label": "IETF · RFC 9110 HTTP 语义",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
     }
   ],
-  "summary": "前端要知道具体失败原因，就靠这个稳定编号而不是一句「操作失败」。 用「错误码体系」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "状态码给网关分类，错误码给客户端分支：一份 problem+json 里同时有 status 和稳定的 type，界面文案留在客户端。"
 }

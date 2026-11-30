@@ -1,0 +1,56 @@
+{
+  "slug": "batch-api",
+  "question": "The list page needs five calls before it has everything. Can we merge them into one?",
+  "definition": "A batch endpoint merges several queries into one request, cutting round trips and repeated authentication.",
+  "example": "The first screen needs products, stock and promotions, and three endpoints mean three authentications, with the user watching a skeleton screen fill in block by block. Merge them into one entry point and the server fetches the three in parallel internally and assembles a single response, so the front end waits once. Measured this set on localhost: five requests fired serially, median 1.58 ms; merged into one, 0.30 ms, a ratio of 5.3. And that is on the same machine with no network at all.",
+  "summary": "Collect the first screen's several calls into one entry point and you drop four round trips and four authentications; the response has to return 200 for the whole package with a status per item.",
+  "prompts": {
+    "vague": "Our first screen calls five endpoints in series and every one of them authenticates. It is unbearably slow.",
+    "precise": "Goal: merge the several calls the first screen needs into one. Boundaries: handle the first screen only; do not change where the data comes from; failures need a fallback. Acceptance: explain how round trips relate to elapsed time; give the shape of the merged response; state how to return when one item fails."
+  },
+  "points": [
+    {
+      "title": "Round trips are the cost",
+      "body": "Measured on localhost, fetching the same local server through fetch, 30 runs each and taking the median: five calls in series 1.58 ms, merged into one 0.30 ms, a ratio of 5.3. Every round trip carries fixed costs for connection setup, queueing and response headers, and that cost does not shrink with the payload; on a real device a round trip also pays for DNS, TLS and radio scheduling. So the gain from a merged endpoint is calculated on round trips, not on bytes. Four round trips gone means four fixed costs gone."
+    },
+    {
+      "title": "Partial failure has to be expressible",
+      "body": "A real failure: inside the merged endpoint the stock service times out, the whole response comes back 500, the front end catches the error and swaps the entire first screen for an error page. Products and promotions were both fetched successfully, and the user sees none of it. The fix is for the outer layer to always return 200, with a status and fallback data per item: mark the stock item stale and reuse the previous value, show stock as temporarily unconfirmed, and render everything else as usual. This belongs in the endpoint contract, or the front end can only treat the whole package as pass or fail."
+    },
+    {
+      "title": "Do not build a universal endpoint",
+      "body": "The two ways of composing differ a great deal. Compose by page, with one entry point for the home page and one for product detail, and the number of entry points is the same order as the number of pages: cache keys stay easy to define and permission boundaries stay clear. Compose by data table, with a user endpoint, an order endpoint and a stock endpoint, and the front end has to assemble results on the client while authorization degrades to one key per endpoint, a key that also unlocks data this page never needs. Better to open two extra page-named endpoints than to build one universal endpoint that fetches anything by parameter."
+    }
+  ],
+  "flow": {
+    "title": "Five calls become one",
+    "steps": [
+      {
+        "label": "Five separate requests",
+        "caption": "Each authenticates on its own, each is a round trip."
+      },
+      {
+        "label": "Merged into one entry point",
+        "caption": "One authentication, one round trip."
+      },
+      {
+        "label": "Fetched in parallel",
+        "caption": "The server runs them internally in parallel rather than in series."
+      },
+      {
+        "label": "Partial failure is isolated",
+        "caption": "One item failing does not take the other data with it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most direct gain from a batch endpoint?",
+    "options": [
+      "It folds several round trips and repeated authentications into one",
+      "It shrinks the response size",
+      "It makes the database faster"
+    ],
+    "answer": 0,
+    "explain": "Shrinking the response size is wrong in direction: after merging, the same three blocks still come back, not a byte smaller, and there are now extra per-item status fields; what actually shrinks is the number of round trips and of repeated authentications. Making the database faster is wrong at the layer: whether a query is fast is decided by the data access layer, and the merged endpoint only collects several calls into one request, while the server still fetches each one. The difference is that it can run them in parallel instead of queueing them."
+  }
+}

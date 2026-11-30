@@ -1,0 +1,56 @@
+{
+  "slug": "event-bubbling",
+  "question": "I tapped a button inside a card and the card opened too. How do I make only the button respond?",
+  "definition": "Event bubbling carries an event up from the child element, so the parent receives the same event.",
+  "example": "Put a delete button inside a card: the card binds bindtap to open the detail page, the button binds catchtap to delete. In the version where the button uses bindtap, tapping delete deletes and then navigates away, so the user thinks they deleted the wrong thing. Switch it to catchtap and the tap stops at the button, while taps elsewhere on the card still navigate as before. The web equivalent is calling event.stopPropagation() in the button's handler, but be clear that it only blocks the upward travel: links still navigate and later listeners on the same element still run, and those two belong to preventDefault and stopImmediatePropagation respectively.",
+  "summary": "A child tap travels all the way up to the parent; the catch prefix cuts it off at the button, and stopPropagation is the browser's spelling of the same thing.",
+  "prompts": {
+    "vague": "I tap the delete button inside a card and the whole card navigates. How do I stop the knock-on effect?",
+    "precise": "Goal: explain the bubbling mechanism and give the way to stop it. Boundaries: change only this one interaction; do not restructure anything; do not affect other taps. Acceptance: state the difference between bind and catch; demonstrate that the button tap no longer reaches the parent; give the mini program and browser spellings of each."
+  },
+  "points": [
+    {
+      "title": "bind versus catch",
+      "body": "The dividing line is a single sentence: once this layer has handled it, does the event keep travelling up. bind sends it on, catch does not. The check is direct: bind the same event on parent and child, print one console.log line from each handler, tap the child and count the lines. A single line means the cut worked. The two can also mix, with a parent bind and a child catch, which is exactly the most common shape of all: the button handles itself and the card owns the overall navigation."
+    },
+    {
+      "title": "A parent listener widens the blast radius",
+      "body": "A real failure: the list card's parent carries the tap that opens the detail page, then someone adds favourite, delete and share buttons inside the card. Each one now needs catchtap on its first line, and missing a single one produces a stray navigation. Worse, this class of bug often reproduces only on a real device; a finger a few pixels off in the simulator hides it. The steadier fix is to narrow the navigation to the genuinely tappable region inside the card instead of letting the whole card take over the tap."
+    },
+    {
+      "title": "The browser spelling",
+      "body": "MDN's definition of stopPropagation draws the boundary precisely: it stops the current event from continuing through the capturing and bubbling phases, but it neither affects default behaviour, so a link still navigates, nor affects other listeners on the same element, which is what stopImmediatePropagation is for. The three-way mnemonic: block the default action with preventDefault, block later listeners on the same layer with stopImmediatePropagation, block the parent with stopPropagation. The most common misuse is treating preventDefault as a bubble-stopper, and the parent receives the event anyway."
+    }
+  ],
+  "flow": {
+    "title": "Where one tap bubbles to",
+    "steps": [
+      {
+        "label": "The tap lands on the button",
+        "caption": "The event fires on the target element first."
+      },
+      {
+        "label": "It bubbles upward",
+        "caption": "The parent receives the very same event."
+      },
+      {
+        "label": "catch cuts it off",
+        "caption": "catchtap no longer travels up the tree."
+      },
+      {
+        "label": "The browser spells it differently",
+        "caption": "On the web it is stopPropagation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which one stops event bubbling in a mini program?",
+    "options": [
+      "catchtap",
+      "bindtap",
+      "ontap"
+    ],
+    "answer": 0,
+    "explain": "bindtap is wrong in direction: bind is only a binding declaration, and after the event reaches that layer it keeps going up, so the parent receives it, which is exactly where this stray navigation came from. ontap is wrong in that it is not a mini program binding syntax at all; write it that way and the listener never attaches, so a tap does nothing at all, and silence is not interception, so confirm in the event panel that the listener exists. What actually cuts bubbling is the catch prefix: once the current node has handled it, the event travels no further."
+  }
+}

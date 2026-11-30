@@ -1,0 +1,56 @@
+{
+  "slug": "web-component",
+  "question": "Every time we change frameworks we rewrite our components. Can we build one that works anywhere?",
+  "definition": "Custom elements wrap a component in browser-native APIs, so it needs no framework runtime.",
+  "example": "Hand-write an x-tip: a class extending HTMLElement, registered with customElements.define('x-tip', Tip), and connectedCallback fires the moment it lands in the page. Rename it to xtip and register again and the browser refuses outright. The first requirement the specification places on a valid custom element name is that it must contain a hyphen, and it must also avoid the eight hyphenated reserved names such as font-face and missing-glyph. The value here is not brevity: registration and lifecycle come from the browser, so the same file dropped into Vue, into React or onto a plain static page still works as a tag.",
+  "summary": "Define a tag with the browser's own registration and lifecycle and it survives a framework change; the price is that styles have to be opened up through :host, CSS variables and ::part.",
+  "prompts": {
+    "vague": "Our components only work inside one framework, and switching stacks means rewriting them. Is there a general way to do this?",
+    "precise": "Goal: state the boundaries and the cost of custom elements. Boundaries: evaluate one component only; no site-wide migration; start from the simplest one. Acceptance: name the three parts it is built from; give a minimal working definition; point out the limits around style isolation and server-side rendering."
+  },
+  "points": [
+    {
+      "title": "Three parts, not one",
+      "body": "Check it directly: open the Elements panel in DevTools and look for a #shadow-root (open) fold-out under the tag. That is the evidence the shadow tree really attached. Then run document.querySelector('x-tip').shadowRoot in the Console, which returns null when there is no shadow tree. The three parts do different jobs: custom elements own registration and lifecycle, shadow DOM owns style and structure encapsulation, template owns reusable markup. Write define without a shadow tree and styles still leak out, which gives you a custom tag rather than full Web Components."
+    },
+    {
+      "title": "Isolation is not the same as easy to change",
+      "body": "A real failure: the page adds .card { padding: 16px } to give the card inside x-tip some padding, and nothing happens. The selector is correct and the stylesheet loaded, but an outside selector cannot reach into a shadow tree. Three channels remain: :host for the element itself, CSS variables fed in from outside, and ::part to expose internal nodes explicitly. Each one has to be wired up inside the component in advance, and retrofitting after it is already used on twenty pages means editing all twenty."
+    },
+    {
+      "title": "The tag name needs a hyphen",
+      "body": "The specification fixes the rule in plain text: the name must contain U+002D, and it cannot be one of the eight reserved names annotation-xml, color-profile, font-face, font-face-src, font-face-uri, font-face-format, font-face-name, missing-glyph. All eight are already-hyphenated element names from existing specifications. The real job of the hyphen is to leave a namespace for the future: new elements will not carry one, so your x-tip cannot collide with a built-in. Looked at the other way, a name like xtip is rejected at registration, and that has nothing to do with how well the code is written."
+    }
+  ],
+  "flow": {
+    "title": "The life of a custom element",
+    "steps": [
+      {
+        "label": "Define the class",
+        "caption": "Extend HTMLElement and declare the behaviour."
+      },
+      {
+        "label": "Register the tag",
+        "caption": "customElements.define binds the name to the class."
+      },
+      {
+        "label": "Mounting fires it",
+        "caption": "Inserting it into the document triggers connectedCallback."
+      },
+      {
+        "label": "Shadow tree isolates it",
+        "caption": "Styles and structure are sealed inside."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What makes a custom element usable from any framework?",
+    "options": [
+      "It relies on the browser's native registration mechanism rather than a framework runtime",
+      "Its code is shorter",
+      "It needs no styles"
+    ],
+    "answer": 0,
+    "explain": "The code being shorter fails on size: a custom element has to supply its own lifecycle, attribute reflection, style encapsulation and teardown, and the smallest usable version starts at thirty lines, which is longer than the equivalent framework component. What is short is the runtime dependency, not the line count. Needing no styles fails because the shadow tree shuts styles inside, which means more styling rather than less: outside selectors cannot get in, so :host, CSS variables and ::part have to leave openings on purpose. What makes it work anywhere is the browser's own registration mechanism and lifecycle callbacks, so a framework change does not mean rebundling this part."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "build-cache",
+  "question": "Every commit rebuilds for ten minutes even though most files never changed. Can it skip the parts that did not change?",
+  "definition": "A build cache reuses earlier outputs and recomputes only the steps whose inputs changed.",
+  "example": "Change one line of copy, commit, and the pipeline runs the full ten minutes again: four minutes installing dependencies, three minutes building, two minutes running tests, one minute running checks, and only about a minute of it has anything to do with that line. With caching, an unchanged lock file means install is skipped and unchanged source hashes mean bundling is skipped, so the same commit finishes in two minutes. Whether it hits comes down to the key, and missing one input in the key means the old bundle runs the new code, a works-locally, fails-in-CI problem that costs far more to chase than the ten minutes ever did.",
+  "summary": "Take what was already computed and recompute only the part that really changed; the lock file has to be in the key, and a config change has to force a rebuild.",
+  "prompts": {
+    "vague": "The pipeline does a full build every time and it takes ten minutes, though I only changed one line of copy. How do I speed it up?",
+    "precise": "Goal: skip the steps that did not change and rerun only the affected part. Boundaries: do not change the build script logic; cache dependencies first; the invalidation condition has to be explicit. Acceptance: say what the cache key is made of; give both the dependency and the artifact layer; show the pipeline timing before and after."
+  },
+  "points": [
+    {
+      "title": "The key has to include the lock file",
+      "body": "Check it: add a harmless comment line to package-lock.json and push, then watch whether the dependency cache step hits or installs from scratch. The lock file is the single source of truth for the dependency tree, so its hash belongs in the key. Build arguments, runtime version and environment variables belong there as well, and missing one of them allows the same code to produce different artifacts on two machines. To find out whether the key is complete, change a file that takes no part in the output, a README for instance: the cache should still hit. Something that should have changed and did not, or something that should not have changed and did, both mean the key is designed wrong."
+    },
+    {
+      "title": "Invalidation should err conservative",
+      "body": "A real failure: the cache key hashes the source only and not the build config, someone moves the compile target from es2019 to es2022, the build hits the cache and reuses the old artifact, and production still runs old syntax. Whoever has cleared their local cache sees everything working, so the whole investigation heads off toward whether the deploy took effect at all. The conservative fix is to invalidate the artifact cache whenever config changes. The price is an occasional full rebuild, a few dozen minutes in exchange for one unreproducible ghost."
+    },
+    {
+      "title": "Measure before optimising",
+      "body": "Caching in GitHub Actions has two hard edges, and the official documentation states them: 10 GB per repository by default, and entries not accessed for seven days are evicted automatically, with usage beyond that starting to bill. Those two numbers mean caches get ranked by size times hit rate rather than by step order. A large dependency directory saves four minutes every time it hits and earns its quota; a ten-odd-MB artifact cache sits untouched for seven days, gets evicted, and pushes the other one out on its way."
+    }
+  ],
+  "flow": {
+    "title": "Which steps can be skipped",
+    "steps": [
+      {
+        "label": "Compute the cache key",
+        "caption": "The lock file and source hashes decide whether it hits."
+      },
+      {
+        "label": "Dependency cache hits",
+        "caption": "The install step is skipped outright."
+      },
+      {
+        "label": "Artifact cache hits",
+        "caption": "Unchanged output is reused instead of rebundled."
+      },
+      {
+        "label": "Invalidation has to be noticed",
+        "caption": "A changed lock file means reinstall, never reuse."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most common build cache trap?",
+    "options": [
+      "The cache key leaves out the dependency manifest, so an old package gets used",
+      "The cache takes up disk space",
+      "The cache is too slow"
+    ],
+    "answer": 0,
+    "explain": "Taking up disk space is wrong on scale: a cache is an archive sitting on disk, a few hundred MB is normal, and what it buys back is measured in minutes, so the trade almost always pays inside the quota, which defaults to 10 GB. Being too slow is wrong on cause: a hit is a download plus an extract, an order of magnitude faster than reinstalling dependencies and rebundling. What convinces people that caching does nothing is a key that never hits, so every run uploads a fresh cache and not once is it used."
+  }
+}

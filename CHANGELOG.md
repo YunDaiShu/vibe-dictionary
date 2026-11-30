@@ -1,5 +1,32 @@
 # 更新记录
 
+## 0.13.0 — 清掉 6 处"同一词条两套判据"、重写第八批、英文 91 条
+
+### 修掉 6 处判据冲突（这一轮的重点）
+
+前七轮修的都是"同一事实写了两遍、值不一样"，这一轮修的是更隐蔽的一类：**同一个概念用了两套判断标准**，两个说法各自都讲得通，所以 `check.mjs` 完全看不见。
+
+1. `error-message-level`：`definition` 说「按影响范围分级」，`summary` 说「按改正成本」，`points[2]` 说「标准是恢复成本，不是错误有多严重」。判定依据是支撑数量——`example` 的三档（内联 / 横幅 / 弹窗）、`points[2]` 标题「可恢复性决定形式」、`flow.mock` 的 note「就近改正，不打断」三处都指向恢复成本，而「影响范围」只在 definition 与 precise 里出现，是孤证。统一到**恢复成本**，并把「改正成本」也收敛到同一个词（现在全文「恢复成本」4 处、「影响范围」0 处、「改正成本」0 处）。
+2. `authz-review`：`flow` 标题说「两关」，实际四步。判定结果是**三关 + 一次实测**——前三步（是否登录 = 认证、角色是否允许 = 授权、资源是否属于他 = 归属）各自是一关，第四步"交叉验证"是手法不是关。标题改为「先过三关，再换号实测」，而不是把四步硬压成两关（合并会丢掉"角色"与"归属"的分野，那恰恰是这条词条最核心的第三关）。
+3. `breakpoints`：`prompts.precise` 要「三档」，`flow.steps[1]` 说「三到四档」。判定为三档——`example` 只描述两处切换点、`flow.mock` 就是三档、`points[0]` 的 chips 已写「三档足够」，只有 steps 一处是孤证。
+4. `password-hashing`：数字精度混排（「六十万」vs「600,000」、「87 毫秒」vs「87.3 ms」、「六万多倍」vs「67,154」）。全部统一成阿拉伯数字 + 实测精度，并把 explain 里两个推算值也改成实数：`10,000,000 ÷ 771,286 = 13.0 s`、`10,000,000 × 87.3 ms = 10.1 天`。
+5. `revert-commit`：三条要点分工偏斜（P1/P2 都在讲 revert vs reset）。重排为：P1 只讲 revert 本身（往前追加反向提交、历史不动），P2 讲取舍（已推送用 revert、未推送用 reset），P3 讲实操（`-m 1`/`-m 2`、冲突时 `--continue`/`--abort`、`--stat` 复核）。事实一条未丢，另补了本机实测：`error: commit … is a merge but no -m option was given.` + `fatal: revert failed`（exit 128）、`-m 2` 撤掉主线一侧。
+6. `change-window`：`further` 指向 `sre.google/sre-book/release-engineering/`，本机 curl 超时（整站不可达）。换成 AWS Systems Manager Change Calendar（curl 200），其正文原话「避开高峰时段、避开无人值守期」与词条的两条考虑一一对应。
+
+### 内容
+
+- 重写第八批 13 条：event-delegation、component-prop、type-scale、type-scale-ratio、error-code、idempotent-endpoint、bundle-size、circular-import、output-parsing、prompt-template、priority-score、rebase、testability。存量模板填充句 196 → **183**。
+- 顺手换掉 4 条已失效的外部链接（`sre.google`、`cloud.google.com/apis/design/errors`、`web.dev` 的 code-splitting 一篇、`martinfowler.com/bliki/Testability.html`），全部 curl 实测后替换。
+
+### 英文
+
+- 91 条（12%）。本批 10 条：web-component、event-bubbling、batch-api、batch-write、build-cache、build-fingerprint、prompt-cache、token-budget、shadow、spacing-scale。
+- 修掉两处"会漂的数字"：`token-budget` 正文写死 `index.json` 86,329 字符（实测已 86,343，且它随词条数增长而变），改成「约 8.6 万字符」；`build-cache` 的分项 4+3+1=8 却称"十分钟"，补上漏掉的「测试两分钟」。两处中英同步。
+
+### 待办
+
+6 处判据冲突的中文已定，`terms-en/` 里对应的 6 条英文孪生需要按同一口径同步（尤其 `revert-commit` 的三条要点要整篇重排），这一项在下一批做。
+
 ## 0.12.0 — 重写第七批、英文 81 条、修 paint / git-stash / dev-server
 
 ### 内容

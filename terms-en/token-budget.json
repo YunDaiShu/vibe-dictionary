@@ -1,0 +1,56 @@
+{
+  "slug": "token-budget",
+  "question": "The context is full and the answers are falling apart. Which part do I cut first?",
+  "definition": "A token budget reserves a fixed allowance for the system prompt, history, reference material and output.",
+  "example": "Measured three real pieces of material here: CONTRIBUTING.md is 5,525 characters, 1,830 Han characters and 9,874 bytes; one term JSON is 3,500 characters; the site index index.json is about 86,000 characters. The same content counted as characters, as bytes and as tokens gives three different numbers, and only the token count compares directly against the context window. So a budget starts with measurement: count what the system prompt, the reference material, the history and the output each take, and only then decide what to cut.",
+  "summary": "Give the system prompt, the reference material, the history and the output an allowance each; when you overrun, cut repeated constraints and pleasantries first and restate the key rules every few turns.",
+  "prompts": {
+    "vague": "The moment the context fills up the model gets stupid. In what order should I delete things?",
+    "precise": "Goal: allocate allowances across the four categories and fix the order of cutting. Boundaries: one pipeline only; do not switch models; key constraints must not be deleted. Acceptance: give the allowance table for the four categories; state the cutting priority; show that a task still completes after compression."
+  },
+  "points": [
+    {
+      "title": "Count before you pack",
+      "body": "Check it: write one statistics line per category, which node can produce, since Array.from(text).length is the character count and Buffer.byteLength(text) is the byte count. Put the four numbers in a single table and look at how far their sum sits from the window. A margin smaller than the reserved output is a dangerous configuration, because the model will truncate somewhere you never planned for. That table goes into the repo alongside the prompt and whoever edits one updates the other, which is far cheaper than reading logs afterwards and guessing why the answer came out short."
+    },
+    {
+      "title": "Compress the duplicates first",
+      "body": "A real failure: when the context fills, truncation that keeps the last N turns squeezes out the earliest block of constraints, the one saying always answer in Simplified Chinese, never invent field names, no thousands separator on amounts, and the model starts emitting English and invented fields. It looks like the model got dumber, when in fact the rules were deleted first. Compress in order of substitutability: constraints that repeat merge into one, pleasantries and already-summarised turns go first, examples go last, and key constraints never enter the deletion queue."
+    },
+    {
+      "title": "Key constraints need restating",
+      "body": "How many tokens a piece of text splits into depends on the encoding, so it cannot be estimated from a character count. The OpenAI tiktoken documentation has a section devoted to Comparing encodings, running the same non-English string through different encodings and comparing the token sequences side by side, and the results do not come out the same. So a budget cannot be computed by multiplying a character count by a fixed coefficient: measure the input token count of one real request and set the budget from that number, which holds up better than any estimate."
+    }
+  ],
+  "flow": {
+    "title": "How to split the allowance and what to cut",
+    "steps": [
+      {
+        "label": "Reserve the fixed allowance",
+        "caption": "The system prompt and the output have to be reserved first."
+      },
+      {
+        "label": "Then the reference allowance",
+        "caption": "Paste the relevant sections, not the whole document."
+      },
+      {
+        "label": "Compress history as needed",
+        "caption": "Merge old turns and drop pleasantries."
+      },
+      {
+        "label": "Key constraints are never cut",
+        "caption": "The earlier a rule sits, the more easily it gets squeezed out."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When the context overflows, what should be compressed first?",
+    "options": [
+      "Repeated constraints and pleasantries",
+      "The system prompt",
+      "The reservation for the final output"
+    ],
+    "answer": 0,
+    "explain": "Compressing the system prompt is wrong on cost: the system prompt is the foundation of behaviour, and compressing it swaps in a different personality, which upgrades the problem from answering badly to not following the rules. Compressing the output reservation is wrong in cause: shrinking the output allowance only gets the answer truncated in flight, and the symptom looks like too little context when the exit was blocked by hand. What is both safe and actually frees space is repeated constraints, pleasantries and already-summarised history."
+  }
+}

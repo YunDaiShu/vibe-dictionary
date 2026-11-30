@@ -1,0 +1,56 @@
+{
+  "slug": "build-fingerprint",
+  "question": "How do I prove that what is running in production is the exact file I just built?",
+  "definition": "A build fingerprint records the digests of one build's inputs and outputs so a deployed artifact can be traced back.",
+  "example": "Hash every artifact from this build with sha256 and write the filename together with the digest into manifest.json, then after deploying hash the same file on the live host and compare the two. Measured here: 742 files, 3.67 MB, a full per-file sha256 pass in 18.3 ms, which is nothing to add to every deploy. Hashing the whole package once is the opposite trade: change a single byte and the digest changes, but it only tells you things are different and never which file.",
+  "summary": "Write each artifact's hash into a manifest and compare it file by file after deploying; a version number cannot prove provenance, a hash can, and comparing everything here costs 18 milliseconds.",
+  "prompts": {
+    "vague": "I suspect someone edited files by hand on the server, but I cannot prove it.",
+    "precise": "Goal: make production files traceable to one build. Boundaries: one application only; do not change how deployment works; the check has to be runnable at any time. Acceptance: say what the fingerprint contains; give the comparison method; explain why comparing version numbers alone is not enough."
+  },
+  "points": [
+    {
+      "title": "A version number is only a label",
+      "body": "The two prove completely different things. A version number is a string someone typed: it does not change when the file changes, and anyone can write v2.3.1 into it. A content hash is computed from the bytes, where one missing space is a new value, and no one can assemble the old one by hand. So production running v2.3.1 proves only that somebody deployed that number, whereas the sha256 of a file in production matching the value recorded at build time proves the bytes are the same. Checking the version first is the easiest step to take, and it is precisely the step that most easily fools you."
+    },
+    {
+      "title": "Compare file by file",
+      "body": "Per-file hashing is not expensive: 742 files, 3.67 MB, a full per-file sha256 pass in 18.3 ms on this machine, several orders of magnitude below the transfer time of one deploy. The value of comparing per file is that it localises: a package hash says only that something differs, while a per-file comparison points straight at static/app.4f2a1c.js. The browser works from the same idea. MDN's subresource integrity documentation specifies that the integrity attribute carries an algorithm prefix plus a base64 digest, allows sha256, sha384 and sha512, and refuses to execute the script when the downloaded digest does not match."
+    },
+    {
+      "title": "Make the check automatic",
+      "body": "A real failure: the check goes into step 7 of the release runbook as compare the manifest by hand, and on the day of a rush nobody does it. Two weeks later a file in production has a modification time newer than the build, and nobody can say who touched it or what they changed. The fix is for the last step of the deploy script to pull the live files, recompute the hashes and compare them item by item against the manifest, exiting non-zero and turning the pipeline red on any mismatch, at which point the manual step disappears entirely."
+    }
+  ],
+  "flow": {
+    "title": "From build to check",
+    "steps": [
+      {
+        "label": "The build emits a manifest",
+        "caption": "Every filename and hash recorded one by one."
+      },
+      {
+        "label": "Deploy uploads from it",
+        "caption": "Upload what the manifest lists, do not add files by hand."
+      },
+      {
+        "label": "Recompute on the host",
+        "caption": "Hash each deployed file in place."
+      },
+      {
+        "label": "A mismatch raises the alarm",
+        "caption": "It was modified, or not everything arrived."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a build version number alone not enough to prove where a production file came from?",
+    "options": [
+      "A version number is only a label, and the file can be modified while the number stays put",
+      "A version number is too long",
+      "Version numbers repeat"
+    ],
+    "answer": 0,
+    "explain": "Being too long is wrong because length has nothing to do with proof: a longer version number is still a string, and it does not change when the file changes. Repeating is wrong in direction: duplicate version numbers are a genuine process problem, but that is not why a number cannot prove provenance, since the reason is that there is no binding at all between the number and the file's content. Switch to a content hash and even a name collision becomes practically impossible."
+  }
+}

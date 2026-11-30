@@ -5,7 +5,7 @@
   ],
   "aliasNotes": {},
   "canonical": "prompt-injection",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "slug": "output-parsing",
   "zh": "输出解析",
   "en": "Output Parsing",
@@ -13,7 +13,7 @@
   "sub": "prompting",
   "question": "AI 返回的 JSON 偶尔多一句话，程序就崩了，怎么让它稳定？",
   "definition": "输出解析把模型的自然语言结果转成程序可用的结构，需容错。",
-  "example": "要求只返回 JSON，解析失败时重试一次再降级。 实现「输出解析」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "模型返回「好的，结果如下：{\"order\":\"A-1183\",\"total\":268}，如需调整请告诉我」。直接 JSON.parse 整段必抛——本机试一次就知道：JSON.parse(\"{\\\"a\\\":1,}\") 的报错是 SyntaxError: Expected double-quoted property name in JSON at position 7，尾随逗号就足以让它全崩。先截出第一个 { 到最后一个 }，再解析、再校验字段，同一段输出就能拿到 order 与 total。",
   "prerequisites": [
     "prompt",
     "output-schema"
@@ -88,44 +88,39 @@
   "points": [
     {
       "title": "先截取再解析",
-      "body": "模型常加前后缀，从第一个左括号到最后一个右括号截出来。 这一条的验收标准：把「先截取再解析」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "把 JSON.parse 直接怼上去，几乎必然抛错，而且错得很具体：本机对 JSON.parse(\"{\\\"a\\\":1,}\") 的报错是 SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8)——一个尾随逗号就够。模型常见的三种不规范形态是前后夹带说明文字、用单引号、以及尾随逗号。前两种靠截取能救：取第一个左括号到最后一个右括号之间的子串再解析；第三种光截取没用，得在解析失败时做一次容错修复，或者回头要求模型用结构化输出。",
       "demo": {
         "kind": "code",
-        "text": "text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)"
+        "text": "const s = raw.slice(raw.indexOf(\"{\"), raw.lastIndexOf(\"}\") + 1)"
       }
     },
     {
       "title": "字段要校验",
-      "body": "解析成功不代表内容对，缺字段与类型错都要拦。 这一条的验收标准：把「字段要校验」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "解析成功不等于内容对：{\"order\":null} 是合法 JSON，{\"total\":\"268\"} 也是，字段缺了、类型错了都不会抛。这一步要靠 schema 兜住——JSON Schema 的一份文档就能同时当校验规则和接口说明，必填项写 required，类型写 type，多一层 additionalProperties: false 还能挡住模型自己加的字段。校验失败应当当成解析失败处理，而不是拿默认值悄悄补上：悄悄补上之后，脏数据会一路流到下游，排查时已经找不出源头。",
       "demo": {
         "kind": "chips",
         "items": [
-          "必填字段",
-          "类型检查",
-          "范围检查"
+          "required 必填",
+          "type 类型",
+          "additionalProperties 拦截多字段"
         ]
       }
     },
     {
       "title": "失败要能兜底",
-      "body": "重试一次仍失败就用默认值，并记录原始输出供排查。 这一条的验收标准：把「失败要能兜底」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "兜底要写成有次序的两步：先带着错误原因重试一次——把「上次输出有尾随逗号，请只返回合法 JSON」这类具体反馈塞回对话，比重试一遍同样的提示有效得多；仍失败再降级到默认值，并把原始输出整段记下来。日志里必须留原始字符串，而不是只留一句「解析失败」：模型输出是随机的，复现不了的现象只能靠原文回看。这一步不做，线上就只剩一句「偶尔报错」，永远定不了位。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "一次解析",
-            "width": "85%",
-            "value": "成功"
-          },
-          {
             "label": "重试一次",
-            "width": "98%",
-            "value": "成功"
+            "width": "25%",
+            "value": "多数能救回"
           },
           {
-            "label": "兜底",
+            "label": "无兜底",
             "width": "100%",
-            "value": "不阻断"
+            "value": "整条链路崩"
           }
         ]
       }
@@ -139,13 +134,17 @@
       "把温度调到 0"
     ],
     "answer": 0,
-    "explain": "模型常在 JSON 前后加一句说明，直接解析必然抛错。先截取第一个左括号到最后一个右括号，再做字段校验，失败就带着错误原因重试一次，能覆盖绝大多数不规范输出。 回到「输出解析」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「直接 JSON.parse」错在它要求整段是合法 JSON，而模型输出常常前后各带一句人话，第一步就会抛 SyntaxError。「把温度调到 0」错在它只让输出更稳定，不保证格式合法：温度 0 依然可能夹带说明文字或尾随逗号，用它对冲格式问题等于拿确定性赌格式。可行顺序是截取 JSON 片段、解析、按 schema 校验字段，失败就带着原因重试一次。"
   },
   "further": [
+    {
+      "label": "MDN · JSON.parse",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse"
+    },
     {
       "label": "JSON Schema",
       "url": "https://json-schema.org/"
     }
   ],
-  "summary": "模型返回的是一段人话，得从里面把 JSON 抠出来变成程序能用的数据。 用「输出解析」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "模型给的是一段人话，得先截出 JSON 片段再解析，解析完还要按 schema 校验字段，失败就带原因重试一次并留下原始输出。"
 }

@@ -1,0 +1,56 @@
+{
+  "slug": "spacing-scale",
+  "question": "Every margin and padding needs a number. How do I pick one instead of trying each value?",
+  "definition": "A spacing scale covers every margin and padding need with a fixed set of steps, so values are not handed out on the spot.",
+  "example": "Pull the margins out of a page and you get 6, 10, 14, 18, 22, each written on the spot, with nobody able to say what 10 was meant to express that 14 did not. Switch to six steps at 4 / 8 / 12 / 16 / 24 / 32 and the relationships between elements start reading off the page: 8 within a group, 24 between groups, and you can tell which blocks belong together with no border at all.",
+  "summary": "Margins and padding take six numbers from 4 to 32, small within a group and large between groups; if a 10 or a 14 is genuinely needed, write the reason in a comment first.",
+  "prompts": {
+    "vague": "The margins in our pages are 6, 10, 14 and 18, all handed out on the spot.",
+    "precise": "Goal: replace on-the-spot values with a limited set of steps. Boundaries: adjust one page only; do not change component structure; keep a written note for exceptions. Acceptance: explain how the steps are chosen; give the six values; point out what goes wrong with too many steps and with too few."
+  },
+  "points": [
+    {
+      "title": "Fewer steps hold together better",
+      "body": "The difference between eleven on-the-spot values and a six-step scale is not looks, it is decision cost. The first makes you re-judge 14 or 18 this time on every single case, and ten judgements give ten results. The second picks from six numbers, and two people building the same page land on the same one most of the time. Too few steps fails the other way: when the gap between two steps is wide, people start interpolating, and an interpolation is the seed of a new step, so the scale grows itself back."
+    },
+    {
+      "title": "Spacing expresses relationship",
+      "body": "Check it: temporarily hide the borders and dividers in a screenshot, look only at the whitespace, and ask whether you can tell which elements belong to the same group. If you cannot, spacing is not carrying the grouping work and only lines are, whereas once a contrast like 8 within a group against 24 between groups is in place, grouping holds without lines. The other way round, when every spacing value is 16 the page is structurally flat, and the visual noise all moves into decoration, the borders and the background fills."
+    },
+    {
+      "title": "Exceptions have to be registered",
+      "body": "The scale has a public baseline to check against: the 8-Point Grid guide, published by spec.fm, gives the rule of defining sizes, padding and margins in multiples of 8, and four steps of multiples of 8 cover the great majority of layouts. The 4px step exists as the half step, reserved for detail work such as icons and text baselines. When a value like 10 or 14 really is needed, it means either the scale is missing a half step or that spot should not be solved with spacing at all. Register the exception in a comment with its reason, or in six months nobody knows why it is not 12 and it simply keeps getting copied."
+    }
+  ],
+  "flow": {
+    "title": "How spacing gets its steps",
+    "steps": [
+      {
+        "label": "Fix the smallest step",
+        "caption": "4 pixels, for elements sitting right next to each other."
+      },
+      {
+        "label": "Extend by multiples",
+        "caption": "Multiples of 4 cover the common values."
+      },
+      {
+        "label": "Pick by relationship",
+        "caption": "Small steps within a group, large steps between groups."
+      },
+      {
+        "label": "Record the exceptions",
+        "caption": "When a special value is really needed, write down why."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why should spacing be limited to a few steps?",
+    "options": [
+      "A limited set forms predictable relationships, so a reader can see which elements belong together",
+      "The code is shorter",
+      "Performance is better"
+    ],
+    "answer": 0,
+    "explain": "The code being shorter puts the gain in the wrong place: six steps produce CSS exactly as long as eleven values, and you have to look the scale up one extra time. Performance being better is wrong at the layer: whether a margin is a few pixels either way makes almost no difference to rendering. What a limited set really buys is predictability, since small within a group and large between groups lets a reader tell which elements belong together without seeing a border, and two people's values converge on the same numbers."
+  }
+}
