@@ -15,7 +15,7 @@
   "canonical": null,
   "question": "代码里到处 async 和 await，这两个词不写会怎样？",
   "definition": "async 让函数返回 Promise，await 在函数内等它的结果。",
-  "example": "await fetch(url) 等请求回来再继续执行下一行。 实现「异步等待」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "await fetch(url) 等请求回来再继续执行下一行。少了 await，拿到的是一个 Promise，读 data.items 得到 undefined，页面既不报错也不显示数据——这类 bug 看着像后端没返回，其实是本地少写了一个词。",
   "prerequisites": [
     "closure"
   ],
@@ -81,7 +81,7 @@
   "points": [
     {
       "title": "async 是声明",
-      "body": "它让函数总是返回 Promise，同时允许在内部使用 await。缺了它，await 在语法上不合法。 这一条的验收标准：把「async 是声明」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "它让函数总是返回 Promise，同时允许在内部使用 await。缺了它，await 在语法上不合法：把 async 删掉再跑一次，Node 会直接抛 await is only valid in async functions and the top level bodies of modules。所以看到这条报错不必翻文档，函数声明上少了那个词。",
       "demo": {
         "kind": "code",
         "text": "async function load() { const data = await fetch(url); }"
@@ -89,7 +89,7 @@
     },
     {
       "title": "await 只是等待",
-      "body": "它把异步代码写成同步的样子，底层仍是异步。await 之后的行等于回调里的代码。 这一条的验收标准：把「await 只是等待」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "它把异步代码写成同步的样子，底层仍然是异步。await 之后的行等于回调里的代码：当前这段同步代码先跑完，才轮得到它。想看穿这一点，在 await 前后各打一行日志，中间再插一句普通打印，输出顺序会是「前、中间那句、后」，而不是从上到下依次执行。",
       "demo": {
         "kind": "code",
         "text": "const data = fetch('/api')     // 忘了 await → 拿到 Promise"
@@ -97,7 +97,7 @@
     },
     {
       "title": "必须处理失败",
-      "body": "不写 try/catch，失败会变成未处理的 Promise 拒绝，页面停在半截，用户什么提示都没有。 这一条的验收标准：把「必须处理失败」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "不写 try/catch，失败会变成未处理的 Promise 拒绝，页面停在半截，用户什么提示都没有。这里还有一个常被忽略的差别：fetch 只在网络层出错时拒绝，服务端返回 404 或 500 它照样当成功，只是 res.ok 为 false。所以失败处理要写两层——catch 接住网络错误，判断 res.ok 接住业务错误。",
       "demo": {
         "kind": "code",
         "text": "try { await load() } catch (e) { showError(e) }"
@@ -112,7 +112,7 @@
       "浏览器报语法错误"
     ],
     "answer": 0,
-    "explain": "async 函数总是返回 Promise。不 await 就直接使用返回值，会拿到一个 Promise 对象，后续读取属性全是 undefined。 回到「异步等待」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "async 函数总是返回 Promise，不 await 就用返回值，拿到的是那个 Promise 而不是数据。另外两个选项与事实不符：「函数不会执行」正好相反，函数照常执行到底，只是没人接它的结果；「浏览器报语法错误」也不对，漏写 await 语法完全合法——正因为合法，这个错误要等到你读 data.items 拿到 undefined 才暴露。"
   },
   "further": [
     {
@@ -121,5 +121,5 @@
     }
   ],
   "updated": "2026-11-22",
-  "summary": "把回调套回调的写法，改成看起来像同步的顺序代码。 用「异步等待」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "把回调套回调的写法，改成看起来像同步的顺序代码。它只改了写法，没改调度：该异步的地方，await 也就是在原地等。"
 }

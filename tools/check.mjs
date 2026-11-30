@@ -20,6 +20,17 @@ const strip = (html) => html
 say('词条总数', terms.length);
 if (terms.length < 1) problems.push('没有任何词条');
 
+// 模板填充句存量（只报数，不进 problems）：R6 禁的是「用模板句凑字数」，而这一层套话恰好是字数的来源——
+// 删掉它正文就掉到 600 以下，于是套话成了过检的唯一手段，只数字数的 check 永远抓不出来。
+// 口径：terms/*.json 里同时包含「这一条的验收标准」与「的定义再读一遍」的文件数，重写完一条就减一，归零才算清完。
+const fillerLeft = fs.readdirSync(path.join(ROOT, 'terms'))
+  .filter((f) => f.endsWith('.json'))
+  .filter((f) => {
+    const raw = fs.readFileSync(path.join(ROOT, 'terms', f), 'utf8');
+    return raw.includes('这一条的验收标准') && raw.includes('的定义再读一遍');
+  }).length;
+say('模板填充句', fillerLeft + ' 条待重写（共 ' + terms.length + ' 条）');
+
 // R4：定制演示 vs 模板演示的占比
 const CUSTOM_KINDS = ['compare', 'spacing', 'spec', 'scope', 'panels', 'browser', 'network', 'pipeline', 'duo', 'workspace'];
 const TEMPLATE_KINDS = ['form', 'sequence', 'code-compare', 'tree-diff', 'timeline', 'table'];
