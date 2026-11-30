@@ -1,0 +1,56 @@
+{
+  "slug": "ab-experiment",
+  "question": "The new version feels better to me. How do I show that it is not luck?",
+  "definition": "An A/B experiment splits traffic at random into two groups and compares whether the gap in a metric is large enough to trust.",
+  "example": "Turn the homepage button from grey to blue and change nothing else. Half the visitors get the new button, and the two click rates are compared. With 8,000 visitors per group and 4.1% against 4.6%, that 0.5 point gap works out to about 40 clicks: work out the sample size first, then decide whether the result is worth announcing in a meeting.",
+  "summary": "Half the people see the new button and half see the old one, and the numbers decide which is better. Whether the run is worth doing comes down to one condition: nothing else on that page changed while it ran.",
+  "prompts": {
+    "vague": "We changed the homepage and clicks feel up, but my boss wants to know whether it is a coincidence. What do I say?",
+    "precise": "Goal: design an experiment that can reach a conclusion. Boundaries: one change only; traffic split evenly; sample size computed before launch. Acceptance: state what random assignment and a single variable require; give the basis for calling a difference significant; explain why no other change may ship while the run is live."
+  },
+  "points": [
+    {
+      "title": "One change at a time",
+      "body": "Change the copy and the layout together and the result cannot tell you which one did the work. There is a cheap check: open the list of changes for the experiment and look at the diff. If it touches both a stylesheet and a copy file, two experiments are running behind one flag. The cost is arithmetic. Two variables, each on or off, is four groups, so the same traffic splits four ways and every group takes twice as long to reach its sample size."
+    },
+    {
+      "title": "Too few samples, no conclusion",
+      "body": "At a few hundred visitors, 4.1% and 4.6% can be pure noise. Turn the percentage into clicks and it shows: 300 visitors times 0.5 points is a gap of 1.5 clicks, and one person clicking or not clicking flips the sign. The same 0.5 points at 20,000 visitors is a gap of about 100 clicks, and that is a gap worth reading. So the order is: work out how many visitors you need, then check whether you have them. Never the other way round."
+    },
+    {
+      "title": "Do not stack changes on top",
+      "body": "Shipping another feature in parallel mixes its effect into yours. The workable rule is to put the experiment window on the release calendar: from the day the run starts until the result is in, that page gets bug fixes only, with no visual or copy changes. The failure case is common. In week two of the test, marketing swaps the homepage image and the test group gains 0.3 points. That number can be credited to the button about as well as to the image, the run has to be repeated, and the traffic and the weeks are gone."
+    }
+  ],
+  "flow": {
+    "title": "How to show that a change really worked",
+    "steps": [
+      {
+        "label": "Change one variable",
+        "caption": "Three changes at once and the result belongs to none of them."
+      },
+      {
+        "label": "Split traffic at random",
+        "caption": "Hash on the user ID, so a visitor stays in the same group across sessions."
+      },
+      {
+        "label": "Work out the sample size",
+        "caption": "Below that number, any gap is noise."
+      },
+      {
+        "label": "Check significance",
+        "caption": "The gap has to be larger than random fluctuation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An experiment changes both the button colour and the position of the copy. What goes wrong?",
+    "options": [
+      "You cannot tell which of the two changes produced the effect",
+      "The experiment finishes faster",
+      "The sample size gets smaller"
+    ],
+    "answer": 0,
+    "explain": "Two variables move at once and the final difference belongs to neither, which the question already settles. The other two options do not hold. The number of changes does not set how long a run takes, since sample size and traffic decide that, and one extra change does not make it faster. Group size comes from the split ratio, not from how many things changed; what gets thinner is the evidence each variable can draw on. So changing several things at once does not make the experiment faster or smaller, it makes it unable to conclude anything."
+  }
+}

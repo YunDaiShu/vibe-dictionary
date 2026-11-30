@@ -13,10 +13,10 @@
     "语义标签": "口语，指 header/nav/main 这类标签"
   },
   "canonical": "dom",
-  "updated": "2026-11-22",
+  "updated": "2026-11-30",
   "question": "同事说我代码里全是 div，让我改成语义标签，这有什么实际区别吗？",
   "definition": "语义化标签用 header、nav、main 等元素表达内容角色。",
-  "example": "把一排 div 改成 nav + ul + li，读屏软件就认得这是导航。 实现「语义化标签」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把一个 div class=\"nav\" 改成语义标签，验证的地方不在截图里：Elements 面板选中它，右侧 Accessibility 子面板的 Computed Role 一栏，div 写的是 generic，改完变成 navigation。同一页的读屏 landmark 列表里，改之前只有「主要内容」，改之后多出一条「导航」。表单区同理：div onclick=\"save()\" 拿不到键盘焦点，Tab 跳过它、回车不触发，要补 tabindex 和一次 keydown 判断才和 button 等价。",
   "prerequisites": [
     "dom"
   ],
@@ -91,7 +91,7 @@
   "points": [
     {
       "title": "先服务辅助技术",
-      "body": "读屏用户靠标签判断「这块是导航还是正文」。全 div 等于把目录撕掉给他。 这一条的验收标准：把「先服务辅助技术」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "改完别靠肉眼看。Chrome 开发者工具里选中元素，Elements 右侧的 Accessibility 子面板会给出 Computed Role：div 是 generic，nav 是 navigation，button 是 button，带 href 的 a 是 link。这一栏是唯一不用装读屏软件就能自查的入口，改一处看一处，两分钟能过完整页。还要往下确认 Accessibility Tree 里这个节点有没有被摘掉——标签换对了但父级是 aria-hidden 或 display:none，读屏照样读不到。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -103,7 +103,7 @@
     },
     {
       "title": "按钮与链接别混",
-      "body": "跳转用 a，触发动作用 button。用 div 加 onclick，键盘用户按回车没反应。 这一条的验收标准：把「按钮与链接别混」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "div onclick 和 button 的差别不止语义：前者不在 Tab 序列里、按回车没反应、按下时没有默认的按下态，要补 tabindex、补 keydown、补 focus 样式才勉强凑齐，补三样还容易漏一样。反过来，用 a 包住 onclick 做按钮，读屏会念「链接」，用户以为点了要跳页。判断只看一件事：点了会跳地址，用 a；点了只改变页面状态，用 button。",
       "demo": {
         "kind": "code",
         "text": "<button type=\"button\">保存</button>  // 回车可触发，可聚焦"
@@ -111,7 +111,7 @@
     },
     {
       "title": "语义不等于样式",
-      "body": "换标签不该改变外观。class 照旧，CSS 照旧，只把含义补上。 这一条的验收标准：把「语义不等于样式」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "换标签最容易踩的坑是样式跟着一起坏：老代码的选择器常写成 div.nav 或 div.header > ul，把标签从 div 改成 nav，元素选择器不再匹配，导航当场从横排散成竖排，而且构建不报错、控制台也干净。动手之前先跑一次 grep -rn \"div\\.\\(nav\\|header\\|main\\)\" styles/ 把带标签名的选择器找出来，改成 .nav 这类只认类的写法；改完用 getComputedStyle 抽查一个元素，display 还是原来的值才算没动到样式。标签管语义，样式该只认类名。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -130,7 +130,7 @@
       "把 h2 改成 div"
     ],
     "answer": 0,
-    "explain": "可点击的 div 完全不支持键盘操作，也无法被读屏识别为按钮，这是最直接影响可用性的问题。其余两处只是语义变弱，不阻断使用。 回到「语义化标签」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「把 section 改成 div」错在方向反了：section 已经是语义容器，换成 div 只会丢语义，landmark 变少、可跳转的锚点变少，没有一处获益。「把 h2 改成 div」错在它顺手把标题层级也删了：h2 参与文档大纲，改成 div 之后这行字从大纲里消失，靠标题跳读的用户会整节略过。先改可点击的 div 是因为那里损失最集中——不可聚焦、回车无效、读屏念不出「按钮」，三项一起丢，而修法只是换一个标签名。"
   },
   "further": [
     {
@@ -139,5 +139,5 @@
     }
   ],
   "subcategory": "布局与结构",
-  "summary": "用 header、nav、main 这种标签，别人（和搜索）一眼看出每块是干什么的。 用「语义化标签」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "用 header、nav、main 这些标签替掉一片 div，让读屏与搜索引擎知道每块在页面里干什么；代价是样式表里那些带标签名的选择器要跟着改，否则视觉当场散掉。"
 }

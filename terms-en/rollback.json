@@ -1,0 +1,56 @@
+{
+  "slug": "rollback",
+  "question": "We shipped and something is badly broken. What is the fastest way back to the last working version?",
+  "definition": "A rollback switches production back to the last version known to work, so that service is restored before anyone investigates the cause.",
+  "example": "A release goes wrong: switch back to yesterday's build first, then work out why at your own pace.",
+  "summary": "The first action in an incident is switching to the last good version. The reason can wait.",
+  "prompts": {
+    "vague": "Yesterday's release has a serious bug and I need service back right now. Editing the code by hand and deploying again is far too slow. Is there a faster way?",
+    "precise": "Goal: a rollback path that restores service in minutes. Boundaries: no code edits under pressure; no database schema changes; keep the broken version for the investigation. Acceptance: the rollback command or the button and where it lives; how caches get refreshed afterwards; the steps that verify recovery."
+  },
+  "points": [
+    {
+      "title": "Restore, then investigate",
+      "body": "Every extra minute down costs users. In one worked example the error rate is 12% and orders cannot be placed, the switch from v1.4.0 back to v1.3.0 takes 8 seconds, the CDN cache is refreshed, and the old image stays on the registry. Only then does anybody read a graph. Diagnosing can wait. Restoring cannot."
+    },
+    {
+      "title": "Rehearse it before you need it",
+      "body": "The first time anyone runs a rollback should not be during an incident. The path gets exercised on a normal afternoon: one button or one command, timed. Eight seconds against ten-plus minutes of redeploying the old version by hand is the difference between an incident and an outage, and the ten-plus minutes are spent while users are watching."
+    },
+    {
+      "title": "The cache is the hidden trap",
+      "body": "The code goes back and the CDN and the browsers still hold the new files, which means nothing was rolled back at all. A page that looks unchanged after a rollback is almost always a cache that was never purged, so the refresh belongs in the runbook next to the rollback step rather than in somebody's memory. Keep the old artefacts on the registry as well, since a rollback to a build nobody kept is not available when it is needed."
+    }
+  ],
+  "flow": {
+    "title": "The first ten minutes of an incident",
+    "steps": [
+      {
+        "label": "Confirm the blast radius",
+        "caption": "Global or one page, one region or everyone."
+      },
+      {
+        "label": "Switch back",
+        "caption": "One command or one button, not a code edit made on the spot."
+      },
+      {
+        "label": "Purge the cache",
+        "caption": "CDN and browser caches together, or the old files never reach anyone."
+      },
+      {
+        "label": "Keep the scene",
+        "caption": "The broken build stays available for the investigation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After a rollback the page still looks new. Which step was most likely missed?",
+    "options": [
+      "The CDN and browser caches were not purged",
+      "The rollback command was wrong",
+      "The database was not backed up"
+    ],
+    "answer": 0,
+    "explain": "When static assets sit in the CDN and the browser cache, the origin can be back on the old version while the user still receives the new files, and the problem looks entirely unfixed. A wrong rollback command shows up as the old version failing to appear, and it shows up for everybody at once. A missing database backup matters when data was damaged, not when a page is stale. The cache purge is part of the rollback; without it only half of one happened."
+  }
+}

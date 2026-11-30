@@ -1,0 +1,56 @@
+{
+  "slug": "acceptance-criteria",
+  "question": "The developer says it is done and I say it is not. How do I stop that argument from starting?",
+  "definition": "Acceptance criteria are the checking conditions written down in advance that decide whether a request is actually finished.",
+  "example": "Search with no results shows \"swap in a shorter keyword\" and the console stays clean. Search a rare word, see the message, and it passes. Replace that line with \"results have to be accurate\" and two people give two answers, which means the line cannot be accepted at all.",
+  "summary": "It answers one question only, finished or not. It does not say whether the work is good and it does not say how to build it: code quality needs its own standard, the technical approach needs a design document, and mixing the three into one checklist turns acceptance into a review meeting about taste.",
+  "prompts": {
+    "vague": "Every release turns into an argument about whether something counts as done. Is there a way to settle the standard in advance?",
+    "precise": "Goal: acceptance criteria for one request, tickable line by line. Boundaries: this request only; every line checkable in a browser; no implementation detail. Acceptance: three to five lines; each answerable yes or no; a walkthrough that verifies them one at a time."
+  },
+  "points": [
+    {
+      "title": "Written before, not after",
+      "body": "The same sentence has different force depending on when it is written. Written before the work, it is a contract both sides signed: a miss goes back, and the reason is that line 3 was not met rather than that I do not like it. Written after launch, it is only an explanation, and the developer says nobody asked for that while you hold no text they agreed to. The mechanics are dull and they work. Put the criteria in the request description during review, and the agreement in the review record is the signature. Skip that and the argument slides from whether it was built to what was wanted in the first place, which nobody can settle."
+    },
+    {
+      "title": "Every line answers yes or no",
+      "body": "There is a free test for decidability. Hand the list to somebody who was not in the request, give them the product and no explanation, and ask them to answer yes or no line by line. The line where they stop and ask you a question is the line that cannot be decided. \"No results shows a message\" is something they can judge alone. \"Search feels good\" sends them back to ask what counts as good, and that question is the evidence that the criterion failed. The same test catches a second fault: if two people answer differently on the same line, the line holds two requirements and needs splitting."
+    },
+    {
+      "title": "Cover the edges and the failures",
+      "body": "The happy path gets clicked through by the developer anyway, so it is rarely missed. What gets missed is the path nobody thought to click. The usual one is the empty state: searching cache returns results and everything looks fine, then somebody searches a word that does not exist and gets a blank page, because the template read results[0].title straight after checking results.length. Nothing in acceptance surfaces that on its own. Only the line already on the list does, the one that says no results shows a message and no error. The edge and failure lines are not footnotes to the checklist, they are the only lines on it that had to be thought of on purpose."
+    }
+  ],
+  "flow": {
+    "title": "Turning done into a checklist",
+    "steps": [
+      {
+        "label": "Set the standard first",
+        "caption": "Written before the work starts, not filled in the night before launch."
+      },
+      {
+        "label": "Each line decides true or false",
+        "caption": "\"Feels good\" cannot. \"No results shows a message\" can."
+      },
+      {
+        "label": "Verify line by line",
+        "caption": "Walk the list, not your memory of the demo."
+      },
+      {
+        "label": "Send a miss back",
+        "caption": "The standard was agreed in advance, so sending it back needs no argument."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is a usable acceptance criterion?",
+    "options": [
+      "Search with no results shows \"swap in a shorter keyword\"",
+      "The search should be good to use",
+      "Search results should be accurate"
+    ],
+    "answer": 0,
+    "explain": "Anyone can settle the first one by searching a rare word and looking, so it decides yes or no. The second mistakes a feeling for a condition: good depends on speed, ranking and how many results came back, everyone weights those differently, and the same page proves both sides right. The third sounds harder than the second and never names a threshold. Whether the top three rows must include the obvious match, whether one typo is allowed, what hit rate passes: each of those opens another round. It is closer to decidable than \"good to use\" and still one number short."
+  }
+}

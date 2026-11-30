@@ -1,5 +1,31 @@
 # 更新记录
 
+## 0.10.0 — 重写第五批、英文 61 条（五条路径全贯通）、修 3 处缺陷
+
+### 内容
+
+- 重写第五批 13 条：semantic-html、render-blocking、paint、prompt-layering、output-schema、dev-server、source-map、lint、git-stash、commit-granularity、revert-commit、css-specificity（全站仅剩的 `tier a` 带模板句的词条）、touch-target（自选）。存量模板填充句 235 → **222**。
+- 这批的选取规则变了：「分类页前 12 张卡」那批 37 条已全部清完，改为**优先重写 `/start` 起步路线里出现的词**——11 条来自三条路线，读者按路线走时会连着读到它们。
+- `touch-target` 顺手纠正了一个流传很广但没有出处的数字：原文写"最小应有 40 到 44px"，实际规范是 WCAG 2.2 SC 2.5.8 的 **24×24 CSS 像素**（原文 `24 by 24 CSS pixels`，curl 实测拿到）。已同步改掉 `definition`、`prompts`、`flow.mock.hint` 三处，44 只保留为 24+2×10 的本地算术结果。
+- 一手证据密度继续提高：`git-stash` / `revert-commit` / `commit-granularity` 的正文全是本地临时 git 仓库的实测输出（`Saved working directory and index state WIP on main: 080b1c0`、`Dropped refs/stash@{0}`、`No local changes to save`、`fatal: revert failed`）；`lint` 用 ESLint CLI 文档的 `--max-warnings` 默认值 `-1`；`source-map` 引 ECMA-426 的 `sourcesContent`。
+
+### 修掉 3 处缺陷（`check.mjs` 查不出来）
+
+1. `merge-conflict` 的 `points[0].demo` 写 HEAD=3000，而 `example` 与 `points[2]` 说的是 HEAD=8000 —— 这是我上一批重写 `example` 时没同步 `demo` 留下的，已对齐（分支名也统一成 `feat`）。
+2. `mvp` 的 `prompts.precise` 写"砍掉的五项"，与 `flow` 的"12 项砍到 3 项"矛盾（应为九项）。
+3. `mvp` 的 `further` label 写「Martin Fowler · 关于 MVP 的讨论」，URL 却指向 TestPyramid。已换成 Eric Ries 的 MVP 原文（`startuplessonslearned.com`，curl 200，label 与 `<title>` 一致）；martinfowler.com 上实测无 MVP 文章（三条候选路径均 404）。
+4. 顺带补了 `git-branch` 正文对 `prompts` 里两个悬空问题（"一个人的项目要不要开分支""什么情况可以直接在主线上改"）的回答。
+
+### 英文
+
+- 61 条（8%）。本批 10 条：user-story、ab-experiment（补完 product 路径）、prompt、vibe-coding、acceptance-criteria、context-window、context-engineering、guardrails、stack-trace、rollback。
+- **五条学习路径在英文侧全部贯通**：frontend（html → css → dom）、design（design-token → contrast → grid）、testing（unit-test → tdd → flaky-test）、git（commit-message → git-branch → merge-conflict）、product（user-story → mvp → ab-experiment）。读者从任一分类总论顺着"先看这三条"走到底，不会掉回中文页。
+
+### 已知待修（下一批）
+
+- `stack-trace` 的 `summary` 是拼接事故：同一句出现两次，中间夹 `。，`。`example` 则是四条独立规范被压进一个字符串。`zh` 叫「堆栈信息」而 `en` 是 `Stack Trace`，页面 H1 因此显示 "Stack Trace 堆栈信息"。
+- `guardrails` 的"三层"定义自相矛盾：`summary` 说输入/输出/工具，`points[0]` 说提示词是三层里的一层，`flow` 又是输入层/模型层/输出层/工具层四步。
+
 ## 0.9.0 — 重写第四批、英文 51 条、修掉 4 处内容硬伤
 
 ### 内容

@@ -1,0 +1,56 @@
+{
+  "slug": "stack-trace",
+  "question": "Production says null pointer error and nothing else. Why is that the same as saying nothing?",
+  "definition": "A stack trace is the chain of calls at the moment an exception was thrown, and it is the first piece of evidence for locating the fault.",
+  "example": "A useful error log carries the exception type, the message, one call site per frame and the line numbers; an error without a stack can only be guessed at. Around that: retention days and the way production logs get searched belong in the written standard, an exception gets a unique ID that is returned to the frontend so a user report arrives with the ID, and log levels follow the environment, with no debug output in production and the stack recorded at error level.",
+  "summary": "The stack is the locating evidence. Bring the context with it, never swallow an exception, and report all three elements: type, message, stack. Levels follow the environment, so a fault gets found by search rather than by opening files.",
+  "prompts": {
+    "vague": "Can you look at this error log and tell me why it is useless?",
+    "precise": "Goal: a standard for exception logging. Boundaries: one service only; no framework. Acceptance: the log carries the exception type and message; the stack is complete; request context is recorded; sensitive fields are redacted; logs are searchable; different exceptions carry distinguishable identifiers."
+  },
+  "points": [
+    {
+      "title": "The stack is the evidence",
+      "body": "An error with no stack is a guess. The exception type, the message and the chain of call sites together take locating a fault from hours down to minutes, because the chain says which line received the bad value and which caller passed it down."
+    },
+    {
+      "title": "Bring the context",
+      "body": "A stack on its own does not say what data was in flight. Record the request parameters and the user identifier, redact the sensitive fields, and only then write it out. The trace says where it broke; the parameters say which input broke it."
+    },
+    {
+      "title": "Do not swallow exceptions",
+      "body": "An empty catch block eats the exception and turns a production fault into a ghost: nothing in the logs, no alert, and the only evidence is a user saying it did not work. Either handle it, or log it and rethrow. Swallowing is the most expensive kind of silence, because it costs the same as logging and returns nothing."
+    }
+  ],
+  "flow": {
+    "title": "Recording one exception",
+    "steps": [
+      {
+        "label": "Catch",
+        "caption": "The exception is caught at a boundary, not wherever it happened to be thrown."
+      },
+      {
+        "label": "Record",
+        "caption": "Type, message and the full stack."
+      },
+      {
+        "label": "Redact",
+        "caption": "Sensitive parameters are masked before anything reaches disk."
+      },
+      {
+        "label": "Search",
+        "caption": "Findable by identifier, not by opening log files one at a time."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What must a production exception log never be missing?",
+    "options": [
+      "The exception type, the message and the full stack",
+      "The colour of the log line",
+      "The size of the log file"
+    ],
+    "answer": 0,
+    "explain": "Type, message and stack are the three elements of locating a fault; with the stack stripped, the report says no more than that something broke. Colour and file size help nobody debug, and neither of them appears in an incident timeline the way a stack does."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "context-engineering",
+  "question": "The prompt is well written and the model still answers the wrong question. What am I supposed to control?",
+  "definition": "Context engineering means designing everything one request carries: instructions, examples, tools, history and tool results.",
+  "example": "A tool returns two hundred lines of log. Compress them into three facts (status failed, error code 502, retried twice) and put those back in the context; the judgement improves straight away.",
+  "summary": "A prompt is a small part of the context. The work is managing everything that goes into a request: order sets the weight, and tool output gets condensed before it goes back in.",
+  "prompts": {
+    "vague": "The model keeps missing the point and answering something else. Can you fix my prompt? Would writing a longer one help?",
+    "precise": "Goal: restructure the context of one call. Boundaries: only the assembly order and the trimming change; same model; the instructions themselves stay as they are. Acceptance: list the parts of the context; say where each part sits and how much it takes; show that the output does not degrade after trimming."
+  },
+  "points": [
+    {
+      "title": "Order is weight",
+      "body": "Later content gets more attention than earlier content. Hard rules go first so they stop drifting, and the task for this call goes last so it gets executed, which puts the constraint that matters most closest to the question being asked."
+    },
+    {
+      "title": "Tool output needs work",
+      "body": "Raw tool output is long and noisy: a few hundred lines of log with three useful facts inside. Pull out three kinds of information (status, numbers, errors) and put those back. The model judges better on the summary and the window is spared the rest. Pasting the transcript back verbatim is how a context fills up with things nobody will ever read."
+    },
+    {
+      "title": "Audit every part",
+      "body": "Before adding anything, ask whether it helps the model make the right decision. Irrelevant examples, stale history and redundant explanation are noise, and each piece of noise dilutes what matters. A part earns its place when removing it would change the answer."
+    }
+  ],
+  "flow": {
+    "title": "What goes into a context",
+    "steps": [
+      {
+        "label": "System instructions",
+        "caption": "Role and rules, first."
+      },
+      {
+        "label": "Tool descriptions",
+        "caption": "Which tools exist, and what arguments they take."
+      },
+      {
+        "label": "Task and examples",
+        "caption": "This call's goal, plus one or two examples of a good answer."
+      },
+      {
+        "label": "History and results",
+        "caption": "The conversation and the tool output, compressed before they go back in."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right way to put tool output back into the context?",
+    "options": [
+      "Extract the status and the key numbers",
+      "Paste the whole response back in",
+      "Drop it entirely"
+    ],
+    "answer": 0,
+    "explain": "Pasting everything back wastes the window and buries the point. Dropping it entirely leaves the model unable to see what its own action produced, and it will reason confidently about a result it never saw. Extracting status, numbers and errors keeps what the decision needs while the context stays short enough for the next part of the conversation to fit."
+  }
+}

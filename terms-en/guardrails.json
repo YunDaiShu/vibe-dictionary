@@ -1,0 +1,56 @@
+{
+  "slug": "guardrails",
+  "question": "Once an AI feature is live, how do I stop it saying things it should not and doing things it should not?",
+  "definition": "Guardrails are rules layered around the model, on input and on output, that keep its behaviour inside the permitted range.",
+  "example": "Output has to pass two checks, banned content and format; a failure blocks the reply and retries once. Deletions and payments always wait for a human to confirm.",
+  "summary": "Guardrails live outside the prompt: one layer on input, one on output, one on tools. A block still owes the user a readable sentence, and every tool call leaves a log.",
+  "prompts": {
+    "vague": "Add some safety to my AI so it stops saying weird things and stops deleting stuff.",
+    "precise": "Goal: three layers of guardrails around the application. Boundaries: one layer each on input, output and tools; a block produces a readable message; the model itself does not change. Acceptance: say what each layer blocks; describe what happens after a block; demonstrate one blocked output and its retry."
+  },
+  "points": [
+    {
+      "title": "A prompt is not a guardrail",
+      "body": "An instruction to be safe gets talked around, by the model and by anyone who wants to. The check runs outside the model and everything it emits has to pass, whatever it decided. The prompt is one of the three layers, and on its own it is the weakest one."
+    },
+    {
+      "title": "A block needs a next step",
+      "body": "What does the user see after being stopped? A readable sentence and an alternative, not a cold error. \"That way of asking will not work, try naming the product instead\" goes further than \"request rejected\". A wall with no door teaches people to leave."
+    },
+    {
+      "title": "Tools are the last line",
+      "body": "A wrong sentence can be corrected. A wrong deletion is hard to undo. Three kinds of operation need a confirmation and a log: delete, pay, and send outside the system. Record the arguments and the result on every call, so an incident can be traced back to the call that caused it."
+    }
+  ],
+  "flow": {
+    "title": "Three layers, each covering one stretch",
+    "steps": [
+      {
+        "label": "Input layer",
+        "caption": "Blocks injection attempts and requests above the caller's permissions."
+      },
+      {
+        "label": "Model layer",
+        "caption": "System instructions constrain what the model will do."
+      },
+      {
+        "label": "Output layer",
+        "caption": "Checks content and format before the reply ships."
+      },
+      {
+        "label": "Tool layer",
+        "caption": "Dangerous operations wait for a human to confirm."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which principle matters most in guardrail design?",
+    "options": [
+      "The rule check runs outside the model",
+      "Leave all of it to the prompt",
+      "Only check the input side"
+    ],
+    "answer": 0,
+    "explain": "Prompt-level constraints can be talked around, and an input check cannot cover the model going wrong on its own. Only a check that sits outside the model covers each piece of input and output, which is why there are three layers rather than one place to look."
+  }
+}

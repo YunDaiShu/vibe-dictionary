@@ -1,0 +1,56 @@
+{
+  "slug": "vibe-coding",
+  "question": "People say you can just chat with an AI and the code appears. Is it really that easy?",
+  "definition": "Vibe coding means letting the AI write most of the code while you describe what is needed, read what comes back, and fix the edges.",
+  "example": "Say what the function does, what goes in and what comes out, then read the generated code line by line, run the tests, and merge. The part that never gets delegated is the reading.",
+  "summary": "The AI types and you read and decide, committing in small steps so that every step can be undone.",
+  "prompts": {
+    "vague": "Build me a page, make it look nice, the features can be roughly right, I am not really technical, use your judgement.",
+    "precise": "Goal: a form page with two fields, name and email. Boundaries: one file only; no new dependencies; run the tests yourself before committing. Acceptance: both fields are validated; the error message is visible; the styling matches the existing pages; every line of the generated code you changed is listed."
+  },
+  "points": [
+    {
+      "title": "Describing is the work",
+      "body": "If the requirement is vague, speed only gets you to the rework faster. Write down the input, the output and the edges and the hit rate climbs sharply. Leave them out and you get code that looks right and behaves wrong, which costs more to debug than writing it by hand."
+    },
+    {
+      "title": "A person still reads the code",
+      "body": "Generated code looks correct and runs wrong, most often on boundary conditions and error paths. Reading the diff and running the tests before merging is the floor of this practice, and anything you cannot follow gets looked up or rewritten. Nobody reviews what nobody read, and the reviewer of a generated change is the person who asked for it."
+    },
+    {
+      "title": "Commit small",
+      "body": "A few hundred generated lines at once are hard to check and worse to undo. Split the work so each step can be reverted on its own. When something breaks, the size of the step is what tells you where it came in."
+    }
+  ],
+  "flow": {
+    "title": "How a requirement becomes code",
+    "steps": [
+      {
+        "label": "Describe the requirement",
+        "caption": "Input, output and boundaries, written out rather than implied."
+      },
+      {
+        "label": "The AI generates",
+        "caption": "A whole skeleton in one pass."
+      },
+      {
+        "label": "Read it line by line",
+        "caption": "Understand it before merging, never paste it blind."
+      },
+      {
+        "label": "Run the tests and fix the edges",
+        "caption": "Real execution is what surfaces the boundary cases."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In vibe coding, which step is the worst one to skip?",
+    "options": [
+      "Reading and testing the generated code",
+      "Writing a longer requirement",
+      "Switching to a faster model"
+    ],
+    "answer": 0,
+    "explain": "The faster generation gets, the easier it is to skip the check, and that check is the only part that cannot be delegated. The requirement can be revised in the next round and the model can be swapped for another one; understanding the code and proving it runs cannot be handed to either. Skip it and you are not moving faster, you are moving further from anything you can debug."
+  }
+}

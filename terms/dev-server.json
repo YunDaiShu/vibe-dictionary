@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "hmr",
-  "updated": "2026-11-23",
+  "updated": "2026-11-30",
   "question": "为什么本地打开 HTML 文件时，模块和接口都用不了？",
   "definition": "开发服务器在本地提供 HTTP 服务，让模块、接口与路径规则生效。",
-  "example": "用 node tools/serve.mjs 起服务再访问 127.0.0.1。 实现「开发服务器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "双击 index.html，控制台第一行是 Access to script at file:///…/src/main.js from origin 'null' has been blocked by CORS policy；地址栏是 file 开头，页面来源是 null，模块请求没有合法来源，fetch 也一样发不出去。在项目根目录起服务之后，同一个页面换成 http://127.0.0.1:8100/，模块正常加载、接口同源、控制台干净。改的还是那些文件，差别只在协议。",
   "prerequisites": [
     "hmr",
     "same-origin"
@@ -89,7 +89,7 @@
   "points": [
     {
       "title": "模块需要来源",
-      "body": "file 协议下模块请求没有合法来源，直接被拦。 这一条的验收标准：把「模块需要来源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "file 和 http 的差别不是「一个能跑一个不能」，是浏览器判断来源的方式不同：file 协议下没有 host，来源被当成 null，模块脚本与 fetch 这类受同源策略管制的请求一律被拦。本地服务给页面一个真实来源，顺带把 MIME 类型给对——模块脚本必须是 text/javascript，类型错了浏览器拒绝执行，控制台会说 strict MIME type checking。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -101,7 +101,7 @@
     },
     {
       "title": "缓存会骗你",
-      "body": "改完没生效，多半是浏览器拿了旧副本。 这一条的验收标准：把「缓存会骗你」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "改完代码刷新没变化，第一反应是构建坏了，其实是缓存：304 或本地强缓存把旧文件端上来，改三次都像没生效，人开始怀疑编辑器。本地服务加一句 Cache-Control: no-store 就能把这层噪音去掉，本站 tools/serve.mjs 第 17 行的响应头里写的就是它。没有这个条件时把 DevTools 的 Disable cache 勾上，作用一样，但只对开着面板的标签页生效。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -120,7 +120,7 @@
     },
     {
       "title": "端口冲突很常见",
-      "body": "8100 被占用时换一个端口，别以为是代码坏了。 这一条的验收标准：把「端口冲突很常见」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一个端口起第二个服务，Node 直接抛 Error: listen EADDRINUSE: address already in use 0.0.0.0:8100，栈顶指向 net 模块的 listen——第一次见容易以为是自己代码写错。最常见的原因是上一个进程还在后台跑，netstat -ano 找到那个 PID 再 taskkill 掉；临时换个端口（node tools/serve.mjs 8101）能让手上的活继续，但别连换两次，否则下次自己都不知道服务在哪。",
       "demo": {
         "kind": "code",
         "text": "node tools/serve.mjs 8101"
@@ -135,7 +135,7 @@
       "内存不足"
     ],
     "answer": 0,
-    "explain": "浏览器要求模块请求来自 http(s) 上下文并符合同源策略。file 协议不满足这些条件，所以模块、接口与部分 API 都会被拒绝。 回到「开发服务器」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「文件编码错误」错在表现完全不同：编码出问题是中文乱码、脚本里冒出替换字符，而模块加载失败是请求被策略拦下，控制台会直接点名 CORS 与 origin null。「内存不足」错在连报错形态都对不上：内存问题让页面崩溃或标签页重载，不会精确指出某一个脚本地址。真正的原因是 file 协议下页面来源是 null，模块请求缺少合法来源，被同源策略挡在门外。"
   },
   "further": [
     {
@@ -143,5 +143,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
     }
   ],
-  "summary": "双击 HTML 打开会报错，起个本地服务才能正常跑模块和接口。 用「开发服务器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "本地起一个 HTTP 服务，页面才有来源、模块与接口才按正常规则工作；顺手加 no-store 关掉缓存，改完刷新就见到最新版本。"
 }

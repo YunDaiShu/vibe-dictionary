@@ -1,0 +1,56 @@
+{
+  "slug": "prompt",
+  "question": "I ask the AI the same thing as a colleague and get a vague answer. What are they doing differently?",
+  "definition": "A prompt is everything you hand the model for one request: the task, the boundaries, and what counts as done.",
+  "example": "\"Improve this code\" is a vague prompt. Naming the goal, the constraint and the check is what turns it into one that works.",
+  "summary": "Everything you hand over in one go: what to do, what not to touch, and how you will both know it is finished.",
+  "prompts": {
+    "vague": "I ask the AI to change code and it keeps coming back not what I wanted, so we go five rounds. How do I say it clearly enough to get it right the first time?",
+    "precise": "Goal: rewrite one vague instruction as a prompt carrying a goal, boundaries and acceptance. Boundaries: change the prompt only, not the code; do not paste the whole requirements document; keep the original intent. Acceptance: show the before and after; say which ambiguity each of the three parts removes; run both through the same model once and compare the results."
+  },
+  "points": [
+    {
+      "title": "All three parts, or it drifts",
+      "body": "No goal and it does not know which way to move. No boundaries and it refactors whatever it passes on the way, which is how an unrelated file ends up in the diff. No acceptance and you cannot tell whether the work is done, so the review turns into another round of instructions."
+    },
+    {
+      "title": "Give it something checkable",
+      "body": "\"Run the tests and paste the output\" goes much further than \"make sure it is correct\", because the first can be verified and the second can only be asserted. A model that can run a command reports what happened. A model asked to be careful reports that it was careful, and you are back to reading the diff."
+    },
+    {
+      "title": "One change per prompt",
+      "body": "Ask for a refactor, a feature and a restyle in a single message and any part that goes wrong contaminates the rest: the bad third cannot be reverted without losing the good two, and nobody can tell which instruction produced the mistake."
+    }
+  ],
+  "flow": {
+    "title": "The difference between a vague prompt and a structured one",
+    "steps": [
+      {
+        "label": "The vague version",
+        "caption": "Can you optimise this function for me?"
+      },
+      {
+        "label": "Add the goal",
+        "caption": "The first screen has to come up in under a second, not just faster than now."
+      },
+      {
+        "label": "Add the boundaries",
+        "caption": "Only the image loading path, and no new libraries."
+      },
+      {
+        "label": "Add the acceptance",
+        "caption": "Show the numbers before and after, from a real run."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which request is most likely to come back usable on the first try?",
+    "options": [
+      "Drive the save flow from the real request result, change only this component, add no libraries, and verify all three outcomes",
+      "Optimise the save logic for me",
+      "Make the code a bit better"
+    ],
+    "answer": 0,
+    "explain": "A prompt with goal, boundaries and acceptance hands the standard of judgement over before any code exists, and the room to drift collapses. A vague instruction can only produce a vague answer, and it takes several extra rounds to converge on what was meant. The first option is not longer because length helps; it is longer because each clause closes off one way of being wrong."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "context-window",
+  "question": "Halfway through a long chat the AI forgets a rule I gave it at the start. Did it get dumber?",
+  "definition": "The context window is how many tokens one conversation can hold. When it fills up, the oldest content falls out.",
+  "example": "Paste a two-hundred-page document, chat for a dozen more rounds, and the middle of that conversation gets pushed out of the window. The symptom is specific: it still quotes a detail from chapter seven of the document while forgetting the \"answer with code only\" instruction you gave in round one.",
+  "summary": "How much content one conversation can hold, and what falls out of the front when it is full. It is a sliding view rather than an assistant that remembers you.",
+  "prompts": {
+    "vague": "I have been talking to the AI for a while and it stops following the rules we set early on. How do I make it keep remembering them?",
+    "precise": "Goal: keep the critical information alive inside a window that is not growing. Boundaries: same model; only the way information is organised changes; the rule has to be shown still in force. Acceptance: list what occupies the window (system prompt, history, material); give the way to compress and restate a rule; show a late reply still obeying the constraint."
+  },
+  "points": [
+    {
+      "title": "A window is not memory",
+      "body": "It is what one request can see at the moment it runs. Anything past the edge is gone: nothing summarises it and nothing replays it later. The check is to scroll back to the rule you wrote in round one and see whether this reply still obeys it. If it does not, the model did not get dumber, that text is no longer in the request. What it holds reliably is only the general knowledge baked into the weights during training. Every constraint you type has to be inside the window to count."
+    },
+    {
+      "title": "Restate the rules that matter",
+      "body": "Repeating an important rule every few rounds is far more reliable than trusting it to stay put. Compress rather than repaste: cut \"code only\" and \"snake_case field names\" down to one line at the top of a new message instead of resending the whole brief. The cost is a line. The benefit is that you no longer have to guess how much window is left, because you pin the rule down again while it is still being followed."
+    },
+    {
+      "title": "Trim the material",
+      "body": "Paste the relevant chapters only. Dropping a whole document in is a decision to compress the conversation instead. The test for any attachment is how many of its lines will appear in the final answer: paste a log of a few thousand lines and the three or four errors that get quoted are the only part that mattered, with the rest occupying the window. The usual order is the stack trace and the function that threw first, with the next chunk only once the answer has gone off track, rather than the whole repository in one go."
+    }
+  ],
+  "flow": {
+    "title": "What fills the window",
+    "steps": [
+      {
+        "label": "The system prompt",
+        "caption": "A fixed cost that does not grow with the conversation."
+      },
+      {
+        "label": "The conversation history",
+        "caption": "Added to on every round, and the part that grows fastest."
+      },
+      {
+        "label": "The material you paste",
+        "caption": "A whole document usually eats more than half the window."
+      },
+      {
+        "label": "The oldest goes first",
+        "caption": "Early rules fall out, which looks like forgetting."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Late in a long conversation the AI stops obeying a rule set at the start. What is the most likely cause?",
+    "options": [
+      "The early part has been pushed out of the window",
+      "The model is ignoring it on purpose",
+      "The rule was written too briefly"
+    ],
+    "answer": 0,
+    "explain": "What falls out of a full window is the oldest content, and the role and rules normally sit at the very front, so the failure shows up as rule breaking later in the chat. The other two explanations do not hold. Ignoring it on purpose turns a mechanism into an attitude: it cannot disregard text it cannot read. Too briefly is backwards, since a short rule is easier to keep alive; the problem was never the length but whether the rule was still in there."
+  }
+}
