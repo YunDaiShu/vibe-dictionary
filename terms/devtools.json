@@ -1,0 +1,186 @@
+{
+  "slug": "devtools",
+  "zh": "浏览器开发者工具",
+  "en": "Browser DevTools",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "F12",
+    "开发者工具",
+    "控制台工具"
+  ],
+  "aliasNotes": {
+    "F12": "打开面板的快捷键，很多人直接拿它当名字用",
+    "控制台": "指的是其中一个面板，但口语里常被当成整工具的名字"
+  },
+  "canonical": null,
+  "question": "按钮点了没反应，我怎么知道是没绑上事件、报错了、还是请求根本没发出去？",
+  "definition": "开发者工具是浏览器内置的一套面板，用来看页面结构与每次请求。",
+  "example": "11 月 28 日 14:07 用户点「去支付」没反应。打开面板先看 Elements，按钮节点在，类名也对；再切到 Console，一条红色 TypeError 指向 pay.js 第 87 行，取到的元素是 null；最后看 Network，点下去那一刻压根没有新请求。三分钟定位完，问题出在选择器写错了一个类名，不在支付接口上。",
+  "prerequisites": [
+    "dom",
+    "html"
+  ],
+  "prompts": {
+    "vague": "页面点着没反应，我先加几个 alert 试试，还不行就在代码里到处打日志，能不能一次说清该看哪？",
+    "precise": "目标：用面板按顺序定位「点了没反应」的原因，把结论落到具体一行而不是猜。边界：只读观察，先不改业务代码；不要靠反复刷新碰运气；不要用 alert 打断点击流程。验收：给出四步的观察顺序，每步说明看哪个面板、看什么；把 Console 里的报错第一行、Network 里请求的有无各截图一次；最后写清结论是「元素没取到」「请求没发」还是「回包不对」，并说出你是靠哪一眼排除另外两个的。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从「没反应」到定位一行",
+    "steps": [
+      {
+        "label": "先分清现象",
+        "caption": "是界面上什么都没变，还是变了但结果不对",
+        "target": "现象",
+        "highlight": [
+          "repro"
+        ]
+      },
+      {
+        "label": "看节点还在不在",
+        "caption": "元素被删掉、被遮住、类名被改，表现都像「点了没用」",
+        "target": "Elements"
+      },
+      {
+        "label": "看有没有抛错",
+        "caption": "红色报错的第一行常常直接写着哪个值是 null",
+        "target": "Console"
+      },
+      {
+        "label": "看请求发没发",
+        "caption": "点的那一刻有没有新请求，状态码与返回体是什么",
+        "target": "Network"
+      },
+      {
+        "label": "看数据存哪",
+        "caption": "登录态、草稿、缓存都在这里，清一次看现象会不会变",
+        "target": "Application"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一个问题该去哪个面板",
+      "columns": [
+        {
+          "title": "Elements",
+          "note": "页面现在长什么样",
+          "items": [
+            {
+              "text": "按钮节点还在不在",
+              "step": 1
+            },
+            {
+              "text": "类名有没有被别处盖掉",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Console",
+          "note": "脚本报没报错",
+          "items": [
+            {
+              "text": "红色堆栈的第一行",
+              "step": 3
+            },
+            {
+              "text": "临时跑一句选择器试取值",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Network",
+          "note": "请求有没有发出去",
+          "items": [
+            {
+              "text": "点击前后请求条数的差",
+              "step": 3
+            },
+            {
+              "text": "状态码与返回体",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Application",
+          "note": "数据存在哪里",
+          "items": [
+            {
+              "text": "localStorage 里那几个键",
+              "step": 5
+            },
+            {
+              "text": "Cookie 的过期时间",
+              "step": 5
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "看的是运行时，不是源代码",
+      "body": "面板里显示的是脚本跑过之后的现场：节点可能被删了、类名可能被加上了、属性可能是脚本写进去的。对着源代码找问题，等于拿开机前的照片判断现在谁坐在椅子上。",
+      "demo": {
+        "kind": "code",
+        "text": "document.querySelector('.pay-btn') → null"
+      }
+    },
+    {
+      "title": "按问题选面板",
+      "body": "界面没变去看 Elements，抛错去看 Console，请求少了一条去看 Network，登录态可疑去看 Application。先按现象挑一个面板，比把四个面板轮流点开快得多。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "界面没变 → Elements",
+          "抛错 → Console",
+          "没请求 → Network",
+          "状态可疑 → Application"
+        ]
+      }
+    },
+    {
+      "title": "两个开关先勾上",
+      "body": "页面一跳转，Console 和 Network 会被清空，刚才那条报错就找不到了。把保留日志打开，跳转前后的记录才会连在一起；调接口时顺手禁用缓存，否则看到的一直是缓存里的旧回包。",
+      "demo": {
+        "kind": "buttons",
+        "items": [
+          "Preserve log 勾上",
+          "Disable cache 勾上"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "点按钮后 Network 里一条新请求都没有，下一步先看哪里最省时间？",
+    "options": [
+      "Console 有没有抛错，Elements 里事件有没有绑上",
+      "直接去改后端接口",
+      "把这段代码整体重写一遍"
+    ],
+    "answer": 0,
+    "explain": "没有请求说明流程在发请求之前就断了，先确认是脚本抛错还是压根没绑上事件，两分钟就能有结论。改后端等于跳过排查去猜原因，而请求根本没到后端；整体重写更糟，原有逻辑会一起丢掉，问题可能还在。"
+  },
+  "further": [
+    {
+      "label": "MDN · 什么是浏览器开发者工具",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/What_are_browser_developer_tools"
+    },
+    {
+      "label": "Firefox · 开发者工具文档",
+      "url": "https://firefox-source-docs.mozilla.org/devtools-user/"
+    },
+    {
+      "label": "MDN · console 对象",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/console"
+    }
+  ],
+  "updated": "2026-11-30",
+  "subcategory": "调试方法",
+  "summary": "开发者工具是浏览器自带的四个看台：Elements 看节点，Console 看报错，Network 看请求，Application 看存储。"
+}

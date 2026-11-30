@@ -83,7 +83,7 @@ for (const vp of viewports) {
 }
 
 // 首页与分类页可访问
-for (const url of ['/', '/all.html', '/search.html', '/favorites.html', '/frontend/index.html', '/t/multi-turn-rewrite.html']) {
+for (const url of ['/', '/all.html', '/search.html', '/favorites.html', '/frontend/index.html', '/start.html', '/support.html', '/t/multi-turn-rewrite.html']) {
   await S('Page.navigate', { url: 'http://127.0.0.1:' + PORT + url });
   await sleep(700);
   const h1 = await ev('(function(){var h=document.querySelector("h1");return h?h.textContent.trim().slice(0,20):null;})()');

@@ -1,0 +1,182 @@
+{
+  "slug": "header",
+  "zh": "页头",
+  "en": "Page Header",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "顶栏",
+    "网站头部",
+    "Header 区"
+  ],
+  "aliasNotes": {
+    "顶栏": "口语说法，强调它在页面最上面一条",
+    "网站头部": "和 HTML 的 header 元素同名，但那个元素可以出现在任何区块里",
+    "Header 区": "开发时的叫法，指整块页头而不是某一根线"
+  },
+  "canonical": null,
+  "question": "页面最上面那条带 logo 和导航的横栏，学名叫什么？",
+  "definition": "页头是页面顶部那条横栏，放站点标识、主导航和常用操作。",
+  "example": "把页头从 88px 收到 64px，首屏多露出一行正文，1920 的屏幕上导航项一个没少。",
+  "prerequisites": [
+    "sticky",
+    "breadcrumb",
+    "z-index"
+  ],
+  "prompts": {
+    "vague": "我们把导航条做成半透明毛玻璃，滚动时跟着走，但手机上它把内容挡住了。",
+    "precise": "目标：把页头改成滚动时粘顶、移动端收到 56px 的版本。边界：只改页头组件和它的高度变量，不要动正文间距和导航项数量；粘顶后的背景必须不透明。验收：1920 与 375 两个宽度各截一张图，确认没有横向滚动；滚到第三条要点时页头仍在顶部；键盘 Tab 能依次走过每个导航项。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一套导航，三种页头高度各占掉多少首屏",
+    "steps": [
+      {
+        "label": "88px 的双层页头",
+        "caption": "两行内容加一个搜索框，首屏被吃掉一截",
+        "target": "88px",
+        "highlight": [
+          "tall"
+        ]
+      },
+      {
+        "label": "64px 的单行页头",
+        "caption": "标识与导航一行放得下，搜索收进图标",
+        "target": "64px",
+        "highlight": [
+          "normal"
+        ]
+      },
+      {
+        "label": "滚动后收到 48px",
+        "caption": "只留站点标识和一个菜单入口，正文重新露出来",
+        "target": "滚动收缩",
+        "highlight": [
+          "shrink"
+        ]
+      },
+      {
+        "label": "移动端 56px",
+        "caption": "导航折进抽屉，页头只放标识与菜单按钮",
+        "target": "移动端",
+        "highlight": [
+          "mobile"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三档页头高度在 1080 高的屏幕上各占多少",
+      "body": "box",
+      "columns": [
+        {
+          "label": "双层 88px",
+          "style": {
+            "width": "100%",
+            "height": "88px"
+          },
+          "value": "占 8%",
+          "note": "占首屏 8%，剩下 992px 放内容"
+        },
+        {
+          "label": "单行 64px",
+          "style": {
+            "width": "100%",
+            "height": "64px"
+          },
+          "value": "占 6%",
+          "note": "占首屏 6%，标识、导航、搜索一行放得下"
+        },
+        {
+          "label": "滚动后 48px",
+          "style": {
+            "width": "100%",
+            "height": "48px"
+          },
+          "value": "占 4%",
+          "note": "占首屏 4%，只留标识和入口"
+        }
+      ],
+      "tips": [
+        "页头吃掉的高度，是从首屏内容里直接扣掉的",
+        "单行 64px 能放下标识、六个导航项和搜索图标",
+        "滚动收缩要做成 120–240ms 的过渡，不要一滚就跳",
+        "移动端先保证标识和菜单按钮的点击区不小于 44px"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "页头先回答「这是哪个站」",
+      "body": "左边放站点标识，右边放当前栏目和常用操作。用户滚到页面深处时，页头是唯一还能回答「这是哪儿」的地方。把标识换成一行看不出含义的图标，这条就废了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "站点标识",
+          "当前栏目",
+          "常用操作"
+        ]
+      }
+    },
+    {
+      "title": "高度是一笔首屏预算",
+      "body": "1920×1080 的屏幕上，88px 的页头就占掉 8%。收到 64px 能多放一行正文，而导航项一个都不用删。改高度之前先想清楚这一屏最该出现什么。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "88px 双层",
+            "width": "100%",
+            "value": "占 8%"
+          },
+          {
+            "label": "64px 单行",
+            "width": "73%",
+            "value": "占 6%"
+          }
+        ]
+      }
+    },
+    {
+      "title": "粘顶要留出锚点的边",
+      "body": "页头跟着滚，就得保证它不盖住锚点跳转的目标。给根元素加一条 scroll-padding-top，值等于页头高度；否则点目录跳过去，标题正好藏在页头后面。",
+      "demo": {
+        "kind": "code",
+        "text": "html { scroll-padding-top: 64px; }  /* 与页头高度保持一致 */"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页头改成粘顶之后，点目录跳到小节，标题被挡住一半。怎么修？",
+    "options": [
+      "给根元素加 scroll-padding-top，值等于页头高度",
+      "把页头改成半透明",
+      "让正文整体往下挪 64px"
+    ],
+    "answer": 0,
+    "explain": "锚点跳转默认把目标顶到视口最上沿，粘顶的页头正好压在那里。scroll-padding-top 让浏览器滚动时预留出这段距离，标题就停在页头下方。半透明只是让标题透出一点，还是读不清；整体下挪会给所有页面加一段多余空白，还可能破坏已经对齐的栅格。"
+  },
+  "further": [
+    {
+      "label": "MDN · header 元素",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/header"
+    },
+    {
+      "label": "W3C WAI · 页面区域（Page Regions）",
+      "url": "https://www.w3.org/WAI/tutorials/page-structure/regions/"
+    },
+    {
+      "label": "MDN · position 与粘性定位",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position"
+    }
+  ],
+  "updated": "2026-11-30",
+  "summary": "页面顶部那条横栏，放站点标识、主导航和常用操作，也是首屏空间的一笔预算。"
+}

@@ -1,8 +1,8 @@
 # Vibe 术语词典
 
-632 条 AI 与开发术语的中文说明。每条都是一句话解释、一个能点开看的例子、两档可以直接抄给 AI 的提示词，外加一道三选一的自测。
+735 条 AI 与开发术语的中文说明。每条都是一句话解释、一个能点开看的例子、两档可以直接抄给 AI 的提示词，外加一道三选一的自测。
 
-![词条 632](https://img.shields.io/badge/terms-632-b34700)
+![词条 735](https://img.shields.io/badge/terms-735-b34700)
 ![许可 MIT + CC BY 4.0](https://img.shields.io/badge/license-MIT%20%2B%20CC%20BY%204.0-2a251d)
 [![CI](https://github.com/yundaishu/vibe-dictionary/actions/workflows/ci.yml/badge.svg)](https://github.com/yundaishu/vibe-dictionary/actions/workflows/ci.yml)
 
@@ -25,8 +25,8 @@
 - 一个具体例子，说明这东西用在哪、省掉什么
 - 两档提示词。左边是新手容易说错的口语版，右边是能直接粘给 Cursor 或 Claude Code 的版本，按做什么、边界、验收三段写，带一键复制
 - 分步演示，3 到 6 步，每步高亮一个局部，讲这一步在管什么
-- 三条要点，每条正文旁边配一个内联演示，有对比条、间距样张、代码块这些形态
 - 一道三选一的自测，选完给解释，可以重做
+- 三条要点，每条正文旁边配一个内联演示，有对比条、间距样张、代码块这些形态
 - 官方外链，指向 MDN、web.dev 这类一手来源
 
 页面左侧有本页目录，右上角可以把整条词条复制成 Markdown。
@@ -37,16 +37,18 @@
 
 | 页面 | 路径 | 内容 |
 | --- | --- | --- |
-| 首页目录 | `index.html` | 632 条按 8 个分类分组，左边分类导航带条数，侧栏有筛选与排序 |
-| 分类页 | `<分类>/index.html` | 前端 182、设计 119、后端 98、技术栈 78、AI 66、产品 42、Git 24、测试 23 |
-| 词条页 | `t/<slug>.html` | 632 个词条页，正文直接写在静态 HTML 里 |
+| 首页目录 | `index.html` | 735 条按 10 个一级分类分组（59 个二级分类），左边分类导航带条数，侧栏有筛选与排序 |
+| 起步路线 | `start.html` | 三条路线串起 28 条已有词条：先看网页怎么来的，再学怎么把需求说清楚，最后把一处改动落到自己项目上 |
+| 分类页 | `<分类>/index.html` | 前端 204、小程序 10、设计 129、AI 81、游戏 24、产品 47、技术栈 84、后端 104、Git 27、测试 25 |
+| 词条页 | `t/<slug>.html` | 735 个词条页，正文直接写在静态 HTML 里；另有 7 个别名跳转页 |
 | 全部词条 | `all.html` | 一页列完，按字母索引 |
 | 风格库 | `styles/index.html` 与 `styles/<slug>.html` | 52 种成体系的视觉方向，每种带一个真实排版样例 |
-| 动效 | `motion/index.html` | 10 组交互示例，共 50 个可以上手操作的动效细节 |
+| 动效 | `motion/index.html` | 12 组交互示例，共 50 个可以上手操作的动效细节 |
 | 收藏 | `favorites.html` | 收藏的词条与风格，存在浏览器本地 |
 | 搜索 | `search.html` | 站内搜索，索引是构建时生成的 `index.json` |
+| 支持本站 | `support.html` | 成本结构与「不做什么」：不接广告、不卖词条位置、不做付费墙；收款渠道未开通时不渲染假按钮 |
 
-另外有 13 条英文词条放在 `en/`，还有 `rss.xml`、`sitemap.xml`（711 条 URL）和 `robots.txt`。
+另外有 13 条英文词条放在 `en/`，还有 `rss.xml`、`sitemap.xml`（820 条 URL）和 `robots.txt`。
 
 ![风格库](docs/styles.png)
 
@@ -96,16 +98,16 @@ node tools/build.mjs
 | 命令 | 作用 |
 | --- | --- |
 | `node tools/build.mjs` | 生成全部页面、`sitemap.xml`、`index.json`、`rss.xml` |
-| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、CSS 与首屏 JS 的 gzip 体积 |
+| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、CSS 与首屏 JS 的 gzip 体积 |
 | `node tools/audit.mjs` | 用真实浏览器复查全局规则与无障碍，包括重复 id、按钮可读名称、圆角形状、`[hidden]` 是否真的隐藏、暗色对比度、减少动效下内容是否可见、外部请求数、控制台报错 |
-| `node tools/test-viewport.mjs` | 1920×1080 基准视口逐条实测，再测 1440×900、1366×768、768×1024、375×812 四档回归视口 |
+| `node tools/test-viewport.mjs` | 1920×1080 基准视口逐条实测（词条页 980px、列表页 ≤1840px、叙事页正文列 1080px），再测 1440×900、1366×768、768×1024、375×812 四档回归视口 |
 | `node tools/test-ui.mjs` | 交互实测，覆盖复制按钮、分步演示、自测、键盘聚焦 |
 
 想一次跑完就执行 `npm run verify`。
 
 CI 只跑 ubuntu 上不需要浏览器的部分，也就是构建、`check.mjs`，以及一次「构建产物与提交内容一致」的 `git status --porcelain` 检查。构建产物是提交进仓库的，构建完工作区必须干净。`audit`、`test-viewport`、`test-ui` 三项要有本机 Edge，放在本地跑。
 
-体积数字以 `check.mjs` 的输出为准。最近一次实测是全站 CSS 合计 gzip 39.1KB，首屏 JS 15.2KB。CSS 预算上限 40KB，写在 `RULES.md` 里，调整要在 `check.mjs` 注明原因，改过样式之后这两个数字会有零点几 KB 的浮动。
+体积数字以 `check.mjs` 的输出为准。最近一次实测是全站 CSS 合计 gzip 42.5KB，首屏 JS 18.1KB。CSS 预算上限 48KB，写在 `RULES.md` 里，调整要在 `check.mjs` 注明原因，改过样式之后这两个数字会有零点几 KB 的浮动。
 
 ## 部署到 GitHub Pages
 
@@ -125,7 +127,7 @@ IndexNow 已经自动接入了，不用手动 POST。仓库根目录的 `<key>.t
 
 ```text
 Vibe Dictionary/
-├── terms/                 632 个词条 JSON，一条一个文件
+├── terms/                 735 个词条 JSON，一条一个文件
 ├── terms-en/              13 条英文词条 JSON
 ├── styles/                52 个风格 JSON，加一个 related-terms.json（相关术语映射，不算风格）
 ├── src/main.js            交互层，管复制、步进、自测、暗色切换、搜索、收藏
@@ -138,9 +140,10 @@ Vibe Dictionary/
 ├── tools/test-viewport.mjs 基准视口与回归视口实测
 ├── tools/test-ui.mjs      交互实测
 ├── tools/serve.mjs        本地静态服务器
-├── t/                     生成的 632 个词条页，加 7 个别名跳转页
-├── ai/ backend/ design/   生成的 8 个分类页
-│   frontend/ git/ product/
+├── t/                     生成的 735 个词条页，加 7 个别名跳转页
+├── ai/ backend/ design/   生成的 10 个分类页
+│   frontend/ game/ git/
+│   miniprogram/ product/
 │   testing/ tooling/
 ├── styles/*.html          生成的 52 个风格页
 ├── en/                    生成的英文首页与 13 个英文词条页
@@ -149,9 +152,13 @@ Vibe Dictionary/
 ├── search.html            生成的搜索页
 ├── favorites.html         生成的收藏页
 ├── motion/index.html      生成的动效演示
+├── start.html             生成的起步路线页（三条路线串已有词条）
+├── support.html           生成的支持页（成本、不做什么、收款入口开关）
 ├── index.json             生成的搜索索引
 ├── categories.json        生成的分类与条数
-├── sitemap.xml            生成的 711 条 URL
+├── subcats.json           生成的二级分类（10 个一级分类共 59 个）
+├── data/start.json        起步路线的手写内容源（data/ 下其余 cards-*.json 是构建产物）
+├── sitemap.xml            生成的 820 条 URL
 ├── rss.xml                生成的订阅源
 ├── docs/                  文档配图
 ├── LICENSE                代码许可（MIT）

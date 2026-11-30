@@ -18,7 +18,7 @@
 
 ### 1. 挑一个已有的词条当模板
 
-`terms/` 下 632 个 JSON，一条一个文件。找一条和你准备写的词条类型相近的，整份复制过来再改，比从空文件开始写省事：
+`terms/` 下 735 个 JSON，一条一个文件。找一条和你准备写的词条类型相近的，整份复制过来再改，比从空文件开始写省事：
 
 ```bash
 cp terms/accent-color.json terms/your-slug.json
@@ -63,7 +63,7 @@ TEMPLATE_KINDS = form, sequence, code-compare, tree-diff, timeline, table
 
 - 取值只能落在这两张表里，写别的值直接报错「未知演示类型」。
 - **模板六种（`form` / `sequence` / `code-compare` / `tree-diff` / `timeline` / `table`）不是优先项**，只留给「主线确实是流程或结构」的概念。判定顺序（RULES.md R4）：能用两张图并排对比讲清的 → 定制；主线是「先发生 A 再发生 B」的 → 模板；模板填进去需要补一句「这里只是示意」才自圆其说的 → 说明模板不贴合，改定制或者干脆不放演示。
-- 定制演示占比下限 20%，由 `check.mjs` 统计，低于下限即失败。**当前 632 条全部是定制演示（占比 100%），不要把它拉低。**
+- 定制演示占比下限 20%，由 `check.mjs` 统计，低于下限即失败。**当前 735 条全部是定制演示（占比 100%），不要把它拉低。**
 - 三条要点里的内联演示（`points[].demo.kind`）目前用过：`bars`、`buttons`、`chips`、`code`、`pipeline`、`quote`、`workspace`。
 
 ### 4. 正文长度：每个词条页不少于 600 汉字

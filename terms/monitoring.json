@@ -1,0 +1,200 @@
+{
+  "slug": "monitoring",
+  "zh": "监控",
+  "en": "Monitoring",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "observe",
+  "aliases": [
+    "监控告警",
+    "指标监控"
+  ],
+  "aliasNotes": {
+    "监控告警": "采集指标之外还包括阈值判断和通知，少了后半段只剩一块面板",
+    "指标监控": "强调看的是数字，不是日志原文"
+  },
+  "canonical": null,
+  "question": "服务器挂了半小时，我们居然是靠用户投诉才知道的，这算有监控吗？",
+  "definition": "监控是持续采集运行指标、按阈值判断、出问题时把人叫起来的一套机制。",
+  "example": "支付回调的错误率从 0.04% 跳到 0.62%，值班手机收到告警，点进去看到是下游在超时。",
+  "prerequisites": [
+    "metrics-collection",
+    "alert-fatigue",
+    "health-check"
+  ],
+  "prompts": {
+    "vague": "我们装了个监控面板，曲线看着挺全的，但真出事还是靠用户反馈。",
+    "precise": "目标：给支付回调这条链路配三条能叫人的告警。边界：只覆盖错误率、P95 延迟、队列积压三个指标；不要给每个接口都配一条；阈值先按上周同一时段的实测峰值来定。验收：逐条说明阈值怎么来的；用演练流量触发一次，确认 5 分钟内有人收到通知；告警规则和触发记录一起贴给我。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从一条曲线到一个会叫人的告警",
+    "steps": [
+      {
+        "label": "埋点采集",
+        "caption": "请求结束就记一条：状态码、耗时、路由名",
+        "target": "采集点",
+        "highlight": [
+          "collect"
+        ]
+      },
+      {
+        "label": "按分钟聚合",
+        "caption": "原始记录压成时间序列，明细存 15 天就够",
+        "target": "时间序列",
+        "highlight": [
+          "aggregate"
+        ]
+      },
+      {
+        "label": "阈值判断",
+        "caption": "错误率连续 3 分钟超过 0.5% 才触发，抖一下就响会把人训练成无视",
+        "target": "判断规则",
+        "highlight": [
+          "threshold"
+        ]
+      },
+      {
+        "label": "通知到人",
+        "caption": "发给当天的值班手机，附上大盘和最近一次发布记录",
+        "target": "通知渠道",
+        "highlight": [
+          "notify"
+        ]
+      },
+      {
+        "label": "复查与收敛",
+        "caption": "修完看同一指标回落，再把临时调低的阈值改回原值",
+        "target": "回落确认",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "四个指标离阈值还剩多少余量（数值为示意）",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "支付回调错误率",
+          "style": {
+            "width": "4%"
+          },
+          "value": "0.62% / 阈值 0.5%",
+          "note": "已越线，余量 0"
+        },
+        {
+          "label": "P95 延迟",
+          "style": {
+            "width": "17%"
+          },
+          "value": "1.24s / 阈值 1.5s",
+          "note": "还剩 17% 余量"
+        },
+        {
+          "label": "回调队列积压",
+          "style": {
+            "width": "16%"
+          },
+          "value": "4,180 / 阈值 5,000",
+          "note": "还剩 16%"
+        },
+        {
+          "label": "实例 CPU",
+          "style": {
+            "width": "29%"
+          },
+          "value": "61% / 阈值 85%",
+          "note": "还剩 29%"
+        }
+      ],
+      "tips": [
+        "先确认采集是完整的，缺数据的指标等于没有监控",
+        "聚合粒度决定灵敏度，1 分钟粒度比 5 分钟早四分钟发现问题",
+        "阈值按上周同一时段的峰值定，不要拍脑袋",
+        "告警要发到值班的人手上，发到群里通常等于没人看",
+        "修完看同一指标回落到正常区间，这次才算关单"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        3,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "有曲线不等于有监控",
+      "body": "面板只是把数字画出来，它不会主动说哪里不对。要变成监控，得补上阈值、判断和通知对象这三段。没人看的大盘，和一张壁纸的作用差不多。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "持续采集",
+          "阈值判断",
+          "通知到人"
+        ]
+      }
+    },
+    {
+      "title": "阈值从历史来，不从感觉来",
+      "body": "上周同一时段的 P95 是 0.9 秒，就把告警线放在 1.5 秒，留出正常的波动空间。凭感觉定一个 0.5 秒，第一天就会天天响，第三天起所有人都把它静音。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "上周 P95",
+            "width": "60%",
+            "value": "0.9s"
+          },
+          {
+            "label": "告警线",
+            "width": "100%",
+            "value": "1.5s"
+          },
+          {
+            "label": "拍脑袋的线",
+            "width": "33%",
+            "value": "0.5s"
+          }
+        ]
+      }
+    },
+    {
+      "title": "每条告警都要能追到人",
+      "body": "同一条告警连响三周没人处理，说明它要么该调阈值，要么该换个负责人。给每条规则写清归属和升级路径，比再多加十条规则管用。",
+      "demo": {
+        "kind": "code",
+        "text": "pay_callback_error_rate > 0.5% 持续 3m → owner @pay-oncall"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "大盘上四条曲线都在，真出事却没人知道。最先该补的是哪一样？",
+    "options": [
+      "阈值判断和通知对象",
+      "再装一套监控工具",
+      "把曲线画得更细"
+    ],
+    "answer": 0,
+    "explain": "曲线只解决「看得见」。出事没人知道，缺的是从数字到人的那一段：谁来判断越线，判断完通知发给谁。再装一套工具只会多一块没人看的面板，把曲线画细也不会让手机响。先把一两个关键指标配成会叫人的告警，再谈覆盖面。"
+  },
+  "further": [
+    {
+      "label": "OpenTelemetry · 指标信号",
+      "url": "https://opentelemetry.io/docs/concepts/signals/metrics/"
+    },
+    {
+      "label": "Prometheus · 告警实践",
+      "url": "https://prometheus.io/docs/practices/alerting/"
+    },
+    {
+      "label": "MDN · Performance API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Performance_API"
+    }
+  ],
+  "updated": "2026-11-30",
+  "summary": "采集指标、按阈值判断、出事把人叫起来，三段凑齐才算有监控。"
+}

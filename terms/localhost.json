@@ -1,0 +1,187 @@
+{
+  "slug": "localhost",
+  "zh": "本地服务器",
+  "en": "Local Server",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "build",
+  "aliases": [
+    "127.0.0.1",
+    "localhost:端口",
+    "本机服务"
+  ],
+  "aliasNotes": {
+    "127.0.0.1": "回环地址的写法，和 localhost 指向同一个位置",
+    "localhost:端口": "带上端口才是完整地址，只写 localhost 打不开"
+  },
+  "canonical": null,
+  "question": "npm run dev 之后终端吐出 http://localhost:5173，这个地址别人能打开吗？",
+  "definition": "本地服务器是跑在你自己电脑上、通过回环地址访问的服务进程。",
+  "example": "前端项目跑起来后浏览器打开 localhost:5173 看到页面，同事在微信里点同一个地址却打不开。",
+  "prerequisites": [
+    "dev-server",
+    "vite",
+    "cors-header"
+  ],
+  "prompts": {
+    "vague": "我本地跑起来了，同事说打不开，是不是他网络有问题？",
+    "precise": "目标：把开发服务监听的地址从本机回环改成局域网可达，并写清谁能访问它。边界：只改启动脚本里的 host 参数，不要动端口与代理配置；不要提交到主分支；改完把原始脚本备份一份。验收：本机用 localhost:5173 能打开；同一 Wi-Fi 下另一台设备用 192.168.1.24:5173 能打开；两条命令和两张截图一起给我。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个 5173 端口，谁能打开取决于它监听在哪",
+    "steps": [
+      {
+        "label": "启动开发服务",
+        "caption": "终端打印 http://localhost:5173，进程只绑在 127.0.0.1 上",
+        "target": "监听地址",
+        "highlight": [
+          "listen"
+        ]
+      },
+      {
+        "label": "本机浏览器访问",
+        "caption": "请求走回环通道，不经过网卡，所以一定通",
+        "target": "回环地址",
+        "highlight": [
+          "loopback"
+        ]
+      },
+      {
+        "label": "同事的电脑访问",
+        "caption": "他敲进去的 127.0.0.1 指的是他自己的机器，不是你的",
+        "target": "别人的回环",
+        "highlight": [
+          "other-machine"
+        ]
+      },
+      {
+        "label": "改成 0.0.0.0 重启",
+        "caption": "服务监听所有网卡，局域网用你的内网地址就能开",
+        "target": "监听所有网卡",
+        "highlight": [
+          "all-interfaces"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "本机能开，别人开不了",
+      "panes": [
+        {
+          "title": "你的浏览器",
+          "tone": "good",
+          "head": [
+            "项目",
+            "结果"
+          ],
+          "rows": [
+            [
+              "localhost:5173",
+              "200，页面正常"
+            ],
+            [
+              "请求从哪来",
+              "你自己的机器"
+            ]
+          ],
+          "note": "回环走机器内部的通道，不用网卡"
+        },
+        {
+          "title": "同事的电脑",
+          "tone": "bad",
+          "head": [
+            "项目",
+            "结果"
+          ],
+          "rows": [
+            [
+              "192.168.1.24:5173",
+              "连接被拒绝"
+            ],
+            [
+              "原因",
+              "服务只监听了 127.0.0.1"
+            ]
+          ],
+          "note": "他输入 127.0.0.1 指的是他自己"
+        },
+        {
+          "title": "改成 0.0.0.0 之后",
+          "tone": "good",
+          "head": [
+            "项目",
+            "结果"
+          ],
+          "rows": [
+            [
+              "192.168.1.24:5173",
+              "200，能开"
+            ],
+            [
+              "范围",
+              "同一局域网都能访问"
+            ]
+          ],
+          "note": "端口没变，变的是监听范围"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "同一个地址，换台机器意思就变",
+      "body": "localhost 和 127.0.0.1 指同一个回环地址，写哪个都一样。它永远代表「发起请求的这台机器」，换台机器含义就跟着换。同事把地址粘到他的浏览器里，请求根本没离开他那台电脑。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "localhost = 127.0.0.1",
+          "永远指向发起请求的这台机器",
+          "换台机器含义就变"
+        ]
+      }
+    },
+    {
+      "title": "端口占用比地址问题更常见",
+      "body": "同一个端口只能被一个进程占住。上一次的 dev server 没关干净，再启动一次就会报 EADDRINUSE。要么换一个端口，要么把旧进程找出来杀掉，光重启编辑器没有用。",
+      "demo": {
+        "kind": "code",
+        "text": "Error: listen EADDRINUSE: address already in use :::5173"
+      }
+    },
+    {
+      "title": "本地前端调本地后端，照样算跨域",
+      "body": "页面在 5173，接口在 3000，端口不同就是两个源。浏览器照同源策略处理，要先发一次 OPTIONS 预检，响应头里放行来源才读得到数据。本地调试时打开跨域代理最省事。",
+      "demo": {
+        "kind": "quote",
+        "text": "5173 的页面请求 3000 的接口：端口不同就算两个源，先预检再放行。"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同事在微信里收到你发的 http://localhost:5173，点开是空白，最可能的原因？",
+    "options": [
+      "他打开的是他自己电脑上的 5173",
+      "你的开发服务挂了",
+      "运营商屏蔽了 5173 端口"
+    ],
+    "answer": 0,
+    "explain": "localhost 是回环地址，永远指向发起请求的那台机器。他点开链接，请求没有离开他的电脑，所以看到的是他自己 5173 上的东西，或者直接连接被拒绝。要让他访问，得把服务监听改成 0.0.0.0，再把你的内网地址，比如 192.168.1.24:5173，单独发给他。"
+  },
+  "further": [
+    {
+      "label": "MDN · 什么是 Web 服务器",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server"
+    },
+    {
+      "label": "MDN · Access-Control-Allow-Origin 响应头",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Access-Control-Allow-Origin"
+    },
+    {
+      "label": "Vite · 开发服务器指南",
+      "url": "https://vite.dev/guide/"
+    }
+  ],
+  "updated": "2026-11-30",
+  "summary": "跑在你自己电脑上、只在本机回环里打得开的那个开发服务，换个机器地址就换了意思。"
+}

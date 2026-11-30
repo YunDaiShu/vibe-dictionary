@@ -1,0 +1,144 @@
+{
+  "slug": "readme",
+  "zh": "README",
+  "en": "README",
+  "tier": "b",
+  "category": "git",
+  "sub": "repo",
+  "aliases": [
+    "README.md",
+    "自述文件",
+    "项目说明"
+  ],
+  "aliasNotes": {
+    "自述文件": "仓库首页自动渲染的那份文件的中文叫法",
+    "项目说明": "泛指介绍项目的文档，不一定放在根目录，也不一定叫 README"
+  },
+  "canonical": null,
+  "question": "新同事克隆完仓库，第一句话就问怎么跑起来，这些东西该写在哪呢？",
+  "definition": "README 是仓库根目录里那份说明，告诉别人这是什么、怎么跑。",
+  "example": "11 月 26 日新来的同事克隆下仓库，翻了二十分钟才在 docs 里找到启动命令，中间问了两个人。第二天根目录多了一份 README，三行命令、一个端口、一句「数据都在 data/，不要手改」，之后的四个人都是自己跑起来的，没有再来问。",
+  "prerequisites": [
+    "repo-structure",
+    "markdown"
+  ],
+  "prompts": {
+    "vague": "我在仓库里新建了个 docs 文件夹，把怎么装、怎么跑都写进去了，别人自己找找应该就能看到吧？",
+    "precise": "目标：让第一次打开仓库的人不提问也能跑起来。边界：只写根目录这一份 README，不要把所有文档都搬进来；不要把内部规范、字段说明、版本变更整段抄进去，它们各自有该待的文件；不要贴会过期的截图和人数。验收：找一个没碰过这个仓库的人按 README 从头做一次，中途不许问他问题，记录他卡在第几步；装依赖、启动、访问地址三步各不超过一行命令；跑完把地址和端口核对一次，确认和实际一致。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个人打开仓库首页之后的四步",
+    "steps": [
+      {
+        "label": "先看到根目录那份",
+        "caption": "只有根目录的 README 会被渲染在仓库首页，丢进 docs 就没人看见",
+        "target": "位置",
+        "highlight": [
+          "root"
+        ]
+      },
+      {
+        "label": "读第一句话",
+        "caption": "这是什么、给谁用，一句话说完，决定他往不往下看",
+        "target": "开头"
+      },
+      {
+        "label": "照着命令跑",
+        "caption": "装依赖、启动、访问地址，三行以内，能直接粘",
+        "target": "命令"
+      },
+      {
+        "label": "要改东西时去别处",
+        "caption": "字段怎么写看 CONTRIBUTING，某版改了什么看 CHANGELOG",
+        "target": "分工"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "根目录几份说明各自回答谁的问题",
+      "panes": [
+        {
+          "title": "README.md",
+          "status": "第一次来的人",
+          "lines": [
+            "这是什么，一句话",
+            "装依赖与启动命令",
+            "跑起来在哪个地址",
+            "目录大致长什么样"
+          ]
+        },
+        {
+          "title": "CONTRIBUTING.md",
+          "status": "要改东西的人",
+          "lines": [
+            "字段怎么填",
+            "构建与校验怎么跑",
+            "提交信息怎么写"
+          ]
+        },
+        {
+          "title": "CHANGELOG.md",
+          "status": "已经用过的人",
+          "lines": [
+            "这个版本改了什么",
+            "哪个用法废弃了"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "第一屏回答三件事",
+      "body": "这是什么、怎么跑起来、有问题找谁。这三句在前二十行里说完，后面写多细都有人看；说完之前先讲团队愿景和架构演进，多数人已经在找别的仓库了。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "这是什么",
+          "怎么跑起来",
+          "出了问题找谁"
+        ]
+      }
+    },
+    {
+      "title": "命令要能直接粘",
+      "body": "写「先安装依赖，再启动开发服务」等于没写，对方还得猜包管理器、猜脚本名、猜端口。把三行命令和你实际用的地址照抄进去，版本号与端口对不上时立刻能被发现，也比解释省事。",
+      "demo": {
+        "kind": "code",
+        "text": "npm ci && npm run dev  →  http://127.0.0.1:8100"
+      }
+    },
+    {
+      "title": "会过期的东西别写进去",
+      "body": "截图里的界面、写死的版本号、当时有多少人在用，三个月后基本都是错的，而错的信息比没有更糟。需要更新的内容交给 CHANGELOG 和发布说明，README 只留相对稳定的部分。",
+      "demo": {
+        "kind": "quote",
+        "text": "README 里每加一个数字，就得有人负责它别过期"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "新同事克隆仓库后最想知道的东西，README 里应该先放哪一项？",
+    "options": [
+      "这是什么、怎么跑起来",
+      "团队成立以来的项目历史",
+      "每个源文件的实现细节"
+    ],
+    "answer": 0,
+    "explain": "第一次打开仓库的人只有两个问题：这东西是干什么的、我要怎么把它跑起来。历史沿革和实现细节都属于读到一半才会关心的东西，放在开头会把最有用的三行命令挤到看不见的位置。"
+  },
+  "further": [
+    {
+      "label": "GitHub Docs · 关于 README",
+      "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes"
+    },
+    {
+      "label": "CommonMark · Markdown 规范",
+      "url": "https://spec.commonmark.org/"
+    }
+  ],
+  "updated": "2026-11-30",
+  "subcategory": "仓库文档",
+  "summary": "README 是仓库根目录里那份能自动渲染在首页的说明，第一屏说清这是什么、怎么跑、找谁问。"
+}

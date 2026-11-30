@@ -118,7 +118,9 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // 兜底页不进 sitemap，固定页由 5 减为 4：/ + search + favorites + motion + topics
   // ⑳ topics 已删除：原公式去掉分类专题页部分（8 个 topic 页 + 1 个 index）
   // 固定页演进：/、search、favorites、about、changelog、motion（共 6 个）
-  const expectedSitemap = terms.length + cats.length + 6 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
+  // ⑧ 新增起步路线页 /start.html（三条路线串已有词条，不新增词条）：固定页 6 → 7，只加页不加放宽
+  // ⑨ 新增支持页 /support.html（讲成本、钱花在哪、不做什么，不新增词条）：固定页 7 → 8，只加页不放宽任何断言
+  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
 if (smCount !== expectedSitemap) problems.push('sitemap 条数不符');
@@ -147,6 +149,58 @@ const cursorNone = allCss.match(/cursor:\s*none/g) || [];
 const pointerGuards = allCss.match(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/g) || [];
 if (cursorNone.length && !pointerGuards.length) problems.push('全局规则守卫：cursor: none 没有限定 pointer: fine');
 if (/corner-shape:\s*squircle/.test(allCss) && !/corner-shape:\s*round\s*!important/.test(allCss)) problems.push('全局规则守卫：squircle 没有为圆形元素留排除规则');
+
+// R9 圆角守卫：assets/*.css 里的 border-radius 只许这几种写法，别的值一律算违规。
+// 令牌 8/12/18px（R9 第 3 条）· 胶囊 999px · 圆点 50% · 风格样本半径与父级继承
+const RADIUS_TOKENS = ['var(--r-1)', 'var(--r-2)', 'var(--r-3)', '999px', '50%', 'inherit'];
+const isRadiusToken = (v) => RADIUS_TOKENS.includes(v)
+  || v.startsWith('var(--sr')        // --sr 是风格样本半径，值由 styles/*.json 数据层给（不在本文件）
+  || v.startsWith('calc(var(--sr');  // 同一变量加内距微调
+// 例外只有两类，且必须在同一行写注释说明原因，避免下一代人随手再加一个 5px：
+// 细线（高度 2–3px 的指示条/分隔线，加 8px 会变圆球）与重置（0，覆盖上层皮肤，本身不画容器）
+const RADIUS_EXCEPTIONS = { '0': '重置', '2px': '细线', '3px': '细线', '7px': 'R9 词条页实测例外', '9px': 'R9 词条页实测例外', '15px': 'R9 词条页实测例外' };
+let radiusBad = 0, radiusOk = 0, radiusException = 0;
+for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((n) => n.endsWith('.css'))) {
+  fs.readFileSync(path.join(ROOT, 'assets', f), 'utf8').split('\n').forEach((line, i) => {
+    const hit = line.match(/border-radius:\s*([^;}]+)/);
+    if (!hit) return;
+    const value = hit[1].replace(/\/\*[\s\S]*?\*\//, '').trim();
+    if (isRadiusToken(value)) { radiusOk++; return; }
+    if (!RADIUS_EXCEPTIONS[value]) { radiusBad++; problems.push('圆角未走 R9 令牌：' + f + ':' + (i + 1) + ' 的 ' + value); return; }
+    radiusException++;
+    if (!/\/\*/.test(line)) { radiusBad++; problems.push('圆角例外需同行注明原因：' + f + ':' + (i + 1) + ' 的 ' + value); }
+  });
+}
+say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + radiusException + ' 处 · 违规 ' + radiusBad + ' 处');
+
+// 导航首项文案守卫：同一个链接（index.html）全站只许一个名字。
+// 此前首页与 720 个词条页写死「全部词条」、其余页面是「术语词典」，同链接两个名字（78a097f 已统一过一次，漏了这两处）。
+// 文案的唯一来源是 build.mjs 的 UI_STRINGS.zh.navTerms（与首页 H1 一致）：这里直接读它，不在检查脚本里另抄一份。
+const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8');
+const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
+const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
+const NAV_ITEM_COUNT = 5;  // 主导航固定 5 项：词条、收藏、风格库、动效、更新日志
+if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
+// 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；
+// 英文页首项走 UI_STRINGS.en.navTerms（一直是对的），不在本次守卫范围
+const navPages = ['index.html', 'all.html', 'search.html', 'favorites.html', 'about.html', 'changelog.html', 'start.html',
+  'styles/index.html', 'motion/index.html', 'frontend/index.html', ...pages.slice(0, 10).map((f) => 't/' + f)];
+let navBad = 0;
+for (const rel of navPages) {
+  const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const items = (html.match(/class="nav-primary-item/g) || []).length;
+  if (items !== NAV_ITEM_COUNT) { navBad++; problems.push('主导航项数应为 ' + NAV_ITEM_COUNT + '：' + rel + ' 是 ' + items); }
+  const navAt = html.indexOf('<nav class="nav-primary"');
+  const aAt = navAt < 0 ? -1 : html.indexOf('<a ', navAt);
+  const aEnd = aAt < 0 ? -1 : html.indexOf('</a>', aAt);
+  if (aEnd < 0) { navBad++; problems.push('找不到导航首项：' + rel); continue; }
+  let anchor = html.slice(aAt, aEnd);
+  const emAt = anchor.indexOf('<em');  // 分类页首项后面挂分类名（术语词典 前端），只校验主文案
+  if (emAt >= 0) anchor = anchor.slice(0, emAt);
+  const label = strip(anchor);
+  if (label !== NAV_TERMS) { navBad++; problems.push('导航首项文案不一致：' + rel + ' 是「' + label + '」，应为「' + NAV_TERMS + '」'); }
+}
+say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 5 项' : navBad + ' 处不一致');
 
 say('CSS 合计（gzip）', (css / 1024).toFixed(1) + ' KB');
 // 页面专属 CSS（assets/mtr.css）：mtr.css 已并入 components.css（③v2），守卫保留：文件不存在按 0 计，预算 12 KB 不变

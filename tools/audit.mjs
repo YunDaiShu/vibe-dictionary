@@ -93,7 +93,7 @@ const open = async (url, wait = 900) => {
 const setViewport = (width, height, mobile = false) => S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
 
 /* ── 1. 结构：重复 id、转场重名、无障碍名称 ── */
-const pages = ['/index.html', '/t/cache.html', '/t/prompt.html', '/motion/index.html', '/styles/index.html', '/t/multi-turn-rewrite.html'];
+const pages = ['/index.html', '/t/cache.html', '/t/prompt.html', '/motion/index.html', '/styles/index.html', '/start.html', '/support.html', '/t/multi-turn-rewrite.html'];
 await setViewport(1440, 900);
 for (const page of pages) {
   await open(page);

@@ -638,12 +638,14 @@ function layoutMain(opts, mainClass) {
 function footHtml(base) {
   const cats = CAT_COUNTS.map((c) => '<li><a href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a></li>').join('');
   const more = [
+    ['从这里开始', base + 'start.html', ''],
     ['全部词条', base + 'index.html', ''],
     ['搜索', base + 'search.html', ''],
     ['收藏', base + 'favorites.html', ''],
     ['风格库', base + 'styles/index.html', String(STYLE_COUNT)],
     ['动效', base + 'motion/index.html', String(MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0))],
     ['关于本站', base + 'about.html', ''],
+    ['支持本站', base + 'support.html', ''],
     ['更新日志', base + 'changelog.html', ''],
     ['RSS 订阅', base + 'rss.xml', ''],
     ['站点地图', base + 'sitemap.xml', ''],
@@ -1390,7 +1392,7 @@ function termPagePart1(t, all, base) {
     + '<a class="vh-logo" href="' + base + 'index.html" aria-label="' + SITE_NAME + '">' + LOGO_MARK
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + navPrimaryInner(base, 'home', '全部词条')
+    + navPrimaryInner(base, 'home', ui('zh').navTerms)   // 首项文案只取 UI_STRINGS，勿写死：此处曾写死「全部词条」，与其余页面的「术语词典」并存
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -2241,7 +2243,7 @@ function homeShellHead(terms, groups, ld) {
     + '<a class="vh-logo" href="index.html" aria-label="' + SITE_NAME + '">' + LOGO_MARK
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
-    + navPrimaryInner('', 'home', '全部词条')
+    + navPrimaryInner('', 'home', ui('zh').navTerms)   // 同上：首页与词条页曾各写一份「全部词条」
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -2264,6 +2266,7 @@ function homeShellMain(base, sideChips, sections, terms) {
     + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
     + '<header class="catalog-heading"><h1>术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
+    + '<p class="home-start"><a class="home-start__link" href="' + base + 'start.html"><b>从这里开始</b>：第一次来不用挑词，按三条路线走一遍</a></p>'
     + sections
     + '</div></div></div>'
     + '</main>\n';
@@ -2339,7 +2342,7 @@ function aboutPage(terms, groups, base) {
       '正文汉字数不少于 600（不计 slug 这类机器字段），结构固定，依次是一句口语提问、一句话定义、一个具体例子、两档可复制的提示词、3 到 6 步演示、三条要点各配一个内联演示、一道三选一自测，最后是官方外链。',
       '两档提示词左边是新手容易说错的口语版，右边按做什么、边界、验收三段写，可以直接粘给 Cursor 或 Claude Code。演示全部是定制的 HTML 和 CSS，没有一个是截图或视频，所以能读、能抓、能打印。')
     + sec('who', '03', '谁写的',
-      '正文由作者撰写与校对。其中 228 条初稿由 AI 起草，正在逐条人工校对，校对过的词条会更新最后更新日期，并通过 IndexNow 重新提交给搜索引擎。',
+      '正文由作者撰写与校对。其中一部分初稿由 AI 起草，正在逐条人工校对，校对过的词条会更新最后更新日期，并通过 IndexNow 重新提交给搜索引擎。',
       '站点不记名、不登录、不上传任何数据。收藏和最近读过的记录只存在你自己这台设备的浏览器里。')
     + sec('how', '04', '怎么做的',
       '没有后端和数据库。每条词条是一个 JSON 文件，构建脚本把它渲染成静态 HTML 页面，所以整站可以直接放在 GitHub Pages 上。样式与交互用原生 CSS 和 JavaScript 写成，没有第三方依赖，也不需要安装任何包。',
@@ -2349,7 +2352,7 @@ function aboutPage(terms, groups, base) {
       '词条页左侧有本页目录，右上角可以把整条词条复制成 Markdown。全站支持暗色模式，动效遵循系统的减少动效设置。想订阅更新可以加 <a href="' + base + 'rss.xml">RSS</a>，完整页面清单在 <a href="' + base + 'sitemap.xml">站点地图</a>。')
     + sec('feedback', '06', '反馈与许可',
       '发现错误、想加词条，都可以到 <a href="https://github.com/YunDaiShu/vibe-dictionary/issues">GitHub Issues</a> 提，改动规范见仓库里的 CONTRIBUTING.md。',
-      '代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。')
+      '代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。这个站不接广告，要花的也只是一条条写词条的时间，成本与「不做什么」都写在 <a href="' + base + 'support.html">支持本站</a>。')
     + '</article>';
   return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + total + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', base, body, wide: false, side: false, page: 'home' });
 }
@@ -2530,6 +2533,289 @@ function changelogPage(terms, base) {
   return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出每一次迭代：新增了什么、改进了什么，以及当天收录的词条。', path: '/changelog.html', base, body, wide: false, side: false, page: 'home' });
 }
 
+/* ── 起步路线页（/start.html） ──────────────────────────────────────────
+   内容全部来自 data/start.json：这份文件是手写的内容源，不是构建产物（data/ 下其余
+   cards-*.json 才是构建写出的）。路线改动只改 JSON，build.mjs 只负责校验与渲染，
+   这样加词条时不用动代码，文案也不会散在渲染函数里。 */
+const START_DATA_FILE = path.join(ROOT, 'data', 'start.json');
+
+/* 文案里的 {count} 之类占位符在构建期换成实数，避免把 720 这种会变的数字写进数据文件 */
+function fillNumbers(text, numbers) {
+  return String(text).replace(/\{(\w+)\}/g, (whole, key) => (key in numbers ? String(numbers[key]) : whole));
+}
+
+/* 读路线数据，并确认每个 slug 都真的有词条：写错时构建直接失败，不留死链到产物里 */
+function readStartData(terms) {
+  const data = JSON.parse(fs.readFileSync(START_DATA_FILE, 'utf8'));
+  const known = new Set(terms.map((t) => t.slug));
+  for (const route of data.routes) {
+    for (const step of route.steps) {
+      if (!known.has(step.slug)) {
+        throw new Error('data/start.json：路线「' + route.title + '」引用了不存在的 slug：' + step.slug);
+      }
+    }
+  }
+  return data;
+}
+
+/* 一个步骤 = 词条链接 + 紧跟其后的一句「为什么在这一步」 */
+function startStepHtml(step, nameOf, base) {
+  return '<li class="start-step">'
+    + '<a class="start-step__link" href="' + base + 't/' + step.slug + '.html">' + esc(nameOf.get(step.slug) || step.slug) + '</a>'
+    + '<span class="start-step__why">' + esc(step.why) + '</span></li>';
+}
+
+function startRouteHtml(route, index, nameOf, base) {
+  const numbers = { count: route.steps.length };
+  const steps = route.steps.map((step) => startStepHtml(step, nameOf, base)).join('');
+  const titleId = 'start-' + route.id;
+  return '<section class="start-route" id="' + esc(route.id) + '" aria-labelledby="' + titleId + '">'
+    + '<div class="start-route__head">'
+    + '<p class="start-route__index">路线 ' + (index + 1) + '</p>'
+    + '<h2 class="start-route__title" id="' + titleId + '">' + esc(route.title) + '</h2>'
+    + '<p class="start-route__time">' + esc(fillNumbers(route.time, numbers)) + '</p>'
+    + '</div>'
+    + '<p class="start-route__lede">' + esc(route.lede) + '</p>'
+    + '<ol class="start-steps">' + steps + '</ol></section>';
+}
+
+/* 起步词缺口：词条还没补时只出名字（不做死链），补上了就自动变成可点。
+   这一页上线时那 15 个词一条都没有，补齐后不必改页面文案，它自己就不会再说假话。 */
+function startGapHtml(gaps, nameOf, numbers, base) {
+  const words = gaps.words.map((word) => {
+    if (word.slug && nameOf.has(word.slug)) {
+      return '<li class="start-gap__word is-covered"><a href="' + base + 't/' + word.slug + '.html">' + esc(word.label) + '</a></li>';
+    }
+    return '<li class="start-gap__word">' + esc(word.label) + '</li>';
+  }).join('');
+  return '<section class="start-gap" aria-labelledby="start-gap-title">'
+    + '<h2 class="start-gap__title" id="start-gap-title">' + esc(fillNumbers(gaps.title, numbers)) + '</h2>'
+    + '<p class="start-gap__lede">' + esc(fillNumbers(gaps.lede, numbers)) + '</p>'
+    + '<ul class="start-gap__list">' + words + '</ul>'
+    + '<p class="start-gap__note">' + esc(fillNumbers(gaps.note, numbers)) + '</p></section>';
+}
+
+function startPage(data, terms, base) {
+  const nameOf = new Map(terms.map((t) => [t.slug, t.zh]));
+  const stepCount = data.routes.reduce((sum, route) => sum + route.steps.length, 0);
+  const numbers = { count: terms.length, stepCount };
+  const routes = data.routes.map((route, i) => startRouteHtml(route, i, nameOf, base)).join('');
+  const body = '<article class="start">'
+    + crumbHtml(base, [{ label: data.crumbLabel }])
+    + '<header class="start__head">'
+    + '<p class="start__eyebrow">' + esc(data.eyebrow) + '</p>'
+    + '<h1 class="start__h1">' + esc(data.h1) + '</h1>'
+    + '<p class="start__lede">' + esc(fillNumbers(data.lede, numbers)) + '</p>'
+    + '<p class="start__meta">' + esc(fillNumbers(data.metaNote, numbers)) + '</p>'
+    + '</header>'
+    + routes
+    + startGapHtml(data.gaps, nameOf, numbers, base)
+    + '</article>';
+  // page 取 home：顶栏、页脚、暗色变量都按 data-page="home" 出样式，换成新值会整块失样式
+  return layout({ title: data.pageTitle + ' · ' + SITE_NAME, desc: data.pageDesc, path: '/start.html', base, body, wide: false, side: false, page: 'home' });
+}
+
+/* ───────────────────── 支持本站页（/support.html） ─────────────────────
+   这一页要讲清五件事：为什么做、谁在维护、成本是什么、钱会花在哪、不做什么。
+   钱的事只写能核实的：GitHub Pages 免费、没有后端，所以不存在服务器账单，成本是时间；
+   不写任何金额、笔数、进度百分比与支持者人数——这些现在都是零，写上去就是编的。
+
+   收款入口统一由下面的 SUPPORT_LINKS 控制：
+   - 留空（当前状态）时，这一节只出一句「渠道正在开通」的说明，一个 href 都不生成
+     （不允许 href="#" 或假按钮占位）；
+   - 拿到真实地址后，往数组里加一项 { label, url }，这一节就渲染成链接列表。 */
+const SUPPORT_LINKS = [
+  // 例：{ label: '爱发电', url: 'https://afdian.com/a/your-id' },
+  // 没有真实地址就让它空着，构建不会生成任何假按钮。
+];
+
+// 页面上的 GitHub 地址：账号是仓库 remote 与 Issues 链接里已经公开的事实，不再引别的身份信息
+const SUPPORT_ACCOUNT_URL = 'https://github.com/YunDaiShu';
+const SUPPORT_ISSUES_URL = REPO_URL + '/issues';
+
+/* 文案与结构分开：改句子只动这一块，改版式只动下面的 render 函数。
+   带 {count} 的地方在构建期换成真实词条数（与 /start.html 同一套 fillNumbers，不写死 720 这类会变的数字）。
+   身份信息里的「（待填）」是占位，每项上一行的 TODO 就是以后一行替换的位置。 */
+const SUPPORT_COPY = {
+  crumb: '支持本站',
+  eyebrow: '支持本站',
+  pageDesc: '支持本站：这个站没有服务器账单，成本是一条条写词条与校对的时间。页面写明为什么做、谁在维护、钱会花在哪、不做什么，以及另外几种帮忙方式。',
+  h1: '这个站的成本是时间，不是服务器',
+  lede: '它没有后端、没有数据库，托管在免费的 GitHub Pages 上，所以不存在「服务器快到期了」这件事。要花的是写词条和校对的工夫。这一页按顺序写：为什么做、谁在维护、成本是什么、钱会花在哪、不做什么，最后是收款入口和另外几种帮忙方式。',
+  meta: '不接广告 · 不卖词条位置 · 不做付费墙 · 内容仍按 CC BY 4.0 发布',
+  why: {
+    id: 'why',
+    num: '01',
+    title: '为什么会有这个站',
+    paragraphs: [
+      'AI 说「这里加个兜底」「这是乐观更新」，很多人不敢直接照着改。上网搜，拿到的是英文文档和只讲概念的文章，看完还是不知道手上该怎么写。',
+      '所以每条词条都按同一个顺序回答：这个词指什么，它在页面上长什么样，你要跟 AI 说什么它才做得对。正文是中文，例子和演示都是本地 HTML，断网也能读。',
+      '这类内容没有一步能靠批量生成糊过去：例子要真跑得起来，演示要为这个概念单独设计，外链要核对还在不在。攒得越久越有用，这就是值得支持的那一面。',
+    ],
+  },
+  who: {
+    id: 'who',
+    num: '02',
+    title: '谁在维护',
+    paragraph: '一个人维护。GitHub 上是 YunDaiShu 这一个账号：仓库、Issues 和每一次提交都挂在它下面，可以直接点开核对。',
+    identity: [
+      { label: 'GitHub', value: 'github.com/YunDaiShu', url: SUPPORT_ACCOUNT_URL },
+      // TODO 真名：核实后替换成 { label: '真名', value: '…' }，没核实过就留「（待填）」
+      { label: '真名', value: '真名（待填）' },
+      // TODO 邮件地址：核实后替换成 { label: '邮件地址', value: '…' }，没有公开邮箱就留「（待填）」
+      { label: '邮件地址', value: '邮件地址（待填）' },
+      // TODO 头像：要放头像时替换这一行（value 改指 assets/ 下的图片路径），没有就留「（待填）」
+      { label: '头像', value: '头像（待填）' },
+    ],
+    note: '这几行身份信息只写能公开核实的东西，没核实过的就留「（待填）」，不编。想联系，直接在 Issues 里说，比发私信更容易被看到，也方便别人一起跟进。',
+  },
+  cost: {
+    id: 'cost',
+    num: '03',
+    title: '成本结构',
+    paragraphs: [
+      '托管在 GitHub Pages，免费。没有后端、没有数据库、没有第三方依赖，也没有统计脚本。所以这个站没有服务器账单，不会有续费提醒，也不会因为没人付钱就关掉。',
+      '真实的成本是时间。一条词条要写完这些：正文不少于 600 汉字；一个具体到能照着做的例子；两档提示词，左边是新手容易说错的口语版，右边按做什么、边界、验收三段写；一套为这个概念单独设计的 HTML 演示；3 到 6 步的流程；三条要点各配一个内联演示；一道三选一自测和一段解析；再加几个官方一手外链。',
+      '现在有 {count} 条。其中一部分初稿由 AI 起草，正在逐条人工校对。一次校对通常是：读一遍，把说错的地方改对，把例子换成能跑起来的，再点一遍外链看还在不在。这类活儿没有捷径，只能一条一条来。',
+    ],
+  },
+  spend: {
+    id: 'spend',
+    num: '04',
+    title: '钱会花在哪',
+    paragraphs: [
+      '如果以后开始收到支持，只用在两件事上：一是校对时间，把 AI 起草的初稿逐条过人工，包括重写例子和核对官方外链；二是补齐后续词条。',
+      '这一节现在没有金额、笔数、进度条，因为这些都还是零，写上去就是编的。等真有支持进来，这里会换成能对上账的记录。',
+    ],
+    more: { label: '缺口列在「从这里开始」那三条路线里', href: 'start.html' },
+  },
+  wont: {
+    id: 'wont',
+    num: '05',
+    title: '不做什么',
+    items: [
+      '不接广告。捐赠和广告是两件不同的事：广告是拿版面换钱，看页面的人要付注意力；捐赠是读者自愿给的，页面不该因此改版。这个站现在没有广告位，以后也不会因为有支持就加。',
+      '不卖词条位置，不卖排序，也不接受用钱换收录。',
+      '不做付费墙，不把任何一条现有词条改成收费内容。',
+      '许可不变：词条与风格数据仍按 CC BY 4.0 发布，代码仍按 MIT。有没有人支持，都不影响你在许可范围内转载、改编和商用。',
+    ],
+  },
+  pay: {
+    id: 'pay',
+    num: '06',
+    title: '收款入口',
+    pendingText: '渠道正在开通，暂时可以通过下面这些方式帮忙',
+    pendingNote: '收款渠道开通后，这一节会出现真实的链接；在那之前不会用假按钮占位。',
+    helpTitle: '其他帮忙方式',
+    help: [
+      {
+        title: '提 Issue',
+        before: '哪条写错了、哪个外链失效了，可以到 ',
+        link: { label: 'GitHub Issues', url: SUPPORT_ISSUES_URL },
+        after: ' 说一句，写清词条名就行。',
+      },
+      { title: '纠一条错', before: '错别字、别扭的句子、跑不起来的例子都算。改对一条，比转发十条有用。' },
+      { title: '转发给需要的人', before: '把具体某一条词条发给正为它犯难的人，比发首页有用。' },
+    ],
+  },
+};
+
+/* 填 SUPPORT_LINKS 时最容易写错的是漏了 url、或写成相对地址：构建期直接报错，不带病上线 */
+function assertSupportLinks() {
+  for (const item of SUPPORT_LINKS) {
+    const hasUrl = item && typeof item.url === 'string' && /^https?:\/\//.test(item.url);
+    if (!item || !item.label || !hasUrl) {
+      throw new Error('SUPPORT_LINKS 每项都要写成 { label, url }，url 必须以 http:// 或 https:// 开头：' + JSON.stringify(item));
+    }
+  }
+}
+
+/* 一节的骨架：01 编号 + 标题 + 内容。aria-labelledby 让读屏软件能按小节跳读。
+   小节 id 与标题 id 必须不同（标题加 -title 后缀），同一个 id 挂两次是结构错误。 */
+function supportSecHtml(sec, inner) {
+  const secId = 'support-' + sec.id;
+  const titleId = secId + '-title';
+  return '<section class="support__sec" id="' + secId + '" aria-labelledby="' + titleId + '">'
+    + '<h2 class="support__h2" id="' + titleId + '"><span>' + sec.num + '</span>' + esc(sec.title) + '</h2>'
+    + inner + '</section>';
+}
+
+function supportParagraphsHtml(list, numbers) {
+  return list.map((text) => '<p>' + esc(fillNumbers(text, numbers)) + '</p>').join('');
+}
+
+/* 身份信息：一行一项，有 url 的渲染成外链；值里还带「待填」的加虚线下划线与一行说明区分开 */
+function supportIdentityHtml(rows) {
+  const items = rows.map((row) => {
+    const value = row.url
+      ? '<a href="' + esc(row.url) + '" target="_blank" rel="noopener">' + esc(row.value) + '</a>'
+      : esc(row.value);
+    const stillPlaceholder = row.value.indexOf('待填') >= 0 ? ' is-todo' : '';
+    return '<div class="support-ident__row">'
+      + '<dt class="support-ident__label">' + esc(row.label) + '</dt>'
+      + '<dd class="support-ident__value' + stillPlaceholder + '">' + value + '</dd></div>';
+  }).join('');
+  return '<dl class="support-ident">' + items + '</dl>';
+}
+
+function supportWontHtml(items) {
+  const list = items.map((text) => '<li class="support-wont__item">' + esc(text) + '</li>').join('');
+  return '<ul class="support-wont">' + list + '</ul>';
+}
+
+/* 收款区块：SUPPORT_LINKS 为空时只出一句说明，一个 <a> 都不生成；填了才渲染链接列表 */
+function supportPayBlockHtml(copy) {
+  if (SUPPORT_LINKS.length === 0) {
+    return '<div class="support-pay">'
+      + '<p class="support-pay__note">' + esc(copy.pendingText) + '</p></div>'
+      + '<p class="support-pay__plain">' + esc(copy.pendingNote) + '</p>';
+  }
+  const links = SUPPORT_LINKS.map((item) =>
+    '<li class="support-pay__item"><a class="support-pay__link" href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.label) + '</a></li>').join('');
+  return '<div class="support-pay"><ul class="support-pay__list">' + links + '</ul></div>';
+}
+
+function supportHelpHtml(copy) {
+  const items = copy.help.map((item) => {
+    const link = item.link
+      ? '<a href="' + esc(item.link.url) + '" target="_blank" rel="noopener">' + esc(item.link.label) + '</a>'
+      : '';
+    return '<li class="support-help__item">'
+      + '<b class="support-help__title">' + esc(item.title) + '</b>'
+      + esc(item.before) + link + esc(item.after || '') + '</li>';
+  }).join('');
+  return '<h3 class="support__h3">' + esc(copy.helpTitle) + '</h3>'
+    + '<ul class="support-help">' + items + '</ul>';
+}
+
+function supportPage(terms, base) {
+  assertSupportLinks();
+  const numbers = { count: terms.length };
+  const c = SUPPORT_COPY;
+  const body = '<article class="support">'
+    + crumbHtml(base, [{ label: c.crumb }])
+    + '<header class="support__head">'
+    + '<p class="support__eyebrow">' + esc(c.eyebrow) + '</p>'
+    + '<h1 class="support__h1">' + esc(c.h1) + '</h1>'
+    + '<p class="support__lede">' + esc(fillNumbers(c.lede, numbers)) + '</p>'
+    + '<p class="support__meta">' + esc(c.meta) + '</p>'
+    + '</header>'
+    + supportSecHtml(c.why, supportParagraphsHtml(c.why.paragraphs, numbers))
+    + supportSecHtml(c.who,
+      '<p>' + esc(c.who.paragraph) + '</p>'
+      + supportIdentityHtml(c.who.identity)
+      + '<p>' + esc(c.who.note) + '</p>')
+    + supportSecHtml(c.cost, supportParagraphsHtml(c.cost.paragraphs, numbers))
+    + supportSecHtml(c.spend,
+      supportParagraphsHtml(c.spend.paragraphs, numbers)
+      + '<p class="support__more"><a href="' + base + esc(c.spend.more.href) + '">' + esc(c.spend.more.label) + '</a></p>')
+    + supportSecHtml(c.wont, supportWontHtml(c.wont.items))
+    + supportSecHtml(c.pay, supportPayBlockHtml(c.pay) + supportHelpHtml(c.pay))
+    + '</article>';
+  // page 取 home：与 /start.html、/about.html 一致，顶栏、页脚、暗色变量都按 data-page="home" 出样式
+  return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, side: false, page: 'home' });
+}
+
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
 function feed(terms) {
   const recent = [...terms].sort((x, y) => String(y.updated).localeCompare(String(x.updated))).slice(0, 50);
@@ -2556,7 +2842,7 @@ function feed(terms) {
 
 function sitemap(terms, groups) {
   // 兜底页不进 sitemap（导航与全站入口已移除其链接）
-  const urls = [SITE + '/', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/changelog.html'];
+  const urls = [SITE + '/', SITE + '/start.html', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/support.html', SITE + '/changelog.html'];
   for (const cat of groups.keys()) urls.push(SITE + '/' + cat + '/');
   if (fs.existsSync(path.join(ROOT, 'terms-en'))) {
     const enSlugs = fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json'));
@@ -2649,8 +2935,10 @@ function build() {
   }
   emitPage(ALL_FILE, allPage(terms, ''));
   emitPage('search.html', searchPage(terms, ''));
+  emitPage('start.html', startPage(readStartData(terms), terms, ''));
   emitPage('favorites.html', favoritesPage(terms, ''));
   emitPage('about.html', aboutPage(terms, groups, ''));
+  emitPage('support.html', supportPage(terms, ''));
   emitPage('changelog.html', changelogPage(terms, ''));
   emitPage('index.html', homePage(terms, groups, ''));
   writeCardFragments(terms);

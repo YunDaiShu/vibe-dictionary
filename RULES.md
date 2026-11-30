@@ -11,6 +11,7 @@
 | 1920 宽下不出现横向滚动 | `documentElement.scrollWidth <= window.innerWidth` |
 | 正文栏居中 | 左右外边距差 ≤ 2px |
 | 正文栏宽度合理 | 词条页 980px（参考站 vibe-hub.org/frontend 实测版心 980，±10 容差，tools/test-viewport.mjs 用 970–990）；列表页（首页/全部/搜索/收藏/分类）上限 1840px（㉑ 用户要求铺满：1920 下左右各 40px，原 1580 作废），卡片用 auto-fill 自适应列数 |
+| 叙事页正文列 | `/start.html`、`/support.html` 这类单列长文：外框沿用列表页壳，正文列 1080px（tools/test-viewport.mjs 用 1000–1120，量的是 `.start`/`.support` 内层而非外框），窄屏随视口收缩 |
 | 无元素溢出视口 | 任何元素 `right <= 1920` 且 `left >= 0` |
 | 首屏能看到标题 | `h1` 顶部 < 1080px |
 | 首屏能看到主操作 | 复制按钮顶部 < 1080px；词条页高度 ≥ 36px（参考站实测 .agent-prompt-copy-btn 36px），列表页 ≥ 40px |
@@ -111,6 +112,7 @@
 3. 圆角值只允许取自三档令牌：`--r-1: 8px`、`--r-2: 12px`、`--r-3: 18px`；胶囊形用 `999px`。禁止随手写 5px、7px、13px 这类值。（词条页增补三档参考站实测值：7px（复制按钮/detail-copy-markdown）、9px（主按钮 agent-prompt-copy-btn）、15px（提示词卡 agent-prompt-card），来源 vibe-hub.org/frontend 本地快照实测，其余值仍走三档令牌）
 4. 不支持的浏览器自动回落为普通圆角，**但圆角本身不能缺失**。
 5. 已实测：本机 Edge 158 支持 `corner-shape: squircle`（`CSS.supports('corner-shape','squircle') === true`）。
+6. 这一条由脚本执行：`tools/check.mjs` 的圆角守卫扫描 `assets/*.css`，非令牌值直接构建失败；只有「细线（≤3px 指示条/分隔线）」与「`0`（覆盖上层皮肤的重置）」两类例外，且必须同行写明原因，否则一样失败。
 
 ## R10 · 批次规范：每批 50 条
 

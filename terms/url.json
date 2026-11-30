@@ -1,0 +1,132 @@
+{
+  "slug": "url",
+  "zh": "URL",
+  "en": "URL",
+  "tier": "a",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "统一资源定位符",
+    "网址",
+    "链接地址"
+  ],
+  "aliasNotes": {
+    "网址": "口语里连协议带路径一起叫网址，说的就是 URL",
+    "统一资源定位符": "URL 的字面翻译，规范文档里用这个名字",
+    "URI": "更宽的概念：URL 是 URI 里能定位到东西的那一类"
+  },
+  "canonical": null,
+  "question": "地址栏里 # 后面那串东西，为什么改了页面不刷新也不发请求呢？",
+  "definition": "URL 是标识一个资源位置的字符串，浏览器按段拆开使用。",
+  "example": "https://shop.example.com/orders/SO-20261128-0417?tab=items#refund 这条地址里，https 决定怎么连、shop.example.com 要先换成 IP、/orders/SO-20261128-0417 是服务器认的路径、?tab=items 是给服务端过滤用的参数、#refund 只留在浏览器里负责滚动。把最后那段改掉不会产生任何请求，所以想让服务端知道的事，写进片段是白写的。",
+  "prerequisites": [
+    "dns",
+    "http-status"
+  ],
+  "prompts": {
+    "vague": "我需要把 tab=items 这个状态传给我们后端，随手塞在 # 后面了，为什么服务端一直说没收到？",
+    "precise": "目标：把这条地址里每一段分别由谁解释写清楚，并把这几个状态放回正确的位置。边界：只改地址的构造与读取方式，不要改后端路由；不要把参数继续放在片段里；不要用字符串拼接手搓查询串。验收：用开发者工具的 Network 面板看请求行与请求头各两次，一次确认路径与查询串出现在请求行里，一次确认片段完全没有出现在任何请求里；再把片段改动前后对同一个页面各刷新一次，说明页面为什么没有重新请求。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条地址从地址栏到服务器",
+    "steps": [
+      {
+        "label": "先拆段",
+        "caption": "协议决定怎么连，主机名要交给 DNS 换成 IP",
+        "target": "协议与主机",
+        "highlight": [
+          "origin"
+        ]
+      },
+      {
+        "label": "编出请求行",
+        "caption": "路径和查询串进请求行，主机名单独放进 Host 头",
+        "target": "请求行"
+      },
+      {
+        "label": "服务器只读它认识的段",
+        "caption": "路径决定用哪个处理函数，查询串当作参数，片段已经不存在了",
+        "target": "路由"
+      },
+      {
+        "label": "浏览器收尾",
+        "caption": "页面加载完，浏览器自己去页面里找 id 对得上的元素滚过去",
+        "target": "片段"
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "这条地址实际发出去的请求",
+      "method": "GET",
+      "path": "/orders/SO-20261128-0417?tab=items",
+      "requestHeaders": [
+        "Host: shop.example.com",
+        "Accept: text/html,application/xhtml+xml",
+        "Cookie: sid=8f21c0a4; last=SO-20260910-0088"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"orderId\": \"SO-20261128-0417\",\n  \"amount\": 128.5,\n  \"paidAt\": \"2026-11-28T14:07:33+08:00\"\n}",
+      "note": "整条地址里只有 #refund 这一段没出现：它由浏览器自己留着，用来滚动到页面上那个位置。"
+    }
+  },
+  "points": [
+    {
+      "title": "每一段都有主人",
+      "body": "协议、主机、路径、查询串、片段这五段，分别由浏览器、DNS、服务器、服务端代码、浏览器解释。搞清楚某一段归谁管，就能提前判断一件事能不能靠改地址完成，不用先改代码再试。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "协议：怎么连",
+          "主机：连哪台",
+          "路径：找哪个资源",
+          "查询：带什么条件",
+          "片段：页内哪一处"
+        ]
+      }
+    },
+    {
+      "title": "路径是资源，查询串是条件",
+      "body": "路径应该指向一个东西，查询串描述你要这个样子的它。把筛选条件写进路径，比如 /orders/paid/2026-11，等于给每种组合都造一个资源，路由几天就长得收不住。",
+      "demo": {
+        "kind": "code",
+        "text": "/orders/SO-20261128-0417?tab=items&sort=paid_at"
+      }
+    },
+    {
+      "title": "片段不出门",
+      "body": "浏览器根本不会把 # 后面的内容发给服务器，这是规范里定死的。用它做页内跳转、做前端路由都行，但要指望服务端读它、或者指望它进日志统计，就一定拿不到数据。",
+      "demo": {
+        "kind": "code",
+        "text": "location.hash → '#refund'（只存在于浏览器和地址栏）"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "https://shop.example.com/orders?tab=items#refund 这条地址，哪一段不会发到服务器？",
+    "options": [
+      "#refund 片段",
+      "?tab=items 查询串",
+      "shop.example.com 主机名"
+    ],
+    "answer": 0,
+    "explain": "片段由浏览器在本地消费，从不进入请求报文，所以服务端日志里永远看不到它。查询串会被拼进请求行，主机名会写进 Host 头，这两段服务器都拿得到。想让服务端知道的事写进片段，等于没写。"
+  },
+  "further": [
+    {
+      "label": "MDN · URL 接口",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/URL"
+    },
+    {
+      "label": "RFC 3986 · URI 通用语法",
+      "url": "https://www.rfc-editor.org/rfc/rfc3986"
+    },
+    {
+      "label": "WHATWG · URL 标准",
+      "url": "https://url.spec.whatwg.org/"
+    }
+  ],
+  "updated": "2026-11-30",
+  "subcategory": "地址与请求",
+  "summary": "URL 是一条按段拆开使用的地址：协议决定怎么连，主机决定连哪台，路径找资源，查询串带条件，片段只留在浏览器里。"
+}

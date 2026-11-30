@@ -39,7 +39,7 @@ const S = (m, p) => send(m, p, sessionId);
 await S('Page.enable'); await S('Runtime.enable');
 const ev = async (expr) => { const r = await S('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) return null; return r.result && r.result.value; };
 
-const PAGES = ['/', '/all.html', '/search.html', '/favorites.html', '/frontend/index.html', '/t/state.html', '/t/prompt.html', '/t/cache.html', '/t/multi-turn-rewrite.html'];
+const PAGES = ['/', '/all.html', '/search.html', '/favorites.html', '/frontend/index.html', '/start.html', '/support.html', '/t/state.html', '/t/prompt.html', '/t/cache.html', '/t/multi-turn-rewrite.html'];
 const VIEWPORTS = [
   { w: 1920, h: 1080, base: true },
   { w: 1440, h: 900, base: false },
@@ -73,6 +73,11 @@ const probe = [
   '    mainLeft: mr ? Math.round(mr.left) : null,',
   '    mainRight: mr ? Math.round(document.documentElement.clientWidth - mr.right) : null,',
   '    mainW: mr ? Math.round(mr.width) : null,',
+  // 叙事页（/start、/support）外框是列表页壳、内层才是正文列，量内层才有意义
+  '    proseW: (function () {',
+  '      var p = document.querySelector(\'.start, .support\');',
+  '      return p ? Math.round(p.getBoundingClientRect().width) : null;',
+  '    })(),',
   '    h1Top: h1 ? Math.round(h1.getBoundingClientRect().top) : null,',
   '    btnTop: copyBtn ? Math.round(copyBtn.getBoundingClientRect().top) : null,',
   '    btnH: copyBtn ? Math.round(copyBtn.getBoundingClientRect().height) : null,',
@@ -95,6 +100,8 @@ for (const vp of VIEWPORTS) {
     // 词条页（/t/*）版心/按钮对齐参考站 vibe-hub.org/frontend：实测 mainW=980（1920/1440/1366 三档）、
     // 复制按钮 .agent-prompt-copy-btn 高 36px（参考站实测 36/36），故 /t/ 页单独适配期望，列表页保持原规则
     const isTerm = url.startsWith('/t/');
+    // 叙事页：单列长文（起步路线、支持页），外框为列表页壳，正文列 1080px（RULES R1 表格新增行）
+    const isProse = url === '/start.html' || url === '/support.html';
     const notes = [];
     if (d.scrollW > d.winW) notes.push('横向溢出 ' + d.scrollW + '>' + d.winW);
     // 词条页越界容差：参考站 375 实测 .detail-topbar left=-2、right=innerWidth+2（innerWidth 360 时 362），
@@ -114,8 +121,12 @@ for (const vp of VIEWPORTS) {
       else {
         if (Math.abs(d.mainLeft - d.mainRight) > 2) notes.push('正文未居中（左右 ' + d.mainLeft + '/' + d.mainRight + '）');
         const wide = url === '/' || /^\/(all|search|favorites)/.test(url) || (/^\/[a-z]+\/index\.html$/.test(url) && !url.startsWith('/t/'));
-        const lo = isTerm ? 970 : 640, hi = isTerm ? 990 : wide ? 1842 : 918;
-        if (d.mainW < lo || d.mainW > hi) notes.push('正文栏宽 ' + d.mainW + 'px 不在 ' + lo + '-' + hi + ' 区间');
+        const lo = isTerm ? 970 : isProse ? 1000 : 640;
+        const hi = isTerm ? 990 : isProse ? 1120 : wide ? 1842 : 918;
+        const measured = isProse && d.proseW !== null ? d.proseW : d.mainW;
+        if (measured < lo || measured > hi) {
+          notes.push((isProse ? '正文列宽 ' : '正文栏宽 ') + measured + 'px 不在 ' + lo + '-' + hi + ' 区间');
+        }
       }
       if (d.h1Top === null || d.h1Top >= 1080) notes.push('首屏看不到 h1（top ' + d.h1Top + '）');
       if (url.includes('/t/')) {
@@ -125,7 +136,8 @@ for (const vp of VIEWPORTS) {
       }
       if (d.headerH === null || d.headerH >= 120) notes.push('顶栏高度 ' + d.headerH + 'px ≥ 120');
     }
-    console.log(tag + ' 栏宽 ' + d.mainW + ' 居中 ' + d.mainLeft + '/' + d.mainRight + (notes.length ? '  ✗ ' + notes.join('；') : '  ok'));
+    const shown = isProse && d.proseW !== null ? '正文列 ' + d.proseW + '（外框 ' + d.mainW + '）' : '栏宽 ' + d.mainW;
+    console.log(tag + ' ' + shown + ' 居中 ' + d.mainLeft + '/' + d.mainRight + (notes.length ? '  ✗ ' + notes.join('；') : '  ok'));
     notes.forEach((n) => problems.push(tag + n));
   }
 }

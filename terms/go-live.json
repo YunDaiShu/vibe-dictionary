@@ -1,0 +1,194 @@
+{
+  "slug": "go-live",
+  "zh": "上线",
+  "en": "Go Live",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "ops",
+  "aliases": [
+    "发布",
+    "release",
+    "放量"
+  ],
+  "aliasNotes": {
+    "发布": "日常更常说发布，指把新版本推上去这个动作",
+    "release": "英文里发布和上线经常混用",
+    "放量": "强调按比例逐步放给用户的那一段"
+  },
+  "canonical": null,
+  "question": "代码合并了、服务器也重启了，这就算上线了吗？",
+  "definition": "上线是把新版本放给真实用户使用，并盯住它有没有出问题。",
+  "example": "周四 21:10 先放 5% 流量，盯 30 分钟错误率没动，再放到 25%，凌晨两点推完全量。",
+  "prerequisites": [
+    "gray-release",
+    "rollback",
+    "change-window"
+  ],
+  "prompts": {
+    "vague": "今天要上线，代码已经合进去了，直接重启服务就行吧？",
+    "precise": "目标：把这次上线拆成可回滚的几步，并写清每一步盯哪个指标。边界：只改发布流程，不动业务代码；不要在回滚开关没测过的情况下全量；避开周五下午和月末结算。验收：列出每步的放量比例与观察时长；给出回滚命令和预计恢复时间；上线后两小时的错误率与 P95 贴出来和上线前对照。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次上线的放量顺序，以及每一步出事要付的代价",
+    "steps": [
+      {
+        "label": "产物对齐",
+        "caption": "同一个 commit 出一份产物，各环境都用这一份，别处不要重新构建",
+        "target": "产物",
+        "highlight": [
+          "artifact"
+        ]
+      },
+      {
+        "label": "先放 5%",
+        "caption": "约 209 人先用上，观察 30 分钟的错误率与 P95",
+        "target": "灰度 5%",
+        "highlight": [
+          "canary"
+        ]
+      },
+      {
+        "label": "放到 25%",
+        "caption": "指标没动才继续，动了就停在这一档",
+        "target": "25%",
+        "highlight": [
+          "ramp"
+        ]
+      },
+      {
+        "label": "推完全量",
+        "caption": "挑低峰期推完，回滚窗口至少留两小时",
+        "target": "全量",
+        "highlight": [
+          "full"
+        ]
+      },
+      {
+        "label": "留观察期",
+        "caption": "第二天上午看留存和错误预算，再关掉这次变更",
+        "target": "观察期",
+        "highlight": [
+          "watch"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种放量方式，出问题时受影响的人数（数值为示意）",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "全量直推",
+          "style": {
+            "width": "100%"
+          },
+          "value": "4,180 人同时换版本",
+          "note": "出事影响全部用户，回滚大约 12 分钟"
+        },
+        {
+          "label": "灰度 5%",
+          "style": {
+            "width": "18%"
+          },
+          "value": "209 人先试",
+          "note": "出事只波及这 209 人"
+        },
+        {
+          "label": "灰度加开关",
+          "style": {
+            "width": "18%"
+          },
+          "value": "209 人，开关 8 秒关掉",
+          "note": "先止血，再慢慢查原因"
+        }
+      ],
+      "tips": [
+        "各环境用同一份产物，别在发布机上重新构建一次",
+        "5% 这一档是拿小代价换信息，观察时间不能省",
+        "指标一旦动了，停在这一档比往回撤更快",
+        "全量挑低峰期推，出问题时接得住",
+        "观察期没走完就关单，等于把问题留给周末"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "部署完不等于上线完",
+      "body": "部署说的是机器上跑起了新版本，上线说的是真实用户开始走新版本。中间还隔着放量、观察和一条能退回来的路。三件事都做完，这次变更才算落地。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "部署完成",
+          "放量观察",
+          "可回滚"
+        ]
+      }
+    },
+    {
+      "title": "回滚的速度决定敢不敢上线",
+      "body": "上线时最贵的不是出错，是出错之后撤不回来。关开关 8 秒、回滚镜像 12 分钟、重新构建 40 分钟，差了三个量级。哪条路能走，事先就该知道。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "关开关",
+            "width": "8%",
+            "value": "8 秒"
+          },
+          {
+            "label": "回滚镜像",
+            "width": "30%",
+            "value": "12 分钟"
+          },
+          {
+            "label": "重新构建",
+            "width": "100%",
+            "value": "40 分钟"
+          }
+        ]
+      }
+    },
+    {
+      "title": "挑时间上线，本身就是流程的一部分",
+      "body": "周五下午五点、大促前一小时、财务月末结账，这几个时间点出问题没人能及时接手。把上线安排在工作日上午，比多写三页流程文档都省事。",
+      "demo": {
+        "kind": "quote",
+        "text": "周五下午五点上线，出事时找不到人接，问题就要挂到周一。"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "周四晚上代码已经部署到全部机器，但只放了 5% 流量。这次算上线完成了吗？",
+    "options": [
+      "没有，流量还没放完，观察期也没走完",
+      "算，机器上已经是新版本了",
+      "算，只要构建通过就算"
+    ],
+    "answer": 0,
+    "explain": "部署只说明机器上有新版本。上线还包括把流量逐级放给真实用户、盯住指标、保留一段能回滚的窗口。5% 这一档如果错误率平稳，才继续往上放；指标动了就停在这一档，甚至直接退回去。构建通过只说明产物能出来，离用户用上还差很远。"
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · CanaryRelease",
+      "url": "https://martinfowler.com/bliki/CanaryRelease.html"
+    },
+    {
+      "label": "Martin Fowler · BlueGreenDeployment",
+      "url": "https://martinfowler.com/bliki/BlueGreenDeployment.html"
+    },
+    {
+      "label": "Kubernetes · Deployment 与滚动更新",
+      "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+    }
+  ],
+  "updated": "2026-11-30",
+  "summary": "把新版本按比例放给真实用户，盯住指标，并且留一条几分钟内退得回来的路。"
+}
