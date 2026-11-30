@@ -3,11 +3,11 @@
    检查项：重复 id、view-transition 重名、图片 alt、按钮/链接可读名称、
    圆角形状（该圆的圆、该曲的曲）、[hidden] 是否真的隐藏、暗色对比度、
    减少动效下内容是否仍可见、是否加载了不存在的字体、外部请求数、控制台报错。 */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
+import { launchBrowser } from './browser.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PORT = 6400 + Math.floor(Math.random() * 200);
@@ -27,15 +27,8 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(PORT, '127.0.0.1', r));
 
-const candidates = [
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-];
-const browser = candidates.find((p) => fs.existsSync(p));
-if (!browser) { console.log('跳过：未找到 Edge/Chrome 可执行文件'); server.close(); process.exit(0); }
-
 const profile = path.join(os.tmpdir(), 'vibe-audit-' + process.pid);
-const child = spawn(browser, ['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const child = launchBrowser(['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + profile, '--no-first-run', 'about:blank']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let wsUrl = null;

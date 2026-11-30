@@ -28,6 +28,7 @@
 - 一道三选一的自测，选完给解释，可以重做
 - 三条要点，每条正文旁边配一个内联演示，有对比条、间距样张、代码块这些形态
 - 官方外链，指向 MDN、web.dev 这类一手来源
+- 一个「这一条哪里不对？」的链接，点开就是预填好词条名、slug 与页面地址的 Issue 新建页
 
 页面左侧有本页目录，右上角可以把整条词条复制成 Markdown。
 
@@ -47,6 +48,7 @@
 | 收藏 | `favorites.html` | 收藏的词条与风格，存在浏览器本地 |
 | 搜索 | `search.html` | 站内搜索，索引是构建时生成的 `index.json` |
 | 支持本站 | `support.html` | 成本结构与「不做什么」：不接广告、不卖词条位置、不做付费墙；收款渠道未开通时不渲染假按钮 |
+| 兜底页 | `404.html` | 任意没命中的地址都落到这一页：说明地址没了，再给三条出路（站内搜索 / 起步路线 / 全部词条）。不进 sitemap |
 
 另外有 13 条英文词条放在 `en/`，还有 `rss.xml`、`sitemap.xml`（820 条 URL）和 `robots.txt`。
 
@@ -93,21 +95,21 @@ node tools/build.mjs
 
 ## 五条校验
 
-改完数据都要跑一遍。前两条只有 Node 就够，后三条需要本机装了 Edge。
+改完数据都要跑一遍。前两条只有 Node 就够；后三条要真实浏览器，本机装了 Edge 或 Chrome 即可，CI 里由 `browser` job 自动探测。
 
 | 命令 | 作用 |
 | --- | --- |
 | `node tools/build.mjs` | 生成全部页面、`sitemap.xml`、`index.json`、`rss.xml` |
-| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、CSS 与首屏 JS 的 gzip 体积 |
+| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、404 兜底页（单 h1 / 站点前缀 / 不进 sitemap）、CSS 与首屏 JS 的 gzip 体积 |
 | `node tools/audit.mjs` | 用真实浏览器复查全局规则与无障碍，包括重复 id、按钮可读名称、圆角形状、`[hidden]` 是否真的隐藏、暗色对比度、减少动效下内容是否可见、外部请求数、控制台报错 |
 | `node tools/test-viewport.mjs` | 1920×1080 基准视口逐条实测（词条页 980px、列表页 ≤1840px、叙事页正文列 1080px），再测 1440×900、1366×768、768×1024、375×812 四档回归视口 |
 | `node tools/test-ui.mjs` | 交互实测，覆盖复制按钮、分步演示、自测、键盘聚焦 |
 
 想一次跑完就执行 `npm run verify`。
 
-CI 只跑 ubuntu 上不需要浏览器的部分，也就是构建、`check.mjs`，以及一次「构建产物与提交内容一致」的 `git status --porcelain` 检查。构建产物是提交进仓库的，构建完工作区必须干净。`audit`、`test-viewport`、`test-ui` 三项要有本机 Edge，放在本地跑。
+CI 跑两个 job。`verify` 在 ubuntu 上做构建、`check.mjs`，再比一次「构建产物与提交内容一致」（`git status --porcelain`）——产物是提交进仓库的，构建完工作区必须干净。`browser` 同样在 ubuntu 上，先探测 runner 上的 Chrome（没有就装），再跑 `test-viewport`、`test-ui`、`audit` 三项。浏览器路径由 `tools/browser.mjs` 跨平台查找，可用 `CHROME_PATH` 覆盖。
 
-体积数字以 `check.mjs` 的输出为准。最近一次实测是全站 CSS 合计 gzip 42.5KB，首屏 JS 18.1KB。CSS 预算上限 48KB，写在 `RULES.md` 里，调整要在 `check.mjs` 注明原因，改过样式之后这两个数字会有零点几 KB 的浮动。
+体积数字以 `check.mjs` 的输出为准。最近一次实测是全站 CSS 合计 gzip 42.8KB，首屏 JS 18.1KB。CSS 预算上限 48KB，写在 `RULES.md` 里，调整要在 `check.mjs` 注明原因，改过样式之后这两个数字会有零点几 KB 的浮动。
 
 ## 部署到 GitHub Pages
 
@@ -152,6 +154,7 @@ Vibe Dictionary/
 ├── search.html            生成的搜索页
 ├── favorites.html         生成的收藏页
 ├── motion/index.html      生成的动效演示
+├── 404.html               生成的兜底页（站内链接写站点根前缀，任意深度 URL 都不会断）
 ├── start.html             生成的起步路线页（三条路线串已有词条）
 ├── support.html           生成的支持页（成本、不做什么、收款入口开关）
 ├── index.json             生成的搜索索引

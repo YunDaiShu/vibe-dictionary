@@ -20,6 +20,9 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const TERMS_DIR = path.join(ROOT, 'terms');
 const SITE = 'https://yundaishu.github.io/vibe-dictionary';
+// 站点子路径（GitHub Pages 项目页前缀）。404.html 会在任意深度的 URL 上被返回，
+// 页内链接必须写成站点根相对路径，用 index.html 这种相对路径在 /foo/bar/baz 下会解析错。
+const SITE_PATH = new URL(SITE).pathname.replace(/\/$/, '') + '/';
 const SITE_NAME = 'Vibe 术语词典';
 // 页脚 GitHub 仓库地址：若仓库地址不同，改这一行
 const REPO_URL = 'https://github.com/yundaishu/vibe-dictionary';
@@ -1361,6 +1364,30 @@ function termSecPart5(t, base, d) {
     + '</section></div>';
 }
 
+/* 词条纠错入口：指向「标题与正文都已填好」的 GitHub Issue 新建页。
+   中文必须整个编码，否则浏览器会在第一个未编码汉字处把 URL 截断；
+   正文里带上词条名、slug 与线上地址，读者只需要回答「哪里不对」「期望怎么说」两问。 */
+function termIssueHref(t) {
+  const title = '[词条纠错] ' + t.zh + '（' + t.slug + '）';
+  const body = [
+    '### 哪一处不对',
+    '（写到第几条要点、演示的第几步，或者哪句话就行）',
+    '',
+    '### 你期望它怎么说',
+    '',
+    '---',
+    '- 词条：' + t.zh + '（' + t.en + '）',
+    '- slug：' + t.slug,
+    '- 页面：' + SITE + '/t/' + t.slug + '.html',
+  ].join('\n');
+  return REPO_URL + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+}
+
+function termIssueHtml(t) {
+  return '<p class="term-issue">这一条哪里不对？'
+    + '<a class="term-issue__link" href="' + esc(termIssueHref(t)) + '" target="_blank" rel="noopener">点开就是填好的 Issue 新建页，改两行字就能提交 ↗</a></p>';
+}
+
 function termSecPart6(t, base, d, motionSec, stylesSec) {
   return '<section class="points-section" id="points"><h2 class="section-title">三条要点</h2>'
     + '<div class="distinction-grid">' + d.points + '</div></section>'
@@ -1372,6 +1399,7 @@ function termSecPart6(t, base, d, motionSec, stylesSec) {
       + '<div class="reference-list">' + d.furtherItems + '</div>'
       + '<p class="source-note">以上为该词条的事实核对来源，正文解释由本站编辑撰写并逐条核对；示例数值为说明用的示意值，非引自上述资料。</p>'
       + '</section>' : '')
+    + termIssueHtml(t)
     + '</div></div>';;
 }
 
@@ -2816,6 +2844,47 @@ function supportPage(terms, base) {
   return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, side: false, page: 'home' });
 }
 
+/* ───────────────────── 404 页（/404.html） ─────────────────────
+   GitHub Pages 对任何不存在的地址都返回这一页，所以它也会在 /foo/bar/baz 这类深层路径下渲染。
+   因此 base 传的是站点子路径 SITE_PATH（/vibe-dictionary/），不是 ''：页内每个
+   href/样式/脚本都必须从站点根算起，相对路径在深层 URL 下会解析到错误位置。
+   这一页不进 sitemap（tools/check.mjs 的固定页常量 8 不动），也不加面包屑：
+   没有可表达的位置，面包屑在这里只能是假层级。 */
+const NOT_FOUND_COPY = {
+  eyebrow: '404',
+  h1: '这个地址没有内容',
+  lede: '链接可能抄漏了一段，也可能这个页面从来没有存在过。',
+  legacy: '如果你是从旧链接过来的，词条地址可能改过：现在每条词条都在 t/<slug>.html 下面。',
+  desc: '这个地址没有内容。可以改用站内搜索、起步路线，或者直接看全部词条。',
+  // 三条出路：先用搜索找具体某个词，再按路线从头读，最后是完整目录
+  exits: [
+    { label: '站内搜索', href: 'search.html', why: '输入术语的中文名或英文名，搜索在本机浏览器里跑完，不联网。' },
+    { label: '起步路线', href: 'start.html', why: '三条按顺序排好的路线，从最基础的词开始，每条都写了大概要花多久。' },
+    { label: '全部词条', href: 'index.html', why: '按分类铺开的完整目录，编号、中文名和一句话定义都在同一页里。' },
+  ],
+};
+
+function notFoundExitHtml(exit, base) {
+  return '<li class="start-step">'
+    + '<a class="start-step__link" href="' + base + exit.href + '">' + esc(exit.label) + '</a>'
+    + '<span class="start-step__why">' + esc(exit.why) + '</span></li>';
+}
+
+function notFoundPage(base) {
+  const c = NOT_FOUND_COPY;
+  const body = '<article class="start">'
+    + '<header class="start__head">'
+    + '<p class="start__eyebrow">' + esc(c.eyebrow) + '</p>'
+    + '<h1 class="start__h1">' + esc(c.h1) + '</h1>'
+    + '<p class="start__lede">' + esc(c.lede) + '</p>'
+    + '<p class="start__lede">' + esc(c.legacy) + '</p>'
+    + '</header>'
+    + '<ul class="start-steps">' + c.exits.map((exit) => notFoundExitHtml(exit, base)).join('') + '</ul>'
+    + '</article>';
+  // page 取 home：与 /start.html、/support.html 同一条外壳，顶栏、页脚、暗色变量才不会缺样式
+  return layout({ title: c.h1 + ' · ' + SITE_NAME, desc: c.desc, path: '/404.html', base, body, wide: false, side: false, page: 'home' });
+}
+
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
 function feed(terms) {
   const recent = [...terms].sort((x, y) => String(y.updated).localeCompare(String(x.updated))).slice(0, 50);
@@ -2940,6 +3009,8 @@ function build() {
   emitPage('about.html', aboutPage(terms, groups, ''));
   emitPage('support.html', supportPage(terms, ''));
   emitPage('changelog.html', changelogPage(terms, ''));
+  // 404 页的 base 是站点子路径（不是 ''）：这页在任意深度的 URL 上返回，链接必须从站点根算起
+  emitPage('404.html', notFoundPage(SITE_PATH));
   emitPage('index.html', homePage(terms, groups, ''));
   writeCardFragments(terms);
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));

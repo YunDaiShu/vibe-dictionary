@@ -1,10 +1,10 @@
 /* tools/test-viewport.mjs — R1 的执行者：1920×1080 基准 + 三个回归视口
    输出实测数字，任一不过 exit 1。 */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
+import { launchBrowser } from './browser.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PORT = 5544, CDP = 9944;
@@ -19,9 +19,8 @@ const serve = http.createServer((q, r) => {
 });
 await new Promise((res) => serve.listen(PORT, '127.0.0.1', res));
 
-const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const prof = path.join(os.tmpdir(), 'vibe-vp-' + process.pid);
-const child = spawn(EDGE, ['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + prof, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const child = launchBrowser(['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + prof, '--no-first-run', 'about:blank']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let wsUrl = null;
 for (let i = 0; i < 80; i++) {

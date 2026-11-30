@@ -22,7 +22,7 @@
 ## R2 · 这条规定由脚本执行，不靠自觉
 
 `tools/test-viewport.mjs` 逐条实测并输出数字，任一不过 `exit 1`；
-它已被 `npm run verify` 与 CI 引用，所以违反 R1 的提交无法通过。
+它已被 `npm run verify` 与 CI 引用，所以违反 R1 的提交无法通过。CI 里 `verify` job 跑构建与 `check.mjs`，`browser` job 在 ubuntu 上探测 Chrome 后跑视口、交互、无障碍三项——本地不跑也不影响它们被守。
 
 ## R4 · 演示优先定制，模板只是退路
 

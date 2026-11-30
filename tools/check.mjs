@@ -202,6 +202,32 @@ for (const rel of navPages) {
 }
 say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 5 项' : navBad + ' 处不一致');
 
+// 404 守卫：GitHub Pages 会用 404.html 兜底**任意深度**的未命中路径，所以页内链接必须写成
+// 站点根相对路径（带 SITE 的子路径前缀）。写成 index.html 这类相对路径，在 /foo/bar/baz 下会解析错，
+// 而这条错只有真到生产环境的深层 URL 才会暴露，本地直接打开 404.html 看不出来。
+const siteHit = buildSource.match(/const SITE = '([^']+)'/);
+const SITE_PATH = siteHit ? new URL(siteHit[1]).pathname.replace(/\/$/, '') + '/' : '';
+const nfPath = path.join(ROOT, '404.html');
+let nfBad = 0;
+if (!SITE_PATH) { nfBad++; problems.push('404 守卫：build.mjs 里找不到 SITE 常量'); }
+if (!fs.existsSync(nfPath)) { nfBad++; problems.push('缺少 404.html（GitHub Pages 兜底页）'); }
+else {
+  const nf = fs.readFileSync(nfPath, 'utf8');
+  if ((nf.match(/<h1/g) || []).length !== 1) { nfBad++; problems.push('404.html 应恰好有一个 h1'); }
+  if (/href="#"/.test(nf)) { nfBad++; problems.push('404.html 里有 href="#" 的空链接'); }
+  // 逐个看页内所有 href/src：跳过外链、协议相对、纯锚点，剩下的站内地址
+  // 必须带站点前缀。相对路径（start.html、../index.html、assets/x.css）在这里会被抓出来——
+  // 这正是 404 页最容易犯、也最难在本地发现的错。
+  const allLinks = [...nf.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]);
+  const internal = allLinks.filter((u) => u && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u));
+  const wrong = internal.filter((u) => !u.startsWith(SITE_PATH));
+  if (wrong.length) { nfBad++; problems.push('404.html 站内链接必须是站点根相对路径 ' + SITE_PATH + '，违规：' + wrong.slice(0, 3).join(', ')); }
+}
+// 兜底页不进 sitemap：搜索引擎不需要索引一个"这里什么都没有"的页面
+const smXml = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8') : '';
+if (smXml.includes('/404.html')) { nfBad++; problems.push('sitemap.xml 不应包含 404.html'); }
+say('404 兜底页', nfBad === 0 ? '单 h1 · 前缀 ' + SITE_PATH + ' · 不在 sitemap' : nfBad + ' 处问题');
+
 say('CSS 合计（gzip）', (css / 1024).toFixed(1) + ' KB');
 // 页面专属 CSS（assets/mtr.css）：mtr.css 已并入 components.css（③v2），守卫保留：文件不存在按 0 计，预算 12 KB 不变
 const mtrCssPath = path.join(ROOT, 'assets', 'mtr.css');

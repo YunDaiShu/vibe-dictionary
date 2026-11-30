@@ -1,9 +1,9 @@
 /* tools/test-ui.mjs — headless 实测：溢出 / 复制 / 步进 / 自测 / 键盘 */
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import http from 'node:http';
+import { launchBrowser } from './browser.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const PORT = 5533, CDP = 9933;
@@ -18,9 +18,8 @@ const serve = http.createServer((q, r) => {
 });
 await new Promise((res) => serve.listen(PORT, '127.0.0.1', res));
 
-const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p));
 const prof = path.join(os.tmpdir(), 'vibe-ui-' + process.pid);
-const child = spawn(EDGE, ['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + prof, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const child = launchBrowser(['--headless=new', '--remote-debugging-port=' + CDP, '--user-data-dir=' + prof, '--no-first-run', 'about:blank']);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let wsUrl = null;
 for (let i = 0; i < 80; i++) {

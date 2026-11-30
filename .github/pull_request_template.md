@@ -8,7 +8,7 @@
 
 - [ ] 跑过 `node tools/build.mjs`，构建产物已一起提交
 - [ ] 跑过 `node tools/check.mjs`，输出里没有失败项
-- [ ] 改了样式或页面结构时，跑过 `node tools/audit.mjs`、`node tools/test-viewport.mjs`、`node tools/test-ui.mjs`（这三项需要本机 Edge，CI 不跑）
+- [ ] 改了样式或页面结构时，跑过 `node tools/audit.mjs`、`node tools/test-viewport.mjs`、`node tools/test-ui.mjs`（CI 的 `browser` job 也会跑这三项；本地跑需要有 Edge/Chrome）
 
 内容质量：
 
