@@ -1,0 +1,60 @@
+{
+  "slug": "go-live",
+  "question": "The code is merged and the service has been restarted. Is that it, is it live?",
+  "definition": "Going live puts a new version in front of real users and keeps watching it for trouble.",
+  "example": "Thursday at 21:10, 5% of traffic goes to the new version. Error rate and P95 hold for thirty minutes, so it goes to 25%, and the rest at two in the morning. Of 4,180 users, 209 were on the new version while being wrong cost the least.",
+  "summary": "Put the new version in front of real users in steps, watch the numbers, and keep a way back that takes minutes.",
+  "prompts": {
+    "vague": "We are releasing today and the code is already merged, so I just restart the service, right?",
+    "precise": "Goal: break this release into steps that can each be undone, and say which metric each step watches. Boundaries: the release process only, no business code; no full rollout before the rollback has been tested; not Friday afternoon, not the hour before a sale, not month-end close. Acceptance: the traffic percentage and watch time for each step; the rollback command and the expected time to recover; error rate and P95 for two hours after, next to the same figures from before."
+  },
+  "points": [
+    {
+      "title": "Deployed is not live",
+      "body": "A deploy is the new version running on the machines. Live is real users running it. Between the two sit the ramp, the watching and a path back, and only when all three are done has the change landed. Restarting a service and going home ends the deploy and leaves the release open."
+    },
+    {
+      "title": "How fast you can go back decides how often you dare ship",
+      "body": "The expensive part is not shipping a fault, it is not being able to take it back. Flipping a switch is 8 seconds, rolling the image back is 12 minutes, rebuilding is 40, and those are three different orders. Which of them is available should be known before the release starts, not discovered while the error rate is climbing."
+    },
+    {
+      "title": "Picking the time is part of the process",
+      "body": "Friday at five, an hour before a sale, month-end close: a problem at any of those lands on nobody, and the incident waits until Monday with everything it collected. A weekday morning costs nothing and buys the hours in which a fault can still be fixed the same day."
+    }
+  ],
+  "flow": {
+    "title": "The ramp for one release, and what each step costs if it goes wrong",
+    "steps": [
+      {
+        "label": "One artifact for every environment",
+        "caption": "One commit, one build, the same file everywhere. Nothing is rebuilt on the release machine."
+      },
+      {
+        "label": "5% first",
+        "caption": "About 209 people get it, and error rate and P95 are watched for 30 minutes."
+      },
+      {
+        "label": "Then 25%",
+        "caption": "It only moves on if the metrics are flat. If they move, this step is where it stays."
+      },
+      {
+        "label": "Full traffic",
+        "caption": "Finished in the quiet hours, with at least two hours of rollback window kept open."
+      },
+      {
+        "label": "Keep watching",
+        "caption": "The next morning, look at retention and the error budget before closing the change."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Code is on every machine on Thursday night, but only 5% of traffic reaches it. Is the release finished?",
+    "options": [
+      "No, the traffic has not all moved and the watch period has not run",
+      "Yes, the new version is on the machines",
+      "Yes, the build passed"
+    ],
+    "answer": 0,
+    "explain": "A deploy only says the machines have the new version. Live also means handing traffic to real users in steps, watching the numbers, and keeping a window in which going back is still cheap. Five percent is where you find out whether the error rate holds; if it moves, this is the step to stay on or retreat from. A passing build says an artifact came out, and nothing about the people using it."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "header",
+  "question": "What is the strip across the top of a page, the one with the logo and the navigation, actually called?",
+  "definition": "The page header is the bar across the top of a page: site identity, main navigation and the usual actions.",
+  "example": "Taking the header from 88px down to 64px gained a line of body text above the fold and dropped no navigation item at 1920 wide. On a 1080 tall screen the 88px bar eats 8% of the first view and leaves 992px for the content; the 64px bar eats 6% and the identity, six navigation items and the search icon still fit on one line.",
+  "summary": "The bar across the top holding the site identity, the main navigation and the usual actions, and it comes out of the first screen's budget.",
+  "prompts": {
+    "vague": "We made the nav bar a frosted translucent strip that follows the scroll, and on phones it now sits on top of the content.",
+    "precise": "Goal: a header that sticks while scrolling and comes down to 56px on mobile. Boundaries: the header component and its height variable only, no change to body spacing and no change to the number of navigation items; the sticky background has to be opaque. Acceptance: one screenshot each at 1920 and 375 wide, no horizontal scroll at either; the header still at the top when scrolled to the third point; Tab moving through every navigation item in order."
+  },
+  "points": [
+    {
+      "title": "The header answers which site this is",
+      "body": "The identity sits on the left, the current section and the usual actions on the right. Scrolled a thousand pixels into the page, the header is the only thing still able to say where you are. Swap the identity for an icon whose meaning is not obvious and that answer is gone, which is why the logo is not decoration at the top of the file."
+    },
+    {
+      "title": "Height is a budget taken from above the fold",
+      "body": "On a 1920 by 1080 screen an 88px header takes 8%. Going to 64px buys back a line of body text and deletes nothing. The height comes out of the content rather than out of the header, so the number is worth choosing after deciding what this screen most needs to show, not before."
+    },
+    {
+      "title": "A sticky header needs room left for anchors",
+      "body": "Once the header follows the scroll, it has to not cover what an anchor jumps to. scroll-padding-top on the root element, set to the height of the header, keeps that space clear. Without it, a link from the table of contents lands with the heading tucked behind the bar, and the reader arrives mid-sentence."
+    }
+  ],
+  "flow": {
+    "title": "One set of navigation, three header heights, and what each takes off the first screen",
+    "steps": [
+      {
+        "label": "88px, two rows",
+        "caption": "Two rows of content plus a search box, and the first screen loses a chunk of itself."
+      },
+      {
+        "label": "64px, one row",
+        "caption": "Identity and navigation fit on one line once the search box folds into an icon."
+      },
+      {
+        "label": "48px after scrolling",
+        "caption": "Only the identity and one menu entry are left, and the body text comes back into view."
+      },
+      {
+        "label": "56px on mobile",
+        "caption": "Navigation folds into a drawer, and the bar keeps the identity and the menu button."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After the header goes sticky, jumping from the contents list leaves the heading half hidden. What fixes it?",
+    "options": [
+      "scroll-padding-top on the root element, equal to the header height",
+      "Making the header semi-transparent",
+      "Pushing the whole body down by 64px"
+    ],
+    "answer": 0,
+    "explain": "An anchor jump puts its target at the very top of the viewport, which is exactly where the sticky header sits. scroll-padding-top has the browser leave that much space free, so the heading stops below the bar. Semi-transparency only lets the heading show through dimly and it stays unreadable. Pushing the body down adds an empty band to every page and can break a grid that was already aligned."
+  }
+}

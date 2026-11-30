@@ -1,0 +1,56 @@
+{
+  "slug": "merge-conflict",
+  "question": "Pulling code throws up a wall of angle brackets and equals signs. Which side am I supposed to delete?",
+  "definition": "A merge conflict is one spot edited on both sides, where a person has to decide what survives.",
+  "example": "Between <<<<<<< HEAD and ======= is this branch's version, 8000. Between ======= and >>>>>>> feat is the version coming in, 5000. The line under the block, const retries = 2, sits outside it, which means both sides agree on it and there is nothing to decide there. Only the lines inside the markers are yours to choose between.",
+  "summary": "It appears only where both sides touched the same lines. Different files, or two stretches far enough apart, merge on their own with nobody asked.",
+  "prompts": {
+    "vague": "Every time a conflict shows up I panic and worry I will delete the wrong thing. How do I read these symbols, and how do I check afterwards that I did not break anything?",
+    "precise": "Goal: read the conflict markers and resolve this one safely. Boundaries: this single conflict only, nothing discarded wholesale from either side, a check run after resolving. Acceptance: which side each of the three markers stands for; the three steps of resolving it; the check run afterwards and what it said."
+  },
+  "points": [
+    {
+      "title": "Read what each side meant before touching anything",
+      "body": "Git has already laid both versions out. git show :2:filename is what your branch has, :3: is what is being merged in, and :1: is the ancestor the two sides started from. Files still waiting on you appear in git status --short as UU. One setting removes most of the guesswork: git config merge.conflictStyle diff3 puts the ancestor version inside the conflict block as well, marked with vertical bars, so you can see where each side began editing. The default style shows only the two sides, and two similar-looking edits then give no way of telling which one dropped the other's context."
+    },
+    {
+      "title": "Every marker has to come out",
+      "body": "One marker left behind costs more than it looks. <<<<<<< is not legal JavaScript, so node --check reports SyntaxError: Unexpected token '<<' with a line number, and that is the lucky version, because the mistake is visible. The unlucky version is a marker left in Markdown, SQL or JSON: ======= is a valid rule in Markdown and part of a comment in SQL, so it ships quietly, an extra row of equals signs on the page or a missing condition in the query. The closing move is mechanical: run git diff --check before committing and it reports each leftover marker line by line as leftover conflict marker and exits non-zero; once the file is clean, the same command returns 0."
+    },
+    {
+      "title": "Verify after resolving",
+      "body": "It merges and it still works are two different acceptance points. Syntax is caught by node --check or one build; meaning is only caught by running the tests. The everyday shape of this: one side raises a timeout from 3000 to 5000, the other takes it to 8000, you keep 8000. Both sides are syntactically fine and the build passes, but retries is still 2, so the total wait went from 6 seconds to 16 and nobody sees it before a load test. The order is: run the tests, start it once locally, and only then git add. After git add the markers are gone, and having another look means git checkout -m to replay the conflict."
+    }
+  ],
+  "flow": {
+    "title": "The three sections of a conflict block",
+    "steps": [
+      {
+        "label": "The top section",
+        "caption": "From the first marker to the equals signs is this branch's version."
+      },
+      {
+        "label": "The bottom section",
+        "caption": "From the equals signs to the last marker is the version being merged in."
+      },
+      {
+        "label": "Decide",
+        "caption": "Keep one, fuse the two into something neither side wrote, or drop both and rewrite."
+      },
+      {
+        "label": "Strip the markers, then verify",
+        "caption": "Every marker has to be gone, and then a check run to confirm nothing broke."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the one thing to do after the conflict is resolved?",
+    "options": [
+      "Run the checks and tests to confirm nothing broke",
+      "Commit immediately and stop looking",
+      "Keep both sides"
+    ],
+    "answer": 0,
+    "explain": "Resolving is a choice about meaning, and passing syntax does not make the behaviour correct; two sides that each ran fine and contradict each other happens every week. Committing immediately confuses the markers being gone with the merge having worked, and the markers going away only means Git no longer needs your decision, never that you decided right. Keeping both sides swaps a decision for a pile: the same variable assigned twice, the later one winning, so both look served and only one is live."
+  }
+}

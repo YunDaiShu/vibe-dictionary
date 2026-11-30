@@ -1,0 +1,56 @@
+{
+  "slug": "ab-testing",
+  "question": "If we change the button copy, might conversion go up? How would I say that with a straight face?",
+  "definition": "A/B testing runs two versions at once and compares them through a random split of traffic.",
+  "example": "5,021 visitors saw version A and 4,987 saw version B. The only difference between the two groups was the text on the button: same colour, same position, same page around it. A took 312 sign-ups, which is 6.21%; B took 348, which is 6.98%. The question is whether 0.76 points is bigger than the wobble the split would produce on its own.",
+  "summary": "Two versions live at once, differing in one place, split at random, compared at a sample size worked out before the run. The figures here are illustrative.",
+  "prompts": {
+    "vague": "We restyled the homepage, it looks better than the old one, so can we just switch it over and see whether the numbers go up?",
+    "precise": "Goal: one experiment that changes a single thing and measures what the button text does to sign-ups. Boundaries: the words on the button only, no change to colour, position or anything else on the page; half the traffic per group; sample size from a 4.8% baseline and a 0.6 point minimum detectable effect. Acceptance: the sample size needed and the days it will take; the rule for calling a result significant; both groups' impressions, sign-ups and confidence interval once it has run."
+  },
+  "points": [
+    {
+      "title": "One change at a time",
+      "body": "One difference between the groups is what lets the result land on that difference. Change the copy, the colour and the position together and a rise has three candidates with no way to separate them, so the next release is a guess again and the whole exercise has to be rebuilt as separate tests. A single change costs more experiments and each of them answers a question."
+    },
+    {
+      "title": "Work out the sample size before reading the result",
+      "body": "A 4.8% baseline with 0.6 points worth detecting needs roughly twenty thousand impressions per side. Stopping at five thousand means the difference on screen is still inside the noise, and the daily peek at the numbers mostly teaches a team to stop on a good morning. Deciding the days up front is duller and it is the part that makes the answer hold."
+    },
+    {
+      "title": "A flat result is a result",
+      "body": "The test group did not win, so the change is not worth shipping, and that is worth as much as a win: it closes the suggestion for good instead of leaving it to come back next quarter. The figures in this entry are made up to show the arithmetic, n = 16 × p(1 - p) / δ² = 16 × 0.0457 / 0.000036 ≈ 20,300 per group, and the number only means something once it is recomputed with your own baseline."
+    }
+  ],
+  "flow": {
+    "title": "One experiment that can answer the question, against three that cannot (figures illustrative)",
+    "steps": [
+      {
+        "label": "Change one thing",
+        "caption": "The single difference between the two groups is the wording on the button."
+      },
+      {
+        "label": "Split at random",
+        "caption": "Bucket by user ID modulo, so the same person sees the same version each time they arrive."
+      },
+      {
+        "label": "Collect enough of it",
+        "caption": "At a 4.8% baseline each side needs about twenty thousand impressions. It has reached five thousand."
+      },
+      {
+        "label": "Read the significance",
+        "caption": "0.76 points apart, about 1.54 standard errors, short of the 95% bar."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Both groups have run five thousand impressions and the test group is 0.76 points ahead. What next?",
+    "options": [
+      "Check the significance, then keep running or shelve it",
+      "Give the test version to everyone now",
+      "Run five hundred more each and decide"
+    ],
+    "answer": 0,
+    "explain": "At five thousand impressions a 0.76 point gap is about 1.5 standard errors, which is not enough to rule out ordinary movement. Shipping it to everyone turns one wobble into a conclusion that nobody can undo, since the losing version is gone from traffic and the split cannot be resumed. Another five hundred does not move the sample anywhere near twenty thousand; either keep running, or park the change and spend the week on a different question."
+  }
+}

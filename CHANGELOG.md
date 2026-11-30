@@ -1,5 +1,33 @@
 # 更新记录
 
+## 0.9.0 — 重写第四批、英文 51 条、修掉 4 处内容硬伤
+
+### 内容
+
+- 重写第四批 13 条：cherry-pick、git-blame、merge-rebase、code-ownership、smoke-test、assertion-style、contract-test、property-test、e2e、regression-scope、tdd、dom、flaky-test。存量模板填充句 248 → **235**。
+- 这批的"可查的东西"密度是四批里最高的：本地造临时 git 仓库实测 `cherry-pick -x` 后的作者/提交者日期差异与拣合并提交的原始报错、`git blame --ignore-rev` 前后归属变化、rebase 后两个哈希全换而 `git cat-file -t` 仍可寻回、自写固定种子生成 10 万条字符串跑 base64 往返（45,609 条失败，最小反例缩到三个码点，去掉孤立代理项后 0 失败）、对本站 742 个词条页实测引用面（725 页含 `class="chip"`、306 页含 `duo`、742 页含 `fj-step`）。
+- `tdd`、`dom`、`flaky-test` 三条此前已有英文版（由英文侧先按实质内容写成），这次中文重写后逐条比对，**无事实冲突**。
+
+### 修掉 4 处 `check.mjs` 查不出来的内容硬伤
+
+这四处都是"字数够、字段齐、无死链，但内容是错的"：
+
+1. `grid` 的 `prompts.precise` 尾部挂着两句上一版残留的"实现时…"，与要点重复 —— 删掉，恢复完整的"目标 / 边界 / 验收"三段。
+2. `grid` 的 `summary` 是两段不同总结拼在一起 —— 合成一句，保留 minmax / gap / 二维三个具体信息。
+3. `unit-test` 的 `summary` 整段在讲集成测试该管什么 —— 改成总结单元测试本身，集成测试压成后半句对比。
+4. `contrast` 同一页出现 11.5 / 12 / 12.4 三个"高对比"数字 —— 统一到 11.5（WCAG 公式独立复算 11.5094），并在 `flow.steps` 与 `flow.mock` 同步。
+
+### 英文
+
+- 51 条（7%）。本批 10 条：git-branch、merge-conflict（补完 git 路径）、mvp、localhost、monitoring、go-live、ab-testing、header、testimonial、landing-page。
+- frontend / design / testing / git **四条路径在英文侧贯通**（读者从总论顺「先看这三条」走到底不会掉回中文页）。product 路径未贯通：`user-story`、`ab-experiment` 尚无英文版，下一批补。
+
+### 已知待修
+
+- `merge-conflict` 的 `points[0].demo` 代码块写 HEAD=3000，而 `example` 与 `points[2]` 说的是 HEAD=8000（同一冲突两个版本号）。这处是我在 0.7.0 重写 `example` 时没同步 `demo` 造成的。
+- `mvp` 的 `prompts.precise` 写"列出砍掉的**五项**"，但 `flow` 是 12 项砍到 3 项（应为九项）。
+- `mvp` 的 `further` label 写「Martin Fowler · 关于 MVP 的讨论」，URL 却指向 TestPyramid（测试金字塔）。
+
 ## 0.8.0 — 重写第三批、英文三条学习路径贯通、老总论补齐
 
 ### 内容

@@ -1,0 +1,56 @@
+{
+  "slug": "git-branch",
+  "question": "A colleague told me to cut a branch before I touch anything. Why can I not just edit main?",
+  "definition": "A branch is a separate line of commits, so work can move forward without landing on the main line.",
+  "example": "git switch -c feature/login cuts a branch off main. Three small commits go in over the next day, main keeps serving the released version the whole time, and when review passes the line merges back and the branch is deleted. None of that work was visible to anyone until the merge. Built straight on main instead, every half-finished state would have sat on the line that has to stay shippable.",
+  "summary": "Another line to make changes on, with the main line left untouched.",
+  "prompts": {
+    "vague": "I edited straight on main and got told off. What does a branch actually solve, and do I need one on a project that is just me?",
+    "precise": "Goal: explain what a branch does plus a minimal workflow, and hand over the commands. Boundaries: Git's own commands only, no GUI tools, no discussion of elaborate branching models. Acceptance: one command sequence from creating a feature branch to merging it; the reason the main line has to be pulled in before merging; the case where editing on main directly is fine."
+  },
+  "points": [
+    {
+      "title": "Unfinished work stays off the main line",
+      "body": "Whatever is still half built lives on its own line, so main can be released at any moment. The promise is not that bugs disappear, it is that the version sitting on main is always one you would be willing to ship. Every half-finished change that lands on main instead spends that promise, and the next release has to wait for work nobody planned to finish today."
+    },
+    {
+      "title": "One branch carries one intention",
+      "body": "A branch named feat/search that kept to one intent opens as three files in review, and the reviewer can read all three and say what changed and why. Three unrelated fixes bundled onto one branch arrive as a lump that can only be judged as a lump, and the one fix out of the three that has to come back out cannot come out on its own."
+    },
+    {
+      "title": "Small commits are rollback ability",
+      "body": "One commit, one thing. When something turns out wrong, the commit that caused it comes back out on its own; commits that each carry an afternoon can only be undone as an afternoon. The same test applies to the branch and to the commit: if the reason for it needs two sentences, it is carrying two changes."
+    }
+  ],
+  "flow": {
+    "title": "The life of a feature branch",
+    "steps": [
+      {
+        "label": "Cut from the main line",
+        "caption": "git switch -c feature/login, one command, and main is untouched."
+      },
+      {
+        "label": "Commit in small steps",
+        "caption": "One complete intent per commit, not one save per commit."
+      },
+      {
+        "label": "Pull the main line in",
+        "caption": "Merge the new commits from main into the branch first, so conflicts surface in your own working copy."
+      },
+      {
+        "label": "Merge back and delete",
+        "caption": "Merge once review passes, then delete the branch so nobody keeps committing to it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why pull the new commits from main into the branch before merging it back?",
+    "options": [
+      "Conflicts get settled early instead of at the merge",
+      "It makes the commit history easier to read",
+      "It reduces the number of commits"
+    ],
+    "answer": 0,
+    "explain": "A conflict costs more the later it is found. Brought in early, it gets worked out in your own working copy at your own pace, and nobody is waiting on it. Found at the merge button, the whole main line's release sits behind it while somebody works out which side of the difference wins. The commit count does not change either way, and the history is not why the pull happens."
+  }
+}
