@@ -10,16 +10,16 @@
   },
   "points": [
     {
-      "title": "It moves forward, not back",
-      "body": "Revert and reset differ in direction. Revert appends an inverse commit at the tip, so the original stays exactly where it was and anyone reading the log can see which release was taken back and when. Reset moves the branch pointer backwards, the skipped commits disappear from the history, and every other clone of that branch now diverges from it. On a shared branch this stops being a matter of taste: after a reset the push has to be forced, and a forced push turns the commits everyone else already pulled into orphans."
+      "title": "It appends one commit, the history does not move",
+      "body": "A revert cancels rather than deletes: it appends an inverse commit at the tip, and the commit it cancels stays in the history exactly as it was, its position, its hash and its author time untouched. The difference is forward against backward, because only moving the pointer back makes a commit disappear, and a revert never moves anything back. The audit trail afterwards is just as simple: in git log --oneline the Revert \"…\" line sits at the moment of the revert, so anyone can see which release was taken back and when."
     },
     {
-      "title": "A reset leaves a mess behind",
-      "body": "The scene after resetting a branch that was already pushed is recognisable. At the moment of the force push everyone has to re-synchronise, and whoever does not pushes the deleted commits straight back the next time they push, so the thing you removed reappears. If somebody has branched off one of those deleted commits, merging that branch brings the whole batch back onto the mainline. Undoing a single pushed commit is the one case where revert is the only route that does not involve asking everyone to start over."
+      "title": "When the revert is the only option",
+      "body": "A reset moves the branch pointer back and the skipped commits vanish from the history; on a branch that has already been pushed, that step has to be followed by a force push, and a forced push turns the commits everybody already pulled into orphans. The scene afterwards is recognisable: at the moment of the force push everyone has to re-synchronise, and whoever does not pushes the deleted commits straight back the next time they push, so the thing you removed reappears; if somebody branched off one of the deleted commits, merging that branch brings the whole batch back onto the mainline. The trade-off is a single line: to undo a commit that has been pushed, the revert is the only route that does not ask everyone to start over, and a reset is kept for commits that never left your own machine."
     },
     {
-      "title": "The revert needs checking too",
-      "body": "A revert is a change like any other, so it gets the same checks before it ships. Two shapes at the command line: a plain commit is git revert with the hash and nothing else, while a merge commit needs -m 1, the first parent, meaning the mainline as it stood before the merge. Leave it out and you get fatal: revert failed; pick the wrong parent and the revert cancels the mainline side of the merge instead. Afterwards confirm two things: the top of git log --oneline -3 is the new Revert line, and git show --stat HEAD matches the scope you expected to lose."
+      "title": "-m 1, conflicts, and the double check",
+      "body": "A revert is a change of its own, so it gets the same checks before it ships. Two shapes at the command line: a plain commit goes through with git revert and the hash and nothing else, while a merge commit has to be given -m 1, the first parent, meaning the mainline as it stood before the merge came in; leave it out and it answers error: commit … is a merge but no -m option was given. followed by a line reading fatal: revert failed, with exit code 128. Give -m 2 instead and the other side is the baseline, so the revert cancels the mainline side of the merge. Hit a conflict halfway and git stops with the conflicting lines left in the working tree marked UU; fix them, git add, and git revert --continue carries on, while git revert --abort drops the attempt. A later commit that touched the same lines makes this step inevitable. Two things to check when it finishes: git log --oneline -3 shows the Revert line at the top, and the range in git show --stat HEAD is what you expected to lose."
     }
   ],
   "flow": {

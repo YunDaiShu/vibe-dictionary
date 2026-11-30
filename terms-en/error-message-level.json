@@ -1,12 +1,12 @@
 {
   "slug": "error-message-level",
   "question": "Every error we show is a popup and users have stopped reading them. Should some of these not be popups?",
-  "definition": "Error messages are sorted by how much they interrupt, and each tier gets the one presentation that matches, so not everything turns into a popup.",
+  "definition": "Error messages are sorted into three tiers by recovery cost, and each tier gets the one presentation that fits it, so not everything turns into a popup.",
   "example": "On a sign-up form the phone number is one digit short: a red outline and one line under that field saying the number takes 11 digits and got 10. On the same page the code-verification endpoint returns a 500, which becomes a banner across the top of the content area with a retry button. Only an expired session earns a dialog, because it takes the user out of what they were doing. Three errors on one page, three rising levels of interruption.",
-  "summary": "Errors on the same page split into three tiers by what it costs to recover: fix it where it sits and the message belongs beside the field, lose a whole block and a banner carries a retry, and only something that forces the user out of the task earns a dialog.",
+  "summary": "Errors on the same page split into three tiers by recovery cost: fix it where it sits and the message belongs beside the field, lose a whole block and a banner carries a retry, and only something that forces the user out of the task earns a dialog.",
   "prompts": {
     "vague": "Everything on our site reports errors with a modal, and the users are fed up with clicking them away. When should a message be a modal and when should it not be?",
-    "precise": "Goal: sort the messages into three tiers by how far the error reaches, and name the presentation for each. Boundaries: presentation only, no change to validation logic, and a critical error must not become ignorable. Acceptance: the test that separates the three tiers; the form each tier takes; a field error that no longer opens a modal."
+    "precise": "Goal: sort the messages into three tiers by recovery cost, and name the presentation for each. Boundaries: presentation only, no change to validation logic, and a critical error must not become ignorable. Acceptance: the criterion that separates the three tiers; the form each tier takes; a field error that no longer opens a modal."
   },
   "points": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "title": "Recovery cost decides the form",
-      "body": "Three tiers, divided by whether the user can carry on filling the form afterwards: fix it in place (inline, without leaving the keyboard once), fix it on the page (a banner with a single retry button), or leave the current task (a dialog, focus taken away, cursor back at the start of the line once it closes). The dividing line is what recovery costs, not how bad the error sounds when you describe it in a meeting."
+      "body": "Three tiers, divided by whether the user can carry on filling the form afterwards: fix it in place (inline, without leaving the keyboard once), fix it on the page (a banner with a single retry button), or leave the current task (a dialog, focus taken away, cursor back at the start of the line once it closes). One thing alone sorts the tiers: how many steps sit between the error and the user being able to carry on, and the more steps there are the higher the recovery cost and the heavier the form it earns."
     }
   ],
   "flow": {
@@ -27,15 +27,15 @@
     "steps": [
       {
         "label": "Field level",
-        "caption": "One input is wrong, so the message sits under that input."
+        "caption": "Fix it where it sits, inline under the field, without leaving the keyboard."
       },
       {
         "label": "Page level",
-        "caption": "A whole block of data failed; a banner in the page carries a retry."
+        "caption": "Fix it on the page, with a banner that carries a retry."
       },
       {
         "label": "Global level",
-        "caption": "A dead session or a crash, and only then a dialog."
+        "caption": "Only when the user has to leave what they are doing does a dialog earn its place."
       },
       {
         "label": "One tier too high is harassment",
