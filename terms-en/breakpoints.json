@@ -1,0 +1,56 @@
+{
+  "slug": "breakpoints",
+  "question": "The layout falls apart as soon as the window narrows. What are breakpoints actually supposed to be based on?",
+  "definition": "A breakpoint is the width at which a layout switches, and it follows the point where the content starts to hurt rather than a device model.",
+  "example": "Four cards hold a row until about 960 pixels, where the fourth is squeezed to half its width, and that is the width where the layout should change. Narrow it to 600 and the heading stops fitting on one line and starts to wrap, which is the second change. Those two numbers are where the content complained, not the screen width of an iPhone or an iPad.",
+  "summary": "A breakpoint is the width where the content starts to hurt, found by pushing your own text and cards through the layout. Keep the count down to what you can maintain, and move type size, line height and spacing along with the columns.",
+  "prompts": {
+    "vague": "I do not know how many breakpoints to set or where to put them. Should I just use the screen sizes of common phones?",
+    "precise": "Goal: place the breakpoints where the content starts to crowd. Boundaries: three pages only, no change to the visual style, and measure the existing overflow first. Acceptance: how to find the width that needs a switch; three tiers with the layout each one gets; a resized window with no more squeezing."
+  },
+  "points": [
+    {
+      "title": "Content, not devices",
+      "body": "The values hardcoded in the Bootstrap 5.3 CSS are 576, 768, 992, 1200 and 1400 pixels, and every one of them was worked backwards from when a container needs a different arrangement. They travel with the framework's versions, which is the sign that they are not physical constants. Before borrowing the set, put your own content in and look: how many items fit a row, how many words before a line gets hard to read. That is the number that counts."
+    },
+    {
+      "title": "Every tier is maintenance",
+      "body": "Three breakpoints mean three layouts to verify and seven mean seven, and each pair of neighbours adds a transition state between them, so every new tier adds a column to the regression matrix. The test is practical rather than theoretical: if a tier exists only for one discontinued phone, delete it. The fewer that remain, the fewer widths a style change has to be checked at before it can ship."
+    },
+    {
+      "title": "Type has to move too",
+      "body": "Turn the columns into a single column and leave the heading at 30px, and on a 360 pixel screen it wraps onto two lines, at which point it stops looking like a heading at all. The more common miss is body line height staying where it was until five lines are all that fit on a screen. Three things change together when the layout does: type size, line height and spacing. Then scroll the whole page once inside the device viewport before calling it done."
+    }
+  ],
+  "flow": {
+    "title": "Breakpoints from content, not from device sizes",
+    "steps": [
+      {
+        "label": "Find the pinch",
+        "caption": "Narrow the window slowly until the content starts to squeeze."
+      },
+      {
+        "label": "Keep the count small",
+        "caption": "Three or four tiers is plenty, and more than that costs maintenance."
+      },
+      {
+        "label": "Change more than the columns",
+        "caption": "Spacing and type size move with the column count."
+      },
+      {
+        "label": "Push real content through",
+        "caption": "The longest piece of copy and the longest heading both get a turn."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the best basis for a responsive breakpoint?",
+    "options": [
+      "The width where the content starts to get cramped",
+      "The screen width of popular phone models",
+      "The canvas width of the design file"
+    ],
+    "answer": 0,
+    "explain": "Phone models are replaced every year, and the same model differs by tens of pixels of usable width between browsers, so breakpoints set by model mean the work is redone annually. A design file is a starting point and nothing more: its canvas width has no relationship to a user's window, and a threshold taken from it falls apart the moment somebody drags the window edge, which is the exact situation the breakpoint was supposed to survive."
+  }
+}

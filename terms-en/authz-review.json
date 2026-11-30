@@ -1,0 +1,56 @@
+{
+  "slug": "authz-review",
+  "question": "We shipped a batch of new endpoints this sprint. How do I know none of them lets someone read another customer's data?",
+  "definition": "An authorization review goes through each endpoint and asks whether it checks both who is calling and whether that resource belongs to them.",
+  "example": "The order detail endpoint /api/orders/8842 checks that you are signed in and nothing else. Swap the id in the address for 8843 and the response comes back with a different customer's shipping address and phone number. The code is one condition short, and nothing in the API documentation shows it.",
+  "summary": "Signed in does not mean allowed: every query that returns a row needs a condition for who owns it, and the review is two accounts asking for each other's resources, where a refusal is the only result that counts as blocked.",
+  "prompts": {
+    "vague": "All of our endpoints require a login, but I am not sure whether somebody can still read another customer's data through them.",
+    "precise": "Goal: work through a checklist that finds endpoints missing an ownership check. Boundaries: one batch of endpoints, no business logic changes, and findings get written down rather than fixed in place. Acceptance: why a login is not the same as a permission; the checklist itself; the kind of endpoint most likely to have been missed."
+  },
+  "points": [
+    {
+      "title": "A login is not a permission",
+      "body": "Authentication answers who you are and authorization answers whether this particular row is yours to read. An endpoint that only authenticates lets any signed-in user change one number and read somebody else's record. Put ownership into the query itself, as WHERE id = ? AND owner_id = ?, and the same request comes back 403 instead of coming back with a record. The OWASP authorization cheat sheet keeps the two apart: deny by default, and check permissions on every request."
+    },
+    {
+      "title": "Detail by id is the worst case",
+      "body": "Read the endpoint list asking one question, not whether an auth middleware is mounted but whether this query uses the current user's id as a condition. List endpoints usually carry a filter, while detail, export, download and count are the four that miss it. Branches that fetch from a cache, from a nested GraphQL field or from a background job get their own pass, because they route around the check in the main path and nobody notices while the main path is still correct."
+    },
+    {
+      "title": "Run it with two accounts",
+      "body": "Reading is not enough. Sign in as A, send a request for an id that belongs to B, and a refusal is the only outcome that counts as blocked. This catches what reading the code cannot, because somebody validated the role in middleware and one branch then replaced request.user with a userId taken from the parameters, and the file still reads as correct. The mirror image is as common: a 200 with an empty body, which looks like nothing leaked and is really a broken query condition."
+    }
+  ],
+  "flow": {
+    "title": "The two gates every endpoint passes",
+    "steps": [
+      {
+        "label": "Signed in",
+        "caption": "The identity is valid, and that is only the first step."
+      },
+      {
+        "label": "Role allowed",
+        "caption": "Whether this role may perform this kind of operation."
+      },
+      {
+        "label": "Resource owned",
+        "caption": "Whether this particular row is theirs."
+      },
+      {
+        "label": "Cross-check",
+        "caption": "Ask for the same resource as the other account."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is requiring a login not the same as having the permissions right?",
+    "options": [
+      "A login only proves the identity is valid, while reading a given row still needs a role and ownership check",
+      "A login is the stricter of the two",
+      "The two amount to the same thing"
+    ],
+    "answer": 0,
+    "explain": "The two govern different things, so calling a login stricter compares nothing: a strict login only guarantees the identity is real, and the person overreaching is usually using their own real identity to read somebody else's row. If the two were the same, any signed-in user could read any data in the system, which is exactly the class of problem OWASP ranks first on its top ten as A01, broken access control."
+  }
+}

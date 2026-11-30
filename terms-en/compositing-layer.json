@@ -1,0 +1,56 @@
+{
+  "slug": "compositing-layer",
+  "question": "I added will-change to make the page faster and it got worse. What did I break?",
+  "definition": "A compositing layer is a slice of the page the browser paints on its own and hands to the GPU, and forcing one everywhere costs memory instead of buying speed.",
+  "example": "Give a card a transform so it moves, and the browser paints it into its own layer, which leaves pure compositing for the length of the animation. The will-change: transform line never comes off when the animation ends, so the layer stays. Open the Rendering panel in the developer tools, tick Layer borders, and the green outline is still drawn around that card long after it stopped moving.",
+  "summary": "An element that moves gets painted into a layer of its own, so the browser only recombines while it moves. Every layer holds a texture the size of the element, which is why the hint goes on for the animation and comes off after it.",
+  "prompts": {
+    "vague": "Somebody told me will-change makes things faster so I put it all over the place, and now the page stutters more than it did before. Why?",
+    "precise": "Goal: explain what promotion buys and what it costs, then set a rule for where it belongs. Boundaries: one animated element only, nothing added globally, no change to how it looks. Acceptance: the cost of too many layers; the form that promotes only for the animation; frame rate and memory measured before and after."
+  },
+  "points": [
+    {
+      "title": "More layers is not more speed",
+      "body": "Every promotion allocates a texture at the size of the element: a 1920 by 1080 layer at 4 bytes a pixel comes to exactly 7.91 MiB, and twenty 400 by 300 cards each in a layer of their own come to another 9.16 MiB. The multiplication is easy enough to do by hand, and the warning section of MDN's will-change page says the same thing in plain words: treat it as a last resort for a performance problem you already have, because overuse makes a page slower rather than faster."
+    },
+    {
+      "title": "Promote for the animation only",
+      "body": "Three checks settle it. Tick Layer borders in the Rendering panel and count the layers first. Record three seconds in the Performance panel and look for a repaint of the whole viewport. Then make the hint event-driven: add it on mouseenter, and set style.willChange back to auto inside transitionend or animationend. MDN's own example is written that way, and the reset is the half people leave out."
+    },
+    {
+      "title": "Compositing is not free either",
+      "body": "A change to transform or opacity is handled in the compositing stage, while a change to width, top or margin forces a fresh layout every frame. Turn it around and the same reasoning bites: one full-viewport element with a backdrop-filter costs an order of magnitude more to composite than a small element moving across it. The argument that it never animates so a permanent layer is harmless fails at both ends, since with no animation there is nothing to promote and a large layer burns GPU memory whether it moves or not."
+    }
+  ],
+  "flow": {
+    "title": "When to give an element a layer of its own",
+    "steps": [
+      {
+        "label": "Painted together",
+        "caption": "Everything shares one paint, so any change can repaint a large region."
+      },
+      {
+        "label": "Promoted to its own layer",
+        "caption": "It is painted alone, so moving it only means recombining."
+      },
+      {
+        "label": "Paid for in video memory",
+        "caption": "Each layer holds a texture, and enough of them make the page slower."
+      },
+      {
+        "label": "Promote for the duration",
+        "caption": "Add the hint before the animation and take it off when the animation ends."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why should will-change not go on every element on the page?",
+    "options": [
+      "Every compositing layer holds video memory, and too many make the page slower",
+      "It distorts colours",
+      "The browser does not support it"
+    ],
+    "answer": 0,
+    "explain": "Colour distortion is wrong because a layer only decides where painting and compositing happen; not one pixel value changes, and what changes is memory and compositing bandwidth. Not supported is wrong because will-change is a standard property, and the real problem is that the layers it creates never retire by themselves, which holds in every browser. What is left is the memory bill, which grows with the area of every element you promoted."
+  }
+}

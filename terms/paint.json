@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "compositing-layer",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "question": "只改了一个透明度，为什么有时候整页都要重画一遍？",
   "definition": "绘制把布局结果画成像素，合成再把多层按顺序叠起来显示。",
-  "example": "同一个按钮，动画写 left: 0 到 left: 120px，Performance 面板里每帧的紫色 Layout 条和绿色 Paint 条都在长；换成 transform: translateX(120px)，同一条动画只剩一条很短的合成相关条。1000 除以 60 是 16.7，屏幕每秒要 60 帧，每帧的预算就是 16.7 毫秒，一次布局加一次重绘很容易把它吃完。Rendering 面板开 Paint flashing，改 left 时按钮整片绿闪，改 transform 时它不闪。",
+  "example": "同一个按钮做入场动画。写 left: 0 到 120px，Performance 面板里每帧都拖着一条紫色 Layout 和一条绿色 Paint；换成 transform: translateX(120px)，只剩一条很短的合成条。改 opacity 的结论取决于它有没有独立成层：元素还跟父级挤在同一层时，每一帧的透明度都要在主线程重画一遍，而 opacity 一改就会新建堆叠上下文，重画范围从按钮本身扩到整块区域——这就是「只改了一个透明度、整片都要重画」的来源；先把它提升为独立图层（will-change: opacity，或者干脆用 transform 做动画），每帧就退化成合成器改一个图层属性，不再重绘。帧预算仍是 1000 ÷ 60 ≈ 16.7 毫秒，一次布局加一次重绘就吃光了。Rendering 面板开 Paint flashing 对比：改 left、改没成层的 opacity 都会闪，改已成层的 opacity 不闪。",
   "prerequisites": [
     "layout-thrash",
     "compositing-layer"
@@ -126,7 +126,7 @@
     },
     {
       "title": "动画优先用 transform 与 opacity",
-      "body": "验证方式是录 3 秒动画，看 Frames 那行有没有掉到 60 以下的长帧，再对比两版动画的 Layout 条数量。写的时候把 transform 与 opacity 当成安全区，其余属性先假设它会触发重绘。真要动几何又想保住帧率，用 FLIP：先量出末态，再把它倒推成一次 transform 位移，浏览器就只做合成。",
+      "body": "验证方式是录 3 秒动画，看 Frames 那行有没有掉到 60 以下的长帧，再数两版动画的 Layout 条数量。写的时候把 transform 与 opacity 当成安全区，其余属性先假设它会触发重绘。这里的次序值得记牢：opacity 单看是合成属性，可只有在元素独立成层时才真的落到合成器上；没成层时它每一帧都在主线程重画，还会因为新建堆叠上下文把重画面积扩大到整块。真要动几何又想保住帧率，用 FLIP：先量出末态，再把它倒推成一次 transform 位移，浏览器就只做合成。",
       "demo": {
         "kind": "code",
         "text": "transform: translateX(20px)  // 不要改 left"
@@ -134,7 +134,7 @@
     },
     {
       "title": "层不是越多越好",
-      "body": "给列表两百行每行加 will-change: transform，看着像「提前优化」，实际两个坑：每个提升出来的合成层都要占显存，移动端 GPU 内存有限，层一多就开始掉帧甚至整片黑掉；同时合成开销随层数上涨，滚动反而更卡。层是资源不是开关，只给正在动的少数元素加，动画结束就撤掉——最省事的做法是干脆不写 will-change，让 transform 动画自然提升。",
+      "body": "给列表两百行每行加 will-change: transform，看着像「提前优化」，实际两个坑：每个提升出来的合成层都要占显存，移动端 GPU 内存有限，层一多就开始掉帧甚至整片黑掉；同时合成开销随层数上涨，滚动反而更卡。MDN 对 will-change 的定位写得很克制：它应当作为最后手段，用于解决已经存在的性能问题，不该拿来预测性能问题；过度使用会占用大量内存，反而让页面变慢。所以层是资源不是开关，只给正在动的少数元素加，动画结束就撤掉——最省事的做法是干脆不写 will-change，让 transform 或 opacity 动画本身去触发提升。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -160,12 +160,16 @@
       "margin 与 padding"
     ],
     "answer": 0,
-    "explain": "「width 与 height」错在它们属于几何属性：一改就要重算布局，重排之后必然重绘，两步都落在主线程上，16.7 毫秒的预算基本不够用。「margin 与 padding」错在同一档：它们同样改变盒子的尺寸与位置，触发的仍然是重排。transform 与 opacity 只影响合成阶段的图层变换与透明度，能交给合成线程处理，主线程忙的时候动画也不至于卡住。"
+    "explain": "「width 与 height」错在它们属于几何属性：一改就要重算布局，重排之后必然重绘，两步都落在主线程上，16.7 毫秒的预算基本不够用。「margin 与 padding」错在同一档：它们同样改变盒子的尺寸与位置，触发的仍然是重排。transform 与 opacity 只影响合成阶段的图层变换与透明度，能交给合成线程处理，主线程忙的时候动画也不至于卡住。顺带把问句里那种情况说圆：单独改 opacity 之所以整片重画，是因为它没独立成层、每帧都在主线程重画；一旦成层，它和 transform 一样只在合成阶段付钱。"
   },
   "further": [
     {
-      "label": "MDN · CSS 动画性能",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Performance/Animation_performance_and_frame_rate"
+      "label": "MDN · 浏览器如何渲染页面",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Performance/How_browsers_work"
+    },
+    {
+      "label": "MDN · will-change",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/will-change"
     }
   ],
   "summary": "绘制把布局结果画成像素，合成再把图层按顺序叠好显示；只动 transform 与 opacity 的动画能绕过重排重绘，只付合成的钱。"

@@ -1,0 +1,56 @@
+{
+  "slug": "change-window",
+  "question": "Why does everyone object when I want to ship the big release on a Friday afternoon?",
+  "definition": "A change window is the stretch of time a team agrees releases go out in, placed away from traffic peaks and away from hours nobody is watching.",
+  "example": "The big change goes out at ten on a Tuesday morning. Two people watch the error rate and the latency of the core endpoints, and nothing moves for a while before anyone calls the release done. The same change on a Friday evening waits for whoever next picks up a phone. The defect is identical in both cases, and the only difference is whether somebody was there to catch it.",
+  "summary": "Release in a stretch of time where traffic is low and people are awake, because the same defect costs far less when somebody is watching. The window is not over until the metrics have been read for a while, and an exception goes out with a record attached.",
+  "prompts": {
+    "vague": "Our team always releases on Friday and then nobody is around to deal with what breaks over the weekend.",
+    "precise": "Goal: agree on when releases are allowed to happen. Boundaries: the timing only, no change to the release process, and an emergency path stays open. Acceptance: the two considerations behind the window; the slot you would recommend and why; how an exception is handled."
+  },
+  "points": [
+    {
+      "title": "The window shortens the blast radius",
+      "body": "One defect found at ten on a weekday is seen by whoever is on call within minutes and rolled back on the spot. The same defect found on a Friday evening means somebody gives up their weekend or it waits until Monday. What the agreement buys is exactly that gap: detection and handling land inside a single shift, so the defect never gets to run unsupervised for two days."
+    },
+    {
+      "title": "A release is not done until it has been watched",
+      "body": "The ticket says for how long and which metrics, and only then may anyone write the word done. Three things are worth watching: the error rate over a short window, the p99 of the core endpoints, and whether the instrumentation added in this version has any data at all. A team with no metrics yet can still do one thing, which is to replay a core path immediately after the release and paste the result into the ticket."
+    },
+    {
+      "title": "Exceptions leave a trace",
+      "body": "An emergency fix has to be able to go out, and the price is a record: who approved it, why it could not wait, and which check was added afterwards. Without that layer the exception becomes the default, where the first just this once is a Friday night hotfix and the second is the same person's second one that day. The trace is not process fussiness; it is the only thing that lets anyone sort out the arithmetic afterwards and see how many of these there really were."
+    }
+  ],
+  "flow": {
+    "title": "Choosing the hour for one release",
+    "steps": [
+      {
+        "label": "Off the peak",
+        "caption": "A defect at peak hits the largest number of people."
+      },
+      {
+        "label": "Leave time to watch",
+        "caption": "Somebody has to read the metrics for at least an hour."
+      },
+      {
+        "label": "Off the unattended hours",
+        "caption": "Weekends and late nights are when a problem has nobody to find."
+      },
+      {
+        "label": "Exceptions go through approval",
+        "caption": "A fix may still go out, and it leaves a record behind."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is a change window actually for?",
+    "options": [
+      "Releasing while people are on hand, so an incident lasts for less time",
+      "Slowing development down",
+      "Making a release feel official"
+    ],
+    "answer": 0,
+    "explain": "Slowing development down gets it backwards, because a window only moves the moment the button gets pressed and leaves the time spent writing and reviewing alone, so the pace of development does not change by a day. Feeling official protects nothing: a window with no metric to watch and no rollback plan carries the same risk as shipping whenever someone feels like it, and the ceremony just makes that harder to see."
+  }
+}

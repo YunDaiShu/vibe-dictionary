@@ -1,0 +1,56 @@
+{
+  "slug": "config-center",
+  "question": "Changing one feature flag means a full redeploy. Can a value change without shipping code?",
+  "definition": "A config center keeps runtime configuration in one place, changes it live, and puts the previous version back on demand.",
+  "example": "The rate limit goes from 60 to 100, the push reaches every instance subscribed to that key, and each one swaps the number held in memory. No restart, no release. The change was wrong, so one click pushes the previous value back out. The whole thing stays in the change log: who, at what time, from 60 to 100, and why.",
+  "summary": "Move the values that change between deploys, and need to change straight away, out of the code: a change pushes a new value, a bad change rolls back in one click, and every change records who changed what.",
+  "prompts": {
+    "vague": "Changing any switch on our system means doing a release, and that is too slow. Do we need a config center for this?",
+    "precise": "Goal: work out which settings belong outside the code, and how a change takes effect and gets undone. Boundaries: one flag only, no restructuring of the application, and there must be a change record. Acceptance: which configuration suits being external; the change and rollback path; a value that takes effect with no release."
+  },
+  "points": [
+    {
+      "title": "Runtime configuration only",
+      "body": "The line runs through one question, would changing this value need a re-initialise. Rate limits, timeouts, flags and copy are live the moment they change. A listen port, a connection pool ceiling, a thread count, a dependency's startup arguments were bound to the kernel or the library when the process started, so a push changes what the config center believes and nothing the process does. The twelve-factor app defines config as anything likely to vary between deploys and puts it in environment variables; a config center is that same idea run as a service, with push and audit added on top."
+    },
+    {
+      "title": "Every change needs a record",
+      "body": "Open the change history for one key and look for four fields, who changed it, when, the value before and the value after, plus a reason. The test is crude and it works: pick a flag that is live right now and ask who last changed it and why. No answer means the audit never landed, whatever the tool promises on its own landing page."
+    },
+    {
+      "title": "Rollback in one click",
+      "body": "At the moment a change turns out badly, nobody remembers the previous value, so the time goes into chat logs and old config exports and a second mistake. The button has to be pressable by whoever is on call at the point of failure, without waiting for the technical lead to come online. The quieter failure is a change that reports a successful push and does nothing, because that value only takes effect after a restart."
+    }
+  ],
+  "flow": {
+    "title": "How configuration comes out of the release",
+    "steps": [
+      {
+        "label": "Move it out",
+        "caption": "Configuration leaves the code and lands in the config center."
+      },
+      {
+        "label": "Subscribe to changes",
+        "caption": "The app watches the key and picks up a new value without a restart."
+      },
+      {
+        "label": "Leave a trace",
+        "caption": "Who changed what, and when they changed it."
+      },
+      {
+        "label": "Roll back",
+        "caption": "A bad change returns to the previous version straight away."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which setting does not belong in a config center as a hot update?",
+    "options": [
+      "The listen port and a dependency's startup arguments",
+      "A rate limit threshold",
+      "A feature flag"
+    ],
+    "answer": 0,
+    "explain": "A rate limit is the textbook case for this, since it is one integer read out of memory and used on the very next decision. A feature flag is the same and gets reloaded more often than a threshold, because the whole point of a flag is going live without a release. What genuinely cannot be hot-reloaded is the set of values bound at process start, which accept the change, ignore it, and leave everyone convinced it is in."
+  }
+}

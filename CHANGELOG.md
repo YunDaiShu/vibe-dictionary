@@ -1,5 +1,33 @@
 # 更新记录
 
+## 0.12.0 — 重写第七批、英文 81 条、修 paint / git-stash / dev-server
+
+### 内容
+
+- 重写第七批 13 条（按分类页文档顺序往后取，大分类 2 条、小分类 1 条）：web-component、event-bubbling、batch-api、batch-write、build-cache、build-fingerprint、prompt-cache、token-budget、shadow、spacing-scale、requirement-layering、commit-signing、test-pyramid。存量模板填充句 209 → **196**。
+- 这批继续把"可查的东西"写实：本机实测（5 次串行 1.58 ms vs 合并 0.30 ms、742 个文件 3.67 MB 逐文件 sha256 18.3 ms、CONTRIBUTING.md 5,525 字符 / 1,830 汉字 / 9,874 字节）、规范原文（Postgres 单查询参数上限 65,535、GitHub 构建缓存 10 GB / 7 天、AWS Bedrock 提示缓存的 TTL 5 分钟与 1 小时档 / 最多 4 个缓存点 / 最小前缀 512–4096 token、css-backgrounds-3 的 σ = 模糊半径的一半、8-Point Grid、RICE、SLSA、MDN SRI 的 base64 规则）。
+
+### 修掉 3 条词条缺陷
+
+1. `paint`：`question` 问「只改 opacity 为什么整页重画」，但正文只讲 left 与 transform 的对比，没回答这个问题。补上机制：没有独立合成层时，opacity 每帧都在主线程重绘，且因为新建堆叠上下文把重绘区域从元素扩到周围整块；提升为独立层（或改用 transform）后只剩合成开销。`will-change` 的分寸按 MDN 原文写（"最后手段"、过度使用会占内存），没有写成"到处加就快了"。**英文孪生同步补了同一段。**
+2. `git-stash`：中文名「暂存改动」与 Git 的「暂存区（index）」撞词。依据 git 官方中文 po 术语表（`stage | 暂存区（即索引）`、`stash | 储藏`）改为「储藏改动」，旧名进 `aliases` 并注明区别；工具输出原文（`Saved working directory and index state`、`Dropped refs/stash@{0}`）一字未动。
+3. `dev-server`：正文写死「`tools/serve.mjs` 第 17 行」，改成按代码结构描述（"给成功响应设头的那个 `writeHead`，除了 `Content-Type` 还写了 `no-store`"），脚本再动也不会失效。
+4. 顺带修死链：`paint` 的 `further` 原指向 `Animation_performance_and_frame_rate`（curl 404），换成 MDN 的《浏览器如何渲染页面》与《will-change》两条（均 200）。
+
+### 英文
+
+- 81 条（11%）。本批 10 条是上一批刚洗干净的高曝光词条（error-message-level、compositing-layer、password-hashing、authz-review、change-window、config-center、breakpoints、image-ratio、debounce、issue-template）。
+- 硬数字逐条双向对照：OWASP 密码存储三组参数、Bootstrap 5.3.3 五档断点、WICG 位移公式、md5 1.30 µs / PBKDF2 600,000 次 87.3 ms / 67,154 倍、GitHub Issue Forms 的 `required`/`dropdown`/`upload`、lodash 的 debounce 语义。
+
+### 已知待修（后续批次，均为"同一词条内两套判据"类）
+
+- `error-message-level`：`definition` 说按影响范围分级，`summary` 与 `points[2]` 说按改正/恢复成本分档——两套判据并存。
+- `authz-review`：`flow` 标题说「两关」，实际四步（后两步是复查与交叉验证，不是"关"）。
+- `breakpoints`：`prompts.precise` 要「三档」，正文说「三到四档」。
+- `password-hashing`：数字精度混排（「六十万」vs「600,000」、「87 毫秒」vs「87.3 ms」、「六万多倍」vs「67,154」）。
+- `revert-commit`：三条要点分工偏斜，P1/P2 都在讲 revert vs reset，可操作的 `-m 1`/`--stat` 全挤在 P3。
+- `change-window`：`further` 指向 `sre.google/sre-book/release-engineering/`，本机 curl 不可达。
+
 ## 0.11.0 — 重写第六批、英文 71 条、修 stack-trace 与 guardrails
 
 ### 内容

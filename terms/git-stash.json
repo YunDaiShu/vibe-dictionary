@@ -1,18 +1,21 @@
 {
   "slug": "git-stash",
-  "zh": "暂存改动",
+  "zh": "储藏改动",
   "en": "Git Stash",
   "tier": "b",
   "category": "git",
   "sub": "commits",
   "aliases": [
-    "stash"
+    "stash",
+    "暂存改动"
   ],
-  "aliasNotes": {},
+  "aliasNotes": {
+    "暂存改动": "旧名；Git 里的「暂存」指索引（index），stash 是把未提交改动整包收起，两件事"
+  },
   "canonical": "revert-commit",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "question": "改到一半突然要切分支修 bug，手上的改动往哪放？",
-  "definition": "暂存改动把未提交的工作收起来，工作区恢复干净，之后可取回。",
+  "definition": "储藏改动把未提交的改动收起来（连索引一起），工作区恢复干净，之后可取回。",
   "example": "改到一半要切分支修 bug，git stash 打出一行 Saved working directory and index state WIP on main: 080b1c0 初版，工作区立刻干净。git stash list 只有一条：stash@{0}: WIP on main: 080b1c0 初版——它记的是从哪个提交上收起来的，不是时间，所以同名记录只能靠 stash@{0}、stash@{1} 区分，越新编号越小。",
   "prerequisites": [
     "revert-commit",
@@ -27,7 +30,7 @@
     "title": "改动被收起来到取回",
     "steps": [
       {
-        "label": "收进暂存",
+        "label": "收进储藏",
         "caption": "工作区回到干净状态",
         "target": "收取",
         "highlight": [
@@ -43,7 +46,7 @@
         ]
       },
       {
-        "label": "查看暂存列表",
+        "label": "查看储藏列表",
         "caption": "确认要取回哪一条",
         "target": "查看",
         "highlight": [
@@ -79,7 +82,7 @@
           "note": "污染主干历史"
         },
         {
-          "title": "暂存改动",
+          "title": "储藏改动",
           "tone": "good",
           "head": [
             "历史",
@@ -99,7 +102,7 @@
   "points": [
     {
       "title": "它不进历史",
-      "body": "stash 与提交的差别在历史与可见性两处：git stash 之后 git log --oneline 一条都不多，记录存在 refs/stash 里，不挂到任何分支；git commit 会往前走一格，还要推送、要评审。代价是它只在本机、只在这个仓库——换台机器、重新 clone 都拿不到。所以它是「临时挪开」的工具，不是备份，放了超过一周的 stash 基本会被忘掉。",
+      "body": "先分清两件事：Git 官方中文术语表把 stage 译作「暂存区（即索引）」、把 stash 译作「储藏」，索引是下次提交的内容，储藏是把没提交的改动整包收起来。储藏与提交的差别在历史与可见性两处：git stash 之后 git log --oneline 一条都不多，记录存在 refs/stash 里，不挂到任何分支；git commit 会往前走一格，还要推送、要评审。代价是它只在本机、只在这个仓库——换台机器、重新 clone 都拿不到，所以它是「临时挪开」的工具而不是备份，放超过一周的储藏基本会被忘掉。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -140,12 +143,12 @@
   "quiz": {
     "question": "git stash pop 与 git stash apply 的关键区别是？",
     "options": [
-      "pop 取出后会删除那条暂存记录，apply 会保留",
+      "pop 取出后会删除那条储藏记录，apply 会保留",
       "apply 更快",
       "pop 只能用于当前分支"
     ],
     "answer": 0,
-    "explain": "「apply 更快」错在两者做的事几乎一样：都要把记录里的改动合回工作区，耗时取决于改动大小与有没有冲突，和选哪个命令无关。「pop 只能用于当前分支」错在 stash 不绑定分支：它记的是来源提交，在任意分支上都能 apply 或 pop，这也正是它常被用来把改动挪去另一个分支的原因，包括挪到本来不该去的分支。真正的差别只有一个：pop 取出后删掉那条记录，apply 留着。"
+    "explain": "「apply 更快」错在两者做的事几乎一样：都要把记录里的改动合回工作区，耗时取决于改动大小与有没有冲突，和选哪个命令无关。「pop 只能用于当前分支」错在储藏不绑定分支：它记的是来源提交，在任意分支上都能 apply 或 pop，这也正是它常被用来把改动挪去另一个分支的原因，包括挪到本来不该去的分支。真正的差别只有一个：pop 取出后删掉那条储藏记录，apply 留着。"
   },
   "further": [
     {
@@ -153,5 +156,5 @@
       "url": "https://git-scm.com/docs/git-stash"
     }
   ],
-  "summary": "把没提交的改动收进本机的一个栈，工作区恢复干净，之后取回来接着改；它不进历史、不同步给别人，新文件默认还不收。"
+  "summary": "把没提交的改动连索引一起收进本机的一个栈，工作区恢复干净，之后取回来接着改；它不进历史、不同步给别人，新文件默认还不收。"
 }

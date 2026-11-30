@@ -1,0 +1,56 @@
+{
+  "slug": "debounce",
+  "question": "The search box fires a request on every keystroke and the server is buckling. How do I make it wait until I stop typing?",
+  "definition": "Debounce folds a burst of triggers into the last one and runs it once the input goes quiet.",
+  "example": "Ten keystrokes in the search box, one request each, is ten queries. With a 300 millisecond debounce it is one. Run the same rhythm on this machine, one character every 80 milliseconds and then stop and wait 300, and the callback fires once rather than ten times.",
+  "summary": "Fold the burst into a single call: type for a while, stop for 300 milliseconds, and one request goes out. It fixes the count and not the order, so a stale response still needs a request number or a cancel.",
+  "prompts": {
+    "vague": "My search box queries as I type, so typing quickly sends a dozen requests. How do I make it query only once I have stopped?",
+    "precise": "Goal: put a 300ms debounce on the search input and handle the race at the request layer. Boundaries: no change to the search endpoint, no third-party library, and the instant visual feedback on typing stays. Acceptance: ten keystrokes in a row produce one request; an older response never overwrites a newer one; a network panel screenshot proving the count."
+  },
+  "points": [
+    {
+      "title": "It merges, it does not queue",
+      "body": "Debounce keeps the last call and throttle releases at a fixed interval. Ten keystrokes through a debounce is one request once you stop, while the same ten through a throttle are spread out over several. Want to look it up once I stop and it is debounce; want to suggest while I type and it is throttle. They are not interchangeable. The lodash documentation states exactly this semantic: the call runs once wait milliseconds have passed without another trigger."
+    },
+    {
+      "title": "Calibrate the delay",
+      "body": "Tuning is not done by feel. Log a timestamp where the request goes out, try a few values of wait, and see where the gap between stopping and seeing a result lands. Somewhere between 200 and 400 milliseconds is the range; shorter is a debounce in name only, longer reads as a freeze. The thing being measured is how long after a user stops they see a result, not the number written in the code."
+    },
+    {
+      "title": "A race needs its own fix",
+      "body": "Fewer requests, same order problem: an earlier request comes back later and writes over the newer result. The symptom is a search term that does not match what is on screen, where typing abc shows the results for ab. Two fixes work, either number every request and accept only the newest number, or cancel the previous one with AbortController. Adding debounce and stopping there leaves an intermittent bug running in production."
+    }
+  ],
+  "flow": {
+    "title": "Ten keystrokes, how many requests",
+    "steps": [
+      {
+        "label": "No debounce",
+        "caption": "Every character fires, ten requests in all."
+      },
+      {
+        "label": "300 milliseconds",
+        "caption": "It fires once, after the typing stops."
+      },
+      {
+        "label": "Then the race",
+        "caption": "An earlier request can land last and overwrite the new result."
+      },
+      {
+        "label": "Cancel on teardown",
+        "caption": "Clear the timer when the component goes away, or it throws."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "With debounce in place, why can the search results still come back wrong?",
+    "options": [
+      "An earlier request can return last and overwrite the newer result",
+      "The debounce did not take effect",
+      "The server cached an old result"
+    ],
+    "answer": 0,
+    "explain": "Blaming the debounce is wrong in the one case that matters, because the debounce is exactly what is working: it collapsed ten requests into one, and what is left comes from the return order of two of them. A cached result does not explain it either, since a cache only makes the same query come back faster, it does not turn the response for abc into the contents of ab; the mismatch is a client-side overwrite."
+  }
+}

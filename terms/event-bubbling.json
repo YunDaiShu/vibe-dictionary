@@ -6,11 +6,11 @@
   ],
   "aliasNotes": {},
   "canonical": "dom",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "points": [
     {
       "title": "bind 与 catch 的差别",
-      "body": "bind 会继续冒泡，catch 会在此处截断。 这一条的验收标准：把「bind 与 catch 的差别」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "两者的分界只有一句：这一层处理完之后，事件还往不往上传。bind 传，catch 不传。落地检查很直接：父子两层各绑一个同名事件，处理函数里各打一行 console.log，点子层看打印出一条还是两条，只剩一条就说明截断生效。两层也能混用，父 bind、子 catch，正好是「按钮自己处理、卡片管整体跳转」这个最常见形态。",
       "demo": {
         "kind": "code",
         "text": "<view bindtap=\"open\"><button catchtap=\"del\">删除</button></view>"
@@ -18,7 +18,7 @@
     },
     {
       "title": "父级监听会放大影响",
-      "body": "父级绑了 tap，子级任何点击都会触发它，容易误跳转。 这一条的验收标准：把「父级监听会放大影响」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "真实失败场景：列表卡片的父级挂了跳详情的 tap，后来有人在卡片里加了收藏、删除、分享三个按钮，每个都得在第一行写 catchtap，漏一个就是一次误跳转；更麻烦的是这类问题常在真机上才复现，模拟器上手指位置偏一点就看不出来。稳妥的做法是把跳转收窄到卡片里那块真正的可点区域，而不是整张卡片都接管点击。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -30,7 +30,7 @@
     },
     {
       "title": "浏览器对应写法",
-      "body": "Web 里用 stopPropagation，思路完全一致。 这一条的验收标准：把「浏览器对应写法」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "MDN 对 stopPropagation 的定义把边界写得很清楚：它阻止当前事件继续走捕获与冒泡两个阶段，但既不影响默认行为（点链接照样跳），也不影响同一元素上的其它监听器，后者要 stopImmediatePropagation。三者的顺位记法：拦默认动作找 preventDefault，拦同层后续监听找 stopImmediatePropagation，拦父级找 stopPropagation。最常见的用错是把 preventDefault 当成阻止冒泡，结果父级照收。",
       "demo": {
         "kind": "code",
         "text": "event.stopPropagation()  // Web 阻止冒泡"
@@ -45,7 +45,7 @@
       "ontap"
     ],
     "answer": 0,
-    "explain": "catch 前缀表示捕获并在该节点截断，不再向上冒泡；bind 则继续向上传递。Web 里对应的是 stopPropagation。 回到「事件冒泡」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「bindtap」错在方向相反：bind 只是绑定声明，事件到这一层之后继续向上，父级照样收到，这正是这次误跳转的来源。「ontap」错在它不是小程序的绑定写法，照这么写监听根本挂不上，点击毫无反应——不响不等于拦住了，得先在事件面板里确认监听确实存在。真正截断冒泡的是 catch 前缀：当前节点处理完就不再往上传递。"
   },
   "further": [
     {
@@ -60,7 +60,7 @@
   "sub": "web-basics",
   "question": "点了卡片里的按钮，结果卡片也被点开了，怎么只让按钮响应？",
   "definition": "事件冒泡让事件从子元素向上传递，父元素也会收到同一个事件。",
-  "example": "按钮的 tap 冒泡到卡片，触发卡片的跳转。 实现「事件冒泡」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "卡片里放一个删除按钮：卡片绑 bindtap 跳详情，按钮绑 catchtap 做删除。按钮写成 bindtap 的那一版，点删除会先删再跳走，用户以为删错了东西；改成 catchtap，点在按钮上就停住，点卡片其它地方照旧跳详情。Web 端等价写法是在按钮的处理函数里调 event.stopPropagation()，但要清楚它只拦住向上传递：链接照样跳转，同一元素上后面的监听器也照样执行，那两件事分别归 preventDefault 与 stopImmediatePropagation 管。",
   "prerequisites": [
     "dom",
     "miniprogram"
@@ -129,5 +129,5 @@
       ]
     }
   },
-  "summary": "点按钮时，外面那层卡片也收到了同一个点击。 用「事件冒泡」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "子元素的点击会一路传到父级，要它停在按钮这一层就用 catch 前缀截断，浏览器里对应 stopPropagation。"
 }

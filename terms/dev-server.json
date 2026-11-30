@@ -10,7 +10,7 @@
   ],
   "aliasNotes": {},
   "canonical": "hmr",
-  "updated": "2026-11-30",
+  "updated": "2026-12-01",
   "question": "为什么本地打开 HTML 文件时，模块和接口都用不了？",
   "definition": "开发服务器在本地提供 HTTP 服务，让模块、接口与路径规则生效。",
   "example": "双击 index.html，控制台第一行是 Access to script at file:///…/src/main.js from origin 'null' has been blocked by CORS policy；地址栏是 file 开头，页面来源是 null，模块请求没有合法来源，fetch 也一样发不出去。在项目根目录起服务之后，同一个页面换成 http://127.0.0.1:8100/，模块正常加载、接口同源、控制台干净。改的还是那些文件，差别只在协议。",
@@ -101,7 +101,7 @@
     },
     {
       "title": "缓存会骗你",
-      "body": "改完代码刷新没变化，第一反应是构建坏了，其实是缓存：304 或本地强缓存把旧文件端上来，改三次都像没生效，人开始怀疑编辑器。本地服务加一句 Cache-Control: no-store 就能把这层噪音去掉，本站 tools/serve.mjs 第 17 行的响应头里写的就是它。没有这个条件时把 DevTools 的 Disable cache 勾上，作用一样，但只对开着面板的标签页生效。",
+      "body": "改完代码刷新没变化，第一反应是构建坏了，其实是缓存：304 或本地强缓存把旧文件端上来，改三次都像没生效，人开始怀疑编辑器。本地服务加一句 Cache-Control: no-store 就能把这层噪音去掉——本站 tools/serve.mjs 里那个给成功响应设头的 writeHead，除了 Content-Type 还写了这一句 no-store。没有这个条件时把 DevTools 的 Disable cache 勾上，作用一样，但只对开着面板的标签页生效。",
       "demo": {
         "kind": "bars",
         "items": [

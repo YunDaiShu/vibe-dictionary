@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "component",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "换框架就要重写组件，能不能做一套在哪都能用的组件？",
   "definition": "自定义元素用浏览器原生能力封装组件，不依赖框架运行时。",
-  "example": "定义一个 <x-tip> 标签，在任何页面都能用。 实现「自定义元素」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "手写一个 x-tip：class 继承 HTMLElement，customElements.define(\"x-tip\", Tip) 注册，插进页面就触发 connectedCallback。把名字改成 xtip 再注册，浏览器直接拒绝——规范对「有效自定义元素名」的第一条要求是名字必须含一个短横，还要避开 font-face、missing-glyph 这八个带短横的保留名。它的价值不在写法短：注册与生命周期都由浏览器提供，同一个文件丢进 Vue、React 或一张静态页，标签照样能用。",
   "prerequisites": [
     "component",
     "semantic-html"
@@ -99,7 +99,7 @@
   "points": [
     {
       "title": "三块拼起来",
-      "body": "自定义元素、影子 DOM、模板三件事合起来才叫 Web Components。 这一条的验收标准：把「三块拼起来」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "检查动作：打开 DevTools 的 Elements 面板，看这个标签下面有没有一条 #shadow-root (open) 折叠条，有它才说明影子树真的挂上了；再在 Console 里跑 document.querySelector(\"x-tip\").shadowRoot，没有影子树时返回 null。三块的分工不一样：自定义元素管注册与生命周期，影子 DOM 管样式与结构封装，template 管可复用的标记。只写 define 不用影子树，样式照样漏出去，那只是一个自定义标签，不是完整意义上的 Web Components。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -111,7 +111,7 @@
     },
     {
       "title": "隔离不等于好改",
-      "body": "影子树挡住了外部样式，主题化要依赖 CSS 变量。 这一条的验收标准：把「隔离不等于好改」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "真实失败场景：页面里写 .card { padding: 16px } 想给 x-tip 内部的卡片加点内边距，改完毫无反应，选择器没写错、样式表也加载了，因为外部选择器根本进不了影子树。这时只剩三条通道：:host 改自身、CSS 变量从外面灌值、::part 把内部节点显式暴露出来。每一条都要在组件里预先留口子，等组件已经在二十个页面用上再补，等于把这二十处都改一遍。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -130,7 +130,7 @@
     },
     {
       "title": "标签名必须有短横",
-      "body": "没有短横的名字浏览器不认，这是规范要求。 这一条的验收标准：把「标签名必须有短横」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "规范原文把名字的规则定死：必须含 U+002D 短横，且不能是 annotation-xml、color-profile、font-face、font-face-src、font-face-uri、font-face-format、font-face-name、missing-glyph 这八个保留名——它们都是既有规范里已经带短横的元素名。短横的真正作用是给未来留命名空间：新元素不会带短横，你的 x-tip 就不会跟内置元素撞名。反过来说，xtip 这种名字在注册阶段就被拒，跟代码写得好不好没关系。",
       "demo": {
         "kind": "code",
         "text": "customElements.define('x-tip', Tip)"
@@ -145,7 +145,7 @@
       "它不用写样式"
     ],
     "answer": 0,
-    "explain": "自定义元素由浏览器直接注册与实例化，任何能输出 HTML 的地方都能用。代价是样式隔离、服务端渲染与表单集成要额外处理。 回到「自定义元素」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「它代码更短」错在体量：自定义元素要自己补生命周期、属性反射、样式封装与销毁清理，最小可用版本三十行起步，比等价的框架组件只会更长，短掉的是运行时依赖而不是行数。「它不用写样式」错在影子树把样式关在里面，恰恰更得写：外部选择器进不来，得靠 :host、CSS 变量与 ::part 主动留口子。真正让它在哪都能用的是浏览器自带的注册机制与生命周期回调，换框架不用重新打包这一块。"
   },
   "further": [
     {
@@ -153,5 +153,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Web_components/Using_custom_elements"
     }
   ],
-  "summary": "用浏览器自带的能力做一个标签，换框架也能继续用。 用「自定义元素」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "用浏览器自带的注册与生命周期定义一个标签，换框架不用改；代价是样式得靠 :host、CSS 变量与 ::part 留口子。"
 }

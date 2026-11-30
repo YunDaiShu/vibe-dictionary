@@ -15,7 +15,7 @@
     },
     {
       "title": "Animate transform and opacity by default",
-      "body": "The check is a three-second recording: look along the Frames row for long frames that drop below 60, then compare the number of Layout bars between the two versions of the animation. While writing, treat transform and opacity as the safe zone and assume every other property paints until the recording says otherwise. When geometry genuinely has to move and the frame rate still matters, reach for FLIP: measure where the element ends up, invert that into a single transform offset, and the browser only has to composite the result."
+      "body": "The check is a three-second recording: look along the Frames row for long frames that drop below 60, then compare the number of Layout bars between the two versions of the animation. While writing, treat transform and opacity as the safe zone and assume every other property paints until the recording says otherwise. When geometry genuinely has to move and the frame rate still matters, reach for FLIP: measure where the element ends up, invert that into a single transform offset, and the browser only has to composite the result. One caveat keeps the question honest: opacity on its own is not free. While the element still shares a layer with its parent, every frame of that change is repainted on the main thread, and because the change creates a stacking context the repainted area grows from the element to the block around it. Promote it to a layer of its own, or drive the same effect with transform, and the per-frame cost drops to a compositor change with no paint at all."
     },
     {
       "title": "More layers is not more speed",

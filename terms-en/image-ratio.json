@@ -1,0 +1,56 @@
+{
+  "slug": "image-ratio",
+  "question": "The page jumps every time the images arrive. How do I make them hold their space before they load?",
+  "definition": "An image's aspect ratio fixes the shape of the space it will occupy, so the layout stops moving when the file turns up.",
+  "example": "Twenty 16:9 covers in a list hold zero height until they download, then push everything below them down twenty separate times, and the button a finger was about to press has moved somewhere else. Put aspect-ratio: 16 / 9 on the container and the height is fixed on the first frame, so the image only fills a box that already exists.",
+  "summary": "Reserve the space by ratio before the file arrives: the container is the right height on the first frame and the image fills it, so nothing underneath ever moves.",
+  "prompts": {
+    "vague": "When the images finally load they shove the rest of the page down, and users keep tapping the wrong button.",
+    "precise": "Goal: remove the layout shift caused by images loading. Boundaries: the image container only, no change to the image files, and the CLS change has to be measured. Acceptance: what causes the shift; two ways to reserve the space; the limit of relying on the width and height attributes alone."
+  },
+  "points": [
+    {
+      "title": "The shift comes from zero height",
+      "body": "The layout instability spec from WICG scores one shift as the fraction of the viewport affected multiplied by the fraction of the viewport the content moved. An image with no reserved height takes most of the screen at the instant it expands, so the first factor sits close to 1. With a ratio reserved the shift does not happen at all, and the difference is not a score that got smaller but a step that is not taken."
+    },
+    {
+      "title": "CSS does more than the attributes",
+      "body": "Throttle the network to Slow 3G in the developer tools, reload, and watch whether the first screen jumps. Then add width and height attributes to the img and let the CSS control only the displayed size. Both are needed: the attributes give the browser a ratio to compute an initial height from, and the CSS decides the final box; keep the attributes and let a rule override the height and the reservation is gone again."
+    },
+    {
+      "title": "CLS is the real measure",
+      "body": "The symptom is not that the page twitched, it is a mis-tap: the button sits at A when the finger goes down and at B when it comes up. Record a Performance trace and look for where the Layout Shift events cluster. Images, late-loading fonts and injected ad slots are the three usual places, and each of them gets its dimensions fixed where it sits rather than through one global rule."
+    }
+  ],
+  "flow": {
+    "title": "The layout before and after the images",
+    "steps": [
+      {
+        "label": "Zero height",
+        "caption": "With no dimensions the box is 0 pixels tall."
+      },
+      {
+        "label": "The file arrives",
+        "caption": "It expands the box and shoves everything below it down."
+      },
+      {
+        "label": "Ratio reserved",
+        "caption": "aspect-ratio fixes the height before the file exists."
+      },
+      {
+        "label": "Nothing moves",
+        "caption": "The image lands and the layout does not notice."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does reserving a ratio on the image container remove the layout shift?",
+    "options": [
+      "The container is the same height before and after, so the content below never gets pushed",
+      "The images load faster",
+      "The browser caches the layout"
+    ],
+    "answer": 0,
+    "explain": "Loading faster cannot be it, since a reservation changes no part of the transfer: size, format and CDN are all untouched and only the height that exists on the first frame has changed. Caching the layout is backwards, because it is precisely the absence of an earlier layout to fall back on that makes the height have to be worked out before the image arrives, and that height can only come from a ratio you declare up front."
+  }
+}
