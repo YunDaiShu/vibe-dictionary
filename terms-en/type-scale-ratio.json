@@ -1,0 +1,56 @@
+{
+  "slug": "type-scale-ratio",
+  "question": "I need sizes between 12 and 40. How do I pick the steps in between instead of choosing them by hand?",
+  "definition": "A type scale ratio generates the steps by multiplication, so neighbouring levels stay visibly apart.",
+  "example": "Start at 16 and multiply by 1.25: 16 → 20 → 25 → 31.25 → 39.06, rounded to five steps at 16 / 20 / 25 / 31 / 39, and body text to main heading spans 2.4×. Run the same four steps at 1.067, a minor second, and you land on 16 / 17 / 18 / 19 / 20, five steps inside 4 pixels, which is no scale at all. One starting point and one number changed gives opposite outcomes, which is why the ratio matters more than how many steps you name.",
+  "summary": "Multiply upward from the base by one fixed ratio: 1.2 for dashboards, 1.5 or more for marketing pages, and anything below 1.2 drops neighbouring steps inside 2 pixels.",
+  "prompts": {
+    "vague": "Our font sizes are 13, 14, 15, 17 and there is obviously no hierarchy in it.",
+    "precise": "Goal: rebuild the font scale from a fixed ratio. Boundaries: only one page's sizes change; the layout stays; keep the readability floor. Acceptance: explain the trade-off in ratio size; give the five step values; point out where neighbouring steps fall below two pixels."
+  },
+  "points": [
+    {
+      "title": "The gap has to be enough",
+      "body": "Substitute the ratio and the arithmetic decides for you: 16 times 1.2 is 19.2, a 3.2-pixel gap that holds up; times 1.067 is 17.07, a 1.07-pixel gap that holds up nowhere. The dividing line sits around 1.2, because below it neighbouring steps fall within 2 pixels, and it gets worse as the sizes get smaller, since 12 times 1.067 is only 0.8 pixels apart. So work from the bottom: settle whether the small end has usable steps first, then multiply upward, rather than starting at the heading and dividing down."
+    },
+    {
+      "title": "A larger ratio is more dramatic",
+      "body": "The ratio sets how loud the hierarchy is. The usual set borrows its names from musical intervals: 1.067 minor second, 1.125 major second, 1.2 minor third, 1.25 major third, 1.333 perfect fourth, 1.5 perfect fifth, 1.618 the golden ratio, each one louder than the last. The A List Apart piece on modular scale typography works throughout at ratios such as 1:1.618, which is really a question of how far the heading may sit from the body text. Dashboards sit at 1.2 to 1.25, clear without taking up room; marketing pages go past 1.5, where heading and body are visibly two different things. Judge it directly: four steps up from 16 reaches 33 at 1.2 and 81 at 1.5."
+    },
+    {
+      "title": "Do not keep too many steps",
+      "body": "The cost of many steps shows up not in the stylesheet but at the moment of choosing. Hand someone eight similar sizes and any of them will pass review, so they pick by feel and the scale is gone. The place to look is the design file against the code: deduplicate the sizes in the file, compare against the token table, and the extras are the ones added on the spot. The usual way this goes wrong is a small ratio with seven or eight steps, since 1.067 across seven steps puts every neighbour within 2 pixels, which looks tidy and distinguishes nothing."
+    }
+  ],
+  "flow": {
+    "title": "Building a scale from a ratio",
+    "steps": [
+      {
+        "label": "Fix the base",
+        "caption": "Body text at 16 pixels is the starting point."
+      },
+      {
+        "label": "Choose the ratio",
+        "caption": "Between 1.2 and 1.333 covers most cases."
+      },
+      {
+        "label": "Multiply upward",
+        "caption": "Each step times the ratio gives the heading sizes."
+      },
+      {
+        "label": "Drop one step down",
+        "caption": "Secondary text goes a single level below the body."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a one-pixel gap between two steps an invalid scale?",
+    "options": [
+      "The eye cannot separate them, so no hierarchy exists and they are one size",
+      "Rendering breaks",
+      "They use more memory"
+    ],
+    "answer": 0,
+    "explain": "Rendering does not break: 17px is drawn normally and the browser raises nothing, it simply loses the comparison with 16px, so the fault is in what gets communicated rather than in what gets drawn. Memory gets the causality backwards, because one more font size costs almost nothing; the real loss is the hierarchy failing, since the reader cannot tell what matters more and the maintainer has to invent a job for the extra step. Hierarchy rests on differences that can be perceived, and one pixel is the same level."
+  }
+}

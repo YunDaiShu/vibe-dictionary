@@ -1,0 +1,56 @@
+{
+  "slug": "error-code",
+  "question": "The frontend only ever learns that the request failed. How does it tell the user what to actually do about it?",
+  "definition": "An error code system expresses the cause of a failure as a stable identifier the client can branch on.",
+  "example": "The shape RFC 9457 gives is this: HTTP/1.1 403 Forbidden, Content-Type: application/problem+json, and a body of {\"type\":\"https://example.com/probs/out-of-credit\",\"title\":\"You do not have enough credit.\",\"detail\":\"Your current balance is 30, but that costs 50.\"}. The status code tells gateways and caches how to treat that class of failure; type and detail are what the client branches on and what the interface turns into a sentence.",
+  "summary": "The status code classifies for the gateway and the error code branches for the client: one problem+json carries both a status and a stable type, and the interface wording stays on the client.",
+  "prompts": {
+    "vague": "Our API answers every failure with a generic message saying it did not work, so the frontend cannot say anything specific. How should this be designed?",
+    "precise": "Goal: design a stable, layered set of error codes, plus how the client handles them. Boundaries: order endpoints only; successful responses unchanged; must stay backward compatible. Acceptance: explain the split between status code and error code; give the code ranges; show the client producing a different message per code."
+  },
+  "points": [
+    {
+      "title": "Status codes carry the class",
+      "body": "The division of labour is in the specs. RFC 9110 groups status codes by leading digit into five classes from 1xx to 5xx, where 4xx is the caller's problem and 5xx the server's. RFC 9457 adds a machine-readable layer on top: section 3.1 defines type, status, title, detail and instance in that order, all under the media type application/problem+json. One captured response settles it, checking whether the Content-Type is right and whether those keys are in the body. Without type the client can only string-match on title, and one word changed there breaks every branch at once."
+    },
+    {
+      "title": "Codes have to stay put",
+      "body": "The real failure: a client matches ORDER_EXPIRED to show a message about the order having expired, and a refactor renames it ORDER_TIMEOUT with the behaviour untouched, so that message never appears again. The user sees the generic fallback and the server logs are perfectly clean, with no error to go looking for. Two places to put a guard: a test or gateway case asserting that old codes are still recognised, and a version on the code table itself. The rule is add-only, retiring a code by marking it deprecated in the table and giving a new one a new number."
+    },
+    {
+      "title": "Leave the wording to the client",
+      "body": "How to check: pull one response and read what is in the message field. A message saying the operation failed and the user should contact an administrator has welded the copy to the server, so localisation, A/B tests and per-client wording are all off the table. An English sentence for the frontend to match against is worse still, because the matching logic drifts along with the phrasing. In RFC 9457 title is a stable short summary and detail is the human-readable explanation, and neither is a condition to branch on; branching belongs on type or on your own business code."
+    }
+  ],
+  "flow": {
+    "title": "What each layer is responsible for",
+    "steps": [
+      {
+        "label": "Status code",
+        "caption": "Machines and gateways judge the class, 4xx or 5xx."
+      },
+      {
+        "label": "Error code",
+        "caption": "The specific cause, for the client to branch on."
+      },
+      {
+        "label": "Ranges by domain",
+        "caption": "Split the number space per business area so teams cannot collide."
+      },
+      {
+        "label": "Copy decided by the client",
+        "caption": "The server supplies the code; the wording is optional."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "HTTP status codes already exist. Why add business error codes at all?",
+    "options": [
+      "A status code only carries the class; the specific cause needs a code",
+      "The status codes are too short",
+      "Error codes look better"
+    ],
+    "answer": 0,
+    "explain": "Length confuses information content with string length: 404, 409 and 422 are all three digits, and padding them to six still cannot express the difference between an order that expired and an order that belongs to someone else, because the difference lives in meaning rather than in digits. Looking better has nothing to do with whether the thing is maintainable; a client branches on a code being stable, meaning one thing, and readable by a machine. The status code says how this class of failure is handled, and the specific cause has to come from the code."
+  }
+}

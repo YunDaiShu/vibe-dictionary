@@ -1,0 +1,56 @@
+{
+  "slug": "rebase",
+  "question": "My branch is a hundred commits behind main and merging fills the log with noise. Is there a cleaner way to catch up?",
+  "definition": "Rebase replays this branch's commits on top of the target branch, leaving the history in a single line.",
+  "example": "Run git log --format=\"%h %s\" on your own branch, rebase, then run it again and you get two entirely different sets of short hashes: 219da36 mine2 and ee93cdf mine1 become cdab376 mine2 and 113e26c mine1, while the common ancestor be39544 has not moved at all. Not a character of content changed, and the commits are new objects, which is why the remote branch and your local one are no longer the same history and a force push is the only way out.",
+  "summary": "Replay your own commits on top of main and the history becomes one line, at the cost of every hash changing and a force push, so only do it to a branch nobody else has pulled.",
+  "prompts": {
+    "vague": "My branch is a hundred-odd commits behind main and merging directly leaves a pile of merge commits behind.",
+    "precise": "Goal: get linear history with a rebase, and say what the risk is. Boundaries: your own branch only; no shared branches touched; re-verify after rebasing. Acceptance: explain the difference rebase makes to history; name the case where it is never allowed; give the conflict handling and the push."
+  },
+  "points": [
+    {
+      "title": "It rewrites hashes",
+      "body": "Run it yourself and it is visible: note git log --format=\"%h %s\" on the feature branch, rebase, note it again, and both of your commits have new short hashes while the common ancestor is untouched. The reason is that rebase does not move a pointer, it re-applies the change in each commit onto a different parent, and since the hash is computed over the whole tree, a different parent means a different object. So the rebased commits and the originals are two different sets of things as far as git is concerned, even when the diff is byte for byte identical."
+    },
+    {
+      "title": "Never on a shared branch",
+      "body": "Commits and merges other people built on the old hashes are cut adrift the moment you rebase and force push: their local history no longer lines up with the remote and they have to migrate it by hand. git's own documentation keeps a section for exactly this, RECOVERING FROM UPSTREAM REBASE, explaining how to clean up after somebody else rebased, and the section existing is the argument. The test is blunt: has anyone else pulled this branch. If yes, merge, because rebase belongs to branches nobody has seen."
+    },
+    {
+      "title": "The same conflict can come back",
+      "body": "A rebase replays commit by commit, so one file touched in three commits can conflict three times where a merge conflicts once, which is why a lot of rebases get abandoned halfway. When you hit one, the tool offers three exits: fix it and git add and git rebase --continue to carry on, git rebase --skip to drop this commit, or git rebase --abort to give up and return to where you started. A useful trick alongside it is git rebase -i to squash the small commits first and replay fewer of them, which often halves the number of conflicts."
+    }
+  ],
+  "flow": {
+    "title": "Two ways to tidy a branch",
+    "steps": [
+      {
+        "label": "Fetch main",
+        "caption": "Get the local copy of main up to date first."
+      },
+      {
+        "label": "Replay your commits",
+        "caption": "Each one goes on top of main in turn."
+      },
+      {
+        "label": "Resolve the conflicts",
+        "caption": "Any of the commits may need handling."
+      },
+      {
+        "label": "Force push your branch",
+        "caption": "Every hash changed, so nothing else will do."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why must you not rebase a branch that is already pushed and in use by others?",
+    "options": [
+      "It rewrites commit hashes, so their local branches diverge from the remote",
+      "It makes the repository bigger",
+      "It deletes commit contents"
+    ],
+    "answer": 0,
+    "explain": "Size gets the causality wrong, since a rebase does leave extra objects behind but they are eventually cleared by gc, so volume is not the price. Deleting content points the wrong way too: rebase removes nothing, it re-applies the changes and not a line of code is lost, while what does change is the commit object, with every hash replaced and the old ones left in the reflog. The real damage is other people's local history no longer matching the remote, leaving manual migration as the only repair, which is why a shared branch always takes a merge."
+  }
+}

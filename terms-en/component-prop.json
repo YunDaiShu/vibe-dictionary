@@ -1,0 +1,56 @@
+{
+  "slug": "component-prop",
+  "question": "The same card is copy-pasted into three pages and every style change means three edits. How do I turn it into a component?",
+  "definition": "A custom component packages a reusable piece of interface and logic, and exposes only properties to the outside.",
+  "example": "The same product-card appears once each in three pages. Two of them pass an item, the third forgets, and console.log(this.properties.item) inside the component prints null: the card renders as a blank strip and the page itself raises nothing at all. Properties are the only input on that path, since the outside does not know whether the component reads App.globalData and the component does not know how many pages are using it. Vue's documentation gives the same rule the name one-way data flow, and adds that mutating a prop inside a child makes the console warn that the prop is readonly.",
+  "summary": "One piece of interface reused on three pages: properties are the only inlet, events the only outlet, and style isolation keeps the pages' class names out of each other's cards.",
+  "prompts": {
+    "vague": "I copied the same card code into three pages and now a style change means three edits. How do I pull it out into a component?",
+    "precise": "Goal: extract the repeated card into a custom component and swap it into all three places. Boundaries: only this one component; page structure unchanged; property and event names have to read clearly. Acceptance: show the component directory and its four file types; say what properties and events are each responsible for; demonstrate that one edit reaches all three pages."
+  },
+  "points": [
+    {
+      "title": "Properties are the only way in",
+      "body": "Check it in the DevTools console: hand the component a value of the wrong type and see whether anything complains. Vue's props declaration doubles as documentation and validation, so a type mismatch raises a console warning and a missing required prop does too; the mini program's properties declares type and value to the same end. What that buys is turning the caller passing the wrong thing into a visible log line during development, instead of a report after launch saying the card is blank. A component that reaches into the page's data or a global has no such checkpoint, because that path was never part of the contract."
+    },
+    {
+      "title": "Events are the only way out",
+      "body": "The search is mechanical: look through the component directory for code that reaches over the parent's head, this.selectOwnerComponent or this.getPageById, and any hit means output has bypassed the event. The normal shape is the child calling this.triggerEvent(\"change\", detail) and the page deciding what happens to the data in its bind:change handler; Vue runs the same model, with the child emitting and the parent catching it in the template. One exit means the page's handler is the single place where you can see who changed the data and to what. A second exit means a bug hunt through the whole component tree."
+    },
+    {
+      "title": "Styles have to be sealed off",
+      "body": "Mini programs ship a styleIsolation switch for custom components, and the isolated tier means inner and outer class names cannot touch each other. That is measurable: put padding: 16px inside the component and .card { padding: 40px } in the page, and the first one wins while the second does nothing, which is the isolation working. If the page's rule takes effect instead, isolation has been opened up somewhere. This is not fastidiousness, it is what lets three pages each add their own styles without bending somebody else's card, and it is the precondition for keeping one copy of the styling."
+    }
+  ],
+  "flow": {
+    "title": "What a page sees once the card is a component",
+    "steps": [
+      {
+        "label": "Define the component",
+        "caption": "Four file types: structure, style, logic, config."
+      },
+      {
+        "label": "Declare the interface",
+        "caption": "item in, onTap out, nothing else exposed."
+      },
+      {
+        "label": "Three pages reference it",
+        "caption": "Written the same way in each of them."
+      },
+      {
+        "label": "One edit reaches all three",
+        "caption": "Structure and styling maintained in one place."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should a custom component use to expose data to the outside?",
+    "options": [
+      "Properties",
+      "Global variables",
+      "Reading the parent page's data directly"
+    ],
+    "answer": 0,
+    "explain": "Globals fail for want of a contract: the component cannot know who writes, when, or what type arrives, one change reaches every reader at once, and a test has to fake the entire global state before it can run. Reading the parent page's data welds the component to that one page, so the next page has no such data, the card goes blank, and reuse is over before it started. Properties are the only inlet that can be described, validated and observed from a test."
+  }
+}

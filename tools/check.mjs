@@ -122,6 +122,24 @@ for (const f of enFiles) {
 }
 say('英文词条合规', enFiles.length + ' 条' + (enBad === 0 ? '全部合规' : ' · ' + enBad + ' 处问题'));
 
+// 别名说明守卫：aliasNotes 的形状是「别名 -> 说明」的对象（741 条如此），
+// 曾有一条是字符串且末尾拼进了 [object Object]（JS 对象被当成字符串拼接的典型痕迹）——
+// 今天它不参与渲染，所以没人发现；任何未来的读取方都会把这个痕迹显示出来。这里按形状守住。
+let aliasBad = 0;
+for (const t of terms) {
+  if (t.aliasNotes == null) continue;
+  if (typeof t.aliasNotes !== 'object' || Array.isArray(t.aliasNotes)) {
+    aliasBad++;
+    problems.push('aliasNotes 应为「别名 -> 说明」对象：' + t.slug + ' 是 ' + typeof t.aliasNotes);
+    continue;
+  }
+  for (const [k, v] of Object.entries(t.aliasNotes)) {
+    if (typeof v !== 'string') { aliasBad++; problems.push('aliasNotes 的说明应为字符串：' + t.slug + ' / ' + k); continue; }
+    if (v.includes('[object Object]')) { aliasBad++; problems.push('aliasNotes 里混进了 [object Object]：' + t.slug + ' / ' + k); }
+  }
+}
+say('别名说明（aliasNotes）', aliasBad === 0 ? '形状与内容合规' : aliasBad + ' 处问题');
+
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
 const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));

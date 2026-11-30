@@ -1,0 +1,56 @@
+{
+  "slug": "event-delegation",
+  "question": "The list has a thousand rows and every row has its own click listener. Is that actually costing me anything?",
+  "definition": "Event delegation puts one listener on a parent container and lets bubbling deliver every child event to it.",
+  "example": "A thousand-row list takes one listener on the container: list.addEventListener(\"click\", (e) => { const row = e.target.closest(\"li\"); ... }). Then two hundred more rows are appended through innerHTML and they are clickable without being wired up at all. The same trick does not survive contact with focus. MDN's focus event page says it outright: \"The event does not bubble, but the related focusin event that follows does bubble.\" Delegate focus and nothing ever arrives, so either switch to focusin, which does bubble, or leave the listener on the element.",
+  "summary": "One click listener on the parent, e.target plus closest to work out which row was hit, and a thousand per-row listeners collapse into one. Events that do not bubble stay off that path: focus and blur need focusin and focusout instead.",
+  "prompts": {
+    "vague": "My list is long and I bound a thousand listeners to it. I am worried about performance. Is there a better way to write this?",
+    "precise": "Goal: replace per-row binding with event delegation and state the limits of doing so. Boundaries: only this one interaction; the DOM structure stays as it is; existing behaviour is preserved. Acceptance: explain what bubbling has to do with it; show the delegated version; name the events this approach cannot handle."
+  },
+  "points": [
+    {
+      "title": "It rides on bubbling",
+      "body": "Check it in DevTools: select the list container in the Elements panel and the Event Listeners pane on the right should show exactly one click on it and nothing on the children. Log both sides once inside the callback and e.target turns out to be the li that was actually hit, or a span inside it, while e.currentTarget is always the container holding the listener. Confuse the two and you ship the bug where clicking a row's text does nothing but clicking the empty space works. The safe shape is closest() to pull target back up to that row; MDN's closest() entry names the failure at the return value, which is null when nothing in the ancestor chain matches."
+    },
+    {
+      "title": "New rows cost nothing",
+      "body": "The failure this is really aimed at: a list built as a string and swapped into the container wholesale, so every row arrives afterwards. The per-row version has to add a listener inside the render function for each new row, and the branch that forgets one leaves a dead delete button. The click does nothing and the console stays silent, because with no listener there is no exception to report. Delegation has no such gap, since the container exists from first paint and whatever bubbles up gets caught. The countable difference is listener count: a thousand rows bound per row is 1001, delegated is 1."
+    },
+    {
+      "title": "Some events cannot be delegated",
+      "body": "The limit is documented rather than discovered. MDN's focus page opens with \"The event does not bubble, but the related focusin event that follows does bubble.\" Attach focus to the container and delegation never fires once, not intermittently but never, because nothing reaches it. blur has the same shape, with focusout as its bubbling twin. To delegate you have to move to the bubbling version; otherwise keep the listener on the element and add an observer to wire up the new ones. The test for whether an event can be delegated is whether a bubbling variant exists, and that is both written down and verifiable in a minute."
+    }
+  ],
+  "flow": {
+    "title": "How one click reaches the container",
+    "steps": [
+      {
+        "label": "Click inside a row",
+        "caption": "The event fires on the target element first."
+      },
+      {
+        "label": "Bubble upward",
+        "caption": "It travels up the tree to the list container."
+      },
+      {
+        "label": "Container finds the source",
+        "caption": "closest() resolves which row was hit."
+      },
+      {
+        "label": "One handler for all of them",
+        "caption": "A single listener serves every row."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can one listener handle a thousand rows?",
+    "options": [
+      "Events bubble up from the target, so the container catches them all",
+      "The browser merges listeners automatically",
+      "Child elements share memory"
+    ],
+    "answer": 0,
+    "explain": "The merging claim fails because no such optimisation exists: every addEventListener call is its own listener record, a thousand rows bound a thousand times is a thousand records, and both the memory and the walk at dispatch time are paid in full. Shared memory describes nothing that happens, since each child is an independent DOM node and does not get lighter because a parent holds a listener. What does the work is bubbling: the event leaves the target, climbs the tree to the container, and the container reads e.target to see which row it came from, so one listener covers all of them."
+  }
+}

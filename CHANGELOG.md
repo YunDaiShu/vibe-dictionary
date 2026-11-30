@@ -1,5 +1,32 @@
 # 更新记录
 
+## 0.14.0 — 重写第九批、英文 101 条、修一处数据损坏并加守卫
+
+### 修掉一处数据损坏（并加了守卫）
+
+`component-prop` 的 `aliasNotes` 是**全站唯一一条字符串**（其余 741 条都是「别名 -> 说明」的对象），末尾还挂着 `[object Object]`——某次编辑把 JS 对象直接拼进了字符串。它今天不参与渲染，所以 `check.mjs` 的既有断言、五项浏览器测试、以及全部词条页的渲染**全都没发现**；是被"把 742 条的 `aliasNotes` 类型逐条列出来、与其余 741 条对照"这种方式照出来的。
+
+- 已改回对象形式，旧说明拆成「别名 -> 说明」。
+- `check.mjs` 新增别名说明守卫：必须是「别名 -> 说明」对象、说明必须是字符串、任何一条里出现 `[object Object]` 直接构建失败。守卫已实证会响。
+
+### 内容
+
+- 重写第九批 13 条：virtual-dom、scroll-anchoring、pagination-api、rate-limit、code-splitting、hmr、letter-spacing、line-height、temperature、multi-turn-rewrite、feedback-loop、pr-template、snapshot-test。存量模板填充句 183 → **170**。
+- 这批第一次严格执行"同一事实只有一个值"的自查，结果在同一批内顺手修掉 6 处既有口径不一致：`letter-spacing` 的 0.06em 与 0.04em 两套、`scroll-anchoring` 的"第 12 条"与"第 20 行"、`pagination-api` 的"第 100 页"与"第 37 页"及 OFFSET 2000 与 20000、`line-height` 的 1.8 档注释会被读成第二个阈值、`temperature` 的 0.2 与 0 两个值。
+- 一手来源：MDN `overflow-anchor`（默认开启原文）、PostgreSQL LIMIT/OFFSET（大 OFFSET 低效原文）、RFC 6585 的 429、webpack splitChunks 的 `minSize` 默认 20000、Vite HMR API、MDN `letter-spacing`（字距非零会关掉连字）、WCAG 2.1 1.4.12、Jest 的 SnapshotTesting 源文、NN/g 启发式 1。
+- 本地实测写进正文：node:sqlite 二十万行的 OFFSET 曲线（0.01 / 0.11 / 0.51 / 0.97 ms）、固定窗口与令牌桶的 120 vs 60、浏览器里 scrollTop 400→600 与 400→400 的对照、`letter-spacing` 的 −0.64px 计算值。
+
+### 英文
+
+- 101 条（14%）。本批 10 条：event-delegation、component-prop、type-scale、type-scale-ratio、error-code、idempotent-endpoint、bundle-size、circular-import、output-parsing、rebase。
+- 英文侧主动放弃三处会漂的写法：`circular-import` 原本要写"b.mjs 第 2 行"（行号会漂）、`error-code` 与 `output-parsing` 的中国式报错文案引用（直译会变成英文里的中文句子）。按"量级优先、形状优先"改写，事实未丢。
+
+### 已知待修
+
+- `circular-import`：报错引号用错（中文写 `"a"`，Node 实际输出 `'a'`）；`example` 写死"第 2 行"；同一条命令两种写法（`madge --circular src` 与 `npx madge --circular src/`）。
+- `error-code`：`flow.mock` 展示服务端返回 `"message": "订单已超时"`，与 `points[2]`「文案必须由客户端决定」的论点矛盾。
+- `type-scale-ratio`：示意梯级 12 / 16 / 21 / 28 并不按它教的 1.2 倍递增（16×1.2=19.2，21 不属于任何一档）。
+
 ## 0.13.0 — 清掉 6 处"同一词条两套判据"、重写第八批、英文 91 条
 
 ### 修掉 6 处判据冲突（这一轮的重点）

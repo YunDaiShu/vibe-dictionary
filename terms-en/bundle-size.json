@@ -1,0 +1,56 @@
+{
+  "slug": "bundle-size",
+  "question": "The homepage takes three seconds to open and people give up waiting. What is it actually loading?",
+  "definition": "Bundle size is the total code the browser downloads and parses, and it sets the wait before the first screen appears.",
+  "example": "A dashboard page draws three lines on a chart, using a chart library imported wholesale. The bundle goes from 60KB to 900KB, that one lump is more than ninety percent of it, and the page uses a bar chart and one axis out of the whole thing. Importing by name takes it to 90KB; drawing those two by hand in 200 lines of SVG takes it to 8KB. The three numbers sit next to each other in the Network panel, so nobody has to estimate.",
+  "summary": "The code the browser has to download and parse: measure who is taking the bulk with the Network panel and webpack stats first, then import by name and align duplicate versions.",
+  "prompts": {
+    "vague": "My page is slow to open and the Network panel shows over nine hundred KB of JS. Did I write too much, or did I pull in something big? How do I cut it down?",
+    "precise": "Goal: bring the first-screen JS under 200KB. Boundaries: no features removed; only on-demand loading and swaps; the build tool stays. Acceptance: bundle size before and after; which change contributed most; the number of first-screen requests does not go up; a Network panel screenshot as proof."
+  },
+  "points": [
+    {
+      "title": "Measure before cutting",
+      "body": "There are two places to measure. The Size column in the DevTools Network panel is what goes over the wire compressed, an order of magnitude away from the source size, so read both. On the build side, the stats from webpack --json output list assets, chunks and modules with their sizes, which makes it plain who is taking what. Guessing that it is probably that library is wrong more often than not, because the big lump is usually a localisation bundle or a utility package pulled in indirectly, one that does not appear by name anywhere in your package.json."
+    },
+    {
+      "title": "Import what you use first",
+      "body": "This step has the largest payoff and the smallest diff, because most libraries leave the door open. import Chart from \"chart-lib\" drags in every chart type together with the themes and language packs, while import { BarChart } from \"chart-lib/es/bar\" brings one. Search the source for the shape of the import statements and you know whether anything is being imported wholesale, then check the stats again: the asset size for the same page should move by an order of magnitude, and 900KB down to 90KB is the typical range for exactly this change."
+    },
+    {
+      "title": "Watch for duplicate dependencies",
+      "body": "Two versions of the same package in one bundle is a quiet and common waste. A depends on lodash 4.17 and B depends on lodash 3.10, the bundler dutifully ships both, the size doubles and the behaviour does not change. Two ways to check: npm ls lodash shows how many versions are in the tree, and the stats modules list shows the same package name at two different paths. The fix is to align the versions, either by upgrading whichever side is behind or by pointing resolve.alias at a single instance, the latter with care, since two versions can behave differently in ways that surface much later."
+    }
+  ],
+  "flow": {
+    "title": "One page, three sizes",
+    "steps": [
+      {
+        "label": "Whole library",
+        "caption": "900KB of chart library, of which the first screen needs a small fraction."
+      },
+      {
+        "label": "Named imports",
+        "caption": "Only the bar chart and the axis, down to 90KB and 1.4 seconds."
+      },
+      {
+        "label": "Lighter implementation",
+        "caption": "200 lines of SVG drawn by hand, down to 8KB."
+      },
+      {
+        "label": "The payoff",
+        "caption": "First screen goes from 3.2 seconds to 0.9."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The bundle jumped from 60KB to 900KB. What do you look at first?",
+    "options": [
+      "Whether a newly added library is being bundled wholesale",
+      "Server bandwidth",
+      "The browser version"
+    ],
+    "answer": 0,
+    "explain": "Bandwidth looks the wrong way: the size is a download and parse cost on the client, and a few hundred KB more from the server matters far less than the browser leg, especially once compression and a CDN have flattened it. The browser version has no causal link to a jump of that shape either, since an old browser does not enlarge a bundle, it spends a little longer parsing new syntax, and a fifteen-fold increase can only come from the dependencies. Start with a bundle analysis, get to a named module, then change something."
+  }
+}

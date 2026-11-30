@@ -1,0 +1,56 @@
+{
+  "slug": "type-scale",
+  "question": "I keep typing 13, 14, 15, 16, 17 wherever a size is needed and the page looks messy. How do I settle on one set of sizes?",
+  "definition": "A type scale is a small set of proportional sizes, chosen by step rather than by whatever felt right at the time.",
+  "example": "Counting the sizes a page actually uses takes one line in the console: new Set([...document.querySelectorAll(\"*\")].map((e) => getComputedStyle(e).fontSize)).size. A page where sizes were typed ad hoc usually comes back with 6, with 13, 14, 15, 16, 17, 18 packed together and one pixel between neighbours. Collapse to five steps at 12 / 14 / 16 / 20 / 28 and the same expression returns 5, and every step now answers to a job.",
+  "summary": "Five sizes for the whole site at 12 / 14 / 16 / 20 / 28, neighbours at least two pixels apart, and line height written as a unitless multiple so it rescales with the size.",
+  "prompts": {
+    "vague": "When I build a page I type whatever font size comes to mind, so the site has a dozen of them and the result looks untidy. How do I pull that in?",
+    "precise": "Goal: collapse the current font sizes into a scale of five or six steps. Boundaries: sizes only, no layout changes; body text stays at 16px; no font library. Acceptance: a table of steps with the job each one does; the number of distinct sizes on the site drops to 6; before and after screenshots showing the hierarchy is clearer."
+  },
+  "points": [
+    {
+      "title": "Few steps, not many",
+      "body": "The measurement is that one console line: new Set([...document.querySelectorAll(\"*\")].map((e) => getComputedStyle(e).fontSize)).size, which tells you how many font sizes the page actually uses. An ad hoc page commonly comes back with six between 13 and 18, one pixel apart; after the collapse the same expression returns 5. That number doubles as the acceptance criterion, since \"the site goes from 6 sizes to 5\" can be run and checked on the spot rather than argued about by feel."
+    },
+    {
+      "title": "Neighbouring steps have to be visible",
+      "body": "One pixel is no difference, and that is not a question of taste. At 100% zoom the glyph heights at 16px and 17px differ by a single pixel, so the reader cannot tell which is more important and sees one level, while whoever maintains the page believes a hierarchy is there. Lay the steps out and subtract: neighbours should be at least 2 pixels apart, and titles more than 4. Deriving it from a ratio holds up better, since 16 times 1.25 is 20 and clears 4 pixels, while times 1.067, a minor second, gives 17 and buys a step that carries nothing."
+    },
+    {
+      "title": "Line height moves with the size",
+      "body": "The mechanism is in the spec: an unitless line-height is a multiple of the current font size, so it rescales when the size changes, whereas a hard 24px never moves again. Body text at 16px with line-height: 1.6 works out at 25.6px; write the same 1.6 against a 28px title and it lands on 44.8px, which reads loose, so that step pulls back to about 1.2. How to check: select the element in DevTools and read line-height under Computed, where a pixel value is a dead value and a bare number is a live one."
+    }
+  ],
+  "flow": {
+    "title": "Ad hoc sizes against five steps",
+    "steps": [
+      {
+        "label": "Typed as you go",
+        "caption": "13/14/15/16/17 packed together, no hierarchy visible."
+      },
+      {
+        "label": "Collapse into steps",
+        "caption": "12/14/16/20/28, each gap obvious."
+      },
+      {
+        "label": "Assign by job",
+        "caption": "12 caption, 14 secondary, 16 body, 20 subhead, 28 headline."
+      },
+      {
+        "label": "Stop inserting values",
+        "caption": "Missing a step means moving to another one, not adding a 15."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Body text is 16px. What is the right next step up for a title?",
+    "options": [
+      "20px or more, so the difference is visible",
+      "17px, a slight enlargement",
+      "16.5px"
+    ],
+    "answer": 0,
+    "explain": "17px fails because one pixel cannot be resolved: at 100% zoom the two glyph heights differ by a single pixel, so the reader still sees one level, the step is not really there, and the next maintainer is misled into thinking it is. 16.5px fails harder, since a half-pixel size is rounded back to 16 or 17 in most environments and even slightly larger is not guaranteed. Hierarchy is built from differences that can be perceived, which starts at 20px here."
+  }
+}

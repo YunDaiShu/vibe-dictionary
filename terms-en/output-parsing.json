@@ -1,0 +1,56 @@
+{
+  "slug": "output-parsing",
+  "question": "The model returns JSON with a sentence wrapped around it and the program crashes. How do I make this stable?",
+  "definition": "Output parsing turns the model's natural-language reply into a structure a program can use, and has to assume the reply is imperfect.",
+  "example": "The model answers with a friendly sentence, then {\"order\":\"A-1183\",\"total\":268}, then an offer to change something. Parsing that whole thing throws, and the failure is specific: run JSON.parse('{\"a\":1,}') once on this machine and it reports SyntaxError: Expected double-quoted property name in JSON at position 7, so a single trailing comma is enough to take it down. Slice from the first { to the last }, parse that, validate the fields, and the same reply yields order and total.",
+  "summary": "The model hands back prose, so slice out the JSON fragment before parsing, validate the fields against a schema afterwards, and on failure retry once with the reason while keeping the raw reply.",
+  "prompts": {
+    "vague": "I ask the model for JSON and it sometimes puts a sentence in front of it, so parsing fails. What is the robust way to handle that?",
+    "precise": "Goal: keep parsing working when the model's output is not well formed. Boundaries: business logic unchanged; only parsing and retry added; failures need a fallback value. Acceptance: name the three common malformed shapes; give the extract and validate steps; show malformed output still yielding a result."
+  },
+  "points": [
+    {
+      "title": "Cut the JSON out first",
+      "body": "Point JSON.parse at the raw reply and it almost always throws, and throws specifically: on this machine JSON.parse('{\"a\":1,}') reports SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8), so one trailing comma is enough. The three shapes the model produces are prose around the object, single quotes instead of double, and that trailing comma. Slicing rescues the first two, taking the substring from the first opening brace to the last closing brace and parsing that. Slicing cannot rescue the third, so either attempt a tolerant repair after the parse fails, or go back and ask the model for structured output."
+    },
+    {
+      "title": "Validate the fields",
+      "body": "A successful parse is not correct content: {\"order\":null} is valid JSON and so is {\"total\":\"268\"}, and a missing field or a wrong type raises nothing at all. A schema is what catches it, since one JSON Schema document serves as both validation rule and interface documentation, with required listing the must-haves, type the shapes, and additionalProperties: false turning away whatever the model invented. A validation failure should be handled as a parse failure rather than quietly patched with a default, because patched quietly the bad data flows downstream and by the time anyone notices, the origin is gone."
+    },
+    {
+      "title": "Have a fallback, in order",
+      "body": "The fallback should be two steps with an order to them. First retry once with the reason attached, and feeding back something specific such as the previous reply having a trailing comma and the next one needing to be valid JSON works far better than repeating the same prompt. If that still fails, degrade to defaults and record the raw output in full. The log has to keep the original string rather than the words parse failed, because model output is not reproducible and a flaky report can only be settled by reading what actually came back. Without this step production is left with it fails sometimes, which never resolves."
+    }
+  ],
+  "flow": {
+    "title": "From model reply to usable data",
+    "steps": [
+      {
+        "label": "Ask for a fixed format",
+        "caption": "JSON only, no explanatory text around it."
+      },
+      {
+        "label": "Slice the JSON out",
+        "caption": "Trim away the prose on either side first."
+      },
+      {
+        "label": "Parse and validate",
+        "caption": "A missing field or a wrong type still counts as failure."
+      },
+      {
+        "label": "Retry once, then default",
+        "caption": "If it fails again, use the default and record the raw reply."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The reply arrives wrapped in a sentence. What is the first move?",
+    "options": [
+      "Slice from the first { to the last }",
+      "JSON.parse the whole reply",
+      "Set the temperature to 0"
+    ],
+    "answer": 0,
+    "explain": "JSON.parse fails at the first character of prose, because it requires the entire string to be valid JSON, and slicing is what makes the wrapped case parseable at all. Temperature is a stability dial rather than a format guarantee, since even at 0 the model can add a sentence or a trailing comma, so leaning on it trades determinism for correctness. The order that works is slice the fragment, parse it, validate against a schema, and retry once with the reason attached."
+  }
+}

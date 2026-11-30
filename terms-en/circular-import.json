@@ -1,0 +1,56 @@
+{
+  "slug": "circular-import",
+  "question": "Two modules import each other and one of them is undefined at runtime. Why?",
+  "definition": "A circular import is modules referencing each other, where load order decides who can read an initialised value.",
+  "example": "a.mjs starts with import { b } from \"./b.mjs\", and b.mjs starts with import { a } from \"./a.mjs\". Entering at a.mjs, a begins evaluating, hits the import and hands over to b; b wants to read a's binding right there, but a never reached the assignment, so Node throws ReferenceError: Cannot access 'a' before initialization and the stack points into b.mjs. Move that read inside a function body and the same example prints a ok AB.",
+  "summary": "When two files import each other, only the one that finished first can be read safely; to be rid of the undefined, lift the shared part into a module of its own rather than moving the read into a function.",
+  "prompts": {
+    "vague": "Two of our files reference each other and at runtime we get undefined. I cannot see where the mistake is.",
+    "precise": "Goal: confirm whether a circular dependency exists and give two ways to break it. Boundaries: only this pair of modules; public interfaces unchanged; run the build once first to see the warnings. Acceptance: explain why the undefined appears; give the split; say why restructuring beats deferring the read."
+  },
+  "points": [
+    {
+      "title": "Order decides the outcome",
+      "body": "This is reproducible in two files: each imports the other and each exports a const at the top level, then enter through one of them. The error is ReferenceError: Cannot access 'a' before initialization, with the stack pointing at whichever file runs second. The cause is how ES modules work, since bindings are created before evaluation, but a const sits in the temporal dead zone until it is assigned and reading it there throws. An export function sidesteps the whole thing, because function declarations are initialised before the module body is evaluated, so the cycle runs fine."
+    },
+    {
+      "title": "Deferring the read works, and is still wrong",
+      "body": "The workaround is cheap: move the read into a function body so it happens after both modules have finished, and the error disappears. The example above changes one line and goes from throwing to printing. The price is that the dependency stays tangled, because the data is reachable now but which module is upstream and which is downstream is no clearer, and a harmless-looking change can put some call chain back into the dead zone under a different entry point. It also only holds while the read happens at call time, so promote it to a top-level constant and the original problem comes back unchanged."
+    },
+    {
+      "title": "The bundler warns, and the warning is the clue",
+      "body": "The circular dependency notice in the build output usually gets scrolled past, and it is the direct lead on this class of bug: when the log says Circular dependency between chunk or Circular import, that pair of files is the suspect. To scan on its own, npx madge --circular src/ lists every path that closes a loop, which is far faster than reading build logs. There are two fixes for what it finds: lift whatever both sides need into a third module, or turn the dependency one-way. Restructuring beats deferring, because it removes the cycle instead of teaching it not to fire."
+    }
+  ],
+  "flow": {
+    "title": "Load order inside a cycle",
+    "steps": [
+      {
+        "label": "Entry loads A",
+        "caption": "A starts evaluating and meets the import of B."
+      },
+      {
+        "label": "Hands over to B",
+        "caption": "B needs a value from A, which has not finished."
+      },
+      {
+        "label": "An unfinished object",
+        "caption": "Some exports are still empty at that moment."
+      },
+      {
+        "label": "Split or defer",
+        "caption": "Lift out a shared module, or read the value inside a function."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What actually causes the undefined in a circular import?",
+    "options": [
+      "The exporting module has not finished, so the value is not assigned yet",
+      "A misspelled variable name",
+      "A bug in the bundler"
+    ],
+    "answer": 0,
+    "explain": "A misspelling reports differently, as ReferenceError: x is not defined, while this one says Cannot access 'a' before initialization, and the two are told apart at a glance: the second means the name resolved and only the value is missing. A bundler bug is ruled out because the semantics are in the spec, since ES modules create bindings before evaluating, a const stays in the temporal dead zone until assignment, and every bundler has to follow that. The root cause is load order, with B reading A's export before A has finished running."
+  }
+}
