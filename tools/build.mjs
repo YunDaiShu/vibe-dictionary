@@ -617,10 +617,10 @@ function layoutNav(opts, t, locale) {
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
-    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">' + (locale === 'en' ? 'EN' : '中文') + '<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">' + (locale === 'en' ? 'English' : '简体中文') + '<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu">'
-    + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>中文</a>'
-    + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>EN（' + EN_COUNT + ' 条）</a>'
+    + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>简体中文</a>'
+    + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>English</a>'
     + '</div></details></div>'
     + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
@@ -666,7 +666,9 @@ function footHtml(base) {
     + '</div>'
     + '<div class="foot__bottom">'
     + '<p class="foot__updated">最后更新：' + LAST_UPDATED + '</p>'
-    + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener">GitHub ↗</a>'
+    + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
+    + ' aria-label="在 GitHub 上查看本站源码" title="在 GitHub 上查看本站源码">'
+    + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
     + '</div></footer>\n';
 }
 
@@ -1435,8 +1437,8 @@ function termPagePart1(t, all, base) {
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
-    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
-    + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">中文</a><a href="' + base + 'en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">简体中文</a><a href="' + base + 'en/index.html" hreflang="en">English</a></div></details></div>'
     + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>';
@@ -1917,7 +1919,12 @@ const ACCENTS = [
   ['slate', '石板', '#4a5568'], ['plum', '梅子', '#8a2f6b'], ['forest', '墨绿', '#245c46'],
 ];
 
-const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol></svg>\n';
+/* 图标精灵：星标等重复出现的小图标只定义一次，页面里用 <use> 引用，首页可省下约 95KB。
+   i-github 与 i-star 同一套画法：24 视框 + 只描边不填充（描边宽度统一由 .i-star/.i-github 的 CSS 给） */
+const ICON_SPRITE = '<svg class="i-sprite" width="0" height="0" aria-hidden="true" focusable="false">'
+  + '<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z"/></symbol>'
+  + '<symbol id="i-github" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></symbol>'
+  + '</svg>\n';
 
 function favButton(key, label) {
   return '<button type="button" class="favorite-button" data-fav-card="' + esc(key) + '" aria-pressed="false" aria-label="' + esc(label) + '">'
@@ -2030,8 +2037,8 @@ function categoryPage(cat, terms, group, base) {
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' · ' + SITE_NAME, url: SITE + '/' + cat + '/', hasDefinedTerm: group.map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) };
   const heading = '<header class="catalog-heading"><h1>' + name + ' VibeCoding 术语</h1></header>';
   const { html, shown } = subSections(cat, group, base);
-  const more = shown < group.length ? catMoreButton(cat, base, shown, group.length) : '';
-  const body = catalogShell(cats, base, heading, html + more, { links: true, active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
+  const sentinel = shown < group.length ? catSentinel(cat, base, group.length) : '';
+  const body = catalogShell(cats, base, heading, html + sentinel, { links: true, active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
   return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
 }
 
@@ -2075,8 +2082,8 @@ function allPage(terms, base) {
   const heading = '<header class="catalog-heading"><h1>全部词条 <span class="cat-count-note">' + terms.length + ' 个条目</span></h1></header>';
   const sections = cats.map((c) => catalogSection(c, base, undefined, perCat, true)).join('');
   const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
-  const more = shown < terms.length ? catMoreButton('all', base, shown, terms.length) : '';
-  const body = catalogShell(cats, base, heading, sections + more, { active: 'all', crumb: [{ label: '全部词条' }] });
+  const sentinel = shown < terms.length ? catSentinel('all', base, terms.length) : '';
+  const body = catalogShell(cats, base, heading, sections + sentinel, { active: 'all', crumb: [{ label: '全部词条' }] });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, side: false, current: '', page: 'home' });
 }
 
@@ -2140,9 +2147,12 @@ function allSectionLimit(cats) {
   return Math.max(1, Math.floor(ALL_CARDS / Math.max(1, cats.length)));
 }
 
-function catMoreButton(slug, base, offset, total) {
-  return '<button type="button" class="cat-more" data-cat="' + esc(slug) + '" data-base="' + esc(base) + '"'
-    + ' data-offset="' + offset + '" data-total="' + total + '">显示其余 ' + (total - offset) + ' 条</button>';
+/* 滚动补齐哨兵：不可见、不可聚焦，进入视口后由 main.js 从 data/cards-<cat>.json 补齐下一批。
+   补齐进度写进紧跟其后的 .cat-status（role="status"），读屏听得见，页面上不多一个控件。 */
+function catSentinel(slug, base, total) {
+  return '<div class="cat-sentinel" aria-hidden="true"'
+    + ' data-cat="' + esc(slug) + '" data-base="' + esc(base) + '" data-total="' + total + '"></div>'
+    + '<p class="cat-status" role="status" aria-live="polite"></p>';
 }
 
 /* 目录页通用：finder chips + sidebar + grid-wrap（首页/分类页/all 共用；favorites/search 用 links 模式） */
@@ -2158,14 +2168,14 @@ function catalogCard(t, base) {
     + '<div class="card-demo">' + demo + '</div></article>';
 }
 /* limit 为 undefined 时不截断（favorites/search 等非目录页保持原样）。
-   noMore：all.html 的分段不各给按钮，全页只留末尾那个 data-cat="all" 的补齐按钮 */
+   noMore：all.html 的分段不各放哨兵，全页只留末尾那个 data-cat="all" 的哨兵 */
 function catalogSection(cat, base, active, limit, noMore) {
   const cap = limit ? Math.min(limit, cat.list.length) : cat.list.length;
   const cards = cat.list.slice(0, cap).map((t) => catalogCard(t, base)).join('');
-  const more = !noMore && cap < cat.list.length ? catMoreButton(cat.slug, base, cap, cat.list.length) : '';
+  const sentinel = !noMore && cap < cat.list.length ? catSentinel(cat.slug, base, cat.list.length) : '';
   return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '"' + (active && cat.slug !== active ? ' hidden' : '') + '>'
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
-    + '<div class="grid">' + cards + '</div>' + more + '</section>';
+    + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
 }
 /* 页内顶栏面包屑（词条页 / 风格详情页共用）：返回按钮 + 根「术语词典」+ 中间层链接 + 末层文字。
    与 crumbHtml 的区别只在 nav 类名（detail-breadcrumb 走页内顶栏样式），子元素类名同一套。 */
@@ -2248,10 +2258,10 @@ function homePageSections(catNames, base, card) {
   return catNames.map((c) => {
     const shown = c.list.slice(0, HOME_CARDS);
     const cards = shown.map(card).join('');
-    const more = shown.length < c.list.length ? catMoreButton(c.slug, base, shown.length, c.list.length) : '';
+    const sentinel = shown.length < c.list.length ? catSentinel(c.slug, base, c.list.length) : '';
     return '<section class="cat-section" id="cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '">'
       + '<div class="cat-title">' + esc(c.name) + '<span>' + c.list.length + ' 个条目</span></div>'
-      + '<div class="grid">' + cards + '</div>' + more + '</section>';
+      + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
   }).join('');
 }
 
@@ -2286,8 +2296,8 @@ function homeShellHead(terms, groups, ld) {
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
-    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">中文<i aria-hidden="true">▾</i></summary>'
-    + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">中文</a><a href="en/index.html" hreflang="en">EN（' + EN_COUNT + ' 条）</a></div></details></div>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">简体中文</a><a href="en/index.html" hreflang="en">English</a></div></details></div>'
     + accentMenu()
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>'
@@ -2949,7 +2959,7 @@ function sitemap(terms, groups) {
 }
 
 export /* 渐进渲染片段：每类一份全量卡片 HTML 数组（与页内服务端渲染同一 catalogCard，base 以 '' 为基准）。
-   前端按 data-offset 切片、按 data-base 改写卡片链接后追加。cards-all.json 把「all.html 已渲染的
+   前端按网格已有张数切片、按 data-base 改写卡片链接后追加。cards-all.json 把「all.html 已渲染的
    perCat × 分类数 张」排在数组前面，offset 才能直接当切片下标用。JSON 由 JSON.stringify 产出，无时间戳。 */
 const CARD_DATA_DIR = 'data';
 function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-' + slug + '.json'); }

@@ -1396,13 +1396,16 @@ function initCatalogFilter() {
   return { apply, scan };
 }
 
-/* 卡片渐进渲染：首屏只交付前几张，点「显示其余 N 条」再从 data/cards-<cat>.json 补齐。
+/* 卡片渐进渲染：首屏只交付前几张，滚到底部的哨兵 .cat-sentinel 进入视口再从 data/cards-<cat>.json 补齐一批。
    补齐目标按卡片自带的 data-sub（分类页的二级 section）或 data-cat（首页/all 的分类 section）定位，
    每个网格已有几张就跳过几张，所以二级分组后每张卡仍落回自己那一栏。
-   追加后补绑收藏、重新登记筛选记录并重跑一次 apply()，筛选/排序对新增卡片立即生效。 */
+   每批追加后补绑收藏、重新登记筛选记录并重跑一次 apply()，筛选/排序对新增卡片立即生效。
+   IntersectionObserver 不可用时一次性补齐全部，不留看不到的内容。 */
+const CAT_BATCH = 12;
+
 function initCatMore() {
-  const buttons = Array.from(document.querySelectorAll('.cat-more'));
-  if (!buttons.length) return;
+  const sentinels = Array.from(document.querySelectorAll('.cat-sentinel'));
+  if (!sentinels.length) return;
   const gridMap = (attr) => {
     const map = new Map();
     document.querySelectorAll('[' + attr + ']').forEach((sec) => {
@@ -1413,45 +1416,92 @@ function initCatMore() {
   };
   const subGrids = gridMap('data-sub-section');
   const catGrids = gridMap('data-cat-section');
-  delegate(document, 'click', '.cat-more', (btn) => {
-    if (btn.disabled) return;
-    const cat = btn.dataset.cat || 'all';
-    const base = btn.dataset.base || '';
-    const label = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '加载中…';
-    fetch(base + 'data/cards-' + cat + '.json')
-      .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
-      .then((all) => {
-        const list = Array.isArray(all) ? all : [];
-        const buckets = new Map();
-        list.forEach((html) => {
-          const sub = /data-sub="([^"]*)"/.exec(html);
-          const key = (sub && subGrids.has(sub[1])) ? 's:' + sub[1] : 'c:' + ((/data-cat="([^"]*)"/.exec(html) || [])[1] || '');
-          if (!buckets.has(key)) buckets.set(key, []);
-          buckets.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
-        });
-        const grids = [];
-        buckets.forEach((cards, key) => {
-          const sub = key.slice(2);
-          const grid = key[0] === 's' ? subGrids.get(sub) : catGrids.get(sub);
-          if (!grid) return;
-          const have = grid.querySelectorAll(':scope > .card').length;
-          const rest = cards.slice(have);
-          if (!rest.length) return;
-          grid.insertAdjacentHTML('beforeend', rest.join(''));
-          grids.push(grid);
-        });
-        btn.hidden = true;
-        btn.textContent = label;
-        grids.forEach((grid) => bindCardFav(grid));
-        if (catalogFilter) { grids.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
-      })
-      .catch(() => {
-        btn.disabled = false;
-        btn.textContent = '加载失败，点击重试';
+  // 片段按 data-sub / data-cat 归到各自的网格，顺序与 build 时的服务端渲染一致
+  const bucketsOf = (list, base) => {
+    const buckets = new Map();
+    list.forEach((html) => {
+      const sub = /data-sub="([^"]*)"/.exec(html);
+      const key = (sub && subGrids.has(sub[1])) ? 's:' + sub[1] : 'c:' + ((/data-cat="([^"]*)"/.exec(html) || [])[1] || '');
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key).push(base ? html.split('href="t/').join('href="' + base + 't/') : html);
+    });
+    const out = [];
+    buckets.forEach((cards, key) => {
+      const sub = key.slice(2);
+      const grid = key[0] === 's' ? subGrids.get(sub) : catGrids.get(sub);
+      if (grid) out.push({ grid, cards });
+    });
+    return out;
+  };
+  // 每个哨兵只取一次 JSON，失败就清掉缓存让下次滚动重试
+  const cardsOf = (sent) => {
+    if (!sent.cards) {
+      const base = sent.dataset.base || '';
+      const cat = sent.dataset.cat || 'all';
+      sent.cards = fetch(base + 'data/cards-' + cat + '.json')
+        .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then((all) => bucketsOf(Array.isArray(all) ? all : [], base))
+        .catch((err) => { sent.cards = null; throw err; });
+    }
+    return sent.cards;
+  };
+  const statusOf = (sent) => (sent.nextElementSibling && sent.nextElementSibling.classList.contains('cat-status')
+    ? sent.nextElementSibling : null);
+  // 补一批：size 传 Infinity 就是一次性补全（降级路径）。补完还有剩余就重新观察同一个哨兵——
+  // 新卡片把哨兵推下去，下次进入视口再补下一批，不会一次把整页塞满。
+  const fill = (sent, size) => {
+    if (sent.busy) return;
+    sent.busy = true;
+    const region = sent.parentElement;
+    const status = statusOf(sent);
+    if (region) region.setAttribute('aria-busy', 'true');
+    if (status) status.textContent = '正在加载更多词条…';
+    cardsOf(sent).then((buckets) => {
+      const touched = [];
+      let added = 0;
+      let left = 0;
+      buckets.forEach(({ grid, cards }) => {
+        const have = grid.querySelectorAll(':scope > .card').length;
+        const rest = cards.slice(have, have + size);
+        left += Math.max(0, cards.length - have - rest.length);
+        if (!rest.length) return;
+        grid.insertAdjacentHTML('beforeend', rest.join(''));
+        touched.push(grid);
+        added += rest.length;
       });
-  });
+      touched.forEach((grid) => bindCardFav(grid));
+      if (touched.length && catalogFilter) { touched.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
+      if (region) region.removeAttribute('aria-busy');
+      sent.busy = false;
+      // 还有剩余就重新观察同一个哨兵，等这一帧的布局落定再观察（新卡片已经把它推下去了）。
+      // 浏览器的滚动锚定会把插入的内容补回来，哨兵可能仍在视口附近，于是会接着补下一批——
+      // 一直补到没有剩余为止，页面不会停在「还差几十条」的半截状态上。
+      if (left > 0 && added > 0) {
+        if (status) status.textContent = '已补入 ' + added + ' 条，继续向下滚动加载剩余词条';
+        if (io) requestAnimationFrame(() => io.observe(sent));
+        return;
+      }
+      if (status) status.textContent = '全部 ' + (sent.dataset.total || '') + ' 条词条已加载完成';
+      sent.remove();
+    }).catch(() => {
+      if (region) region.removeAttribute('aria-busy');
+      sent.busy = false;
+      if (status) status.textContent = '加载失败，向下滚动可重试';
+      if (io) io.observe(sent);
+    });
+  };
+  const io = 'IntersectionObserver' in window
+    ? new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        io.unobserve(entry.target);   // 先退订，补齐后再决定要不要观察回来
+        fill(entry.target, CAT_BATCH);
+      });
+    }, { rootMargin: '120px 0px' })
+    : null;
+  // 降级：没有 IntersectionObserver 就直接补齐全部，内容不会永远看不到
+  if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); return; }
+  sentinels.forEach((sent) => io.observe(sent));
 }
 
 /* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */
