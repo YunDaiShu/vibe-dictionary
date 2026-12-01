@@ -1,5 +1,38 @@
 # 更新记录
 
+## 0.16.0 — 重写第十一批、英文 121 条、修未来日期并加守卫
+
+### 修掉未来日期（并加了守卫）
+
+`en-r11` 报"48 条词条的 `updated` 是未来日期"。核实后：**数字对、结论错**——它按 UTC 算（`2026-11-30`），而这台机器本地是 `2026-12-01`；按本地算真正在未来的只有 **16 条**（`2026-12-02`）。
+
+这类错的后果不在页面上，在排序：`updated` 写进未来的词条会恒定霸占「最近更新」的头部，永远不下来，而页面完全看不出异常。
+
+- 16 条已钳到本地今天。
+- `check.mjs` 新增更新日期守卫：`updated` 必须是 `YYYY-MM-DD`，且不许晚于本地今天。已实证会响（注入明天日期立即 `CHECK 失败`）。
+
+### 内容
+
+- 重写第十一批 13 条：file-upload、form-usability、grid-system、max-width、eval-set、retention、output-naming、script-organization、conditional-update、connection-pool、submodule、test-fixture、test-readability。存量模板填充句 157 → **144**。
+- 这批第一次用四条纪律逐条自查（13 行 × 4 列），结果自查本身抓出 10 处问题，其中 5 处是前几轮同类病灶的复发：
+  1. `max-width` 一个词条两套数字：示例与 mock 是 1920px / 38em=608px，但 `flow.steps` 的四个 label 还写着 1900px / 720px / 320px，而这些 label 是页面上可见文字（渲染为「本页重点」）。
+  2. `max-width` 的 mock 在拆自己的台：pane1 把 `width: 100%` 标成 bad，而要点二恰恰建议「把 100vw 换成 100%」。
+  3. `eval-set` 的 mock 数字与正文差 4 题（38/50→44/50 却写「差距 10 题」）。
+  4. `grid-system` 的解析点名「三栏」，选项写的是「三列」——正是上一轮那种"三部分来自两套题"的痕迹。
+  5. `form-usability` 的解析在驳**答案本身**：题目问「最不能做」，解析却用「「清空…」错在…」否定正确选项。
+- 另修：`form-usability` 的「11 项表单」与「手机号第 11 位」撞值（表单改成 12 项）、`file-upload` 的 MB 与字节混用（统一成 MiB/GiB 并重算片数）、`connection-pool` 的三套配置（收敛成一条判据）、7 处 caption 与 label 复述。
+- 一手来源 27 个 URL 全部 curl 实测 200；另记录 4 个被否掉的链接（`web.dev` 本机不可达、Anthropic 文档返回地区拦截页、两个 URL 在 3 次测试中抖动、2 个 404），避免下一批重复踩。
+
+### 英文
+
+- 121 条（16%）。本批 10 条：scroll-snap、view-transition、rate-limit-algo、retry、multi-target-build、vite、type-measure、vertical-rhythm、model-routing、funnel。
+
+### 已知待修
+
+- `vite` 的 slug 用工具名，但 `zh`/`en` 是通用技术名「按需编译构建 / On-Demand Build」——URL 是 `/t/vite.html`，标题却是通用名。
+- 三条 `canonical` 指向不相关词条：`model-routing → context-compression`、`multi-target-build → env-var`、`funnel → mvp`。`check.mjs` 只校验 C 层必须有 `canonical`，守不住指向是否合理。
+- `vertical-rhythm` 的唯一 `further` 只挂了一个二手说明页，没有规范或官方文档出处。
+
 ## 0.15.0 — 修 3 处自相矛盾、重写第十批、英文 111 条
 
 ### 修掉 3 处"词条自己反对自己"（第三类缺陷）

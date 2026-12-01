@@ -1,0 +1,56 @@
+{
+  "slug": "model-routing",
+  "question": "Every request goes to the most expensive model and the bill is unmanageable. How should I split them?",
+  "definition": "Model routing sends each request to a model matched to its difficulty, trading some quality for cost.",
+  "example": "Going from everything on the big model to splitting by difficulty starts with measuring real traffic, not with picking models. OpenRouter's provider routing docs list the available dimensions: sort by price, by latency or by throughput, and chain several models into a fallback list — when the primary times out or errors, the next one takes over. That mechanism answers where a request runs. Whether a request should be downgraded at all is a different question: the first is configuration, the second needs an evaluation set, and the two changes do not belong in the same release.",
+  "summary": "Splitting by difficulty brings the bill and the latency down together, at the cost of quality slipping quietly, so spot checks and an upgrade path are part of the mechanism rather than optional extras.",
+  "prompts": {
+    "vague": "The model bill is too high. I want to send the easy requests somewhere cheaper.",
+    "precise": "Goal: split traffic by difficulty and say how quality is protected. Boundaries: one entry point only; no business logic changes; measure a round of real traffic first. Acceptance: say which requests can go to the small model; give the criteria for routing and for escalating; explain how a quality regression would be caught."
+  },
+  "points": [
+    {
+      "title": "Most requests are not hard",
+      "body": "The split has to be decided from data. Sample 200 real requests from production, hand-label them as answerable in one line or needing multi-step reasoning, and see how the two sides divide. Classification, extraction and rewriting usually pile into the first group, and that group is where the whole saving comes from — work out its share, multiply by the price difference, and you know whether the change is worth making. Keep the sample afterwards; it is the baseline for the spot checks."
+    },
+    {
+      "title": "A wrong split degrades silently",
+      "body": "Degradation is quiet: no 5xx, no alert, just a support agent mentioning that answers seem dumber lately. Only a spot check finds it — fix a set of questions, send them to both tiers, compare pass rates item by item, and a gap wider than expected means the split line is drawn in the wrong place. Once that comparison runs as a daily job, the problem stops waiting for a quarterly review to surface."
+    },
+    {
+      "title": "Failures must be able to escalate",
+      "body": "The escalation path has to be readable from the logs: when a request goes to the small model first and is then resubmitted to the large one, both records carry the same request id. Aggregate by id over a week and the escalation rate is the health metric — too low and the criteria are decorative, too high and the small tier should never have been given that kind of work. The total bill cannot tell you this. It reports the money saved and not the step it came from."
+    }
+  ],
+  "flow": {
+    "title": "One request, big model or small",
+    "steps": [
+      {
+        "label": "Look at the task type",
+        "caption": "Classification and extraction differ from multi-step reasoning."
+      },
+      {
+        "label": "Simple work goes small",
+        "caption": "Cheaper, faster, good enough."
+      },
+      {
+        "label": "Hard work goes large",
+        "caption": "Reasoning and long context stay there."
+      },
+      {
+        "label": "Quality needs sampling",
+        "caption": "A wrong split degrades with no error to notice."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What mechanism does model routing most need alongside it?",
+    "options": [
+      "Quality spot checks confirming nothing degraded silently",
+      "More expensive servers",
+      "Longer prompts"
+    ],
+    "answer": 0,
+    "explain": "More expensive servers misses where the problem is: routing saves on model calls, and adding machines only books the cost under a different heading. Longer prompts points the other way: longer prompts raise the cost and the latency of every call, and those are the two things routing exists to lower, so the two cancel each other out. Routing hands part of the traffic to a weaker model, and that quality loss raises no error and is never volunteered, so sampling is the only thing that drags it into view."
+  }
+}

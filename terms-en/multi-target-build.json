@@ -1,0 +1,56 @@
+{
+  "slug": "multi-target-build",
+  "question": "The same code has to ship as a web app and a mini program. Is copying it and editing the copy the only way?",
+  "definition": "A multi-target build produces several platform versions from one source tree, keeping the differences in configuration rather than in the code.",
+  "example": "React Native's bundler, Metro, resolves a module by trying platform suffixes: given import Button from './Button' with no such file on disk, Metro tries Button.ios.js, then Button.native.js, then Button.js, then Button.jsx, in that order, as written in Metro's resolution docs. A multi-target build is mostly about using that suffix selection well: the business code imports './Button', each platform supplies its own implementation, and nobody writes a platform check by hand. Scattering if (platform === 'mini') through business functions moves the cost of two codebases rather than removing it — the same bill, paid somewhere else.",
+  "summary": "One source for several platforms comes from picking an implementation by suffix and naming the target in the command; platform differences belong in an adapter layer, not in business functions.",
+  "prompts": {
+    "vague": "We need a web build and a mini program build from the same code.",
+    "precise": "Goal: cover two platforms from one source tree while keeping the differences controlled. Boundaries: one page only; no business logic changes; differences must be concentrated. Acceptance: say how the differences are isolated; give the shape of the build command; say how a capability that only one platform has gets handled."
+  },
+  "points": [
+    {
+      "title": "Differences must be concentrated",
+      "body": "One count tells you the state of this: search src for checks like Platform.OS, process.env.TARGET or uni.getSystemInfoSync and count the files that match. A check or two in an adapter file is design; the same checks across dozens of business files is debt, because every new platform means walking that list again. The check itself is not the problem, the distribution is: the second platform check inside the same piece of business logic is the signal to lift it into the adapter."
+    },
+    {
+      "title": "The build command must name the target",
+      "body": "The target platform belongs in the command, not guessed from an environment variable. Run build --target=web and build --target=mini and each output should keep only the code its own side needs. Check it in the CI script: is the command passing the target, or is it npm run build plus a pile of environment variables? If it is the second, ask the follow-up question — what happens on the run where one variable was missed? Nothing fails. The bundle simply carries the other platform's code and deploys without an error."
+    },
+    {
+      "title": "Capability gaps need an abstraction",
+      "body": "Lay the capabilities out as a table: rows for payment, storage, routing, sharing, columns for the two platforms. The rows where one column is empty are the ones that genuinely need an abstraction; the rest will grow into pass-through layers nobody uses. The same table doubles as an acceptance checklist — add a platform and the row count stays put with one more column, which means the abstraction landed in the right place; if the row count grows, the abstraction missed the capabilities that only one platform has."
+    }
+  ],
+  "flow": {
+    "title": "One source, two shipped versions",
+    "steps": [
+      {
+        "label": "Shared business code",
+        "caption": "Same logic and data shapes on both sides."
+      },
+      {
+        "label": "Platform code isolated",
+        "caption": "Separated by filename suffix or by directory."
+      },
+      {
+        "label": "Build for one target",
+        "caption": "Name the platform; bundle only its implementation."
+      },
+      {
+        "label": "Verify each side",
+        "caption": "Run the checks against both builds."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When one source feeds several platforms, which practice should be avoided most?",
+    "options": [
+      "Sprinkling platform branches through the business code",
+      "Extracting a single interface",
+      "Concentrating the differences in a few files"
+    ],
+    "answer": 0,
+    "explain": "Extracting one interface is the solution, not the problem: once it exists the business code calls one place, the platform differences sit in one directory, and adding a platform leaves the business code untouched. Concentrating the differences in a few files is the same idea said differently, and it is not the thing to avoid — divergence is what breaks, not concentration. The practice to avoid is writing platform branches into business functions, because every new platform means walking all those branches, which is more work than maintaining two codebases."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "vertical-rhythm",
+  "question": "I pick paragraph spacing by feel and the page still looks untidy. What is actually wrong?",
+  "definition": "Vertical rhythm puts line heights and spacing on multiples of one base unit, which is what makes a page read as ordered.",
+  "example": "Pick a base and make every gap a multiple of it. The 8-Point Grid note that gets quoted for this is direct about it: define sizes, padding and margins in multiples of 8, and the layout comes out faster and more consistent. In code it is a division — take every margin, padding and gap in the stylesheet and reduce it modulo 8: 13 leaves 5, 21 leaves 5, 18 leaves 2, while 8 and 16 leave nothing. That check does not judge taste, it only picks out the numbers that were typed by hand.",
+  "summary": "Every gap lands on a multiple of the same base: pick 4 or 8, then put margins, padding and line heights through the same arithmetic.",
+  "prompts": {
+    "vague": "The vertical spacing on this page feels random. Which numbers should I use?",
+    "precise": "Goal: build a spacing rhythm on one base unit. Boundaries: one content area only; no grid changes; measure the current spacing first. Acceptance: say how the base value was chosen; give the three usual tiers; explain why odd values look messy."
+  },
+  "points": [
+    {
+      "title": "The base decides everything",
+      "body": "A script beats the eye here. Pull the literal values of margin, padding and gap out of the CSS, reduce each modulo the base, and list the non-zero ones. The result usually splits in two: dozens of hand-picked values, and a handful of defaults that components brought along, browser paragraph spacing and heading margins among them. Clear the first group. The second either gets zeroed explicitly or rewritten on the base, and it must not be left sitting in between, where nobody can say whether a given 13 was designed or inherited."
+    },
+    {
+      "title": "Odd spacing looks messy",
+      "body": "Measuring coordinates beats looking at a screenshot. Take getBoundingClientRect() on two adjacent blocks in the console and subtract the second one's top from the first one's bottom: the gap should land exactly on a multiple of the base, and a number like 13 means somewhere a hand was used instead of a scale. One screen almost never shows it. Zoom the page out to 25% and the stray offsets line up into stairs, which is why a layout review belongs in the zoomed-out state."
+    },
+    {
+      "title": "Line height is part of the rhythm",
+      "body": "Line height is the piece that gets forgotten. A text block's visual height is font size times line height: 16px at 1.5 gives 24, which is one of the spacing tiers, while 1.47 gives 23.52 and from then on the gap between paragraphs is permanently half a pixel off. To check, read getComputedStyle(p).lineHeight as pixels, reduce it modulo the base, and a non-zero remainder says the line height and the spacing are not on the same arithmetic. Two blocks of text only line up when both use the base."
+    }
+  ],
+  "flow": {
+    "title": "How spacing gets a rhythm",
+    "steps": [
+      {
+        "label": "Pick a base",
+        "caption": "4 or 8 pixels are the usual choices."
+      },
+      {
+        "label": "Use multiples",
+        "caption": "8, 16, 24 — and no 13."
+      },
+      {
+        "label": "Align line height too",
+        "caption": "Body line height on the same scale as the gaps."
+      },
+      {
+        "label": "Look at the whole page",
+        "caption": "Zoom out and check that blocks group together."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why should spacing values be multiples of one base?",
+    "options": [
+      "It keeps the gaps proportional, so the page holds its order when zoomed out",
+      "It performs better",
+      "It makes the code shorter"
+    ],
+    "answer": 0,
+    "explain": "Performing better measures the wrong quantity: spacing is a constant during layout, a multiple or not changes nothing measurable in rendering, and a browser does not work harder for a 13. Making the code shorter reverses cause and effect: going on a base usually adds a variable declaration, so the code gets longer, and what you buy with it is predictability. The real gain is the proportional relationship — every edge lands on one grid, any two blocks can be checked against each other, and the page still groups at thumbnail size."
+  }
+}

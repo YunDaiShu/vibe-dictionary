@@ -13,10 +13,10 @@
     "行宽": "口语，指一行能放多少字"
   },
   "canonical": "line-height",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "宽屏上读文章很累，一行字太长，眼睛找不到下一行开头，这该怎么调？",
   "definition": "正文宽度限制一行的字数，宽屏下必须收窄而不是铺满。",
-  "example": "正文栏固定在 700px 左右，约 40 到 45 个汉字一行。 实现「正文宽度」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "一篇文章的正文容器写成 width: 100%，1920px 的屏上就是 1920px 宽，一行排得下一百多个汉字；改成 max-width: 38em，16px 根字号下停在 608px，多出来的空间交给 margin-inline: auto 分到两侧。差别不是两个属性挑一个，而是 width 定「多宽」、max-width 定「最多多宽」——后者在窄屏上会自动让位给更小的视口宽度，前者不会，它只会把页面顶出横向滚动条。",
   "prerequisites": [
     "line-height"
   ],
@@ -26,35 +26,35 @@
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "同一段文字的三种行宽",
+    "title": "同一段文字的两种容器写法",
     "steps": [
       {
-        "label": "铺满 1900px",
-        "caption": "一行超过 100 字，回行极易串行",
+        "label": "铺满视口",
+        "caption": "没有上限时容器等于视口，一行一百多个字",
         "target": "过宽",
         "highlight": [
           "wide"
         ]
       },
       {
-        "label": "限制 720px",
-        "caption": "约 44 个汉字，眼睛容易回到下一行",
+        "label": "限制 38em",
+        "caption": "上限只写在块级容器上，行内元素收不住",
         "target": "合适",
         "highlight": [
           "best"
         ]
       },
       {
-        "label": "只有 320px",
-        "caption": "每行三四个词，断句破碎",
-        "target": "过窄",
+        "label": "宽屏留白",
+        "caption": "多出来的空间交给 margin-inline: auto",
+        "target": "留白",
         "highlight": [
           "narrow"
         ]
       },
       {
-        "label": "移动端例外",
-        "caption": "窄屏本来就是满宽，不需要再限",
+        "label": "窄屏满宽",
+        "caption": "视口比 38em 窄时，容器跟着视口缩",
         "target": "断点",
         "highlight": [
           "mobile"
@@ -63,95 +63,103 @@
     ],
     "mock": {
       "kind": "duo",
-      "title": "三种正文栏宽度",
+      "title": "铺满 vs 上限",
       "panes": [
         {
-          "title": "1900px 铺满",
+          "title": "1920px 铺满",
           "tone": "bad",
-          "lines": [
-            "一行超过 100 字，回行极易串行"
+          "head": [
+            "一行容纳",
+            "体验"
           ],
-          "note": "宽屏铺满是最常见的错"
+          "rows": [
+            [
+              "约 120 字",
+              "回行读串"
+            ]
+          ],
+          "note": "没有上限，宽度等于视口"
         },
         {
-          "title": "720px",
+          "title": "38em = 608px",
           "tone": "good",
-          "lines": [
-            "一行约 44 个汉字，容易回到下一行"
+          "head": [
+            "一行容纳",
+            "体验"
           ],
-          "note": "中文长文舒适区间"
-        },
-        {
-          "title": "320px",
-          "tone": "bad",
-          "lines": [
-            "每行三四个词，断句破碎"
+          "rows": [
+            [
+              "38 字",
+              "收在限内"
+            ]
           ],
-          "note": "过窄，读起来磕绊"
+          "note": "窄屏仍跟着视口让位"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "按字数定宽度",
-      "body": "目标是每行 40 到 45 个汉字，换算成像素约 700px 上下，而不是按屏幕比例。 这一条的验收标准：把「按字数定宽度」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "上限只对块级容器生效",
+      "body": "MDN 的属性页把这个写得很直白：max-width 的适用范围是 all elements but non-replaced inline elements, table rows, and row groups。也就是说给一个 <span> 或 <a> 加 max-width，浏览器根本不认——行内元素的宽度由内容决定，它没有「自己的宽度」可限。要限宽，先把容器变成块级或弹性子项。这条不是风格问题，可以当场验证：给一段 <span> 加 max-width: 200px，量一下它的宽度，还是内容宽度。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "块级容器",
+          "非替换行内元素不生效",
+          "弹性子项配 min-width: 0"
+        ]
+      }
+    },
+    {
+      "title": "100vw 会把滚动条算进去",
+      "body": "页面里用 100vw 定宽，又碰上一条竖直滚动条时，那十几个像素也被算进 100vw：内容比可视区宽出一条滚动条的宽度，于是横向滚动条冒出来，页面左右晃。查的办法是读两个数比对——document.documentElement.scrollWidth 与 clientWidth，前者大于后者就是有元素超出了可视区。把 100vw 换成 100%，或者干脆不写宽度让块级元素自己占满父容器，这一条就不会发生。",
+      "demo": {
+        "kind": "code",
+        "text": "documentElement.scrollWidth > clientWidth  →  有元素超出"
+      }
+    },
+    {
+      "title": "弹性子项还要配 min-width",
+      "body": "把一块长内容塞进弹性布局的右侧栏——比如一段没有空格的 URL，或一个 800px 宽的表格——然后拖动窗口看会不会撑破。会，因为弹性子项的 min-width 默认是 auto，内容的最小宽度压过了 max-width。修法是补一行 min-width: 0 或 overflow: hidden，改完必须再拖一次窗口：max-width 被无视这件事，控制台不会报任何错，只能靠肉眼确认。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "1900px 铺满",
+            "label": "min-width: auto",
             "width": "100%",
-            "value": "100+ 字/行"
+            "value": "撑破"
           },
           {
-            "label": "720px",
-            "width": "38%",
-            "value": "44 字/行"
+            "label": "min-width: 0",
+            "width": "20%",
+            "value": "收住"
           }
-        ]
-      }
-    },
-    {
-      "title": "居中而非左对齐",
-      "body": "正文栏居中时两侧留白对称，视觉重心稳定。左对齐会显得页面歪。 这一条的验收标准：把「居中而非左对齐」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "居中",
-          "两侧留白对称"
-        ]
-      }
-    },
-    {
-      "title": "窄屏满宽",
-      "body": "375px 已经在舒适区间内，此时再设上限只会浪费空间。 这一条的验收标准：把「窄屏满宽」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "375px 已舒适",
-          "再设上限是浪费"
         ]
       }
     }
   ],
   "quiz": {
-    "question": "1920px 宽的屏幕上，正文栏最合适的是？",
+    "question": "1920px 宽的屏幕上，让正文容器收窄、窄屏又不受影响，该怎么写？",
     "options": [
-      "限制在 700px 左右并居中",
-      "铺满整个屏幕",
-      "限制在 300px"
+      "max-width: 38em 配 margin-inline: auto",
+      "width 写死 608px",
+      "100vw 减去两侧留白"
     ],
     "answer": 0,
-    "explain": "行太长会让眼睛在回行时串行，太短会频繁断句。700px 上下对应 40 多个汉字，是中文长文的舒适区间；宽屏剩余空间留白即可。 回到「正文宽度」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「width 写死 608px」错在把上限写成了定值：屏幕窄到 375px 时，容器还是 608px，页面立刻多出一条横向滚动条，用户要左右拖着读。「100vw 减去两侧留白」错在源头：100vw 已经把竖直滚动条的宽度算进去了，用它做基准，减完仍然可能比可视区宽。max-width 的语义正是「最多这么多，窄了就让位」，配 margin-inline: auto 让宽屏多出来的空间落在两侧。"
   },
   "further": [
     {
       "label": "MDN · max-width",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/max-width"
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/max-width"
+    },
+    {
+      "label": "MDN · 视口单位",
+      "url": "https://drafts.csswg.org/css-values-4/"
     }
   ],
-  "summary": "正文别铺满整个宽屏，一行太长会读串行。 用「正文宽度」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "summary": "给正文容器一个上限而不是一个定值，宽屏收窄居中，窄屏自动让位。",
   "relatedStyles": [
     "editorial",
     "notion-style"

@@ -1,0 +1,56 @@
+{
+  "slug": "scroll-snap",
+  "question": "The cards in my horizontal row stop halfway between two of them. How do I make each swipe land on a whole card?",
+  "definition": "Scroll snap pulls a scroll to a resting position on a chosen alignment point, which is what makes a horizontal row feel like page-by-page paging.",
+  "example": "Put 300px cards inside a 900px horizontal container, write scroll-snap-type: x mandatory on the track and scroll-snap-align: start on every card, and each release lands on the left edge of some card. To see which line does what, delete the scroll-snap-align from the cards and swipe again: with only the track's scroll-snap-type in place, the row stops wherever momentum leaves it, and it feels exactly like no snap at all. MDN's scroll-snap-type entry splits the job cleanly: the property belongs on the scroll container and sets the axis and the strictness, while the alignment point belongs to the children's scroll-snap-align. Most people who get stuck here wrote both halves on the same element.",
+  "summary": "One card per release comes from scroll-snap-type on the container plus scroll-snap-align on the children; leave the strictness out and you get proximity, so a stop on every card has to be written as mandatory.",
+  "prompts": {
+    "vague": "We built a horizontal card row, but it keeps stopping between two cards.",
+    "precise": "Goal: make every swipe stop on one whole card using scroll snap. Boundaries: only this one horizontal container; no JavaScript; keyboard scrolling must keep working. Acceptance: say what the container sets and what the children set; give the declarations; name the hand-written logic this replaces."
+  },
+  "points": [
+    {
+      "title": "Both halves are required",
+      "body": "Two questions in the console settle it: getComputedStyle(track).scrollSnapType and getComputedStyle(card).scrollSnapAlign, and neither may be none. There is a default buried here too. MDN states that writing only the axis, x or y, leaves the strictness at proximity, which means it may snap — the browser decides from the scroll velocity whether stopping is worth it. To stop every time you have to write mandatory explicitly. So a row that still drifts with scroll-snap-type already set has exactly two causes: the strictness was left out, or the children were never touched."
+    },
+    {
+      "title": "mandatory can trap content",
+      "body": "The keyboard finds the trap. Move focus into the track, Tab all the way to the last card, and watch whether the container brings it into view. Then make one card's content taller than the container and wheel through it: the lines stranded between two cards become unreachable. A finer knob is scroll-snap-stop, which MDN describes as whether a scroll can pass over a snap point; set it to always and one swipe moves exactly one step, so anyone trying to skim a long list is pulled back one card at a time. Tune those two separately rather than downgrading mandatory to proximity, which gives up the alignment everywhere to fix it in one place."
+    },
+    {
+      "title": "Respect reduced motion",
+      "body": "People who turned on reduce motion are the most sensitive to a full-screen horizontal slide, so check in two steps. First search the stylesheet for prefers-reduced-motion and see whether there is a block near this snap container; one global block does not reach components added later, and those tend to bring their own scroll container. Then open the Rendering panel in devtools, force prefers-reduced-motion to reduce and reload: if the snap container also carries scroll-behavior: smooth, the slide should collapse into an instant jump instead of gliding half a screen. What you are verifying is that the jump is clean, not that it looks nice."
+    }
+  ],
+  "flow": {
+    "title": "How a scroll lands on a card",
+    "steps": [
+      {
+        "label": "Container declares snapping",
+        "caption": "Sets the axis and how strictly to snap."
+      },
+      {
+        "label": "Children declare alignment",
+        "caption": "Each card says where it wants to align."
+      },
+      {
+        "label": "While scrolling",
+        "caption": "The browser keeps computing the nearest snap point."
+      },
+      {
+        "label": "On release",
+        "caption": "It snaps there with no JavaScript involved."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "With scroll snap, which declaration goes where?",
+    "options": [
+      "scroll-snap-type on the container, scroll-snap-align on the children",
+      "scroll-snap-type on both the container and the children",
+      "Only the children need anything"
+    ],
+    "answer": 0,
+    "explain": "Putting scroll-snap-type on both misses the point of ownership: the property is only read on a scroll container, so the copy on a card is an invalid declaration — no error in the console, no effect on the page, and it looks exactly like snapping was never set up. Setting only the children fails in the other direction: a child's scroll-snap-align only says where it wants to align, and with no container supplying an axis and a strictness the browser has no reason to snap at all, so the behaviour matches writing nothing. A snap point is made of both layers, the container choosing the axis and the strictness, the children choosing the position."
+  }
+}

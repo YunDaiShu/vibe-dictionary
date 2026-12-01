@@ -140,6 +140,17 @@ for (const t of terms) {
 }
 say('别名说明（aliasNotes）', aliasBad === 0 ? '形状与内容合规' : aliasBad + ' 处问题');
 
+// 更新日期守卫：曾有一批词条把 updated 写成第二天的日期（占位日期没回填），
+// 后果是"最近更新"排序恒定把它们排在最前，而页面上完全看不出异常。以本地日期为界。
+const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+let updatedBad = 0;
+for (const t of terms) {
+  if (!t.updated) continue;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.updated))) { updatedBad++; problems.push('updated 不是 YYYY-MM-DD：' + t.slug + ' = ' + t.updated); continue; }
+  if (t.updated > localToday) { updatedBad++; problems.push('updated 是未来日期：' + t.slug + ' = ' + t.updated + '（本地今天 ' + localToday + '）'); }
+}
+say('更新日期（updated）', updatedBad === 0 ? '无未来日期（本地今天 ' + localToday + '）' : updatedBad + ' 处问题');
+
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
 const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));

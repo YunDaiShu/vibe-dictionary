@@ -1,0 +1,56 @@
+{
+  "slug": "type-measure",
+  "question": "On a wide screen a line holds sixty Chinese characters and reading it is tiring. What should I limit it to?",
+  "definition": "Line length control caps how many characters a line holds so the eye can find the start of the next line.",
+  "example": "A 1400px text container at 16px sets 87 Chinese characters on one line, because one Chinese character is one em wide, so the width divided by the font size is the character count. WCAG 2.2 success criterion 1.4.8 (Visual Presentation, the strictest conformance level) caps a line at no more than 80 characters or glyphs, or 40 when the text is Chinese, Japanese or Korean, and the explanation in that section says CJK glyphs are about twice as wide as Western ones, which is why the limit halves. 87 is already past it; change the container to 38em, get 38 characters a line, and you are back under 40.",
+  "summary": "Line length is the character count per line: 40 for CJK and 80 for Western text is the WCAG cap, and sizing the container in em keeps the count steady when the font size changes.",
+  "prompts": {
+    "vague": "The body text runs edge to edge on a wide monitor and feels exhausting to read.",
+    "precise": "Goal: bring the body line length into a readable range and say where the range comes from. Boundaries: the text container only; do not touch the font size; no grid changes. Acceptance: cite the source of the limit; compute the current characters per line; say which unit the width should use."
+  },
+  "points": [
+    {
+      "title": "CJK goes over the line sooner",
+      "body": "Both limits come from the same section: 80 characters for Western text and 40 for CJK, on the stated ground that CJK glyphs are about twice as wide as Western ones. What happens in code is that only the 80 sticks, so a Chinese body gets set at sixty-odd characters, exactly the middle band the criterion leaves out, and every line takes twice the return sweep. You do not need a feeling to judge this, do the conversion: at 16px, 38em is 38 Chinese characters, while Western text in the same container fits seventy-odd, and both sit inside their limits; at 60em the Chinese is over and the Western text cannot hold 80 either."
+    },
+    {
+      "title": "Line height follows line length",
+      "body": "The same criterion pins one thing to line length: line spacing of at least 1.5 times the font size. Use that as a ruler — read getComputedStyle(p).lineHeight in the console, and if it says normal convert it to pixels before dividing by font-size. You will meet two situations. 38 characters at 1.7 reads comfortably. 87 characters is tiring even pushed to 1.5, because what has to be covered is the distance the eye travels back, and line height only eases that, it cannot fix it. Narrow first, then decide whether the line height needs to go up."
+    },
+    {
+      "title": "Use em, not px",
+      "body": "Search the stylesheet for max-width and look at the unit. A 720px width has to be recomputed the day the font size changes; a 38em width still gives 38 characters a line when the font size goes from 16 to 18. WCAG's technique C20 points the same way — set column width in relative units so a line averages no more than 80 characters. To hold this in review, a regex over max-width that catches px saves a manual sweep, and every hit needs a reason why em will not do."
+    }
+  ],
+  "flow": {
+    "title": "How many characters belong on a line",
+    "steps": [
+      {
+        "label": "The line runs long",
+        "caption": "The eye loses its place on the way back to the next line."
+      },
+      {
+        "label": "Size the width in characters",
+        "caption": "No more than 40 for CJK, 80 for Western text."
+      },
+      {
+        "label": "Line length and leading move together",
+        "caption": "Longer lines need more space between them."
+      },
+      {
+        "label": "Give the extra width away",
+        "caption": "Wide screens get a sidebar or whitespace."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why size a text container in em rather than px?",
+    "options": [
+      "em scales with the font size, so the characters per line stay in range",
+      "em is more precise",
+      "px is not supported"
+    ],
+    "answer": 0,
+    "explain": "More precise confuses precision with appropriateness: px is the exact one, and being fixed is the whole problem — change the font size and the characters per line change with it, so every container needs recomputing. Not supported is wrong on the facts: px is the most basic absolute unit in CSS and every browser handles it, its only drawback being that it does not scale with the text. Line length is a count of characters, the count depends on the font size, so the unit has to follow the font size."
+  }
+}

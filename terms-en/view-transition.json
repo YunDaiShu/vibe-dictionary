@@ -1,0 +1,56 @@
+{
+  "slug": "view-transition",
+  "question": "Do I have to hand-write a fly-in and fly-out animation to get a transition between two pages?",
+  "definition": "View transitions let the browser animate between the old and new frame of a page, across separate documents as well.",
+  "example": "Give the product card on the list page view-transition-name: card-42, give the hero image on the detail page the same name, and the browser treats the two identically named elements as one thing, so the card itself flies over and grows. The cross-document path needs a single at-rule written in both pages: @view-transition { navigation: auto }. MDN's @view-transition entry is blunt about the preconditions — the old and new documents must be same-origin, the navigation type must be traverse, push or replace, and push and replace must be triggered by the user activating page content; a navigation started by the browser interface does not count.",
+  "summary": "Click a card on a list page and it flies into place on the detail page, provided both documents carry @view-transition, they are same-origin, and the two elements that should pair up share one view-transition-name.",
+  "prompts": {
+    "vague": "I want a continuous transition from the list page to the detail page, and writing the animation by hand is painful.",
+    "precise": "Goal: use view transitions for a cross-page change and explain what the name does. Boundaries: one navigation only; no new dependency; it has to degrade when unsupported. Acceptance: explain how the old and new frames are produced; give a customised animation; say what identical names accomplish."
+  },
+  "points": [
+    {
+      "title": "It works across documents",
+      "body": "No test needed for this one, count the documents. Both pages need that @view-transition { navigation: auto } in their styles. Leave one out and only one document participates, so nothing animates. Then break a precondition on purpose: navigate from one subdomain to another, or through a cross-origin login hop, and per the conditions MDN lists there should be no animation at all. That counter-example earns its keep because it checks two things at once — the cross-origin path degrades cleanly, and no swallowed error was left sitting in the console."
+    },
+    {
+      "title": "Matching names are what pair up",
+      "body": "MDN is strict about the pairing rule: the view-transition-name of every rendered element has to be unique, and if two elements share one at the same moment, ViewTransition.ready rejects and the whole transition is skipped. The symptom is an animation that occasionally does not happen, which is close to unreproducible. To find it, collect every non-none name on the page with [...document.querySelectorAll('*')].map(el => getComputedStyle(el).viewTransitionName).filter(n => n !== 'none') and compare the length before and after deduplication. Lists collide most: every card wants to be called card, and the fix is to append the id and call it card-42."
+    },
+    {
+      "title": "It has to degrade",
+      "body": "The header of that at-rule on MDN carries a Baseline notice saying some mainstream browsers do not ship it yet, which makes degradation part of the job rather than an optional extra: the feature has to work without the animation. Two checks. Read CSS.supports('view-transition-name: none') to find out whether this browser has that layer. Then walk the whole path in an environment where the transition is skipped and confirm the navigation, the scroll position and the form state all still hold. The most common bad degradation is state syncing done inside the transition, so skipping the animation silently skips the sync too."
+    }
+  ],
+  "flow": {
+    "title": "One cross-document transition",
+    "steps": [
+      {
+        "label": "The old page is snapshotted",
+        "caption": "The browser freezes the current paint into a layer."
+      },
+      {
+        "label": "The new page renders",
+        "caption": "It is painted into a second layer."
+      },
+      {
+        "label": "Identical names are paired",
+        "caption": "Elements sharing a view-transition-name are matched."
+      },
+      {
+        "label": "The transition plays",
+        "caption": "A cross-fade by default, replaceable with your own animation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a cross-document view transition, how does the browser decide two elements on different pages are the same?",
+    "options": [
+      "Give them the same view-transition-name",
+      "Give them the same class name",
+      "Put them in the same position"
+    ],
+    "answer": 0,
+    "explain": "Matching class names assumes the pairing key is the class. It is not: the browser reads view-transition-name, an independent property, and equal class names or equal tags play no part in it — class names also get swapped out during a restyle, so anchoring an animation to one ties it to a styling refactor. Matching positions reverses cause and effect: pairing happens before any position is computed, because the browser has to know which two elements are one thing before it can work out where that thing moves from and to; overlapping positions are a result of a successful pairing. A shared name is the only key, and only one element may hold it at a time."
+  }
+}

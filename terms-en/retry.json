@@ -1,0 +1,56 @@
+{
+  "slug": "retry",
+  "question": "The API times out now and then, so I added automatic retries, and now the downstream service is worse off. Why?",
+  "definition": "A retry is another attempt after a failure, and it only holds up with a cap on attempts, a backoff, and an idempotency guarantee.",
+  "example": "Before retrying a timeout, ask whether the request has side effects. AWS's article on timeouts, retries and backoff says it flatly: a timeout or a failure does not mean the side effect did not happen, so the precondition for a safe retry is an interface designed to be idempotent. The second half is where jitter comes from — if the fault is caused by load, every client retrying in the same millisecond is a second wave of the same problem. So the parameters are not just count and interval; add a random term: 1s, 2s and 4s each plus 0 to 500ms of jitter flattens the spike better than a tidy 1/2/4.",
+  "summary": "A failure can be retried, but only with an attempt cap, a backoff with jitter, and proof that running the same request twice is harmless; drop any of the three and retrying amplifies the fault.",
+  "prompts": {
+    "vague": "Calls fail once in a while. I want to just retry them automatically.",
+    "precise": "Goal: add backoff, an attempt cap and an idempotency guard to the retry. Boundaries: this one call site only; no downstream changes; only retry errors that can recover. Acceptance: say which errors must not be retried; give the backoff and jitter parameters; show the retry storm being flattened."
+  },
+  "points": [
+    {
+      "title": "Retry only what recovers",
+      "body": "The answer is in the status code. A timeout, a 5xx and a 429 are worth another attempt; 400, 401, 403 and 404 will return the same thing a thousand times and all you get is a thicker error log. To check, instrument the retry function itself, aggregate a week by status code, and count how many retries landed on a 4xx. Anything above zero means the condition was written as retry on any failure. While you are there, read the Retry-After off the 429: the server already told you how long to wait, which beats an interval you guessed."
+    },
+    {
+      "title": "There has to be an attempt cap",
+      "body": "A cap has to be readable, not a matter of good intentions: search the config for maxAttempts or retries and confirm a number follows it, then search the code for while and confirm there is no retry loop without an exit. The part that gets skipped is the total budget — three retries at a five second timeout each means the caller can wait fifteen seconds in the worst case, slower than failing once upstream and long past the point where the user gave up. The attempt count, the per-attempt timeout and the total timeout are one decision and belong together."
+    },
+    {
+      "title": "Retrying needs idempotency",
+      "body": "The evidence for idempotency lives in the request: is there an Idempotency-Key, and does the server store it to deduplicate? The chains worth walking one by one are the ones that move money — ordering, payment, issuing a coupon — and whether a retry books a second one. AWS puts it as designing the interface to be idempotent, which means gaining the property first and adding retries after. Teams that do it in the other order get their first duplicate charge ticket on the day retries go live."
+    }
+  ],
+  "flow": {
+    "title": "One retry with backoff",
+    "steps": [
+      {
+        "label": "First attempt fails",
+        "caption": "Only timeouts and 5xx are candidates for another try."
+      },
+      {
+        "label": "Wait 1s",
+        "caption": "Retrying at once adds to the load downstream."
+      },
+      {
+        "label": "Add jitter",
+        "caption": "So every client is not retrying on the same millisecond."
+      },
+      {
+        "label": "Give up past the cap",
+        "caption": "After three attempts, report it instead of looping."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which failure should not be retried?",
+    "options": [
+      "401 Unauthorized",
+      "A request timeout",
+      "503 Service Unavailable"
+    ],
+    "answer": 0,
+    "explain": "Retrying a timeout treats an unknown result as a certain failure: a timeout only means no response arrived, and the server may well have finished the work — which is precisely why you confirm idempotency before retrying, not why you skip the retry. Retrying a 503 mistakes a transient fault for a permanent one: the service is saying it cannot take the request right now, and coming back a few hundred milliseconds later with backoff and jitter is the standard move. A 401 is different, because the credential is wrong, the next attempt fails the same way, and a run of failures may trip a risk control."
+  }
+}

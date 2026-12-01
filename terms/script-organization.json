@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "lockfile",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "构建、检查、发布各有一堆命令，新人根本记不住，怎么收？",
   "definition": "脚本组织把常用命令收进统一入口，名字可猜、职责单一。",
-  "example": "npm run check 一次跑完全部检查。 实现「脚本组织」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把散在外面的命令收进 package.json：build 跑 tools/build.mjs，check 跑 tools/check.mjs，verify 写 \"npm run build && npm run check\"。npm 的脚本还带生命周期钩子——跑 test 之前会先找 pretest，跑完再找 posttest（文档的 Life Cycle Scripts 一节），所以「先构建、再校验」这种顺序不必在每条命令后面手工拼，写进 preverify 就行。",
   "prerequisites": [
     "lockfile",
     "dev-server"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "盘点现有命令",
-        "caption": "构建、检查、预览、发布",
+        "caption": "把现有的命令一条条列出来，别凭记忆",
         "target": "盘点",
         "highlight": [
           "list"
@@ -36,7 +36,7 @@
       },
       {
         "label": "按动作命名",
-        "caption": "build / check / serve 一眼能猜",
+        "caption": "按动作命名，build / check / serve 一眼能猜",
         "target": "命名",
         "highlight": [
           "name"
@@ -44,7 +44,7 @@
       },
       {
         "label": "组合成入口",
-        "caption": "一条命令跑完全部检查",
+        "caption": "串成一条 entry，本地与流水线共用",
         "target": "组合",
         "highlight": [
           "combo"
@@ -52,7 +52,7 @@
       },
       {
         "label": "写进说明",
-        "caption": "README 里只列这几条",
+        "caption": "README 里只列这几个入口",
         "target": "文档",
         "highlight": [
           "doc"
@@ -89,7 +89,7 @@
   "points": [
     {
       "title": "名字要能猜",
-      "body": "build、check、serve 这类动词优先。 这一条的验收标准：把「名字要能猜」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "把 scripts 的键单独抄一列，遮住右边的命令，只看键问自己「这条大概做什么」。五秒钟内答得上来的是好名字：build、check、serve、test；答不上来的是 up、go、all、misc——它们说的是意图而不是动作，而敲命令的人心里想的正是动作。这个测试不用找人做，自己遮一次就能发现一半的名字要改。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -101,7 +101,7 @@
     },
     {
       "title": "组合命令是门面",
-      "body": "一条 verify 跑完全部检查，新人只需记一条。 这一条的验收标准：把「组合命令是门面」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "本地跑 build 再跑 check，CI 里写 build && check && test，两条路径慢慢就分叉了：某天 CI 里改成先 check 后 build，本地还是老顺序，于是「我这儿过了、CI 挂了」开始周周出现，而两边谁都觉得自己没错。收口的办法是让两边都只调用同一个 verify——CI 里写 npm run verify，README 里也只写这一条，要改顺序就改一处。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -120,7 +120,7 @@
     },
     {
       "title": "别把逻辑塞进命令行",
-      "body": "一行以上的管道与判断写进脚本文件，命令行里只留一条简短入口，出问题才好单独跑。 这一条的验收标准：把「别把逻辑塞进命令行」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "package.json 的脚本是跨平台执行的一行命令串，一旦超过一行，引号转义、路径分隔符、shell 差异就都得在这一行里解决，出错时还看不出是哪一段挂的。npm 文档把 pre/post 钩子单列成一节，正是为了把「顺序」从命令行里挪到生命周期里。判断一条脚本该不该拆：把它单独复制到终端里，能不能一次跑通；不能，就该落成一个脚本文件。",
       "demo": {
         "kind": "code",
         "text": "\"check\": \"node tools/check.mjs\"  // 而不是内联十行"
@@ -135,13 +135,13 @@
       "把脚本改写成函数"
     ],
     "answer": 0,
-    "explain": "入口越少越容易被记住与执行。一条组合命令把构建、检查、预览串起来，新人只需记住一条，本地与流水线也自然使用同一套动作，不会出现「我这儿过了、CI 挂了」的扯皮。 回到「脚本组织」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「给每个脚本加注释」错在位置：package.json 是 JSON，没有注释语法，真要写就得另起一个文件；而新人敲 npm run 时看到的那份清单里，注释本来也不会出现。「把脚本改写成函数」错在解决的不是同一个问题：函数管的是「怎么执行」，入口管的是「怎么找到」——改写成函数之后，新人照样不知道该敲什么，只是维护的人换了一种组织方式。"
   },
   "further": [
     {
-      "label": "npm · scripts",
+      "label": "npm · scripts 与生命周期钩子",
       "url": "https://docs.npmjs.com/cli/v10/using-npm/scripts"
     }
   ],
-  "summary": "十几条命令新人记不住，收成 build、check、verify 几个入口。 用「脚本组织」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "把散落的命令收成 build / check / verify 几个入口，README 与 CI 都只调用它们。"
 }

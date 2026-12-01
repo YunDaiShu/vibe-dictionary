@@ -10,7 +10,7 @@
   ],
   "aliasNotes": {},
   "canonical": "exception-boundary",
-  "updated": "2026-12-02",
+  "updated": "2026-12-01",
   "question": "两个模块互相 import，运行时有一个是 undefined，为什么？",
   "definition": "循环依赖指模块相互引用，加载顺序决定谁能拿到已初始化的值。",
   "example": "a.mjs 顶上 import { b } from \"./b.mjs\"，b.mjs 顶上 import { a } from \"./a.mjs\"。从 a.mjs 进入时，a 先开始执行，遇到 import 转去执行 b；b 此刻就要读 a 的绑定，而 a 还没跑到那行赋值，Node 直接抛 ReferenceError: Cannot access 'a' before initialization，栈里指到 b.mjs 那一层。把 b 里那句改成在函数体内读取，同一个例子立刻打印 a ok AB。",

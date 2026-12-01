@@ -1,0 +1,56 @@
+{
+  "slug": "funnel",
+  "question": "The product manager says the funnel is dropping badly. What is a funnel, concretely?",
+  "definition": "A funnel counts how users drop off step by step, which makes the loss at each stage visible.",
+  "example": "A thousand people open the home page, three hundred go to search, a hundred and twenty open a term, eighteen save it — four steps leave 1.8%. Each step needs its own conversion rate to mean anything: 30%, 40%, 15%, and the lowest is the last one. PostHog's funnel docs make the definition clearer than the headcount does: a funnel is a series of ordered steps, and it can be computed in order or out of order, which produce different numbers, so say which definition you used before reporting.",
+  "summary": "A thousand in, three hundred searching, a hundred and twenty opening a term, eighteen saving — fix the step with the worst conversion first, and report rates rather than raw counts.",
+  "prompts": {
+    "vague": "The funnel looks bad somewhere. Can you work out which step to fix?",
+    "precise": "Goal: draw the funnel for this path and find the step most worth working on. Boundaries: one entry point only; no tracking changes; take a week of real data first. Acceptance: say how the steps were chosen; give the conversion rate at every step; name the priority step and the reason for it."
+  },
+  "points": [
+    {
+      "title": "Few steps, but enough to locate",
+      "body": "The rule is not as few as possible, it is few enough to locate the problem: a three-step funnel shows the drop at a glance, while an eight-step funnel spreads it thin enough that each step loses a little and none stands out. Work it as three coarse steps to find the suspicious stretch, then subdivide inside that stretch; two rounds get there without growing the total. Teams that open with ten steps spend the first half hour of the review arguing about definitions."
+    },
+    {
+      "title": "Rates beat headcounts",
+      "body": "Headcounts show scale, rates show quality, and rates compare across time and across entry points. Same channel: a thousand in and three hundred through last week, two thousand in and five hundred through this week — the headcount doubled while the conversion rate fell from 30% to 25%, so the bad news is inside the good news. Report the two sets side by side rather than the absolute alone; a report with only headcounts has quietly concluded that growth is the answer."
+    },
+    {
+      "title": "Fix the biggest leak first",
+      "body": "Priority comes from arithmetic, not from where a step sits in the picture. Take each step up to the segment median and recompute the final retention. The save step going from 15% to 20% turns 18 into 24, six more. The search page going from 40% to 45% puts fifteen more people into a term page, and at 15% through the last step that is two. A leak further back gets multiplied by every step after it before it reaches the end, while a leak at the end lands directly. So the lowest conversion rate and the furthest downstream being worth the most are the same statement in arithmetic — do not pick by headcount or by position."
+    }
+  ],
+  "flow": {
+    "title": "Four steps, and the bars are retention",
+    "steps": [
+      {
+        "label": "Home page: 1000",
+        "caption": "The largest entry, so it sets the 100% baseline."
+      },
+      {
+        "label": "Search: 300",
+        "caption": "Three in ten carried over; the home page did not route the rest."
+      },
+      {
+        "label": "Term page: 120",
+        "caption": "Four in ten of those in search, about the normal rate."
+      },
+      {
+        "label": "Save: 18",
+        "caption": "One and a half in ten, the weakest conversion of the four."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a funnel analysis, which step should be worked on first?",
+    "options": [
+      "The step with the lowest conversion rate",
+      "The step with the most people",
+      "The last step"
+    ],
+    "answer": 0,
+    "explain": "The biggest headcount mistakes scale for opportunity: the largest number usually sits there because it is the first step, the absolute loss looks big while the rate may already be normal, and that makes it the worst value for the effort. The last step takes position as a cause: whether the final step is low depends on its rate, and on plenty of products the last step is the strongest of the run, so picking by position turns one observed drop into a general rule. The step to work on is the one with the lowest conversion rate, which is also the one whose improvement reaches final retention most directly."
+  }
+}
