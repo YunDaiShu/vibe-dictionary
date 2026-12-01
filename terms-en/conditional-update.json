@@ -1,0 +1,56 @@
+{
+  "slug": "conditional-update",
+  "question": "One item left in stock and two people order at the same moment, both successfully. How does the database stop that?",
+  "definition": "A conditional update puts the test inside the statement, so checking and writing finish as one step.",
+  "example": "UPDATE stock SET qty = qty - 1 WHERE sku = \"A-1180\" AND qty >= 1; returns a command tag afterwards, of the form UPDATE 1, where that 1 is the number of rows actually updated and 0 means nothing matched. When two requests arrive together, updates to the same row are run one after the other: the first takes qty from 1 to 0, and by the time the second runs its WHERE no longer holds, so it gets 0 rows. That number is the whole verdict, with no read first and no conditional afterwards.",
+  "summary": "Write the stock check into the WHERE clause so the check and the decrement happen in one statement, and let the affected row count decide who wins.",
+  "prompts": {
+    "vague": "Our code reads the stock and then decrements it, and under concurrency we still oversell.",
+    "precise": "Goal: move the stock test into the same update statement. Boundaries: this one decrement only, no schema changes, a failure needs a visible message. Acceptance: why read-then-write cannot work; the conditional statement written out; what to do when the affected row count is zero."
+  },
+  "points": [
+    {
+      "title": "Read then write always has a window",
+      "body": "SELECT qty FROM stock WHERE sku = ... comes back with 1, the application decides there is enough, and then it sends the UPDATE, with a network round trip in between that costs milliseconds to tens of milliseconds. Both requests read the 1 inside that window, so both send a decrement, stock becomes -1, and each of the two statements was individually correct. This is where overselling comes from, not from concurrency being mysterious: as long as check and write are two statements the window exists, and lowering the load only makes it rarer."
+    },
+    {
+      "title": "The affected row count is the verdict",
+      "body": "The same zero does not mean the same thing across databases. PostgreSQL's command tag counts updated rows, including matched rows whose values did not change, and that phrase is the documentation's own. MySQL's mysql_affected_rows() returns rows actually changed by default, and getting the matched count requires turning on CLIENT_FOUND_ROWS. So a statement that subtracts zero returns 1 on PostgreSQL and 0 on MySQL. Pick the rule per database instead of copying one across."
+    },
+    {
+      "title": "A failure needs a clear answer",
+      "body": "Send the same UPDATE twice inside one transaction and look at the second return value: 0 rows. Code that only checks whether the statement threw will read did not decrement as did decrement, so the user sees a successful order and two days later gets a cancellation for missing stock. The check worth running: make the zero branch return 409 and rerun the concurrency script. Of the two requests, one should get 201 and the other 409, not two 201s."
+    }
+  ],
+  "flow": {
+    "title": "The window that sells the last item twice",
+    "steps": [
+      {
+        "label": "Read first",
+        "caption": "Check and write are two statements with a gap between them."
+      },
+      {
+        "label": "Both see stock",
+        "caption": "Both requests read the same 1 and both conclude they may proceed."
+      },
+      {
+        "label": "Both decrement",
+        "caption": "Both writes land and the stock ends up negative."
+      },
+      {
+        "label": "Move the test into the WHERE",
+        "caption": "One statement, and only the affected row count is read afterwards."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How does a conditional update prevent overselling?",
+    "options": [
+      "The test and the write happen inside one statement, so under concurrency only one can affect the row",
+      "It runs faster",
+      "It takes a table lock"
+    ],
+    "answer": 0,
+    "explain": "It runs faster swaps the mechanism for performance: a conditional update does not make any statement quicker, it changes where the test happens, moving it out of application memory and into the same database execution, and a slower version would still prevent overselling while a faster one would not. It takes a table lock names the wrong granularity, because InnoDB takes a row lock for this UPDATE rather than a table lock, and blocking every shopper for the product is a different approach at a much higher price. What does the work is that the test and the write cannot be separated, and that the affected count decides."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "max-width",
+  "question": "Reading an article on a wide screen is tiring because the line runs so long the eye loses the next one. What fixes that?",
+  "definition": "Max width caps how many characters fit on a line, so on a wide screen the text narrows instead of stretching.",
+  "example": "An article container written as width: 100% is 1920px wide on a 1920px display and a line runs well past a hundred characters before it wraps. Change it to max-width: 38em and at a 16px root the text stops at 608px, with the leftover space handed to margin-inline: auto on both sides. The choice is not between two properties: width sets how wide, max-width sets at most how wide. The second gives way to a smaller viewport on a narrow screen, and the first does not, it simply pushes out a horizontal scrollbar.",
+  "summary": "Give the container a ceiling rather than a fixed width, so a wide screen narrows and centres it while a narrow screen keeps the full width.",
+  "prompts": {
+    "vague": "My article is horrible to read on a desktop. The lines are too long and I lose my place at the end of each one. Is the type too small or the column too wide?",
+    "precise": "Goal: a sensible maximum width for the body column. Boundaries: the width cap only, font size and line height stay, full bleed on mobile, no effect on other blocks. Acceptance: the pixel ceiling and the characters per line it implies; why a wide screen must not be filled; a screenshot at 1920 and one at 375."
+  },
+  "points": [
+    {
+      "title": "The cap only applies to block containers",
+      "body": "MDN's property page puts it plainly: Applies to: all elements but non-replaced inline elements, table rows, and row groups. Give a span or an anchor a max-width and the browser does not honour it, because an inline box takes its width from its content and has no width of its own to cap. To cap anything, make it a block or a flex item first. This is not a style question and it can be shown on the spot: put max-width: 200px on a span, measure it, and it is still the content width."
+    },
+    {
+      "title": "100vw counts the scrollbar",
+      "body": "Size something at 100vw on a page that also has a vertical scrollbar and those few pixels are inside the 100vw: the content ends up wider than the visible area, a horizontal scrollbar appears and the page rocks left and right. Find it by comparing two numbers, document.documentElement.scrollWidth against clientWidth. When the first is larger, something overflows. Swap 100vw for 100%, or write no width at all and let the block fill its parent, and this cannot happen."
+    },
+    {
+      "title": "Flex children need min-width as well",
+      "body": "Put a long item in the right column of a flex layout, an unbroken URL or an 800px table for instance, then drag the window and see whether it bursts. It will, because a flex item's min-width defaults to auto and the content's minimum width overrules the max-width. The fix is one line, min-width: 0 or overflow: hidden, and the window has to be dragged again afterwards: nothing about an ignored max-width shows up in the console, so it can only be confirmed by eye."
+    }
+  ],
+  "flow": {
+    "title": "The same paragraph in two containers",
+    "steps": [
+      {
+        "label": "Fill the viewport",
+        "caption": "With no ceiling the container equals the viewport and a line runs past a hundred characters."
+      },
+      {
+        "label": "Cap at 38em",
+        "caption": "The ceiling belongs on a block container; inline elements have no width to cap."
+      },
+      {
+        "label": "Centre on a wide screen",
+        "caption": "The leftover space goes to margin-inline: auto on both sides."
+      },
+      {
+        "label": "Full width when narrow",
+        "caption": "Once the viewport is under 38em the container follows it down."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "On a 1920px display you want the article column narrower, and untouched on a phone. What do you write?",
+    "options": [
+      "max-width: 38em with margin-inline: auto",
+      "width: 608px",
+      "100vw minus the side margins"
+    ],
+    "answer": 0,
+    "explain": "Width: 608px turns a ceiling into a fixed value, and at 375px the container is still 608px, so the page grows a horizontal scrollbar and readers drag it side to side. 100vw minus the side margins fails at the source, because 100vw already includes the vertical scrollbar and what is left can still be wider than the visible area. max-width means at most this much, and less when there is less, which is the behaviour being asked for, with margin-inline: auto dropping the leftover space onto both sides."
+  }
+}

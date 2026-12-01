@@ -10,148 +10,142 @@
   ],
   "aliasNotes": {},
   "canonical": "index-db",
-  "updated": "2026-11-26",
+  "updated": "2026-12-01",
   "question": "只查两列，为什么还要回表把整行读一遍？",
-  "definition": "覆盖索引包含查询所需的全部列，命中后无需回表。",
-  "example": "把查询用到的两列一起建进索引，直接返回。 实现「覆盖索引」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "definition": "查询要的列全在索引里，数据库就不用回表读整行了。",
+  "example": "SELECT id, created_at FROM orders WHERE user_id = ? 只取两列。索引只建在 (user_id) 上时，引擎先在索引里找到匹配项，再按每项里的主键回表取 created_at——命中 1,000 行就是 1,000 次随机读。把索引改成 (user_id, created_at)，这两列在索引页里已经齐了，回表这一步整段消失。PostgreSQL 的执行计划把这个状态叫 Index Only Scan，MySQL 的 EXPLAIN 在 Extra 列写 Using index，两个词说的是同一件事。",
   "prerequisites": [
     "index-db",
     "query-plan"
   ],
   "prompts": {
-    "vague": "我们的列表查询明明只要三个字段，却还是慢得离谱。",
-    "precise": "目标：用覆盖索引消除回表并验证效果。边界：只优化一条查询；不改表结构；先看执行计划。验收：说明回表是什么；给出建索引的语句；指出索引列过多的代价。"
+    "vague": "查询只拿两列，为什么执行计划里还在读整张表？",
+    "precise": "目标：让这条查询从索引里取全所需列，回表次数归零。边界：只给这一条查询补索引列；不改表结构与查询语义；不为低频查询加宽索引。验收：执行计划里出现仅索引扫描；回表计数为 0；写入路径没有因为索引变宽而明显变慢。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "一次查询是否回表",
+    "title": "从回表到不回表",
     "steps": [
       {
-        "label": "走索引",
-        "caption": "先按索引找到行位置",
-        "target": "定位",
+        "label": "先写清查询要哪几列",
+        "caption": "SELECT * 天然覆盖不了，先把列点名",
+        "target": "列清单",
         "highlight": [
-          "seek"
+          "columns"
         ]
       },
       {
-        "label": "检查需要的列",
-        "caption": "索引里没有就要回表",
-        "target": "判断",
+        "label": "读一次执行计划",
+        "caption": "看它是走索引再回表，还是只读索引页",
+        "target": "计划",
         "highlight": [
-          "check"
+          "plan"
         ]
       },
       {
-        "label": "回表取整行",
-        "caption": "多一次随机读",
-        "target": "回表",
+        "label": "把缺的列补进索引",
+        "caption": "按 WHERE 在前、查询列在后的顺序追加",
+        "target": "补列",
         "highlight": [
-          "back"
+          "extend"
         ]
       },
       {
-        "label": "覆盖则直接返回",
-        "caption": "索引里就有全部列",
-        "target": "覆盖",
+        "label": "确认回表归零",
+        "caption": "计划里出现仅索引扫描，回表计数为 0",
+        "target": "归零",
         "highlight": [
-          "cover"
+          "verify"
         ]
       }
     ],
     "mock": {
-      "kind": "duo",
-      "title": "同一查询的两种计划",
-      "panes": [
+      "kind": "spec",
+      "title": "同一条查询，两个索引，只有一种不回表",
+      "rules": [
         {
-          "title": "缺索引",
-          "tone": "bad",
-          "head": [
-            "扫描行数",
-            "耗时"
-          ],
-          "rows": [
-            [
-              "120000",
-              "1.4s"
-            ]
-          ],
-          "note": ""
+          "selector": "索引 (user_id)",
+          "prop": "回表",
+          "value": "每行 1 次",
+          "winner": false
         },
         {
-          "title": "有索引",
-          "tone": "good",
-          "head": [
-            "扫描行数",
-            "耗时"
-          ],
-          "rows": [
-            [
-              "380",
-              "6ms"
-            ]
-          ],
-          "note": "同一句 SQL"
+          "selector": "索引 (user_id, created_at)",
+          "prop": "回表",
+          "value": "0 次",
+          "winner": true
         }
+      ],
+      "result": "Index Only Scan，命中 1,000 行、回表 0 次",
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
       ]
     }
   },
   "points": [
     {
-      "title": "回表是随机读",
-      "body": "每行都要再读一次真实数据页，量大时这部分开销远超索引本身。 这一条的验收标准：把「回表是随机读」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "列齐才叫覆盖",
+      "body": "覆盖的含义很硬：WHERE、SELECT、ORDER BY 里出现的每一列都得在索引里，缺一个就得回表。查法是把这条查询里出现的列名抄成一列，把索引定义的列抄成另一列，并排放着看——只要右边缺一个，覆盖就不成立。最容易漏的是 SELECT 写成了星号：它天然要整行，任何索引都覆盖不了，先把列点名再谈索引。",
       "demo": {
         "kind": "chips",
         "items": [
-          "索引列不全",
-          "回表",
-          "随机读"
+          "WHERE 列",
+          "SELECT 列",
+          "ORDER BY 列"
         ]
       }
     },
     {
-      "title": "覆盖后只剩顺序读",
-      "body": "需要的列都在索引里，命中后直接返回，不用再逐行回表做随机读。 这一条的验收标准：把「覆盖后只剩顺序读」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "PG 还看可见性",
+      "body": "PostgreSQL 的仅索引扫描多一道条件：索引页里没有行的可见性信息，只有被 VACUUM 标记成全可见的页面才能不走堆表。于是「加了覆盖索引但还是慢」有了确定解释——EXPLAIN ANALYZE 的输出里有一行 Heap Fetches，它的数不为 0 就说明还在回表，常见原因是这张表刚被批量写入，自动清理还没跟上。所以判定只需要读那一行数，不看感觉。",
+      "demo": {
+        "kind": "code",
+        "text": "EXPLAIN (ANALYZE, BUFFERS) → 看 Heap Fetches 是否为 0"
+      }
+    },
+    {
+      "title": "索引宽了有代价",
+      "body": "每多带一列，索引就更宽：写入时要维护更多的页，缓存里能放下的索引页更少，范围扫描要读的字节也更多。为一条每天跑三次的报表查询把二十列塞进索引，换来的省回表远不够付这笔账。判据是看查询频率与列数两头：只给高频查询补列，补的列数不超过这条查询真正用得上的；补完再跑一次带 BUFFERS 的计划，看命中的索引页有没有明显变多。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "覆盖索引",
-            "width": "15%",
-            "value": "6ms"
+            "label": "补查询要用的列",
+            "width": "25%",
+            "value": "省下回表"
           },
           {
-            "label": "回表",
+            "label": "二十列全塞进去",
             "width": "100%",
-            "value": "1.4s"
+            "value": "写得更慢"
           }
         ]
-      }
-    },
-    {
-      "title": "索引列不能无限加",
-      "body": "把查询用到的列都塞进索引，索引体积和写入开销一起上涨，最终拖慢整张表。 这一条的验收标准：把「索引列不能无限加」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "只为高频查询补必要列"
       }
     }
   ],
   "quiz": {
-    "question": "覆盖索引为什么能显著提速？",
+    "question": "索引建好了查询却仍然回表，最可能的原因是什么？",
     "options": [
-      "查询所需列都在索引里，命中后不需要回表读取整行",
-      "索引更小",
-      "缓存命中更高"
+      "查询要的列里有一列不在这个索引中",
+      "数据库的版本太旧，不支持仅索引扫描",
+      "索引的名字起得不够规范"
     ],
     "answer": 0,
-    "explain": "普通索引只给出行的位置，取其他列要再读一次表。覆盖索引把所有需要的列都放进索引，省掉了逐行的随机读取，代价是索引本身变大。 回到「覆盖索引」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「数据库版本太旧」错在把功能可用性当成了配置问题：仅索引扫描在主流版本里早就有，能不能用取决于这条查询要的列是否都在索引里，版本升级不会替你把缺失的列补上。「索引的名字起得不够规范」错在名字只是标识符：优化器不看它叫 idx_a 还是 idx_orders_user，只看列的顺序与统计信息。真正拦路的是列不齐——缺一列，索引页里就没有那个值，只能回堆表取。"
   },
   "further": [
     {
-      "label": "Use The Index, Luke",
-      "url": "https://use-the-index-luke.com/"
+      "label": "PostgreSQL · 仅索引扫描（Index-Only Scans）",
+      "url": "https://www.postgresql.org/docs/current/indexes-index-only-scans.html"
+    },
+    {
+      "label": "MySQL 8.4 手册 · 术语表（covering index）",
+      "url": "https://dev.mysql.com/doc/refman/8.4/en/glossary.html"
     }
   ],
-  "summary": "只查两列却要回表读整行，把这些列都放进索引就不用回表。 用「覆盖索引」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "覆盖索引省的那一步叫回表：把 WHERE 与 SELECT 用到的列凑进同一个索引，再用执行计划确认它真的没有回堆表。",
+  "relatedStyles": []
 }

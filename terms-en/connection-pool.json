@@ -1,0 +1,56 @@
+{
+  "slug": "connection-pool",
+  "question": "Every request opens a fresh database connection, and as soon as the load test ramps up we hit a connection limit. What now?",
+  "definition": "A connection pool opens connections ahead of time and reuses them, so no request pays for a handshake.",
+  "example": "PostgreSQL's connection settings page gives max_connections a default of typically 100, and that is the server's ceiling. Three application instances with a pool of 20 connections each add up to 60, leaving 40 for migrations and operations; at 50 each they add up to 150, and the third instance is refused as it connects. Pool size is therefore derived backwards from the database: find how much concurrency it can carry, divide by the number of instances. It is not a number to raise on the theory that bigger is faster.",
+  "summary": "Keep a set of connections open and pass them around; the pool is sized by what the database can take, not by what the application would like to open.",
+  "prompts": {
+    "vague": "As soon as the load test gets going we see too many connections. Is the pool configured too small?",
+    "precise": "Goal: keep the connection count within what the database can carry and explain the queueing. Boundaries: pool settings and timeouts only, no SQL changes, no extra machines. Acceptance: how pool size, max_connections and the database ceiling relate; what happens on an acquisition timeout; the error counts from before and after the load test."
+  },
+  "points": [
+    {
+      "title": "A bigger pool is not a faster one",
+      "body": "Raising the pool from 20 to 500 usually costs throughput rather than gaining it. The reason sits on the server: every connection in PostgreSQL is backed by a backend process, max_connections defaults to 100, and anything over that is refused outright with too many clients already, while lock waits and context switches both get worse as concurrency climbs. The rule can be written as arithmetic: pool ceiling times instance count, less than max_connections minus the reserve for migrations and operations. If the sum does not balance, add instances rather than pool."
+    },
+    {
+      "title": "An acquisition timeout is not optional",
+      "body": "Set the pool's acquisition timeout to one second and run the load test. If requests start failing en masse with acquisition timeouts, they were already queueing and the queue simply had no bound. The value of the experiment is that it separates two kinds of slow. A slow database shows up in the slow query log as queries taking a long time. An undersized pool shows up as waiting at the door, with not one SQL statement running. The fixes are opposites, an index for the first and a larger pool or more instances for the second."
+    },
+    {
+      "title": "Long transactions drain the pool",
+      "body": "A request opens a transaction, calls a third-party API inside it, and that call times out after 30 seconds, during which the connection is held. With 20 connections in the pool, twenty such requests fill it, and the twenty-first request is told the database is not responding when in fact no SQL has run at all. The evidence is in pg_stat_activity: the rows whose state is idle in transaction, with the difference between state_change and query_start giving the time that was spent holding a connection for nothing."
+    }
+  ],
+  "flow": {
+    "title": "A connection's life inside a pool",
+    "steps": [
+      {
+        "label": "Open at startup",
+        "caption": "Build a set of connections up front instead of paying for one on the first request."
+      },
+      {
+        "label": "Borrow per request",
+        "caption": "Take an idle connection, or wait in line when there is none."
+      },
+      {
+        "label": "Return, do not close",
+        "caption": "The connection goes back into the pool instead of being torn down."
+      },
+      {
+        "label": "Fail fast when full",
+        "caption": "Once the wait passes the timeout, fail the request rather than pin the thread."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most likely result of setting the pool very large?",
+    "options": [
+      "The database runs out of connections and everything gets slower",
+      "Queries speed up on their own",
+      "Memory use goes down"
+    ],
+    "answer": 0,
+    "explain": "Queries speed up on their own gets the causation backwards: pool size decides how many requests can reach the database at once, while how fast one query runs comes from its plan and its indexes, and extra connections will not make any statement scan a row less. Memory use goes down points the wrong way, since every connection is a backend process and a slice of session memory on the server, so more connections mean more memory used on the database side. Raising the pool buys concurrency you cannot serve, and past max_connections the server refuses the surplus outright."
+  }
+}

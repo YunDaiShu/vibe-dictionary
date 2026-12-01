@@ -1,0 +1,56 @@
+{
+  "slug": "grid-system",
+  "question": "What are those vertical lines in the design file, and why does content keep landing on a few of them?",
+  "definition": "A grid system divides a page into fixed columns and gutters so alignment has a rule behind it.",
+  "example": "The Bootstrap 5.3 grid documentation states it plainly: 12 columns, gutter 1.5rem, which is 0.75rem on each side and 24px at a 16px root size. Three cards at four columns each come to 4+4+4, one row exactly, and two cards at six columns each do the same. Twelve is not an arbitrary choice. It divides by 2, 3, 4 and 6, so a half, a third, a quarter and a sixth all land on a whole column; with 10 columns a third is always slightly off.",
+  "summary": "Fixed columns and gutters divide the page, element widths are whole multiples of a column, and the edges line up on their own.",
+  "prompts": {
+    "vague": "I hand out widths as I go and nothing lines up. People keep saying to use a grid, but what do I actually do?",
+    "precise": "Goal: constrain content widths and counts with one grid. Boundaries: column count and gutter only, no grid library, existing breakpoints stay. Acceptance: the column count and gutter value stated; how many columns a card takes on desktop and on phone; a screenshot showing three cards aligned."
+  },
+  "points": [
+    {
+      "title": "Alignment comes from one shared baseline",
+      "body": "One measurement in the console settles it. Run document.querySelectorAll with the card selector, read getBoundingClientRect().left for each, and print the gaps between neighbours. On a page that snaps, every gap equals column width plus gutter, the same number each time. On a page with hand-written percentages the gaps differ every time. No design file is needed and Figma can stay closed, because the question of whether the layout has a grid at all takes seconds to answer."
+    },
+    {
+      "title": "On a phone, collapse to one column first",
+      "body": "Three columns forced onto a 375px screen: subtract 16px of padding on each side and two 24px gutters and each column is left with (375 minus 32 minus 48)/3, about 98px. At 14px body text a line holds roughly seven characters before wrapping, so a two-word label turns into two lines and the tap target bleeds over onto the neighbouring card. That is not a looks problem, it is a mis-tap. The rule at the breakpoint should read single column below this width, not smaller type and carry on."
+    },
+    {
+      "title": "The grid is not the library",
+      "body": "Twelve columns with one gutter is something CSS already does: display: grid with grid-template-columns: repeat(12, minmax(0, 1fr)), gutters from gap. Against pulling in a framework, the only difference is the ready-made class names. And when a design turns out to be sixteen columns rather than twelve, plain CSS changes a number while the framework route means overriding a batch of class names and missing a few. Whether to add the dependency comes down to one question: does the design use the framework's default twelve."
+    }
+  ],
+  "flow": {
+    "title": "From hand-written percentages to a layout that snaps",
+    "steps": [
+      {
+        "label": "Widths chosen by hand",
+        "caption": "Three cards, three percentages, and none of the edges agree."
+      },
+      {
+        "label": "Snap to 12 columns",
+        "caption": "Every width is a whole multiple of column plus gutter, so the three edges line up."
+      },
+      {
+        "label": "One gutter everywhere",
+        "caption": "The same gap between every pair of columns is what makes the rhythm hold."
+      },
+      {
+        "label": "Collapse on narrow screens",
+        "caption": "Below the breakpoint it drops to one column instead of squeezing three in."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three cards side by side on a phone, what is the usual right answer?",
+    "options": [
+      "Stack them into one column",
+      "Shrink the type and keep three columns",
+      "Let the row scroll sideways"
+    ],
+    "answer": 0,
+    "explain": "Shrinking the type picks the wrong variable: column width comes from the container and the gutters, so smaller text leaves the card the same width and pays for it in readability. A layout that wraps a two-word label and hands the tap target to its neighbour does not improve because the font went down a size. Letting the row scroll moves the main information off the first screen, with no hint that there is more and no way to tell how much is left, and those three cards are the thing the page was meant to show. Stacking is the smallest change that keeps the information readable."
+  }
+}

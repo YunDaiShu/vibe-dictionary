@@ -1,0 +1,56 @@
+{
+  "slug": "output-naming",
+  "question": "The build writes index.js. How does the browser find out that it changed?",
+  "definition": "Output naming puts a content hash in the file name, so a change makes a new name and long caching becomes safe.",
+  "example": "Once the built file goes from app.js to app.9f2a1c.js the cache header can read max-age=31536000, immutable, and those are the values MDN's caching guide uses: 31536000 seconds is a year, and immutable says that during that year not even a conditional request needs to go out. A year is only safe because the content hash is in the name, so new content means a new name and nobody is served a stale copy. The webpack equivalent is output.filename: \"[name].[contenthash].js\", where the hash is computed from the file contents, so building the same source twice produces the same name both times.",
+  "summary": "A content hash in the file name means the name changes when the content changes, and the entry HTML stays unhashed so it can point at the new names.",
+  "prompts": {
+    "vague": "We set a one-year cache on static assets and users still get the old code after a deploy.",
+    "precise": "Goal: naming that lets long caching and immediate updates both hold. Boundaries: one asset directory, no deployment changes, the entry file must stay updatable. Acceptance: where the hash comes from; what differs between the entry file and the assets; why a hand-written version number fails."
+  },
+  "points": [
+    {
+      "title": "Hashing only works for assets",
+      "body": "The two values MDN's caching guide gives form a pair. Hashed static assets get max-age=31536000, immutable, while an entry file like HTML gets no-cache, so the browser checks back with the origin every time. Neither value is picked at random: a year and skipping the conditional request both rest on one name meaning exactly one piece of content. Applied the other way round, a year on the HTML, users get an old page pointing at a hash that has been deleted, and opening it is a blank screen, while you hard-refreshed once and never saw it."
+    },
+    {
+      "title": "Hand-written version numbers get forgotten",
+      "body": "The problem with a query string like ?v=2 is not technical, it is procedural: it depends on somebody remembering to bump it. Miss it twice in three releases and users see the old file, while your own hard refresh keeps saying everything is fine. Sneakier is putting the build time in the query string, which changes every build and therefore flushes the whole cache on every release, trading the bump for a full re-fetch. To find out which fault you have, do one thing: change nothing in the source, build twice, and see whether the file names differ."
+    },
+    {
+      "title": "Do not delete old files right away",
+      "body": "After a release, group the access log by file name and count requests for the previous hash. Delete it once that count has been zero for 24 hours straight. Gradual rollouts deserve extra care, because a tab nobody refreshed asks for the old hash on the user's second click, and if the file is already gone that is a 404. The way to test it in advance: keep the previous build's output, release, then grep the log for the old file name. If it shows up, somebody is still using it."
+    }
+  ],
+  "flow": {
+    "title": "From a stable name to a name that carries its own version",
+    "steps": [
+      {
+        "label": "Hash the content",
+        "caption": "Compute the hash from the file contents, with no build timestamp mixed in."
+      },
+      {
+        "label": "Put it in the name",
+        "caption": "New content means a new name, so identical files deduplicate by themselves."
+      },
+      {
+        "label": "Point the entry at it",
+        "caption": "The entry HTML references the new name and is itself served no-cache."
+      },
+      {
+        "label": "Keep the old file",
+        "caption": "Leave the previous output in place until the logs show nobody asks for it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a static asset file name carry a content hash?",
+    "options": [
+      "The name changes with the content, so it can be cached for a year and still update at once",
+      "The name looks tidier",
+      "It makes the file smaller"
+    ],
+    "answer": 0,
+    "explain": "Looks tidier treats a caching mechanism as a naming style. The hash exists to give the browser a signal that this is something new; app-v3-final.js is no prettier and the cache still fails to invalidate. Makes the file smaller runs backwards, since a hash adds a dozen characters to the file name and has nothing to do with the byte count, where compression and tree shaking are what matter. One name for one piece of content is what allows a year of caching and an immediate update to coexist."
+  }
+}

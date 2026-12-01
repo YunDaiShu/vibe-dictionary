@@ -11,136 +11,147 @@
   ],
   "aliasNotes": {},
   "canonical": "bundle-size",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我只用了一个函数，为什么整个库都被打进产物里了？",
-  "definition": "tree-shaking 在打包时移除未被引用的导出代码。",
-  "example": "只 import 一个函数，其余导出被摇掉。 实现「tree-shaking」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "definition": "打包时删掉没被用到的导出，前提是模块能被静态分析。",
+  "example": "一个组件库导出 300 个函数，页面只用到其中 3 个。这 297 个能不能被删掉，取决于三件事有没有凑齐：库是不是 ESM 入口（结构能静态读出来）、导入是不是具名写法、包的 package.json 有没有声明 sideEffects。webpack 的指南把最后一条说得很直白：把 sideEffects 写成 false，等于向打包器保证「这些模块被引入时不产生副作用」，它才敢整块不引。三条里缺一条，摇树就退化成「全都留着」。",
   "prerequisites": [
     "bundle-size",
     "bundler"
   ],
   "prompts": {
-    "vague": "我从一个大库只引了一个函数，产物却涨了 300KB。是不是没摇掉？",
-    "precise": "目标：让未被使用的导出真正被移除。边界：只改引入方式；不换库；不改构建配置之外的东西。验收：说明哪些写法会阻止摇树；给出可摇树的引入方式；贴出前后体积对比。"
+    "vague": "我明明只 import 了一个函数，产物里怎么还是整个库？",
+    "precise": "目标：让只被用到的那几个导出进入产物，其余的被摇掉。边界：只改这一个库的引入方式与包声明；不动业务逻辑；不手工改产物。验收：搜索产物里是否还有未使用导出的名字；构建日志里 used exports 的数量与实际用量对得上；有副作用的文件没有被误删。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "什么写法会摇不掉",
+    "title": "摇树要凑齐的三个条件",
     "steps": [
       {
-        "label": "具名引入",
-        "caption": "只取需要的导出，其余可被移除",
-        "target": "可摇",
+        "label": "确认是 ESM 入口",
+        "caption": "exports 是运行时对象时，打包器推不出谁会被读",
+        "target": "静态",
+        "highlight": [
+          "esm"
+        ]
+      },
+      {
+        "label": "用具名导入",
+        "caption": "import { format } from，比挂在一个默认对象上更好摇",
+        "target": "具名",
         "highlight": [
           "named"
         ]
       },
       {
-        "label": "整体引入",
-        "caption": "整个命名空间都算被用到",
-        "target": "摇不掉",
+        "label": "声明 sideEffects",
+        "caption": "包自己对「引入即执行」这件事表态",
+        "target": "声明",
         "highlight": [
-          "namespace"
+          "sideeffects"
         ]
       },
       {
-        "label": "副作用标记",
-        "caption": "库若标了副作用，代码不能删",
-        "target": "sideEffects",
+        "label": "回产物里点名",
+        "caption": "搜没用到的导出名，搜不到才算摇掉了",
+        "target": "验收",
         "highlight": [
-          "side"
-        ]
-      },
-      {
-        "label": "产物只留用到的",
-        "caption": "最终体积明显下降",
-        "target": "结果",
-        "highlight": [
-          "result"
+          "verify"
         ]
       }
     ],
     "mock": {
-      "kind": "duo",
-      "title": "同一依赖两种引入",
-      "panes": [
+      "kind": "pipeline",
+      "title": "300 个导出，最后留下几个",
+      "panelTitle": "打包流水线",
+      "stages": [
         {
-          "title": "整体引入",
-          "tone": "bad",
-          "lines": [
-            "import _ from 'lodash'",
-            "产物 +70KB"
-          ],
-          "note": ""
+          "label": "解析",
+          "detail": "读入口"
         },
         {
-          "title": "按名引入",
-          "tone": "good",
-          "lines": [
-            "import { debounce } from 'lodash'",
-            "产物 +2KB"
-          ],
-          "note": "需无副作用声明"
+          "label": "标记",
+          "detail": "找副作用"
+        },
+        {
+          "label": "摇树",
+          "detail": "删未用"
+        },
+        {
+          "label": "报告",
+          "detail": "列导出"
         }
-      ]
+      ],
+      "log": [
+        "入口只 import 3 个具名导出",
+        "库共 300 个导出，297 个没有被引用",
+        "package.json 声明了 sideEffects: false",
+        "未引用的导出整块跳过，不进入产物"
+      ],
+      "result": "300 个导出 → 只保留被引用的 3 个"
     }
   },
   "points": [
     {
-      "title": "具名引入才可摇",
-      "body": "整体引入把命名空间当对象用，打包器不敢删任何导出。 这一条的验收标准：把「具名引入才可摇」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "import { a } from 'lib'  ✓   import * as lib from 'lib'  ✗"
-      }
-    },
-    {
-      "title": "副作用会阻止删除",
-      "body": "库声明有副作用时，未被引用的代码也不能移除。 这一条的验收标准：把「副作用会阻止删除」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "ESM 才有静态结构",
+      "body": "CommonJS 的导出是一个运行时对象：exports.xxx 什么时候被赋值、被谁读，只有跑起来才知道，打包器推不出来，只能整体保留。ESM 的 import 与 export 在语法层就写死了绑定关系，才谈得上删。查法：打开库的 package.json，看有没有 module 或 exports 字段、type 是不是 module；一个 ESM 入口都没有的库，无论构建工具升到哪一版都摇不动。",
       "demo": {
         "kind": "chips",
         "items": [
-          "sideEffects 字段",
-          "副作用阻止删除",
-          "需要库方配合"
+          "ESM 入口",
+          "静态绑定",
+          "可分析"
         ]
       }
     },
     {
-      "title": "需要 ESM 产物",
-      "body": "CommonJS 无法静态分析，摇树基本不生效。 这一条的验收标准：把「需要 ESM 产物」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "具名导入才好删",
+      "body": "把整个库挂进一个默认导出对象——export default { format, parse, diff }——再在业务里写 lib.format()，这个对象会被当成一个整体使用，三个属性都得留着，因为属性访问发生在运行时。换成具名导出加具名导入，工具就能一对一地判断哪个绑定真的被读了。失败现场通常长这样：库的入口文件把所有导出聚合进一个 default，业务图省事全都 lib.xxx 调用，于是「只用了一个函数」和「用了整个库」在产物里没有区别。",
+      "demo": {
+        "kind": "code",
+        "text": "import { format } from 'lib'   ← 可摇；lib.format() 不可摇"
+      }
+    },
+    {
+      "title": "sideEffects 是承诺",
+      "body": "sideEffects 不是优化开关，是包作者对打包器的保证：标成 false 的模块，即使被 import 进来，只要没人用它的导出就可以整块丢掉。承诺错了会伤到自己——靠引入本身执行注册的代码（补丁、样式注入、原型扩展）会一起消失，页面表现是样式没了或某个方法不存在，而构建过程一声不响。稳妥的写法是把有副作用的文件列出来：sideEffects 写成数组，把样式与本地的注册脚本列进去。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "ESM",
-            "width": "30%",
-            "value": "可摇"
+            "label": "false + 列表例外",
+            "width": "20%",
+            "value": "摇得干净"
           },
           {
-            "label": "CommonJS",
+            "label": "乱写 false",
             "width": "100%",
-            "value": "几乎不摇"
+            "value": "误删副作用"
           }
         ]
       }
     }
   ],
   "quiz": {
-    "question": "下面哪种写法会让 tree-shaking 失效？",
+    "question": "只用一个导出却整库进了产物，最可能是哪一环没满足？",
     "options": [
-      "import * as lib from 'lib'",
-      "import { fn } from 'lib'",
-      "import 'lib/style.css'"
+      "库不是 ESM 入口，或者没有声明 sideEffects",
+      "打包器的版本太旧，换成最新的就好了",
+      "代码压缩没打开，所以没被删掉"
     ],
     "answer": 0,
-    "explain": "整体引入把整个命名空间当成一个对象使用，打包器无法静态判断哪些导出没被用到，只能全部保留。改成按名引入，未使用的部分才会被删掉。 回到「tree-shaking」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「打包器版本太旧」错在把支持度当成了条件：新版本同样摇不动一个 CommonJS 入口、也没法替包作者做副作用承诺，升级只影响它认不认语法。「代码压缩没打开」错在混淆了两种删除：压缩改的是代码形态（空格、短变量名），被引用的模块一个都不会少，它不负责判断「谁没被用到」。摇树的前提是静态结构、具名绑定与副作用声明三件事，缺哪件都得整块保留。"
   },
   "further": [
     {
-      "label": "webpack · Tree Shaking",
+      "label": "webpack · Tree Shaking 指南",
       "url": "https://webpack.js.org/guides/tree-shaking/"
+    },
+    {
+      "label": "esbuild · API（tree shaking 一节）",
+      "url": "https://esbuild.github.io/api/"
     }
   ],
-  "summary": "只用了一个函数，打包时把没用到的代码都删掉。 用「tree-shaking」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "摇树不是开关而是三个条件：ESM 入口、具名绑定、包自己声明副作用；缺一条就整库进产物。",
+  "relatedStyles": []
 }

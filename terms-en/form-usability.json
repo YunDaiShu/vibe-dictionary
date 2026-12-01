@@ -1,0 +1,56 @@
+{
+  "slug": "form-usability",
+  "question": "Someone fills a form for ten minutes and only learns on submit that field three was wrong. How is that avoided?",
+  "definition": "Form usability means errors appear where they happened, typed data survives, and the steps are predictable.",
+  "example": "A twelve-field expense form is submitted and the top of the page says three fields are wrong. That already clears the floor set by WCAG 3.3.1: the item in error is identified and the error is described in text. 3.3.3 goes further and asks for a correction, and the specification's own understanding document uses as its example that Email is not valid satisfies only 3.3.1, while Please provide a valid email address in the format name@domain.com satisfies both. So error copy has a hard target: which field, what went wrong, what it should look like.",
+  "summary": "An error shows up next to the field that caused it, says what to change, and nothing typed so far is thrown away.",
+  "prompts": {
+    "vague": "Users complain that the form fails on submit and they have to fill the whole thing in again.",
+    "precise": "Goal: surface errors early without losing what has been typed. Boundaries: one form only, no field changes, the existing validation rules stay. Acceptance: when validation fires and why; where the message sits; what must survive a failed submit."
+  },
+  "points": [
+    {
+      "title": "An error belongs next to its field",
+      "body": "Local is not an aesthetic preference, it is the literal wording of 3.3.1: the item that is in error is identified and the error is described to the user in text. Three errors gathered at the top of the form hand the mapping step back to the user, who then has to scroll down and find each field again. When reviewing, read the messages out one by one and ask whether somebody who has never filled this form could point at the input each one means. If you cannot tell which box it is, the message is missing the field name."
+    },
+    {
+      "title": "Typed data must not disappear",
+      "body": "The common scene is a full re-render after a failed submit: a controlled component resets state to its initial value inside the error callback, and the user comes back to a blank form. On field nine they uploaded a receipt and on field ten they wrote what it was for; submit fails; everything before that is gone. Most people close the page at that point rather than retype it. The check is easy: point the submit endpoint at something that returns 500, fill half the form, submit, and count the characters still in the boxes when the page returns."
+    },
+    {
+      "title": "Hold validation back",
+      "body": "Type a single digit into a phone field and see whether a red border appears. Validation bound to input does that: the user is still eight digits from a complete number and every keystroke is a rejection. Move it to blur, so the first message comes when the field is first left, and keep one full pass at submit. A test you can run on the spot: enter one character, leave the field, and read the message. It either says how many digits are still missing, which helps, or it says the input is wrong, which mostly makes people close the tab."
+    }
+  ],
+  "flow": {
+    "title": "From every-keystroke rejection to messages that stay put",
+    "steps": [
+      {
+        "label": "Leave input alone",
+        "caption": "One character in and the field is already red, which interrupts what is being typed."
+      },
+      {
+        "label": "Validate on blur",
+        "caption": "The first message arrives when the field is left and says what to change."
+      },
+      {
+        "label": "Keep the message local",
+        "caption": "The text sits under its own field so nobody has to match it back up."
+      },
+      {
+        "label": "Survive the failure",
+        "caption": "After a failed submit the characters are still in the boxes."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the one thing a form must never do after a failed submit?",
+    "options": [
+      "Clear what the user already typed",
+      "Mark the fields that are in error",
+      "Say what was wrong with them"
+    ],
+    "answer": 0,
+    "explain": "Marking the fields and saying what was wrong are exactly what should happen after a failed submit: WCAG 3.3.1 requires the item in error to be identified and described in text, 3.3.3 adds a suggestion for fixing it, and those two are acceptance items rather than taboos. Clearing what the user already typed is the one that cannot be undone. The error concerns a single field, the loss is ten minutes of typing, and most people will not fill the form a second time."
+  }
+}

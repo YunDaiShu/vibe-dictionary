@@ -1,0 +1,56 @@
+{
+  "slug": "eval-set",
+  "question": "I changed one sentence in a prompt. How do I know whether it got better or worse?",
+  "definition": "An eval set is a batch of fixed inputs with written answers, used to compare versions.",
+  "example": "Take 200 questions at random from the last two weeks of production traffic, write down for each one which words a correct answer has to hit, and run the old prompt and the new prompt over the same 200. The old one is right on 148 and the new one on 172. That is a gap of 24 items out of 200 and random movement will not swallow it. Change the set to 20 samples and the gap to 2 and the same sentence falls apart. Feeling that a prompt improved is so often an illusion because the two runs were not over the same inputs, so they were not over the same denominator.",
+  "summary": "A fixed batch of real questions with pre-written answers, so a prompt change and a model change are both scored on the same inputs.",
+  "prompts": {
+    "vague": "I tune prompts entirely on feel. Afterwards it seems better, or maybe not. Is there something more objective?",
+    "precise": "Goal: a fixed eval set that can judge one version against another. Boundaries: one scenario only, fifty samples to start, scoring rules written in advance. Acceptance: where the samples come from and how their answers were fixed; how pass rates are compared; one change shown with its before and after score."
+  },
+  "points": [
+    {
+      "title": "Samples come from real questions",
+      "body": "Sampling has to leave a trail. Pull them from the logs at random by time and record where each one came from, a ticket number or a session id. Review in reverse: pick five samples at random and find the original question in the log for every one. Questions written at a desk tend to state the requirement in a single sentence, while the production versions of that the thing from last time, the one you changed are exactly where a model goes wrong, and nobody invents those sitting at a workstation."
+    },
+    {
+      "title": "The criterion has to be decidable",
+      "body": "A rule that says the answer must be accurate, complete and helpful passes both versions and the run teaches nothing. Worse is handing the scoring to a person, whose standard can shift three times in a day. The workable form splits the answer into checkpoints: does it mention stale-while-revalidate, does it mention ETag, is the time unit in the example seconds. Each checkpoint is a yes or a no, and it comes out the same whoever judges, which is the whole reason an eval set with written answers beats a feeling."
+    },
+    {
+      "title": "Small gaps are luck",
+      "body": "The judge carries noise of its own. The MT-Bench paper (arXiv 2306.05685) measured exactly this, a strong model grading outputs, and found GPT-4's verdicts agreeing with human preference in the low 80s as a percentage. Over 200 samples that is roughly 40 samples where the judge and a person would disagree, so a gap of two tells you nothing and a gap of twenty-something does. Before reading a difference, work out what size of claim this sample can carry."
+    }
+  ],
+  "flow": {
+    "title": "One fixed batch, two prompts, one number",
+    "steps": [
+      {
+        "label": "Fix the input set",
+        "caption": "The same 200 questions, every run, unchanged between versions."
+      },
+      {
+        "label": "Write the expected points",
+        "caption": "Which words each answer has to hit, settled before either run."
+      },
+      {
+        "label": "Run both versions",
+        "caption": "148 for the old prompt and 172 for the new one, measured the same way."
+      },
+      {
+        "label": "Decide on the number",
+        "caption": "Compare the pass rates, not how one particular answer happens to read."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most reliable way to tell whether a prompt change worked?",
+    "options": [
+      "Compare pass rates over the same fixed batch of samples",
+      "Read a handful of answers and see how they feel",
+      "Set the temperature to 0 and try once more"
+    ],
+    "answer": 0,
+    "explain": "Reading a handful of answers has no control: the same prompt run twice already differs, so a good answer on screen could be the prompt or could be a lucky draw, and there is no way to tell which. Setting the temperature to 0 solves a different problem, since temperature only squeezes out randomness and makes outputs from the same inputs steadier, while steady is not the same as better; at temperature 0 both prompts still have to be compared on the same batch or there is still no shared denominator. Only a fixed batch gives two versions the same inputs and therefore a number that can be compared."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "script-organization",
+  "question": "Build, check and release each need a pile of commands and a newcomer cannot remember any of them. How do I tidy that up?",
+  "definition": "Script organization gathers everyday commands into one entry point, with guessable names and one job each.",
+  "example": "Collect the loose commands into package.json: build runs tools/build.mjs, check runs tools/check.mjs, and verify is \"npm run build && npm run check\". npm also has life cycle hooks, so running test first looks for pretest and afterwards looks for posttest (the documentation's Life Cycle Scripts section), which means an order like build then check does not have to be stitched onto the end of each command by hand. It goes into preverify.",
+  "summary": "Collapse scattered commands into a few entries named build, check and verify, and let the README and CI call only those.",
+  "prompts": {
+    "vague": "Our project has a dozen scripts and every newcomer has to ask which one to run.",
+    "precise": "Goal: a set of command entry points that can be guessed. Boundaries: this repository only, no changes to what the scripts do, old names kept working. Acceptance: the naming rules stated; one combined command written out; what should never appear inside a script."
+  },
+  "points": [
+    {
+      "title": "A name should be guessable",
+      "body": "Copy the keys of the scripts object into a column on their own, cover the right hand side, and ask yourself what this one probably does. Anything you can answer in five seconds is a good name: build, check, serve, test. Anything you cannot is not: up, go, all, misc. Those describe an intention while the person typing is thinking about an action. Nobody else needs to be involved in this test, one pass over your own list will show that half the names need changing."
+    },
+    {
+      "title": "The combined command is the front door",
+      "body": "Run build then check locally, write build && check && test in CI, and the two paths slowly fork. One day CI swaps the order, the laptop keeps the old one, and the it passed here but CI is red conversation becomes weekly, with both sides certain they are right. To close it, make both call the same verify: CI runs npm run verify and the README documents that one line. Changing the order then means changing it once."
+    },
+    {
+      "title": "Keep logic out of the command line",
+      "body": "A package.json script is a one-line command string run across platforms, and past one line the quote escaping, the path separators and the shell differences all have to be solved inside that line, while a failure gives no clue which segment broke. npm's documentation gives the pre and post hooks a section of their own precisely to move ordering out of the command line and into the life cycle. To judge whether a script should be split, paste it alone into a terminal: if it does not run in one go, it belongs in a file."
+    }
+  ],
+  "flow": {
+    "title": "From a dozen undocumented commands to three entries",
+    "steps": [
+      {
+        "label": "Take inventory",
+        "caption": "List every command the project actually uses instead of recalling them."
+      },
+      {
+        "label": "Name by action",
+        "caption": "build, check, serve, so the name says what happens."
+      },
+      {
+        "label": "Combine into an entry",
+        "caption": "One verify that CI and the laptop both call, in the same order."
+      },
+      {
+        "label": "Write it down",
+        "caption": "The README lists those entries and nothing else."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When tidying a project's scripts, what should come first?",
+    "options": [
+      "One combined command that runs every check, so a newcomer only has to remember that",
+      "A comment on each script",
+      "Rewriting the scripts as functions"
+    ],
+    "answer": 0,
+    "explain": "A comment on each script fails on location: package.json is JSON with no comment syntax, so a real comment needs another file, and the list a newcomer sees from npm run would not show comments anyway. Rewriting the scripts as functions answers a different question, since a function is about how something runs while an entry point is about how it is found, and after the rewrite the newcomer still does not know what to type. A single combined command is the one change that removes the guessing on day one."
+  }
+}

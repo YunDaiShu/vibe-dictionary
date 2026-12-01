@@ -9,151 +9,152 @@
     "ease-out",
     "cubic-bezier"
   ],
-  "aliasNotes": {
-    "ease-out": "最常用的一种缓动，先快后慢"
-  },
-  "canonical": null,
-  "updated": "2026-11-22",
+  "aliasNotes": {},
+  "updated": "2026-12-01",
   "question": "我的动画写的是 linear，怎么看着特别僵硬，像机器在动？",
-  "definition": "缓动曲线决定动画速度怎么变化，linear 匀速最不自然。",
-  "example": "弹层出现用 ease-out，先快后慢才有落定感。 实现「缓动曲线」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "definition": "缓动曲线决定动画的速度怎么变，线性等于匀速。",
+  "example": "按钮按下时放大到 1，300ms 走完。写 linear，速度全程不变，前 150ms 和后 150ms 走过的距离完全一样——眼睛把这种「说停就停」读成机械。CSS 的初始值其实是 ease，也就是 cubic-bezier(0.25, 0.1, 0.25, 1)：起步快、收尾慢，同样 300ms，最后几十毫秒只挪一点点，停下来像是自己减的速。所以「看着僵硬」十有八九不是缓动没写，而是某条规则把曲线覆盖回了 linear。",
   "prerequisites": [
-    "whitespace"
+    "transition",
+    "animation"
   ],
   "prompts": {
-    "vague": "我加了过渡但感觉很生硬，同事说要用 ease-out，还有说弹簧的。这些到底怎么选？",
-    "precise": "目标：给三类交互各选一种缓动并说明理由。边界：不改布局与配色；时长控制在 120–240ms；尊重 prefers-reduced-motion。验收：给出元素出现、消失、位移各自用的曲线；说明为什么 linear 不适合界面；关掉动效后功能仍然完整。"
+    "vague": "动画都是一样的时长，为什么别人的看着顺，我的像机器在动？",
+    "precise": "目标：给这一处过渡选一条速度变化合理的曲线，并确认它真的生效。边界：只改按钮的 transform 过渡；不改时长以外的其他动画；不引动效库。验收：读到的计算值是目标曲线而不是 linear；放慢 10 倍看，起步与收尾的速度明显不同；深色与浅色下表现一致。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "同一次出现，三种速度变化",
+    "title": "从写曲线到确认它生效",
     "steps": [
       {
-        "label": "linear 匀速",
-        "caption": "开头没有加速，结尾急停，像机械臂",
-        "target": "匀速",
+        "label": "先定时长",
+        "caption": "300ms 是界面过渡的常用档，曲线只管这 300ms 里怎么分配",
+        "target": "时长",
         "highlight": [
-          "linear"
+          "duration"
         ]
       },
       {
-        "label": "ease-out",
-        "caption": "先快后慢，出现时最符合直觉",
-        "target": "出现",
+        "label": "选一条曲线",
+        "caption": "起止都要减速的动作用 ease，来回往复的才考虑 linear",
+        "target": "曲线",
         "highlight": [
-          "out"
+          "curve"
         ]
       },
       {
-        "label": "ease-in",
-        "caption": "先慢后快，适合离场",
-        "target": "离场",
+        "label": "查层叠谁生效",
+        "caption": "后写的 shorthand 会把先写的曲线重置成初始值",
+        "target": "层叠",
         "highlight": [
-          "in"
+          "cascade"
         ]
       },
       {
-        "label": "弹簧",
-        "caption": "带一点回弹，适合被用户直接操作的元素",
-        "target": "回弹",
+        "label": "放慢再复核",
+        "caption": "10% 速度播放，起止的加减速看得最清楚",
+        "target": "复核",
         "highlight": [
-          "spring"
+          "slowmo"
         ]
       }
     ],
     "mock": {
-      "kind": "duo",
-      "title": "同一段 200ms 位移",
-      "panes": [
+      "kind": "spec",
+      "title": "三条声明，最后只有一条决定手感",
+      "rules": [
         {
-          "title": "linear",
-          "tone": "bad",
-          "lines": [
-            "0ms 起点",
-            "100ms 中点",
-            "200ms 终点"
-          ],
-          "note": "匀速，像机器搬动"
+          "selector": ".btn",
+          "prop": "transition-timing-function",
+          "value": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+          "winner": false
         },
         {
-          "title": "ease-out",
-          "tone": "good",
-          "lines": [
-            "0ms 起点",
-            "60ms 已走七成",
-            "200ms 终点"
-          ],
-          "note": "先快后慢，收得干净"
+          "selector": ".btn",
+          "prop": "transition",
+          "value": "transform .3s linear",
+          "winner": false
+        },
+        {
+          "selector": ".btn:hover",
+          "prop": "transition",
+          "value": "transform .3s cubic-bezier(0.25, 0.1, 0.25, 1)",
+          "winner": true
         }
+      ],
+      "result": "cubic-bezier(0.25, 0.1, 0.25, 1)",
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2
       ]
     }
   },
   "points": [
     {
-      "title": "界面里几乎不用 linear",
-      "body": "真实物体启动与停下都有加减速。匀速只适合进度条与旋转加载。 这一条的验收标准：把「界面里几乎不用 linear」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "linear 只在匀速场景对",
+      "body": "判断标准是「这段运动有没有起点和终点」：进度条前进、骨架屏来回扫、加载圈旋转，这些动作的开始与结束不在画面里，匀速反而对；而一个按钮从 0 放大到 1、一张卡片从下面滑进来，起止都在用户眼前，匀速就会读成机械。自测法很简单——在浏览器里把动画速度调到 10%，看开头与结尾各有几帧在减速，减速的帧数为零就是 linear 在跑。",
       "demo": {
         "kind": "chips",
         "items": [
-          "linear 只给进度条",
-          "界面用 out / in"
+          "循环旋转",
+          "进度前进",
+          "一次性位移"
         ]
       }
     },
     {
-      "title": "出现用 out，消失用 in",
-      "body": "出现要让用户立刻看到变化，消失要让他知道东西正在离开。 这一条的验收标准：把「出现用 out，消失用 in」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "默认值不是 linear",
+      "body": "transition-timing-function 与 animation-timing-function 的初始值都是 ease，所以「什么都没写却很顺」并不神秘，是初始值在干活。这条也解释了另一种失败：全局 reset 或组件库把 timing-function 统一设成 linear 之后，所有原本顺滑的过渡一起变硬，而业务代码一行没动。查法一行就够：在控制台对那个元素读 getComputedStyle(el).transitionTimingFunction，输出的不是 ease 或目标曲线，就说明有别的规则压在上面。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "出现 → ease-out",
-          "消失 → ease-in"
-        ]
+        "kind": "code",
+        "text": "getComputedStyle(el).transitionTimingFunction"
       }
     },
     {
-      "title": "时长比曲线更影响观感",
-      "body": "超过 300ms 的界面过渡会显得拖沓，120–240ms 足够表达所有状态变化。 这一条的验收标准：把「时长比曲线更影响观感」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "被覆盖比写错更常见",
+      "body": "transition 是简写，一旦写了它，没写进去的子属性就会被重置为初始值。于是「先写曲线、再写简写」的顺序会把精心挑的曲线悄悄抹掉——代码里两条声明都在，生效的只有后一条。这也解释了为什么 DevTools 里被划掉的那一行常常不是你以为的那一行。验收方式：把元素选中，看 Styles 面板里哪条声明没被划掉，再看 Computed 里最终的曲线值；两处对不上，就是简写在后面。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "120–240ms",
-            "width": "30%",
-            "value": "合适"
+            "label": "目标曲线生效",
+            "width": "20%",
+            "value": "有加减速"
           },
           {
-            "label": "超过 300ms",
+            "label": "被简写重置",
             "width": "100%",
-            "value": "显拖沓"
+            "value": "退回匀速"
           }
         ]
       }
     }
   ],
   "quiz": {
-    "question": "一个弹层从下方出现，最合适的缓动是？",
+    "question": "按钮动画看着僵硬，最可能的原因是什么？",
     "options": [
-      "ease-out",
-      "linear",
-      "steps(4)"
+      "实际生效的曲线被覆盖成了 linear",
+      "过渡时长设得太短",
+      "用了 transform 而不是去改 left"
     ],
     "answer": 0,
-    "explain": "出现类动作用 ease-out，先快后慢，元素迅速进入视野再缓慢落定。linear 会显得机械，steps 只适合逐帧或打字机效果。 回到「缓动曲线」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「过渡时长设得太短」错在改的是快慢而不是速度的变化方式：把 300ms 拉成 800ms，匀速还是匀速，只是变慢的匀速，僵硬感不会消失。「用了 transform 而不是改 left」错在认错了对象：transform 走合成层，通常比改 left 更顺，换回 left 只会多一次重排。僵硬是速度曲线的问题——起点和终点都以全速撞上去，只有把生效的曲线换成带加减速的，手感才会变。"
   },
   "further": [
     {
       "label": "MDN · easing-function",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/easing-function"
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/easing-function"
+    },
+    {
+      "label": "W3C · CSS Easing Functions Level 1",
+      "url": "https://www.w3.org/TR/css-easing-1/"
     }
   ],
-  "summary": "动起来的快慢节奏，先快后慢最自然，匀速最像机器。 用「缓动曲线」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "summary": "僵硬的根源多半是匀速在跑：先确认生效的曲线是哪一条，再谈时长；一次性位移要加减速，循环动画才留 linear。",
   "relatedStyles": [
     "playful",
     "apple-hig"
-  ],
-  "motion": {
-    "id": "layout",
-    "label": "布局过渡：同一批卡片在两种排布之间切换，位移由缓动曲线决定"
-  }
+  ]
 }
