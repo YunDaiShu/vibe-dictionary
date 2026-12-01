@@ -110,19 +110,19 @@
   "points": [
     {
       "title": "对比才有信息",
-      "body": "后端和 Node 侧没有面板，命令照抄：node --expose-gc -e \"const v8=require('node:v8');global.gc();v8.writeHeapSnapshot('a.heapsnapshot');const k=[];for(let i=0;i<200000;i++)k.push({id:i});global.gc();v8.writeHeapSnapshot('b.heapsnapshot')\"。在一台机器上实测，两个文件分别是 4,890,255 字节和 44,120,178 字节，约九倍——多留住的 20 万个对象全部显形在第二张里，第一张里根本没有它们。这就是为什么要跑两次 writeHeapSnapshot：任何一张单独拿出来看，都分不清哪个对象是「一直都在」、哪个是「刚留下没走」。",
+      "body": "后端和 Node 侧没有面板，命令照抄：node --expose-gc -e \"const v8=require('node:v8');global.gc();v8.writeHeapSnapshot('a.heapsnapshot');const k=[];for(let i=0;i<200000;i++)k.push({id:i});global.gc();v8.writeHeapSnapshot('b.heapsnapshot')\"。在我这台机器上跑同一条命令，第一张快照是几 MB，第二张涨到几十 MB，第二张比第一张大出好几倍——多留住的 20 万个对象只在第二张里显形，第一张里根本没有它们。倍数别抄成常数：换一台机器、换一个 Node 版本，两个文件的大小和倍数都会动，能带走的结论只有「第二张才看得见多出来的对象」。这就是为什么要跑两次 writeHeapSnapshot：任何一张单独拿出来看，都分不清哪个对象是「一直都在」、哪个是「刚留下没走」。",
       "demo": {
         "kind": "bars",
         "items": [
           {
             "label": "a.heapsnapshot",
-            "width": "11%",
-            "value": "4.9 MB"
+            "width": "20%",
+            "value": "几 MB"
           },
           {
             "label": "b.heapsnapshot",
             "width": "100%",
-            "value": "44 MB"
+            "value": "几十 MB"
           }
         ]
       }

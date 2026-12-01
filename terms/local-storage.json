@@ -98,7 +98,7 @@
   "points": [
     {
       "title": "按字符计费",
-      "body": "本地存储的键和值都是 UTF-16 字符串（MDN 的 localStorage 条目原话如此），一个汉字占两个字节，一个 ASCII 字符也占两个字节。当场算一遍：node -e \"const s=JSON.stringify({items:Array.from({length:200},(_,i)=>({sku:'SKU-'+i,title:'纯棉短袖 '+i}))});console.log(s.length,'字符',(Buffer.byteLength(s,'utf16le')/1024).toFixed(1),'KB utf16',(Buffer.byteLength(s,'utf8')/1024).toFixed(1),'KB utf8')\"。实测输出是 7191 字符、14.0 KB utf16、8.6 KB utf8——同一份数据，按 UTF-16 计费就比按 UTF-8 落盘多出六成。配额是按前者算的，所以按 UTF-8 落盘 8.6 KB 的那份数据，在浏览器眼里已经是 14.0 KB。",
+      "body": "本地存储的键和值都是 UTF-16 字符串（MDN 英文条目原话：The keys and the values stored with localStorage are in the UTF-16 string format；中文条目只写到「键值对总是以字符串的形式存储」，没提编码），一个汉字占两个字节，一个 ASCII 字符也占两个字节。当场算一遍：node -e \"const s=JSON.stringify({items:Array.from({length:200},(_,i)=>({sku:'SKU-'+i,title:'纯棉短袖 '+i}))});console.log(s.length,'字符',(Buffer.byteLength(s,'utf16le')/1024).toFixed(1),'KB utf16',(Buffer.byteLength(s,'utf8')/1024).toFixed(1),'KB utf8')\"。实测输出是 7191 字符、14.0 KB utf16、8.6 KB utf8——同一份数据，按 UTF-16 计费就比按 UTF-8 落盘多出六成。配额是按前者算的，所以按 UTF-8 落盘 8.6 KB 的那份数据，在浏览器眼里已经是 14.0 KB。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -148,8 +148,12 @@
   },
   "further": [
     {
-      "label": "MDN · Window.localStorage",
+      "label": "MDN · Window.localStorage（中文条目）",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Window/localStorage"
+    },
+    {
+      "label": "MDN · Window.localStorage（英文条目，UTF-16 原话在此）",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage"
     }
   ],
   "summary": "本地存储只收字符串、按 UTF-16 计费、写入失败靠抛异常；放可丢可重算的东西，令牌留给 HttpOnly Cookie。"

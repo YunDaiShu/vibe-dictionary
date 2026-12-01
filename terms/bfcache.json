@@ -10,7 +10,7 @@
   ],
   "aliasNotes": {},
   "canonical": "cache",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "点返回键回到上一页，有时秒回、有时要重新加载，为什么？",
   "definition": "往返缓存把整页状态留在内存，前进后退时可立刻恢复。",
   "example": "返回后滚动位置与表单内容都还在，页面没有重新请求、脚本也没再执行一遍——这才是命中了往返缓存。若返回时白屏一下再重绘，多半没命中，整页重新加载了。",
@@ -111,7 +111,7 @@
     },
     {
       "title": "三类写法会挡住它",
-      "body": "离页时还在发请求、用了阻止卸载的监听、开了独占连接。前两条最常踩：注册了 unload 监听，哪怕是空函数，页面就进不去；beforeunload 同样会挡住；离开之前没断开的连接也是理由。改法很具体——把 unload 换成 pagehide，把轮询与连接在 pagehide 里停掉，然后到开发者工具的 Application 面板看往返缓存那一栏，被挡住时它会逐条写出原因，不用猜。",
+      "body": "离页时还在发请求、注册了 unload 监听、开着独占连接，这三样都能把它挡住。最常踩的是第二条：unload 里哪怕只放一个空函数，页面就进不去，MDN 列出的不兼容代码特性正是这个处理器；离开之前没断开的连接同样算一个理由。改法很具体——把 unload 换成 pagehide，把轮询与连接在 pagehide 里停掉，然后到开发者工具的 Application 面板看往返缓存那一栏，被挡住时它会逐条写出原因，不用猜。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -149,8 +149,8 @@
   },
   "further": [
     {
-      "label": "web.dev · 往返缓存",
-      "url": "https://web.dev/articles/bfcache"
+      "label": "MDN · 往返缓存（bfcache）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Glossary/bfcache"
     }
   ],
   "summary": "按返回键有时秒回、有时重新加载，差别就在于这一页有没有被整页冻在内存里。它省下的是重新请求与重新执行脚本那一整段。"
