@@ -1,5 +1,42 @@
 # 更新记录
 
+## 0.19.0 — 第十五轮：最后 27 条清空，模板填充句归零
+
+### 结果
+
+`模板填充句` 从 **286 → 0**。这条指标从 0.6.0 引入（用来量"用模板句凑字数"的存量），到 0.19.0 归零，共 15 轮。
+
+```
+模板填充句                 0 条待重写（共 742 条）
+```
+
+逐文件复核：全站 742 条里，`这一条的验收标准`、`的定义再读一遍`、`先把它要解决的问题写清楚`、`这里真的需要它吗` 四种套话命中数均为 **0**。
+
+### 内容
+
+- 最后 27 条分 3 批并行重写：测试与协作（bug-repro、defect-severity、test-double-miss、trunk-based）、安全主线（secret-scanning、session-fixation、tls-cert、two-factor、security-baseline、session-store、sql-injection）、数据与设计（soft-delete、unique-index、repo-structure、focus-ring、optical-alignment、double-diamond）、AI 与增长（rag、rerank、cost-estimate、growth-loop、content-review、recommendation-slot）、工程（slow-query、security-headers）、令牌（token）、替身（mock-double）。
+- 这 27 条同样全部落到"可查的东西"：零宽字符绕过（`'微\u200b信红包'.includes('微信')` → false，NFKC + 去零宽后 true）、两万行表 `SCAN` 485µs 对 `SEARCH` 56µs、双端口 `curl -D-` 对照响应头、`git for-each-ref` 量分支寿命、RFC 6238 的 TOTP 向量复算（8 位 94287082 / 6 位 287082）、`node:sqlite` 拼串返回 3 行而参数化返回 0 行、等价面积换算（π/4≈78.5%，24px 图标需 27.08px 才等面积）。
+
+### `token` 的一处中英冲突
+
+中文原写「access 15 分钟 + refresh **7 天**」，英文版写「15-minute access token and a **30-day** refresh token」。两组数字都没有一手来源（RFC 6749 不规定寿命）。已统一到英文版的 **15 分钟 / 30 天**，并把示例、流程第 1 步、要点三、demo 四处对齐；另补进中文版缺的两条有据事实：失效令牌回 `401` + `WWW-Authenticate: error="invalid_token"`（RFC 6750 §3.1，本地 curl 实测），以及"签名不对也是 401"。
+
+### 四条款式
+
+15 轮下来，内容缺陷稳定地分成四类，每类都有了对应的自查手段：
+
+1. **拼接痕迹**——同一事实在一处改过、另一处没跟；靠"把数字与判据列出来逐个对照"。
+2. **判据冲突**——同一概念两套标准；靠"数支撑点，孤证改掉"。
+3. **演示拆台**——论证与演示互相反对；靠"写完 mock 回头读要点，问它是支持还是反驳"。
+4. **问句与正文脱节 / 自测题拼装**——`question`、三个 `options`、`explain` 来自两套题；靠"把四者连成一段话读一遍"。
+
+这四类**没有一类能被 `check.mjs` 的断言覆盖**——它们的所有字段都合法，只是彼此不一致。真正抓住它们的是"换个语言重写一遍"和"逐条自查表"，而这两件事都已经写进 `CONTRIBUTING.md` 和每轮任务书。
+
+### 剩下的
+
+- 英文 131/742（18%）——剩 611 条未译，是下一个长期工程。
+- 三条已知待修：`vite` 的 slug 与标题、三条 `canonical` 指向、`vertical-rhythm` 的外链（前两条已于 0.16.0 处理）。
+
 ## 0.18.0 — 第十四轮：并行重写 52 条（存量 79 → 27）
 
 ### 内容

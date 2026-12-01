@@ -11,10 +11,10 @@
   ],
   "aliasNotes": {},
   "canonical": "secret-rotation",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "浏览器提示「不安全」，加个 https 就够了吗？",
   "definition": "HTTPS 用证书证明服务器身份并加密传输，配置错等于没有。",
-  "example": "证书过期、域名不匹配都会让浏览器报警。 实现「证书与 HTTPS」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把探测写成一小段脚本，跑一次同时看三件事：握手是否通过（authorized）、链上发了几张证书、notAfter 还剩多少天。本机对 www.mozilla.org 跑出来的是 authorized = true，说明链与域名这一关过了；剩下唯一的定时炸弹是那个天数——它每天都在变，所以它该接进告警，而不是抄进文档。",
   "prerequisites": [
     "secret-rotation"
   ],
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "身份与加密",
-        "caption": "证书证明你是谁，TLS 负责加密",
+        "caption": "证书证明对面是谁，TLS 负责把字节加密",
         "target": "作用",
         "highlight": [
           "purpose"
@@ -36,7 +36,7 @@
       },
       {
         "label": "链要完整",
-        "caption": "中间证书缺失，部分设备就不信任",
+        "caption": "只发站点证书，严格客户端当场报 unable to get local issuer certificate",
         "target": "证书链",
         "highlight": [
           "chain"
@@ -44,7 +44,7 @@
       },
       {
         "label": "域名要匹配",
-        "caption": "证书只覆盖写了的名字",
+        "caption": "证书只覆盖 SAN 里写了的名字，换二级域名要重签",
         "target": "匹配",
         "highlight": [
           "match"
@@ -52,7 +52,7 @@
       },
       {
         "label": "到期要提醒",
-        "caption": "过期当天全站不可用",
+        "caption": "剩余天数接进告警，留 30 天做续期与验证",
         "target": "续期",
         "highlight": [
           "expire"
@@ -61,73 +61,66 @@
     ],
     "mock": {
       "kind": "network",
-      "title": "证书链不完整时的表现",
-      "method": "GET",
-      "path": "/",
+      "title": "用 node 的 tls 探一次",
+      "method": "TLS",
+      "path": "handshake → www.mozilla.org:443",
       "requestHeaders": [
-        "Accept: text/html"
+        "servername: www.mozilla.org"
       ],
-      "status": "200 OK（部分客户端报错）",
-      "response": "证书链：只有站点证书，缺中间证书",
-      "note": "桌面浏览器可能自行补全，手机不会；补齐中间证书即可"
+      "status": "authorized = true",
+      "response": "getPeerCertificate().valid_to 就是到期时刻",
+      "note": "把 valid_to 减掉今天得到剩余天数；剩不到 30 天就该动手续期"
     }
   },
   "points": [
     {
       "title": "过期是头号事故源",
-      "body": "证书到期会让整站无法访问，且常发生在假期。 这一条的验收标准：把「过期是头号事故源」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "到期不是「某天会坏」，是「某个整点全站不可用」，而且它有一个精确时刻，可以提前很多天算出来。用 node 的 tls 连一次，拿 getPeerCertificate() 里的到期时刻减掉今天，差几天就是几天的缓冲；这个数每天在变，所以它的去处是告警通道，不是文档里的一行字。留 30 天：签发、上传、再验一遍链都要人动手，压到最后一天就没有返工余地了。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "设置提醒",
-            "width": "20%",
-            "value": "可控"
-          },
-          {
-            "label": "忘记续期",
-            "width": "100%",
-            "value": "全站不可用"
-          }
-        ]
+        "kind": "code",
+        "text": "const s = tls.connect({ host: 'www.mozilla.org', port: 443, servername: 'www.mozilla.org' })\n// 连上后：s.authorized === true\n// 剩余天数 = (getPeerCertificate().valid_to - now) / 86400000"
       }
     },
     {
       "title": "链完整才会被信任",
-      "body": "只装站点证书不装中间证书，部分客户端会拒绝。 这一条的验收标准：把「链完整才会被信任」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "只装站点证书、忘了中间证书，服务器本身跑得好好的，桌面浏览器甚至会自己把链补全，所以本地看着一切正常。换手机、或者用 node/curl 这类严格实现，同一个地址立刻报 UNABLE_TO_GET_ISSUER_CERT_LOCALLY · unable to get local issuer certificate——这条错误在本机把 ca 置空跑一次就能真实复现，它说的正是「我手里没有签发者的证书」。修法是把中间证书一并放进配置，然后用同一个客户端再验一次，别再用浏览器确认。",
       "demo": {
         "kind": "chips",
         "items": [
-          "站点证书",
-          "中间证书",
-          "根证书"
+          "站点证书：服务端必须发",
+          "中间证书：最常被漏掉的那张",
+          "根证书：客户端自带，不用发"
         ]
       }
     },
     {
       "title": "混合内容也会告警",
-      "body": "HTTPS 页面里引了 http 资源，浏览器同样提示不安全。 这一条的验收标准：把「混合内容也会告警」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "HTTPS 页面里混进 http 资源，浏览器不是一律对待。MDN 那页把混合内容分成两类：可升级的（img 的 src、CSS 里的图片、audio 与 video 的 src）会被自动改成 https 再取；可拦截的（脚本、样式表这类能改动页面的，以及所有不在可升级清单里的）直接拦掉。所以「页面上看着没坏」不等于没有混合内容——那几张图是靠浏览器替你改写了地址，换一个不升级的客户端就露出来了。",
       "demo": {
         "kind": "code",
-        "text": "<script src=\"http://cdn/x.js\">  // 会被拦截"
+        "text": "<img src=\"http://cdn/a.png\">          // 被升级成 https 再取\n<script src=\"http://cdn/x.js\"></script>  // 被拦，整段不执行"
       }
     }
   ],
   "quiz": {
     "question": "桌面浏览器正常、手机访问却提示证书错误，最可能是？",
     "options": [
-      "证书链不完整，缺少中间证书",
-      "证书过期",
-      "服务器太慢"
+      "证书链不完整，服务端漏发了中间证书",
+      "证书已经过期",
+      "服务器响应太慢"
     ],
     "answer": 0,
-    "explain": "部分客户端会自行补全缺失的中间证书，另一些不会，于是经常表现为「电脑正常、手机报错」。这类问题不要先怀疑证书过期，先检查服务器是否漏发了中间证书，补上即可。 回到「证书与 HTTPS」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「证书已经过期」错在它的表现不分设备：过期是服务端的事实，桌面与手机会同时报错，不会只挑手机。「服务器响应太慢」错在慢带来的是超时，超时给的是「连不上」，不是握手期那句「证书错误」。只有一部分设备失败，说明差异在客户端有没有自带那张中间证书——桌面浏览器常会补链，严格实现不会，于是本机把 ca 置空跑一次就能复现同一句错误。"
   },
   "further": [
     {
-      "label": "MDN · HTTPS",
+      "label": "MDN · 传输层安全（TLS）",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/Security/Transport_Layer_Security"
+    },
+    {
+      "label": "MDN · 混合内容（可升级 / 可拦截）",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Security/Mixed_content"
     }
   ],
-  "summary": "配了 https 还报不安全，多半是证书过期或链不完整。 用「证书与 HTTPS」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "到期天数接进告警、中间证书一起装、混合内容分清被升级与被拦截。"
 }

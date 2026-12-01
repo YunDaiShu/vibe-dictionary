@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "contrast",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "用键盘 Tab 走一遍，完全看不出焦点在哪，怎么改？",
-  "definition": "焦点环标示当前键盘焦点位置，必须清晰且只在需要时出现。",
-  "example": "键盘操作时显示 2px 描边，鼠标点击时不显示。 实现「焦点环」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "definition": "焦点环标示当前键盘焦点位置，必须清晰且只在键盘操作时出现。",
+  "example": "在 DevTools 里勾上 :focus-visible 状态，一条一条加属性，问题会自己暴露。第一版写 outline: 2px solid #949494，对白色背景算出对比 3.03:1，刚好越过 1.4.11 要的 3:1；换成 #d0d0d0 只剩 1.54:1，屏幕上几乎看不见。第二版补 outline-offset: 2px，描边从贴边挪到外侧两个像素，按钮自己的边框与描边之间的空隙露出来，聚焦态和默认态终于分得开。面积也够：24×24 的按钮按 2.4.13 的口径要 4h + 4w = 192 平方像素，贴着边框的 2px 满圈描边给到 208；同一圈只做 1px 就只剩 100，差着一半。",
   "prerequisites": [
     "contrast",
     "touch-target"
@@ -28,35 +28,19 @@
     "steps": [
       {
         "label": "鼠标点击",
-        "caption": "不显示描边，界面干净",
-        "target": "鼠标",
-        "highlight": [
-          "mouse"
-        ]
+        "caption": "这一路不该出现描边，否则界面会显得脏"
       },
       {
         "label": "键盘 Tab",
-        "caption": "必须清楚显示当前焦点",
-        "target": "键盘",
-        "highlight": [
-          "key"
-        ]
+        "caption": "这一路必须看得见，用户靠它判断自己站在第几个元素"
       },
       {
         "label": "用 focus-visible",
-        "caption": "浏览器替你判断输入方式",
-        "target": "区分",
-        "highlight": [
-          "visible"
-        ]
+        "caption": "输入方式交给浏览器判断，别自己监听 mousedown 打补丁"
       },
       {
         "label": "对比度要够",
-        "caption": "深色底上也要能看见",
-        "target": "可见",
-        "highlight": [
-          "contrast"
-        ]
+        "caption": "深色底上换成更亮的颜色，3:1 是死线不是建议值"
       }
     ],
     "mock": {
@@ -67,9 +51,9 @@
           "title": "直接去掉 outline",
           "tone": "bad",
           "lines": [
-            "键盘走一遍",
-            "完全不知道焦点在哪",
-            "只能靠猜"
+            "鼠标用户毫无感觉",
+            "键盘走一遍全无提示",
+            "只剩光标形状在提示位置"
           ],
           "note": "最省事也最伤人"
         },
@@ -77,9 +61,9 @@
           "title": "focus-visible",
           "tone": "good",
           "lines": [
-            "鼠标无描边",
-            "键盘 2px 描边加偏移",
-            "深色底同样可见"
+            "鼠标点击不出描边",
+            "键盘 2px 描边加 2px 偏移",
+            "深色底换亮色仍过 3:1"
           ],
           "note": "两全"
         }
@@ -89,61 +73,65 @@
   "points": [
     {
       "title": "去掉 outline 等于拿走导航",
-      "body": "键盘用户完全依赖这圈描边判断自己在哪，去掉之后就只能在黑暗里按 Tab。 这一条的验收标准：把「去掉 outline 等于拿走导航」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "有一类工单听起来像抱怨，其实是无障碍缺陷：用户说「用 Tab 键走不动」，附一张截图，图上什么标记都没有。现场通常是这样的——有人嫌描边难看，全局写了 *:focus { outline: none }，鼠标用户完全不受影响，评审一路绿灯；直到只用键盘的同事在演示时找不到光标，才发现整站没有任何焦点提示。按键不是没生效，焦点每次都移动了，只是没有可见反馈。把 outline 简单加回来也不够：鼠标点击照样出描边，于是又有人把它删一次，来回拉锯两轮，问题回到原点。",
       "demo": {
         "kind": "chips",
         "items": [
-          "不可见",
-          "等于无法操作",
-          "无障碍硬伤"
+          "焦点移动了但看不见",
+          "2.4.7 要求键盘焦点可见",
+          "补法只对键盘生效"
         ]
       }
     },
     {
-      "title": "focus-visible 是正解",
-      "body": "浏览器按输入方式自动切换，不用自己判断。 这一条的验收标准：把「focus-visible 是正解」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": ":focus-visible { outline: 2px solid var(--accent) }"
-      }
-    },
-    {
-      "title": "偏移让描边不糊边",
-      "body": "描边紧贴元素边框时，两者颜色接近就分不清是聚焦还是普通边框，加 2px 偏移才清楚。 这一条的验收标准：把「偏移让描边不糊边」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "2px 是有公式的，不是审美",
+      "body": "2.4.13 焦点外观（AAA）把「够不够显眼」写成了能算的面积：焦点指示区域的面积，至少要等于未聚焦组件「2 CSS px 粗的周长」的面积，矩形按 4h + 4w、圆形按 4πr。拿 24×24 的按钮代入，门槛是 4×24 + 4×24 = 192 平方像素；贴着边框的 2px 满圈描边给出 28² − 24² = 208，达标；1px 满圈只有 26² − 24² = 100，差一半。这就是描边常见值落在 2px 而不是 1px 的原因，跟粗细偏好无关。对比度另有门槛：1.4.11 非文本对比要 3:1，#949494 对白底算出 3.03:1 刚过线，#d0d0d0 只有 1.54:1。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "带 offset",
-            "width": "25%",
-            "value": "清楚"
+            "label": "2px 满圈 208 px²",
+            "width": "100%",
+            "value": "过 192"
           },
           {
-            "label": "贴着边框",
-            "width": "100%",
-            "value": "看不清"
+            "label": "1px 满圈 100 px²",
+            "width": "48%",
+            "value": "不足 192"
           }
         ]
+      }
+    },
+    {
+      "title": "用计算值验收，别用眼睛",
+      "body": "样式写完后跑一段就够，不必凭手感。按住 Tab 走到目标元素，在控制台执行 getComputedStyle(document.activeElement) 取 outlineWidth、outlineColor、outlineOffset 三个值：outlineWidth 是 0px 说明规则没命中，最常见的原因是写了 :focus-visible 却用鼠标点进来的；outlineStyle 为 none 则说明还有一条更靠后的规则在覆盖。再把这个颜色和它背后的背景色各自换算成相对亮度，比值 ≥ 3:1 才算过。两个数字都拿到手，这一条才算改完；只改 CSS 不看计算值，最容易在深色主题那一套规则上整片漏掉。",
+      "demo": {
+        "kind": "code",
+        "text": "getComputedStyle(document.activeElement).outlineWidth  // 0px 就是没命中"
       }
     }
   ],
   "quiz": {
-    "question": "为什么不能直接用 outline none 去掉焦点描边？",
+    "question": "为什么不能直接用 outline: none 去掉焦点描边？",
     "options": [
       "键盘用户会失去位置提示，无法判断当前焦点在哪个元素",
       "会让页面变慢",
-      "会影响打印"
+      "会影响打印效果"
     ],
     "answer": 0,
-    "explain": "焦点环是键盘导航唯一的视觉反馈。去掉它，键盘与读屏用户就不知道自己在哪。正确做法是用 focus-visible 只对键盘操作显示。 回到「焦点环」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「会让页面变慢」错在找不到机制：outline 不参与布局，删掉它省不下可测量的时间，反而要多写一条 :focus-visible 规则把可见性补回来，工作量是净增的。「会影响打印效果」也站不住：打印样式本来就该在 @media print 里单独关掉焦点样式，而全局删掉时打印确实干净了，代价是屏幕上的键盘用户一起失去提示——两件事互不冲突，不该用一条全局规则一起解决。真正的理由是 2.4.7：任何可键盘操作的界面都必须有一种模式让焦点可见，删掉之后这条 AA 要求直接不成立。"
   },
   "further": [
     {
-      "label": "MDN · focus-visible",
+      "label": "MDN · :focus-visible",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/:focus-visible"
+    },
+    {
+      "label": "W3C · WCAG 2.2 焦点外观（2.4.13）",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/focus-appearance.html"
     }
   ],
-  "summary": "用键盘 Tab 时那个高亮框，不能直接删掉。 用「焦点环」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。",
+  "summary": "键盘上那圈描边就是导航本身，删掉它等于让键盘用户闭眼找路；2px 描边与 3:1 对比都能算出来，也能算着改。",
   "relatedStyles": [
     "minimalism",
     "dark-ui"

@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "index-db",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "并发提交时同一条记录被写了两遍，靠什么在数据库层拦住？",
   "definition": "唯一索引在数据库层保证某列组合不重复，并发下也成立。",
-  "example": "给手机号建唯一索引，重复注册直接报错。 实现「唯一索引」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "建索引前先跑一遍查重，能省掉一次很难看的事故：SELECT phone, COUNT(*) AS c FROM users GROUP BY phone HAVING c > 1 把重复号码和条数一起列出来，有结果就先把存量清掉，否则索引根本建不起来。失败信息不难认——本地用 Node 自带的 node:sqlite 跑一次 CREATE UNIQUE INDEX，报的是 UNIQUE constraint failed: users.phone；PostgreSQL 上则是 SQLSTATE 23505，标识 unique_violation。清干净、建成之后，重复插入由数据库当场拒绝，而不是像先查后插那样在并发空档里漏过去。",
   "prerequisites": [
     "index-db",
     "optimistic-lock"
@@ -28,35 +28,19 @@
     "steps": [
       {
         "label": "两个请求同时到",
-        "caption": "都查了一遍，都没查到",
-        "target": "竞态",
-        "highlight": [
-          "race"
-        ]
+        "caption": "各自查了一遍，都查到「没有」，两个判断在当时都是真的"
       },
       {
         "label": "都执行插入",
-        "caption": "应用层的检查挡不住",
-        "target": "写入",
-        "highlight": [
-          "insert"
-        ]
+        "caption": "应用层的检查挡不住这一步，中间没有任何互斥"
       },
       {
         "label": "索引拒绝第二条",
-        "caption": "数据库层返回冲突错误",
-        "target": "拦截",
-        "highlight": [
-          "block"
-        ]
+        "caption": "唯一索引在同一次写入里判定，第二条拿到 23505"
       },
       {
         "label": "转成业务提示",
-        "caption": "把冲突翻译成已注册",
-        "target": "提示",
-        "highlight": [
-          "map"
-        ]
+        "caption": "把 23505 翻译成「已注册，直接登录」，不让库的错误裸奔到前端"
       }
     ],
     "mock": {
@@ -99,40 +83,29 @@
   "points": [
     {
       "title": "先查后插必有窗口",
-      "body": "两个请求可能都在对方写入前完成查询。 这一条的验收标准：把「先查后插必有窗口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "并发下先查后插一定会漏，漏出来的成本落在业务上。真实的一幕：活动报名 10:00:00 开放，两个请求几乎同时到达，各自 SELECT 到「这个手机号还没报名」，然后各自 INSERT——两条记录都写进去了，中间只隔了几毫秒。事后客服发现同一个号码占了两个名额：一条是用户自己报的，一条是客户端超时重试写的。合并这两条要一起处理报名记录、支付流水与通知记录三张表的外键，比当初建索引贵得多。应用层的检查只在单线程里成立——它判断的那一瞬间是真的，写入的那一瞬间已经不是了。",
       "demo": {
         "kind": "code",
-        "text": "INSERT INTO users(phone) VALUES(?)"
+        "text": "SELECT COUNT(*) → 0  →  INSERT   // 两步之间没有原子性"
       }
     },
     {
-      "title": "冲突要翻译",
-      "body": "直接把唯一冲突的错误码抛给用户，看到的是数据库术语，不知道该怎么改。 这一条的验收标准：把「冲突要翻译」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "把错误码接进业务，别接错误文案",
+      "body": "动手之前先跑一条查重，把要清的行找出来：SELECT phone, COUNT(*) AS c FROM users GROUP BY phone HAVING c > 1，有结果就说明存量不清、索引建不上去。试试也不贵——本地用 node:sqlite 跑一次 CREATE UNIQUE INDEX uq_phone ON users(phone)，报错就是 UNIQUE constraint failed: users.phone；PostgreSQL 上对应 SQLSTATE 23505、标识 unique_violation。接下来这一步常被忽略：把 23505 接进应用，捕获后转成「已注册，请直接登录」，其余错误照旧抛出。判断依据用错误码，不要用错误消息做字符串匹配——消息随数据库版本和语言环境变，错误码不变。",
+      "demo": {
+        "kind": "code",
+        "text": "CREATE UNIQUE INDEX uq_phone ON users(phone);  →  UNIQUE constraint failed: users.phone"
+      }
+    },
+    {
+      "title": "唯一索引管不住 NULL",
+      "body": "唯一索引不是笼统的「不许重复」，它对 NULL 的处理与多数人的预期相反。PostgreSQL 文档写得很直白：默认情况下唯一列上的 NULL 互不相等，所以一个唯一索引列上可以并存任意多个 NULL；要让 NULL 也参与去重，得显式声明 NULLS NOT DISTINCT。这条差异在业务上很要命——手机号列如果允许为空，几百条「没填手机号」的记录全都合法地穿过了唯一索引，而你以为早就防住了。稳妥做法是把该列设成 NOT NULL，或者退一步用带 WHERE phone IS NOT NULL 的部分唯一索引，让「必须唯一」写在表结构里，而不是写在调用方的自觉里。",
       "demo": {
         "kind": "chips",
         "items": [
-          "捕获冲突",
-          "返回已存在",
-          "给出下一步"
-        ]
-      }
-    },
-    {
-      "title": "存量重复要先清",
-      "body": "建索引前不清历史数据，索引会创建失败。 这一条的验收标准：把「存量重复要先清」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "先清重",
-            "width": "25%",
-            "value": "创建成功"
-          },
-          {
-            "label": "直接建",
-            "width": "100%",
-            "value": "报错中止"
-          }
+          "PG 默认：多个 NULL 共存",
+          "NULLS NOT DISTINCT 才拦",
+          "列设 NOT NULL 最省事"
         ]
       }
     }
@@ -141,17 +114,21 @@
     "question": "为什么应用层先查再插在并发下不可靠？",
     "options": [
       "查询与写入之间存在时间窗口，两个请求都可能通过检查",
-      "查询太慢",
-      "数据库不支持事务"
+      "查询太慢，一旦超时检查就形同虚设",
+      "数据库会缓存同一条查询，第二次读到旧值"
     ],
     "answer": 0,
-    "explain": "两个并发请求可能都在对方写入前完成查询，于是都认为可以插入。唯一索引把判断放进数据库的同一次原子操作里，才真正拦住重复。 回到「唯一索引」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「查询太慢」错在把性能当成了漏洞：哪怕查询快到 0.1 毫秒，只要它与写入不是同一个原子操作，中间那段空档就一直在，并发越高、落进空档的请求越多，和快慢无关。「缓存读到旧值」也站不住：常见隔离级别下每条语句看到的是执行那一刻的快照，问题不是读到了过期数据，而是两次执行之间别人插了一条。真正缺的是互斥——检查与写入是两件独立的事，两个请求都可能赶在对方写入之前完成检查；唯一索引把判断搬进同一次原子写入，才拦得住。"
   },
   "further": [
     {
-      "label": "PostgreSQL · 唯一索引",
+      "label": "PostgreSQL · 唯一索引与 NULL 语义",
       "url": "https://www.postgresql.org/docs/current/indexes-unique.html"
+    },
+    {
+      "label": "PostgreSQL · 错误码表（23505）",
+      "url": "https://www.postgresql.org/docs/current/errcodes-appendix.html"
     }
   ],
-  "summary": "代码里先查再插挡不住并发，让数据库来保证不重复。 用「唯一索引」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "去重要在数据库层做：唯一索引在同一次写入里判定，先查后插挡不住并发；NULL 默认不参与去重，列该设成 NOT NULL。"
 }

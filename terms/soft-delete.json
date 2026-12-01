@@ -1,5 +1,10 @@
 {
+  "slug": "soft-delete",
+  "zh": "软删除",
+  "en": "Soft Delete",
   "tier": "b",
+  "category": "backend",
+  "sub": "database",
   "aliases": [
     "逻辑删除"
   ],
@@ -7,72 +12,10 @@
     "逻辑删除": "只打标记不真删"
   },
   "canonical": "index-db",
-  "updated": "2026-11-22",
-  "points": [
-    {
-      "title": "过滤必须统一",
-      "body": "散落各处的查询很容易漏条件。用视图或查询作用域统一加。 这一条的验收标准：把「过滤必须统一」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "WHERE deleted_at IS NULL   -- 由统一作用域自动附加"
-      }
-    },
-    {
-      "title": "唯一键会被占用",
-      "body": "软删后唯一索引仍算重复。常见解法是把删除时间拼进唯一键。 这一条的验收标准：把「唯一键会被占用」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "唯一键加 deleted_at",
-          "或改为部分索引",
-          "否则无法重建同名"
-        ]
-      }
-    },
-    {
-      "title": "要有真删策略",
-      "body": "永久保留会让表和索引持续膨胀，按合规要求定期物理清。 这一条的验收标准：把「要有真删策略」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "只软删不清理",
-            "width": "100%",
-            "value": "无限膨胀"
-          },
-          {
-            "label": "90 天后真删",
-            "width": "30%",
-            "value": "可控"
-          }
-        ]
-      }
-    }
-  ],
-  "quiz": {
-    "question": "软删除最容易引发的隐性问题是？",
-    "options": [
-      "查询漏过滤条件与唯一键冲突",
-      "磁盘变快",
-      "索引自动失效"
-    ],
-    "answer": 0,
-    "explain": "数据其实还在表里，任何忘记加过滤条件的查询都会把已删记录带出来，用户会看到「删掉的东西又出现了」。更麻烦的是唯一索引仍被已删记录占用，同名数据再也建不进去。 回到「软删除」的定义再读一遍，三个选项的差别会更清楚。"
-  },
-  "further": [
-    {
-      "label": "PostgreSQL · 部分索引",
-      "url": "https://www.postgresql.org/docs/current/indexes-partial.html"
-    }
-  ],
-  "slug": "soft-delete",
-  "zh": "软删除",
-  "en": "Soft Delete",
-  "category": "backend",
-  "sub": "database",
+  "updated": "2026-12-01",
   "question": "用户问为什么删掉的数据还能搜到，我们明明点了删除？",
   "definition": "软删除只把记录标记为已删除，数据仍留在表里。",
-  "example": "加一列 deleted_at，查询时过滤掉非空的行。 实现「软删除」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "一张 term 表加一列 deleted_at，删词条时只写时间。用 node:sqlite 跑一遍就看得见三件事：删完之后 select count(*) 打印 1，带上 where deleted_at is null 才打印 0；想把删掉的「cache」重建一次，普通唯一索引直接回 UNIQUE constraint failed: term.code；最后那条记录的物理删除没人做，它就一直留在表里。",
   "prerequisites": [
     "index-db"
   ],
@@ -86,7 +29,7 @@
     "steps": [
       {
         "label": "写入 deleted_at",
-        "caption": "不是物理删除，行还在表里",
+        "caption": "不是物理删除，行还在表里，count(*) 数得到它",
         "target": "打标记",
         "highlight": [
           "mark"
@@ -94,7 +37,7 @@
       },
       {
         "label": "查询必须过滤",
-        "caption": "漏掉条件就会把删掉的也查出来",
+        "caption": "每处自己写 where 就会漏；收进作用域或视图只写一次",
         "target": "过滤",
         "highlight": [
           "filter"
@@ -102,7 +45,7 @@
       },
       {
         "label": "唯一索引冲突",
-        "caption": "已删记录还占着唯一键，无法再插入同名",
+        "caption": "已删记录还占着唯一键，重建同名时报 constraint failed",
         "target": "冲突",
         "highlight": [
           "unique"
@@ -110,7 +53,7 @@
       },
       {
         "label": "定期真删",
-        "caption": "超过保留期的数据物理清理",
+        "caption": "超过保留期的行物理删掉，表与索引才不跟着一起涨",
         "target": "清理",
         "highlight": [
           "purge"
@@ -125,7 +68,7 @@
           "title": "删除前",
           "tone": "good",
           "lines": [
-            "id=7 title=周报",
+            "id=7 code=cache",
             "deleted_at = NULL"
           ],
           "note": "正常可见"
@@ -134,7 +77,7 @@
           "title": "软删除后",
           "tone": "bad",
           "lines": [
-            "deleted_at = NOW()",
+            "deleted_at = 时间戳",
             "查询必须带过滤",
             "唯一键仍被占用"
           ],
@@ -143,5 +86,58 @@
       ]
     }
   },
-  "summary": "删除只是打个标记，数据还在表里，查的时候记得过滤。 用「软删除」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "points": [
+    {
+      "title": "过滤必须统一",
+      "body": "把两个计数摆在一起跑：select count(*) from term 打印 1，select count(*) from term where deleted_at is null 打印 0。同一张表，两个数都对，区别只在代码里用的是哪一个——统计页、搜索、导出各写一遍 where，漏一处就有一个页面拿空数据说「还有 1 条」。统一的做法是把条件收进查询作用域或视图，让调用方没有机会忘；然后拿这两条 count 去比对所有直接 count 的地方。",
+      "demo": {
+        "kind": "code",
+        "text": "select count(*) from term;                          -- 1\nselect count(*) from term where deleted_at is null; -- 0"
+      }
+    },
+    {
+      "title": "唯一键会被占用",
+      "body": "同一个动作跑两遍，索引写法不同结果不同。create unique index uq on term(code) 之后软删再 insert 同名，回 UNIQUE constraint failed: term.code；改成 create unique index uq on term(code) where deleted_at is null，同一个 insert 返回 OK，表里 2 行、未删 1 行。两条索引只差后半句 where，换来的是「删掉的名字还能再用」——代价是它依赖数据库支持部分索引，PostgreSQL 与 SQLite 都支持。",
+      "demo": {
+        "kind": "code",
+        "text": "普通唯一索引 → 重建同名: UNIQUE constraint failed: term.code\n部分唯一索引 → 重建同名: OK（全表 2 行 / 未删 1 行）"
+      }
+    },
+    {
+      "title": "要有真删策略",
+      "body": "只打标记不清的表会慢慢变成一个只增不减的归档：行数涨、索引跟着涨，备份与迁移的时间一起涨，而里面真正还需要留的也许只有最近 90 天。事故通常不发生在业务查询上，发生在运维窗口里——一次全量备份或建索引的操作超时，才发现大部分行是早就没人看的软删记录。所以保留期要落成一条任务：90 天以前的行物理删除，删之前先确认审计与合规那边真的不需要它。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只软删不清理：行数与索引只增不减",
+            "width": "100%",
+            "value": "表持续变胖"
+          },
+          {
+            "label": "保留 90 天后物理删：量级回到业务本身",
+            "width": "30%",
+            "value": "可控"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "软删除最容易引发的隐性问题是？",
+    "options": [
+      "查询漏过滤条件，且唯一键被已删记录占着",
+      "磁盘会变快，容量估算跟着失效",
+      "索引会自动失效，查询变慢"
+    ],
+    "answer": 0,
+    "explain": "「磁盘会变快，容量估算跟着失效」错在方向：软删只会让表更大更慢，容量估算失效是它的结果，不是问题本身。「索引会自动失效，查询变慢」错在数据库不会因为你写了一列时间就停用索引——索引照旧维护，变的只是行数涨上来之后要扫的东西更多。隐性的是那两处：忘了 where 的查询把删掉的记录带出来，唯一的名字被一条看不见的行占着，用户重建同名时收到 500。"
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · 部分索引（WHERE 子句）",
+      "url": "https://www.postgresql.org/docs/current/indexes-partial.html"
+    }
+  ],
+  "summary": "过滤收进一处、唯一索引带 where deleted_at is null、保留期一到物理删。"
 }

@@ -10,17 +10,17 @@
   ],
   "aliasNotes": {},
   "canonical": "csp",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "安全扫描老是报缺响应头，这些头到底防什么？",
   "definition": "安全响应头让浏览器启用额外防护，成本极低但常被漏掉。",
-  "example": "禁止 MIME 嗅探、禁止被嵌入、强制 HTTPS。 实现「安全响应头」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "这件事可以用两个本机端口对照着看，不用等扫描报告。起两个响应同一个页面的服务，一个什么都不加，一个在响应头里写四行：X-Content-Type-Options、X-Frame-Options、Content-Security-Policy、Strict-Transport-Security。curl -sS -D - -o /dev/null 打过去，前一个只回了 Content-Type、Date、Connection、Keep-Alive 几个默认头；后一个在你写的那四行前面多出四条声明。差别只在配置里多四行，业务代码一个字没动。",
   "prerequisites": [
     "csp",
     "clickjacking"
   ],
   "prompts": {
     "vague": "扫描报了一堆缺响应头，逐个加会不会打挂页面？",
-    "precise": "目标：按风险排序补上三类响应头并验证不影响页面。边界：只改响应头；不改页面代码；先在预发验证。验收：说明每个头防什么攻击；给出配置写法；演示加上后页面功能全部正常。"
+    "precise": "目标：按风险排序补上三类响应头并验证不影响页面。边界：只改响应头；不改页面代码；先在预发验证。验收：说明每个头防什么攻击；给出 curl 对照的办法；演示加上之后分享页与内嵌页仍然可用。"
   },
   "flow": {
     "kind": "mini-browser",
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "禁止嗅探",
-        "caption": "浏览器不要猜内容类型",
+        "caption": "nosniff：别让浏览器猜内容类型",
         "target": "MIME",
         "highlight": [
           "mime"
@@ -36,7 +36,7 @@
       },
       {
         "label": "禁止被嵌入",
-        "caption": "防止点击劫持",
+        "caption": "X-Frame-Options 决定页面能不能被 iframe 套住",
         "target": "框架",
         "highlight": [
           "frame"
@@ -44,15 +44,15 @@
       },
       {
         "label": "强制 HTTPS",
-        "caption": "后续请求一律走加密",
+        "caption": "max-age 以秒计，写多长就锁多久",
         "target": "HSTS",
         "highlight": [
           "hsts"
         ]
       },
       {
-        "label": "开启防护后验证",
-        "caption": "预发跑一遍全部功能",
+        "label": "加完跑一遍",
+        "caption": "分享页、内嵌页、CDN 脚本各点一次",
         "target": "验证",
         "highlight": [
           "verify"
@@ -61,73 +61,77 @@
     ],
     "mock": {
       "kind": "network",
-      "title": "响应头里加了什么",
+      "title": "响应头里多了四行",
       "method": "GET",
       "path": "/",
       "requestHeaders": [
         "Accept: text/html"
       ],
       "status": "200 OK",
-      "response": "X-Content-Type-Options: nosniff\nX-Frame-Options: DENY\nStrict-Transport-Security: max-age=600\nContent-Security-Policy: default-src 'self'",
-      "note": "四个头一次配好，长期生效，不改任何业务代码"
+      "response": "X-Content-Type-Options: nosniff\nX-Frame-Options: DENY\nContent-Security-Policy: default-src 'self'\nStrict-Transport-Security: max-age=600\nContent-Type: text/html; charset=utf-8",
+      "note": "本机 curl -sS -D - 实测：前四行是要加的那几条，后面才是默认头"
     }
   },
   "points": [
     {
-      "title": "成本极低收益明确",
-      "body": "三个响应头一次配置，长期生效，不改任何业务代码。 这一条的验收标准：把「成本极低收益明确」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "用两个端口对照，别靠扫描报告",
+      "body": "同一个页面起两个服务，一个原样返回，一个加四行响应头，然后各跑一次 curl -sS -D - -o /dev/null。本机结果：不配置的那个只回 Content-Type、Date、Connection、Keep-Alive、Transfer-Encoding；配置过的那个在最前面多出 X-Content-Type-Options: nosniff、X-Frame-Options: DENY、Content-Security-Policy: default-src 'self'、Strict-Transport-Security: max-age=600。四行都出现在响应里，说明配置真的生效了；扫描报告只能告诉你缺，这条命令能告诉你加了没加上。",
       "demo": {
         "kind": "chips",
         "items": [
-          "一次配置",
-          "不改代码",
-          "长期生效"
+          "不配置：只有 Content-Type / Date / Connection",
+          "配置后：多出四条声明",
+          "curl -sS -D - 看的是响应，不是扫描结论"
         ]
       }
     },
     {
-      "title": "HSTS 要谨慎",
-      "body": "强制 HTTPS 后，证书出问题会导致网站完全打不开。 这一条的验收标准：把「HSTS 要谨慎」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "max-age 的单位是秒，写多长锁多久",
+      "body": "HSTS 里的数字不是天数也不是月数，是秒。IETF 的 RFC 6797 在 6.1.1 节写明：这个值是 UA 从收到响应头起、把该主机当作 Known HSTS Host 的秒数；同一节还规定 max-age=0 是唯一能把缓存清掉的办法。文档里的示例用的是 31536000（一年）和 15768000（半年）。600 秒只有 10 分钟，压测期间写它没事，上线还写 600 就等于每 10 分钟把保护放掉一次。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "先短时间",
-            "width": "20%",
-            "value": "可回退"
+            "label": "max-age=600（10 分钟）",
+            "width": "6%",
+            "value": "每 10 分钟放掉一次保护"
           },
           {
-            "label": "一年强推",
+            "label": "max-age=31536000（一年）",
             "width": "100%",
-            "value": "难回退"
+            "value": "一年内浏览器不会走明文"
           }
         ]
       }
     },
     {
-      "title": "加完必须回归",
-      "body": "被嵌入的分享页、混合内容都可能因新头失效。 这一条的验收标准：把「加完必须回归」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "加之前先找页面里的内嵌与内联",
+      "body": "给全站加上 X-Frame-Options: DENY 的当天下午，客服说分享出去的词条卡片变成一片空白。原因很平常——卡片是被合作方站点用 iframe 套着展示的，DENY 把套用这条路直接封了。同一天还有第二个雷：CSP 写了 default-src 'self'，页脚那个统计脚本走的是外部域名，控制台开始报拒绝加载。两个问题都不是头写错了，是加之前没人把「谁会嵌我」「我引了谁」这两张清单列出来。",
       "demo": {
         "kind": "code",
-        "text": "预发：跑一遍嵌入、上传、支付三类功能"
+        "text": "加头之前先 grep 两样：<iframe 用到本站的页面、外链脚本与字体域名"
       }
     }
   ],
   "quiz": {
-    "question": "Strict-Transport-Security 配置过长有什么风险？",
+    "question": "Strict-Transport-Security 的 max-age 配得过长，风险在哪里？",
     "options": [
-      "证书出问题时网站会长时间完全打不开",
-      "会让页面变慢",
-      "会阻止搜索引擎收录"
+      "会让搜索引擎不再收录站点",
+      "会让页面加载变慢",
+      "证书出问题时，用户在有效期内完全打不开站点"
     ],
-    "answer": 0,
-    "explain": "HSTS 会让浏览器在有效期内强制使用 HTTPS。若证书异常，用户无法「继续访问」，站点在有效期内直接不可用，因此应先短后长。 回到「安全响应头」的定义再读一遍，三个选项的差别会更清楚。"
+    "answer": 2,
+    "explain": "「会让页面加载变慢」错在把传输策略当成了性能开关：HSTS 只是让浏览器把 http 改成 https，省掉一次跳转，和快慢无关。「会让搜索引擎不再收录站点」错在把域名策略当成了爬虫规则：收录看的是 robots 与内容，而且真到证书出问题那天，爬虫也一样进不来。要紧的是那段有效期：浏览器在 max-age 秒内拒绝让用户点「继续访问」，证书链一出错，站点就是彻底打不开，唯一能提前撤销的写法是把 max-age 改成 0。"
   },
   "further": [
     {
-      "label": "OWASP · 安全响应头",
+      "label": "RFC 6797 · HTTP Strict Transport Security",
+      "url": "https://www.rfc-editor.org/rfc/rfc6797.html"
+    },
+    {
+      "label": "OWASP · 安全响应头项目",
       "url": "https://owasp.org/www-project-secure-headers/"
     }
   ],
-  "summary": "几个响应头就能挡掉一类攻击，成本几乎为零。 用「安全响应头」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "用 curl 对照确认头真的加上了；max-age 按秒算，锁多久想清楚；加之前先查清谁嵌你、你引谁。"
 }

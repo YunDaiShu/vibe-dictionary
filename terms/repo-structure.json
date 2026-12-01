@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "monorepo",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "新人进仓库后不知道该看哪，目录该怎么组织才清楚？",
   "definition": "仓库结构按职责分层组织目录，让人能靠路径猜出内容。",
-  "example": "按 src/assets/tools/docs 四层分开。 实现「仓库结构」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "给仓库做重排，第一步不是画目录树，是把现状打出来。git ls-files | cut -d/ -f1 | sort -u 一行就能看到顶层有哪些桶：assets、docs、src、terms、tools 是按职责分的；components、utils、styles 是按技术类型分的；顶层冒出 build、dist 就是产物混进了版本库。第二步看根目录自己摊了多少条目：入口文件、README、CONTRIBUTING、package.json 该在，一次性脚本与临时数据不该在。第三步才轮到选按职责还是按类型，判据只有一句话——团队更常问「这功能在哪」还是更常问「这个按钮谁在用」。",
   "prerequisites": [
     "monorepo",
     "commit-granularity"
@@ -28,35 +28,19 @@
     "steps": [
       {
         "label": "按职责分层",
-        "caption": "源码、资源、脚本、文档各自一栏",
-        "target": "分层",
-        "highlight": [
-          "layer"
-        ]
+        "caption": "源码、资源、脚本、文档各自一栏，名字本身说明这一栏放什么"
       },
       {
         "label": "入口要显眼",
-        "caption": "根目录只放入口与说明",
-        "target": "入口",
-        "highlight": [
-          "entry"
-        ]
+        "caption": "根目录只留入口、说明与配置，第一次打开就看得见从哪进"
       },
       {
         "label": "命名要一致",
-        "caption": "全小写加短横线，不用拼音",
-        "target": "命名",
-        "highlight": [
-          "naming"
-        ]
+        "caption": "全小写加短横线，同一个概念只用一个词，不要拼音与英文混着来"
       },
       {
         "label": "产物与源码分开",
-        "caption": "构建输出不混进源码目录",
-        "target": "分离",
-        "highlight": [
-          "separate"
-        ]
+        "caption": "生成的东西单独一个目录，别人一眼看得出哪些能改、哪些改了会被覆盖"
       }
     ],
     "mock": {
@@ -67,8 +51,9 @@
           "title": "全堆根目录",
           "tone": "bad",
           "lines": [
-            "三十个文件平铺",
-            "新人找不到入口"
+            "几十个文件平铺",
+            "脚本与数据混住",
+            "新人只能从头读一遍"
           ],
           "note": ""
         },
@@ -77,7 +62,8 @@
           "tone": "good",
           "lines": [
             "src / assets / tools / docs",
-            "路径即线索"
+            "路径即线索",
+            "根目录一眼看完"
           ],
           "note": ""
         }
@@ -86,42 +72,31 @@
   },
   "points": [
     {
-      "title": "根目录只放入口",
-      "body": "根目录堆满临时文件，新人第一眼就迷失。 这一条的验收标准：把「根目录只放入口」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "先量一遍顶层有几个桶",
+      "body": "新人找不到入口这件事可以先量出来，不用凭感觉。在仓库根目录跑 git ls-files | cut -d/ -f1 | sort -u，输出就是顶层所有「桶」，一个桶是一类职责；再跑一次 git ls-files | cut -d/ -f1 | sort | uniq -c 会带上每个桶里的文件数。两个结果放一起看：桶名重复职责（src 与 lib 各放一半代码）说明分层没想清；某个桶占掉绝大多数文件（比如全塞进 utils）说明它已经退化成垃圾桶；顶层直接出现 build、dist、out 说明产物混进了版本库。命令不改任何东西，跑两遍就能决定要不要动手。",
+      "demo": {
+        "kind": "code",
+        "text": "git ls-files | cut -d/ -f1 | sort -u"
+      }
+    },
+    {
+      "title": "脚本平铺会出事",
+      "body": "脚本散在根目录不是洁癖问题，是会真出事故。真实的一幕：一个仓库根目录躺着 migrate.mjs、seed.mjs、reset.mjs 三个一次性脚本，名字只差一个词；某天值班的人想跑迁移，补全到 reset 就按了回车，本地库里三天的联调数据被清空，而脚本本身没有任何确认提示。分层能降低这类错误的发生率：把脚本收进 scripts/，按「会改数据的」与「只读的」分成两个子目录，再给会改数据的那些加一句确认——路径本身就是一次提醒。名字也顺手改得不像：reset-local-db.mjs 打完这一串，手会慢半拍。",
       "demo": {
         "kind": "chips",
         "items": [
-          "入口",
-          "README",
-          "配置"
+          "三个脚本平铺在根目录",
+          "名字只差一个词",
+          "按读写分栏 + 改长名字"
         ]
       }
     },
     {
-      "title": "脚本单独一栏",
-      "body": "构建、检查、发布脚本集中放，便于发现与复用。 这一条的验收标准：把「脚本单独一栏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "按职责还是按类型",
+      "body": "两种分层经常被混为一谈，选错会让所有人多翻一倍目录。按技术类型分：components、utils、styles、assets——要改「下单按钮」时得在四个目录里各翻一遍，但一个按钮组件只有一份，谁在用它一目了然。按职责分：checkout、billing、catalog——下单相关的一切都在一个目录下，找功能很快，代价是同一个按钮可能在 checkout 与 billing 里各有一份。判断只需要看团队平时问哪个问题：问「这功能在哪」的问得多，按职责分；问「这个组件谁在用」的问得多，按类型分。两边都问得多，才需要 monorepo 里套一层 boundary。",
       "demo": {
         "kind": "code",
-        "text": "tools/build.mjs  tools/check.mjs  tools/serve.mjs"
-      }
-    },
-    {
-      "title": "产物不要混进来",
-      "body": "构建输出与源码混在一起，很容易被误改或被提交。 这一条的验收标准：把「产物不要混进来」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "产物独立目录",
-            "width": "20%",
-            "value": "清晰"
-          },
-          {
-            "label": "产物混入源码",
-            "width": "100%",
-            "value": "易误改"
-          }
-        ]
+        "text": "按职责：src/checkout/、src/billing/   ·   按类型：src/components/、src/utils/"
       }
     }
   ],
@@ -129,17 +104,17 @@
     "question": "仓库根目录最适合放什么？",
     "options": [
       "入口文件与说明，其余按职责分层",
-      "所有源码",
-      "构建产物"
+      "所有源码，打开仓库就能看到全部代码",
+      "构建产物，方便直接部署"
     ],
     "answer": 0,
-    "explain": "根目录是新人第一眼看到的地方。只放入口与说明，其余按职责分层，才能让人顺着路径推断出内容位置：看到 tools 就知道是脚本，看到 assets 就知道是静态资源，不必先读文档。 回到「仓库结构」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「所有源码」错在把看得见当成了找得到：源码全铺在根目录时第一次打开确实满眼是代码，但路径不再携带信息，要找「加一个字段改哪里」只能从文件名列表里逐个猜，新人读一遍的成本比按目录跳一次高得多。「构建产物」的代价更具体：产物与源码混住之后，一次构建和一次手改会争抢同一个文件，谁后写谁生效，两边都不报错；部署时用的到底是哪一版也说不清。根目录的价值是它必须长期稳定——它是唯一的索引层，只放入口、说明与那几个一眼要看到的配置。"
   },
   "further": [
     {
       "label": "GitHub · 仓库最佳实践",
-      "url": "https://docs.github.com/zh/repositories/creating-and-managing-repositories/best-practices-for-repositories"
+      "url": "https://docs.github.com/en/repositories/creating-and-managing-repositories/best-practices-for-repositories"
     }
   ],
-  "summary": "新人进仓库不知道该看哪，目录得能靠路径猜出来。 用「仓库结构」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "根目录只留入口与说明，其余按一种判据分层；路径能替代文档，人看见 src/checkout 就知道去哪找下单逻辑。"
 }
