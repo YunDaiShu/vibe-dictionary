@@ -13,10 +13,10 @@
     "请求伪造": "强调借用你的登录态发请求"
   },
   "canonical": "cookie",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "别的网站怎么能用我的登录状态，替我发出转账请求？",
   "definition": "CSRF 是诱导浏览器带着你的登录凭证向目标站发请求。",
-  "example": "钓鱼页放一个自动提交的表单，指向你已登录的银行。 实现「跨站请求伪造」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "CSRF 利用的不是漏洞，是浏览器的默认行为。你登录过目标站，cookie 就存在浏览器里；之后打开任意一个第三方页面，那个页面里放一个自动提交的表单指向目标站，浏览器提交时会自动带上目标站的 cookie。服务端收到的请求有合法凭证、格式也正确，它没有任何办法分辨这一次是不是你本人想做的。整个过程里攻击者既没拿到你的密码，也没读到你的 cookie。",
   "prerequisites": [
     "cookie"
   ],
@@ -95,7 +95,7 @@
   "points": [
     {
       "title": "登录态不等于本人意愿",
-      "body": "cookie 会被浏览器自动带上。有凭证只能证明「这个浏览器登录过」。 这一条的验收标准：把「登录态不等于本人意愿」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "OWASP 的防护手册里有一句很值得记住：只要应用里有任何一个会改变状态的操作能通过 GET 触达，SameSite=Lax 就挡不住它，而这是基于 SameSite 的防护在实践中失效最常见的方式。这句话把防线划得很清楚——SameSite 挡的是「跨站携带凭证」，不是「意图」。所以写操作必须落在 POST、PUT、DELETE 上，GET 只负责读；再在写接口上校验一个只有本站才拿得到的 token。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -106,15 +106,15 @@
     },
     {
       "title": "SameSite 是第一道闸",
-      "body": "把它设成 Lax 或 Strict，跨站请求默认不带 cookie，大部分场景直接挡住。 这一条的验收标准：把「SameSite 是第一道闸」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "查一个站点的 cookie 策略，一条命令就够：curl -sSI <地址> | grep -i '^set-cookie'。看清楚三项——SameSite 有没有、HttpOnly 有没有、Secure 有没有。实测 github.com 首页回来的三条 Set-Cookie 都带着 SameSite=Lax，这也是现在浏览器在没写 SameSite 时的默认档位，MDN 明确写了部分浏览器把 Lax 当默认值。三项里缺 HttpOnly，脚本就能读到它；缺 Secure，同一个域名的 http 请求也会带上它。",
       "demo": {
         "kind": "code",
-        "text": "Set-Cookie: sid=...; SameSite=Lax; Secure; HttpOnly"
+        "text": "curl -sSI <url> | grep -i '^set-cookie'"
       }
     },
     {
       "title": "写操作再加令牌",
-      "body": "关键接口额外校验一个只有本站能拿到的 token，攻击者伪造不出来。 这一条的验收标准：把「写操作再加令牌」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "真实事故多半不是没做防护，而是漏了一个接口。上线时首页和登录都加了 token 校验，唯独「退出登录」漏了——因为它看起来无害，而且为了能在邮件里点一下就退，它被写成了 GET。于是攻击者在任意页面放一张指向该地址的图片，就能让访问者掉线。这类漏网的共同特征是：接口很小、很久没人改、当初为了「方便」做成了 GET。查的时候别按功能重要性排，按请求方法排，把所有带副作用的 GET 一个个揪出来。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -125,20 +125,24 @@
     }
   ],
   "quiz": {
-    "question": "为什么「要求登录」不能防住 CSRF？",
+    "question": "为什么「要求用户先登录」挡不住 CSRF？",
     "options": [
-      "浏览器会自动带上 cookie，请求看起来完全合法",
-      "登录态可以被猜到",
-      "HTTPS 不保护 cookie"
+      "浏览器会自动带上目标站的 cookie，请求看起来完全是合法的",
+      "攻击者能猜到用户的登录密码",
+      "登录状态没有加密，容易被读走"
     ],
     "answer": 0,
-    "explain": "CSRF 的关键在于浏览器会自动为同站请求附加凭证。服务端看到的是一个带合法 cookie 的请求，无法区分用户是否真的想这么做。 回到「跨站请求伪造」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「攻击者能猜到用户的登录密码」错在把伪造请求当成了盗号：整条链路里攻击者既不知道密码，也读不到 cookie，他利用的是浏览器代你发送这件事。「登录状态没有加密，容易被读走」错在把机密性和完整性混了：cookie 在 HTTPS 下传输是加密的，问题不在路上被看，而在浏览器会主动把它附加到指向该站的请求上。所以「先登录」这道门槛本身是通的，缺的是第二问：这一次请求是不是出自用户的本意。"
   },
   "further": [
     {
-      "label": "OWASP · CSRF 防护",
+      "label": "OWASP · CSRF 防护手册",
       "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html"
+    },
+    {
+      "label": "MDN · Set-Cookie 的 SameSite",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie/SameSite"
     }
   ],
-  "summary": "你登录着银行，点了别人页面上的一个图，请求就带着你的身份发出去了。 用「跨站请求伪造」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "CSRF 借的是浏览器自动携带凭证这一步：把写操作从 GET 上挪走、给 cookie 写上 SameSite、再给写接口加一个只有本站拿得到的 token。"
 }

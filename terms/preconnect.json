@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "cdn",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "页面要连三个外部域名，能不能提前把连接建好？",
   "definition": "预连接提前完成 DNS 与握手，让后续请求少等一段时间。",
-  "example": "对字体域名加 preconnect，省掉握手时间。 实现「预连接」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "一次跨域请求在发出第一个字节之前，要先走完三步：查域名、建立 TCP 连接、握手（HTTPS 时是 TLS）。这三步是串行的，而且跟你要传的数据一点关系都没有。curl 把每一段都记了下来：-w 'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect}'，time_appconnect 减 time_namelookup 就是预连接能替你提前做掉的那一段。",
   "prerequisites": [
     "cdn",
     "dns"
@@ -67,16 +67,16 @@
           "title": "没有预连接",
           "status": "临时建连",
           "lines": [
-            "DNS 40ms",
-            "TCP + TLS 120ms",
-            "才开始请求"
+            "先查域名",
+            "再建 TCP、做 TLS 握手",
+            "然后才发请求"
           ]
         },
         {
           "title": "预连接",
           "status": "提前完成",
           "lines": [
-            "DNS 提前做",
+            "解析提前做",
             "握手提前做",
             "请求直接发"
           ]
@@ -85,7 +85,9 @@
           "title": "代价",
           "status": "占用连接",
           "lines": [
-            "只给关键域名用"
+            "只给首屏要用的域名",
+            "其余用 dns-prefetch",
+            "多了反而排队"
           ]
         }
       ]
@@ -94,7 +96,7 @@
   "points": [
     {
       "title": "只给关键域名",
-      "body": "每个预连接都占资源，十个域名全加反而拖慢。 这一条的验收标准：把「只给关键域名」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "代价是实打实的：每个 rel=preconnect 都要求浏览器真的开一条连接并把握手做完，占着连接槽、占着 CPU，域名一多就要排队。典型事故是「全都加上」：字体、统计、客服、地图、支付、三个 CDN，十来个域名在解析到这些标签时挤在一起建连，真正需要立刻发出去的接口请求反而排到了后面，首屏比不加还慢。可用的判据是「这个域名在首屏里是不是马上要用」——是，最多留一两个；不是，换成 dns-prefetch 或者干脆不加。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -106,26 +108,19 @@
     },
     {
       "title": "dns-prefetch 更轻",
-      "body": "只解析域名，成本更低，适合不一定会用到的域名。 这一条的验收标准：把「dns-prefetch 更轻」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "两个标签做的不是同一件事。dns-prefetch 只把域名解析提前，省的是解析那一步，代价极小，适合「可能用到、现在还不确定」的域名；preconnect 连 TCP 和 TLS 一起提前做完，省的是整段握手，代价是要一直占着连接。所以选择很直接：确定首屏马上要发请求的域名用 preconnect，剩下的用 dns-prefetch，两个标签叠在同一个域名上还能互为降级。",
       "demo": {
-        "kind": "bars",
+        "kind": "chips",
         "items": [
-          {
-            "label": "dns-prefetch",
-            "width": "20%",
-            "value": "只解析"
-          },
-          {
-            "label": "preconnect",
-            "width": "60%",
-            "value": "解析 + 握手"
-          }
+          "dns-prefetch：只提前解析",
+          "preconnect：解析 + 握手",
+          "两者可叠在同一域名上降级"
         ]
       }
     },
     {
       "title": "要能测出效果",
-      "body": "用性能面板对比加与不加的连接耗时，没有变短就说明预连接没命中。 这一条的验收标准：把「要能测出效果」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "加完必须验证，否则很容易写成一行不起作用的标签。办法是对同一个地址跑两次 curl，看 time_namelookup 和 time_appconnect 这两个值在页面里是不是真的变小了；更实际的是在浏览器网络面板里看——预连接成功的连接在请求发出之前就已经存在，那笔请求的排队时间会明显短。反过来，加了之后请求依然在等握手，通常就三个原因：漏了 crossorigin 属性、域名写错、或者标签被排在了一堆同步资源后面。",
       "demo": {
         "kind": "code",
         "text": "<link rel=\"preconnect\" href=\"https://fonts.example.com\" crossorigin>"
@@ -133,20 +128,24 @@
     }
   ],
   "quiz": {
-    "question": "preconnect 与 dns-prefetch 的主要区别是？",
+    "question": "preconnect 与 dns-prefetch 的区别，哪一条说得对？",
     "options": [
-      "前者连握手一起做，后者只解析域名",
-      "后者更快但无用",
-      "两者完全相同"
+      "前者把域名解析和握手一起提前做，后者只提前解析域名",
+      "两者的作用完全相同，只是浏览器支持不同",
+      "后者能省掉握手，前者只能省掉解析"
     ],
     "answer": 0,
-    "explain": "dns-prefetch 只提前解析域名，成本低；preconnect 连 TCP 与 TLS 握手一起完成，收益更大但占用更多资源。 回到「预连接」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「两者的作用完全相同，只是浏览器支持不同」错在把成本差异抹掉了：如果两者等价，预连接就不会有占用连接槽的代价，也就不存在「域名加太多反而更慢」这回事。「后者能省掉握手，前者只能省掉解析」把两者说反了，preconnect 才是把握手一起做完的那条，dns-prefetch 到解析为止。选哪个看的是这个域名多快会被用到：马上要发请求，才值得付这份握手的代价。"
   },
   "further": [
     {
-      "label": "MDN · preconnect",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Attributes/rel/preconnect"
+      "label": "MDN · rel=preconnect",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/preconnect"
+    },
+    {
+      "label": "MDN · rel=dns-prefetch",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel/dns-prefetch"
     }
   ],
-  "summary": "提前把 DNS 和握手做完，真正请求时省掉一百多毫秒。 用「预连接」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "预连接提前做的是解析和握手这一段，省下的是发出请求之前的等待；只给首屏马上要用的域名加，其余交给更轻的 dns-prefetch。"
 }

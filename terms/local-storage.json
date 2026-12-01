@@ -10,132 +10,128 @@
   ],
   "aliasNotes": {},
   "canonical": "cache",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "用户关掉小程序再打开，购物车内容就没了，怎么留住？",
   "definition": "本地存储把少量数据存在设备上，重启后仍可读取。",
-  "example": "把购物车与上次阅读位置存进本地。 实现「本地存储」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "购物车只存三样东西：每个商品的 sku、数量、以及最后一次改动的时间。存的时候整份 JSON.stringify 一次写进一个键，读的时候一次 parse 回来，中途不做逐字段的增量写入——半写半改一旦断电，键里留下的就是一份 parse 不了的字符串。真正容易踩的不是读写，是「写不进去」：配额满了、页面跑在 file:// 下、用户关掉了站点数据，这三种情况下 setItem 会直接抛异常。异常不接，那一次「加入购物车」的点击就死在那一行，用户看到的是按钮点了没反应。",
   "prerequisites": [
     "cache",
     "cookie"
   ],
   "prompts": {
-    "vague": "用户抱怨重启后数据丢失，能不能存在本地？该存什么、不该存什么？",
-    "precise": "目标：确定哪些数据适合本地存储并处理容量上限。边界：只处理购物车；不改服务端；不存敏感信息。验收：说明容量与同步特性；给出读写与清理策略；指出哪些数据绝不能放本地。"
+    "vague": "用户退出去再进来，购物车就空了，是不是得存在服务器上？",
+    "precise": "目标：用本地存储在不改后端的前提下保住购物车，并处理写入失败。边界：只存 sku 与数量，不存价格；不引入第三方存储库；不做跨设备同步。验收：说明存的是字符还是对象；给出写入失败时的兜底动作；给出一条能量出占用体积的命令。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "什么该放本地、什么不该",
+    "title": "一次「加入购物车」写本地存储的全过程",
     "steps": [
       {
-        "label": "存取方式",
-        "caption": "同步读写，注意不要存大对象",
-        "target": "读写",
+        "label": "序列化成字符串",
+        "caption": "对象要先 JSON.stringify，本地存储只收字符串",
+        "target": "序列化",
         "highlight": [
-          "io"
+          "stringify"
         ]
       },
       {
-        "label": "容量有限",
-        "caption": "单端通常几 MB，超了写入失败",
-        "target": "容量",
+        "label": "一次写入一个键",
+        "caption": "整份覆盖，不做分片追加，避免写出半截 JSON",
+        "target": "写入",
         "highlight": [
-          "quota"
+          "setItem"
         ]
       },
       {
-        "label": "不做同步",
-        "caption": "换设备或清缓存就丢",
-        "target": "局限",
+        "label": "接住抛出的异常",
+        "caption": "配额满、file:// 页面、禁用站点数据都会让 setItem 直接抛",
+        "target": "兜底",
         "highlight": [
-          "nosync"
+          "catch"
         ]
       },
       {
-        "label": "敏感数据别放",
-        "caption": "令牌与隐私字段不放本地",
-        "target": "禁忌",
+        "label": "读回时校验形状",
+        "caption": "版本号对不上就当空车处理，别让旧结构把页面弄崩",
+        "target": "读取",
         "highlight": [
-          "secret"
+          "parse"
         ]
       }
     ],
     "mock": {
       "kind": "browser",
-      "title": "本地存储了什么",
-      "url": "app.example.com/settings",
-      "title2": "本机数据",
+      "title": "本地存储的写入与失败",
+      "url": "shop.example.com/cart",
+      "title2": "购物车",
       "field": {
-        "label": "主题",
-        "value": "深色"
+        "label": "要加入的商品",
+        "value": "纯棉短袖 M"
       },
-      "head": [
-        "键",
-        "值",
-        "体积"
-      ],
       "rows": [
         [
-          "theme",
-          "dark",
-          "12 B"
+          "写入",
+          "setItem('cart', json)"
         ],
         [
-          "lastRead",
-          "cache",
-          "24 B"
+          "配额",
+          "按 UTF-16 计费"
         ],
         [
-          "cart",
-          "3 件",
-          "180 B"
+          "失败",
+          "抛异常，无返回值"
         ]
+      ],
+      "head": [
+        "动作",
+        "结果"
       ],
       "actions": [
         {
-          "label": "清空本地数据",
+          "label": "加入购物车",
           "primary": true
         }
       ],
-      "hint": "容量只有几 MB，超出会写失败；令牌这类敏感数据不该放这里"
+      "hint": "点一下试试：写入成功与配额满，界面必须给出两种不同的反馈"
     }
   },
   "points": [
     {
-      "title": "它不是数据库",
-      "body": "没有查询、没有事务，只适合简单键值。 这一条的验收标准：把「它不是数据库」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "按字符计费",
+      "body": "本地存储的键和值都是 UTF-16 字符串（MDN 的 localStorage 条目原话如此），一个汉字占两个字节，一个 ASCII 字符也占两个字节。当场算一遍：node -e \"const s=JSON.stringify({items:Array.from({length:200},(_,i)=>({sku:'SKU-'+i,title:'纯棉短袖 '+i}))});console.log(s.length,'字符',(Buffer.byteLength(s,'utf16le')/1024).toFixed(1),'KB utf16',(Buffer.byteLength(s,'utf8')/1024).toFixed(1),'KB utf8')\"。实测输出是 7191 字符、14.0 KB utf16、8.6 KB utf8——同一份数据，按 UTF-16 计费就比按 UTF-8 落盘多出六成。配额是按前者算的，所以按 UTF-8 落盘 8.6 KB 的那份数据，在浏览器眼里已经是 14.0 KB。",
       "demo": {
-        "kind": "chips",
+        "kind": "bars",
         "items": [
-          "键值存储",
-          "容量几 MB",
-          "同步读写"
+          {
+            "label": "UTF-16 计费",
+            "width": "100%",
+            "value": "14.0 KB"
+          },
+          {
+            "label": "UTF-8 落盘",
+            "width": "61%",
+            "value": "8.6 KB"
+          }
         ]
       }
     },
     {
       "title": "写入会失败",
-      "body": "容量满时写入抛错，必须有 try/catch。 这一条的验收标准：把「写入会失败」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "三种情况会让 setItem 直接抛：页面跑在 file:// 或 data: 下，origin 不是合法的 scheme/host/port 组合，抛 SecurityError；用户在浏览器里关掉了 Cookie 与站点数据，MDN 明确写了浏览器多半会把这种设置理解成禁止页面持久化数据；配额写满时抛配额异常。这个判断点很反直觉——setItem 没有返回值，写没写上看不到，只能靠有没有抛。所以包装函数里必须是 try/catch，catch 里给出可用的退路（只存最近改动的一条、或干脆不存并告诉用户退出后不会保留），而不是静默吞掉。",
       "demo": {
         "kind": "code",
-        "text": "try { wx.setStorageSync('cart', data) } catch (e) { 提示用户 }"
+        "text": "try { localStorage.setItem('cart', json) } catch (e) { fallback(e) }"
       }
     },
     {
       "title": "密钥不放本地",
-      "body": "本地可被读取与导出，长期令牌不应落地。 这一条的验收标准：把「密钥不放本地」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "能读本地存储的代码和能读你的令牌是同一批代码：同源下的任何脚本，包括被注入的第三方统计脚本，一行 localStorage.getItem 就拿走全部内容，而 Cookie 上的 HttpOnly 至少把这条路堵掉了一半，本地存储没有对应开关。所以这里只放丢了不心疼、重算得出来的东西——草稿、上次选中的筛选项、被折叠过的面板状态；令牌交给服务端下发的 HttpOnly Cookie。还有一条常被忽略：它按协议隔离，同一个域名下 http 与 https 各有一份，混着用会出现「登录了却读不到上次的状态」。",
       "demo": {
-        "kind": "bars",
+        "kind": "chips",
         "items": [
-          {
-            "label": "偏好设置",
-            "width": "20%",
-            "value": "可以放"
-          },
-          {
-            "label": "登录令牌",
-            "width": "100%",
-            "value": "不要放"
-          }
+          "草稿",
+          "筛选项",
+          "面板折叠状态"
         ]
       }
     }
@@ -143,18 +139,18 @@
   "quiz": {
     "question": "下面哪种数据最适合放在本地存储？",
     "options": [
-      "上次阅读位置与主题偏好",
-      "订单支付状态",
-      "长期有效的登录令牌"
+      "用户上次选中的筛选条件",
+      "登录令牌",
+      "用户刚上传的原图"
     ],
     "answer": 0,
-    "explain": "本地存储容量只有几 MB、不跨设备同步、清缓存就没了，适合主题偏好、上次阅读位置这类无关键路径的小数据。订单状态必须由服务端权威，长期令牌落地则有被读取的风险。 回到「本地存储」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「登录令牌」的问题在可读性：同源脚本一行 getItem 就能取走，本地存储没有 Cookie 那种 HttpOnly 开关。「用户刚上传的原图」错在形式与生命周期：本地存储只收字符串，图片得先转成 base64 再塞进去，体积还会再涨一截，而且它没有过期机制，一次上传就永久占着配额。筛选条件丢了顶多让用户重选一次，体积小、可读、可丢，正是该放这里的东西。"
   },
   "further": [
     {
-      "label": "MDN · localStorage",
+      "label": "MDN · Window.localStorage",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Window/localStorage"
     }
   ],
-  "summary": "关掉小程序再打开，购物车里的东西还得在。 用「本地存储」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "本地存储只收字符串、按 UTF-16 计费、写入失败靠抛异常；放可丢可重算的东西，令牌留给 HttpOnly Cookie。"
 }

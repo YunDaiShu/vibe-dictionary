@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "service-worker",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "改了 Service Worker，用户还在跑旧版本，怎么让更新生效？",
   "definition": "离线更新指新版本缓存生效的时机，需主动提示用户刷新。",
-  "example": "检测到新版本时提示「有新内容，点击更新」。 实现「离线更新」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "改完 Service Worker 推上去，自己刷新能看到新版本，用户那边却还是旧的。原因在生命周期里：新 worker 装完之后不会立刻接管，它停在 waiting，等旧的释放或者用户确认。MDN 对 registration.waiting 的定义就是「一个 state 为 installed 的 worker」，而且这个属性初始为 null。所以「更新了没生效」不是缓存没刷，是新的在门口排队，没人把门推开。",
   "prerequisites": [
     "service-worker",
     "file-upload"
@@ -95,26 +95,19 @@
   "points": [
     {
       "title": "自动刷新会丢输入",
-      "body": "用户正在填写表单时强行刷新，会丢掉已填内容。 这一条的验收标准：把「自动刷新会丢输入」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "最典型的一次事故发生在填表页：用户正在写一段两百字的说明，你在检测到新版本时直接 reload，输入全没了。更糟的是他不知道自己刚才写了什么，只能重写或者干脆放弃。所以刷新的时机不能由代码决定，要交给用户——弹一条「有新内容，点这里更新」，他什么时候点，就什么时候 skipWaiting 加刷新。表单页还可以更保守：先把已填内容存进本地，再允许更新。",
       "demo": {
-        "kind": "bars",
+        "kind": "chips",
         "items": [
-          {
-            "label": "提示后更新",
-            "width": "20%",
-            "value": "不丢输入"
-          },
-          {
-            "label": "自动刷新",
-            "width": "100%",
-            "value": "丢表单"
-          }
+          "表单内容先存本地",
+          "提示「有新内容」",
+          "用户点了才刷新"
         ]
       }
     },
     {
       "title": "skipWaiting 要谨慎",
-      "body": "立即接管会让旧页面拿到不匹配的资源。 这一条的验收标准：把「skipWaiting 要谨慎」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "skipWaiting 不是免费的加速键。它跳过的是「等旧页面关掉」这一步，让新 worker 立刻变成激活状态并开始接管请求——可此时页面上跑的还是旧版本那份 JS，它请求的分块文件名可能已经不存在了，于是拿到 404，或者拿到新版本里同名但内容不同的资源，行为和代码对不上。安全顺序是确定的：先让页面监听 waiting，提示用户，确认后调 skipWaiting，等 controllerchange 触发再 reload，中间那一步不能省。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -126,28 +119,32 @@
     },
     {
       "title": "只提示一次",
-      "body": "每次进页面都弹一次更新提示，用户很快就会养成无视弹窗的习惯。 这一条的验收标准：把「只提示一次」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "验的时候别只看有没有提示，看它出现了几次。连开三个页面、来回切两次 tab，正常的实现只应该弹一次；每次进页面都弹，用户很快就会像对待所有弹窗一样无视它，真需要更新的那次也不会点。查的办法很直接：在 DevTools 的 Application 里看 Service Workers 面板当前有没有 waiting，再在 Console 里跑 navigator.serviceWorker.getRegistration()，把它返回对象的 state 与 waiting.state 打出来，确认和你以为的一致。",
       "demo": {
         "kind": "code",
-        "text": "同一版本只提示一次，记在 localStorage"
+        "text": "navigator.serviceWorker.getRegistration().then(r => r.state + \" / \" + (r.waiting && r.waiting.state))"
       }
     }
   ],
   "quiz": {
-    "question": "新 Service Worker 安装后为什么不会立刻生效？",
+    "question": "新版本部署后用户还在跑旧界面，最合理的处理是什么？",
     "options": [
-      "它进入等待状态，需要旧版本释放或用户确认",
-      "安装失败了",
-      "浏览器不支持"
+      "检测到 waiting 后提示用户，确认了再 skipWaiting 并刷新",
+      "检测到新版本就直接调用 location.reload()",
+      "把 sw.js 的缓存时间调长，等它自然过期"
     ],
     "answer": 0,
-    "explain": "为避免旧页面在运行中资源被替换，新版本会停在 waiting 状态。常见做法是提示用户，确认后调用 skipWaiting 并重新加载。 回到「离线更新」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「检测到新版本就直接调用 location.reload()」错在把刷新当成了更新：刷新的那一刻新 worker 可能还在 waiting，页面重新加载后仍由旧 worker 供资源，用户白丢一次正在填的内容，还是没换到新版本。「把 sw.js 的缓存时间调长」错在方向反了——等待的根源不是缓存时间短，而是旧 worker 不肯释放，调长只会让新版本更晚被发现。同时兼顾「换到新版本」和「不丢用户输入」的只有一条：先提示，用户确认后再接管并刷新。"
   },
   "further": [
     {
-      "label": "MDN · Service Worker 更新",
+      "label": "MDN · ServiceWorkerRegistration.waiting",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/waiting"
+    },
+    {
+      "label": "MDN · Service Worker API",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Service_Worker_API"
     }
   ],
-  "summary": "改了离线缓存，用户却还在跑旧版本，得提示他更新。 用「离线更新」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "新版本会停在 waiting 等人推门：先提示，用户确认后 skipWaiting，等 controllerchange 再刷新，别在他填表的时候直接 reload。"
 }

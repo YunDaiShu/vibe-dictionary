@@ -11,10 +11,10 @@
   ],
   "aliasNotes": {},
   "canonical": "cdn",
-  "updated": "2026-11-22",
-  "question": "同一个 JS 文件，为什么服务器传过来只有原来的四分之一大？",
+  "updated": "2026-12-01",
+  "question": "同一个 JS 文件，为什么服务器传过来只剩原来三成大小？",
   "definition": "传输压缩在发送前把文本压小，浏览器收到后解压再执行。",
-  "example": "300KB 的 JS 用 brotli 压到 78KB。 实现「传输压缩」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "先量一次再下结论。同一个文件换两种算法压，差别是能算出来的：jQuery 3.7.1 的压缩版原样 87,533 字节，用 Node 的 zlib 走 gzip 最高档压到 30,342 字节，走 brotli 最高档压到 27,445 字节，剩下 34.7% 与 31.4%。换成一张出厂就压过的 PNG，同一个 gzip 跑出来 6,299 字节，比原来的 6,276 还多 23 字节。所以「传过来小了多少」这件事，先分清对象是文本还是二进制。",
   "prerequisites": [
     "cdn",
     "bundle-size"
@@ -62,52 +62,52 @@
     ],
     "mock": {
       "kind": "duo",
-      "title": "同一文件三种传输大小",
+      "title": "同一个文件，三种传输大小",
       "panes": [
         {
           "title": "未压缩",
           "tone": "bad",
           "head": [
-            "传输",
-            "首屏"
+            "响应头",
+            "传输字节"
           ],
           "rows": [
             [
-              "300KB",
-              "慢"
+              "不带 Content-Encoding",
+              "87,533 B"
             ]
           ],
-          "note": ""
+          "note": "jQuery 3.7.1 压缩版原样"
         },
         {
           "title": "gzip",
           "tone": "good",
           "head": [
-            "传输",
-            "首屏"
+            "响应头",
+            "传输字节"
           ],
           "rows": [
             [
-              "96KB",
-              "快"
+              "Content-Encoding: gzip",
+              "30,342 B"
             ]
           ],
-          "note": "兼容性最好"
+          "note": "原样的 34.7%，兼容性最好"
         },
         {
           "title": "brotli",
           "tone": "good",
           "head": [
-            "传输",
-            "首屏"
+            "响应头",
+            "传输字节"
           ],
           "rows": [
             [
-              "78KB",
-              "最快"
+              "Content-Encoding: br",
+              "27,445 B"
             ]
           ],
-          "note": "可预压缩省 CPU"
+          "note": "原样的 31.4%，可预压缩省 CPU"
         }
       ]
     }
@@ -115,58 +115,68 @@
   "points": [
     {
       "title": "只压文本",
-      "body": "HTML、CSS、JS、JSON 有效；图片视频再压几乎没用。 这一条的验收标准：把「只压文本」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "压：HTML/CSS/JS/JSON",
-          "不压：JPG/PNG/MP4"
-        ]
-      }
-    },
-    {
-      "title": "静态预压缩更省",
-      "body": "构建时压好，服务端直接发，不用每次算。 这一条的验收标准：把「静态预压缩更省」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "判断一个资源该不该压，看它出厂时有没有被压过。HTML、CSS、JS、JSON、SVG 都是纯文本，重复字串多，压掉六七成是常态；JPEG、PNG、WebP、MP4、woff2 内部已经用各自的算法压过一遍，再套 gzip 只省百分之一二，甚至像上面那张 PNG 一样变大——多出来的是 gzip 自己的头部与尾部校验。服务端最常见的错法是一刀切：白名单里漏掉 JSON 还算小事，把图片也塞进去就是纯亏 CPU。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "运行时压缩",
-            "width": "100%",
-            "value": "耗 CPU"
+            "label": "jQuery 3.7.1 · gzip 最高档",
+            "width": "34.7%",
+            "value": "30,342 / 87,533 字节"
           },
           {
-            "label": "预压缩文件",
-            "width": "20%",
-            "value": "直接发"
+            "label": "同一个文件 · brotli 最高档",
+            "width": "31.4%",
+            "value": "27,445 / 87,533 字节"
+          },
+          {
+            "label": "已压过的 PNG 再 gzip",
+            "width": "100%",
+            "value": "6,299 / 6,276 字节，反而更大"
           }
         ]
       }
     },
     {
+      "title": "静态预压缩更省",
+      "body": "更常见的事故不是压得不够，是压了却没告诉中间那一层。开着 gzip 的响应少写一个 Vary: Accept-Encoding，CDN 或反向代理可能把一个客户端拿到的压缩体，原样发给一个没说要压缩的客户端，对方按明文解析，页面直接乱码；反过来也一样，不认 brotli 的老客户端收到了 br 字节。这一行头现在还在线上：拉一下 github.com 的响应头，Vary 里就带着 Accept-Encoding。所以压缩上线前要连带查两件事，Content-Encoding 有没有回，Vary 有没有写。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "回了 Content-Encoding",
+          "写了 Vary: Accept-Encoding",
+          "中间层不会把压缩体发给不支持的客户端"
+        ]
+      }
+    },
+    {
       "title": "验证要看传输大小",
-      "body": "网络面板的 transferred 才是真实字节数。 这一条的验收标准：把「验证要看传输大小」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "别拿构建脚本里报的体积下判断，那个数是磁盘上的，跟用户实际下载的字节不是一回事。量传输量就用这条：curl -sSL -o /dev/null -w '%{size_download}\\n' -H 'Accept-Encoding: br' <地址>。把 -H 换掉再跑一次，两个数就是协商前后真实走的字节；两个数一模一样，说明中间那层没在压，或者这个响应本来就不该压。顺手加 -D - 把响应头打出来，能直接看到 Content-Encoding 是 br、gzip 还是根本没有。",
       "demo": {
         "kind": "code",
-        "text": "Content-Encoding: br  →  网络面板 transferred 明显小于 size"
+        "text": "curl -sSL -o /dev/null -w '%{size_download}' -H 'Accept-Encoding: br' <url>"
       }
     }
   ],
   "quiz": {
     "question": "下面哪类资源再做传输压缩几乎没有收益？",
     "options": [
-      "JPEG 图片",
-      "JS 文件",
-      "JSON 接口返回"
+      "已经压过的 JPEG 图片",
+      "页面里的 CSS 文件",
+      "接口返回的 JSON"
     ],
     "answer": 0,
-    "explain": "JPEG、PNG、MP4 本身已是压缩格式，再套一层 gzip 往往只能缩小百分之几，甚至因头部开销变大，白耗 CPU。 回到「传输压缩」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「页面里的 CSS 文件」错在把体积小当成了不可压：CSS 是纯文本，选择器和属性名重复率高，压完能省下相当一部分，前提只是服务端的类型白名单里有 text/css。「接口返回的 JSON」同样是纯文本，键名一遍遍重复，压缩比通常比 JS 还高。真正没收益的是 JPEG、PNG 这类出厂就压过的二进制，再套一层只能省百分之一二，碰上 PNG 甚至会把体积压大二十几个字节，白耗一次 CPU。"
   },
   "further": [
     {
       "label": "MDN · Content-Encoding",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Content-Encoding"
+    },
+    {
+      "label": "RFC 7932 · Brotli 压缩数据格式",
+      "url": "https://www.rfc-editor.org/rfc/rfc7932"
     }
   ],
-  "summary": "传之前先压缩，浏览器收到再解开，文本能小到三分之一。 用「传输压缩」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "能压的只有文本：文本压完剩下三成上下，图片视频再压只会变大；省了多少别信构建日志，看 curl 报出来的 size_download。"
 }

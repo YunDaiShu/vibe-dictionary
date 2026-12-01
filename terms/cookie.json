@@ -13,109 +13,113 @@
     "会话 Cookie": "特指不带过期时间、关浏览器就失效的那种"
   },
   "canonical": null,
+  "updated": "2026-12-01",
   "question": "登录以后每次请求浏览器都自动带上一串东西，那是什么？",
   "definition": "Cookie 是站点存在浏览器里的小段文本，同一站点每次请求自动带上。",
-  "example": "登录后服务端下发会话 Cookie，后续请求自动携带。 实现「Cookie」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "一次登录响应里能同时下发好几条 Cookie，每条属性各写各的。拿一个真实站点看一眼：curl -sSI https://github.com | grep -i '^set-cookie' 会打出三条，会话那条是 sid=…; path=/; HttpOnly; secure; SameSite=Lax，埋点那条只有 secure 和 SameSite，没有 HttpOnly。差别不是风格问题：有 HttpOnly 的那条，页面上任何脚本用 document.cookie 都读不到；没有的那条谁都能读。所以判断一个站点的登录态稳不稳，不是看它有没有用 Cookie，而是看这几条属性是不是逐条写全了。",
   "prerequisites": [
     "http-status"
   ],
   "prompts": {
     "vague": "登录状态是怎么保持的？我看请求头里每次都有一个 cookie，这东西是谁放的、安全吗？",
-    "precise": "目标：说清 Cookie 的下发、携带与三个安全属性（HttpOnly、Secure、SameSite）的作用。边界：不讨论第三方追踪；不引入库；给出设置头的示例。验收：列出三个属性各自防住什么攻击；说明前端为什么读不到 HttpOnly 的值；给出一个本地验证步骤。"
+    "precise": "目标：说清 Cookie 的下发、携带与三个安全属性各自防住什么。边界：不讨论第三方追踪；不引入库；给出设置头的示例。验收：列出三个属性分别挡哪类攻击；说明前端为什么读不到 HttpOnly 的值；给出一条能当场跑的验证命令。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "三个属性各挡一类风险",
+    "title": "跨站点一次支付按钮，Cookie 为什么没跟来",
     "steps": [
       {
-        "label": "默认下发",
-        "caption": "登录成功后服务端 Set-Cookie，浏览器自动保存与携带",
-        "target": "自动携带",
+        "label": "登录时下发",
+        "caption": "响应头 Set-Cookie 把 sid 交给浏览器，属性跟着这一条走",
+        "target": "下发",
         "highlight": [
-          "default"
+          "set"
         ]
       },
       {
-        "label": "加 HttpOnly",
-        "caption": "脚本读不到值，XSS 拿不到这份凭证",
-        "target": "防脚本读取",
+        "label": "同站请求自动带",
+        "caption": "发往同一站点的请求，浏览器自己补上 Cookie 头",
+        "target": "同站",
         "highlight": [
-          "httponly"
+          "same-site"
         ]
       },
       {
-        "label": "加 Secure",
-        "caption": "只在 HTTPS 上传输，明文网络中不出现",
-        "target": "防明文截获",
+        "label": "跨站 POST 被拦",
+        "caption": "SameSite=Lax 的默认值不覆盖跨站 POST，请求到了服务端却没有身份",
+        "target": "跨站",
         "highlight": [
-          "secure"
+          "cross-site"
         ]
       },
       {
-        "label": "加 SameSite",
-        "caption": "跨站请求默认不带，挡住大部分 CSRF",
-        "target": "防跨站伪造",
+        "label": "两个属性各管一头",
+        "caption": "HttpOnly 管谁能读，Secure 管走不走明文通道",
+        "target": "属性",
         "highlight": [
-          "samesite"
+          "flags"
         ]
       }
     ],
     "mock": {
       "kind": "network",
-      "title": "登录后的响应头",
+      "title": "从活动页跨站 POST 到结算接口",
       "method": "POST",
-      "path": "/api/login",
+      "path": "/api/pay",
       "requestHeaders": [
-        "Content-Type: application/json"
+        "Origin: https://promo.example",
+        "Content-Type: application/json",
+        "（没有 Cookie 头：SameSite=Lax 不覆盖跨站 POST）"
       ],
-      "status": "200 OK",
-      "response": "Set-Cookie: sid=abc123; HttpOnly; Secure; SameSite=Lax; Max-Age=604800",
-      "note": "HttpOnly 让脚本读不到，Secure 只走 HTTPS，SameSite 挡住跨站携带"
+      "status": "401 Unauthorized",
+      "response": "{\n  \"error\": \"unauthorized\",\n  \"reason\": \"请求里没有 Cookie 头\"\n}",
+      "note": "登录时下发的那条是 HttpOnly; Secure; SameSite=Lax，站内一切正常，只有跨站 POST 不带它"
     }
   },
   "points": [
     {
       "title": "自动携带是双刃剑",
-      "body": "方便，但也意味着第三方页面可能诱导你的浏览器发请求，于是需要 SameSite 限制。 这一条的验收标准：把「自动携带是双刃剑」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "站内翻页一直正常，用户从活动邮件点「立即领取」按到结算页，登录态却没了。原因在 SameSite=Lax：它默认不带跨站请求，但留了一个例外——Cookie 是两分钟之内刚下发的，跨站 POST 也会带。于是同一份代码出现两种结果：用户在首页停三分钟再点，401；点完立刻点，成功。这种「偶发」被当成后端问题查了两周，实际是浏览器在按时间判断要不要放行。要么把这条入口改成顶层跳转的 GET，要么服务端显式接受同站的 POST。",
       "demo": {
         "kind": "chips",
         "items": [
           "SameSite=Lax",
           "Secure",
-          "HttpOnly"
+          "HttpOnly",
+          "Max-Age"
         ]
       }
     },
     {
-      "title": "HttpOnly 防脚本读取",
-      "body": "加了它，JavaScript 读不到值，XSS 拿到 Cookie 的路径就被堵住一半。 这一条的验收标准：把「HttpOnly 防脚本读取」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "HttpOnly 是逐条挂的",
+      "body": "检查自己站点的办法是逐条看响应头，而不是读代码：curl -sSI https://你的域名 | grep -i '^set-cookie'。一次响应里出现三条 Set-Cookie 是常态，属性不继承、不全局，漏写一条就漏一条保护。判断标准只有一条：这条能不能被 document.cookie 读到——能读到，就是没挂 HttpOnly。会话那条必须挂；埋点、语言偏好这类丢了不心疼的可以放开，但要在同一次检查里确认它确实不含身份信息，否则读得到的那条就成了整站的软肋。",
       "demo": {
         "kind": "code",
-        "text": "document.cookie  // 加了 HttpOnly 后读不到"
+        "text": "document.cookie  // 挂了 HttpOnly 的那条读不到"
       }
     },
     {
       "title": "不要往里塞敏感数据",
-      "body": "Cookie 只有几 KB，且每次请求都会随请求头上传。把用户资料或权限列表塞进去，会让每个请求都变慢，也更容易泄露。 另外，SameSite 三种取值：Strict 最严，跨站请求一律不带；Lax 是默认，顶层跳转带、其他跨站不带；None 必须同时加 Secure，否则浏览器拒绝写入。 这一条的验收标准：把「不要往里塞敏感数据」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "RFC 6265 第 6.1 节给浏览器的下限要求是：单个 Cookie 的名字、值与属性加起来至少要容得下 4096 字节，每个域至少要容得下 50 个 Cookie。4096 字节还得先扣掉属性本身的长度，四个属性写完就吃掉几十字节；更要紧的是这整段文本跟着每一个发往该域的请求走，图片、字体、接口一次不落。把权限列表或用户资料塞进去，等于让每个请求都多背一份，泄露面也一起放大。放一个不透明的 sid，其余在服务端按 id 查。",
       "demo": {
         "kind": "chips",
         "items": [
-          "只有 4KB",
+          "≤4096 字节",
           "每次请求都上传",
-          "别塞用户资料"
+          "只放过期时间与 sid"
         ]
       }
     }
   ],
   "quiz": {
-    "question": "哪个属性可以阻止 JavaScript 读取 Cookie 的值？",
+    "question": "用户从邮件里的活动页跨站 POST 到结算接口，登录态丢了，最先该怀疑什么？",
     "options": [
-      "HttpOnly",
-      "Secure",
-      "SameSite"
+      "Cookie 的 SameSite 取值，跨站 POST 默认不带 Lax Cookie",
+      "服务端把会话过期时间设得太短",
+      "浏览器把 Cookie 的内容截断了"
     ],
     "answer": 0,
-    "explain": "HttpOnly 让 Cookie 只走 HTTP 通道，脚本的 document.cookie 读不到值。Secure 限制只在 HTTPS 传输，防止明文被截获；SameSite 限制跨站携带，防的是 CSRF。三个属性各管一类风险，不能互相替代。 回到「Cookie」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「服务端把会话过期时间设得太短」解释不了「站内一切正常、只有从别的站点点进来才丢」：过期时间是绝对的，站内跳转同样会过期，不会挑来源。「浏览器把 Cookie 的内容截断了」需要 Cookie 超过 RFC 6265 保证的 4096 字节才会发生，而截断会让 document.cookie 和请求头同时缺一块，站内也会掉登录，不会只在跨站时出现。跨站 POST 丢会话正是 SameSite 默认值的边界，这条路径要么改成顶层跳转的 GET，要么在服务端为同站 POST 显式放行。"
   },
   "further": [
     {
@@ -125,8 +129,11 @@
     {
       "label": "MDN · SameSite 属性",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Headers/Set-Cookie/SameSite"
+    },
+    {
+      "label": "RFC 6265 · HTTP State Management Mechanism",
+      "url": "https://www.rfc-editor.org/rfc/rfc6265"
     }
   ],
-  "updated": "2026-11-22",
-  "summary": "登录后浏览器自动带上的那一小段文本，每次请求都跟着走。 用「Cookie」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "登录后浏览器自动带上的那一小段文本。三个属性各挡一类风险：HttpOnly 挡脚本读取，Secure 挡明文通道，SameSite 挡跨站代发，缺哪一个都只挡一半。"
 }

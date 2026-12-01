@@ -10,126 +10,126 @@
   ],
   "aliasNotes": {},
   "canonical": "cors",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "网络面板里怎么多出来一个 OPTIONS 请求，还失败了？",
   "definition": "预检是浏览器在发复杂跨域请求前先问服务端是否允许。",
-  "example": "带自定义头的 PUT 请求前，先发 OPTIONS。 实现「预检请求」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "预检是浏览器替你发的一次 OPTIONS，问的内容全在请求头里：Access-Control-Request-Method 说明接下来要用什么方法，Access-Control-Request-Headers 列出手上带的非简单头。服务端的回答在响应的同名头上：Allow-Origin、Allow-Methods、Allow-Headers。两边对不上就不发真正的请求，Network 面板里只剩一个红色的 OPTIONS，后面那条 POST 根本不会出现。所以看到「多了一个 OPTIONS，还失败了」，别去看业务接口的代码，去比对这两组头——请求里要的，响应里答应了没有。",
   "prerequisites": [
     "cors",
     "http2"
   ],
   "prompts": {
-    "vague": "我们前端带了个自定义头调用接口，浏览器先发了个 OPTIONS 还报错。怎么处理？",
-    "precise": "目标：让预检通过并减少不必要的预检。边界：只改这一组接口的响应头；不改前端请求方式；保留安全要求。验收：说明什么情况会触发预检；给出需要的三个响应头；演示预检通过后正式请求成功。"
+    "vague": "我们调接口的时候浏览器先发了个 OPTIONS，还报跨域错误，这什么情况？",
+    "precise": "目标：解释预检什么时候发生、失败时怎么定位。边界：只改跨域配置；不动业务逻辑；不放成 Allow-Origin: *。验收：说出简单请求与预检请求的分界；给出一次能复现的 curl 与真实响应；说明预检结果缓存多久、由哪个头控制。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "什么情况会触发预检",
+    "title": "一次带自定义头的跨域请求要发两趟",
     "steps": [
       {
-        "label": "判断是否复杂请求",
-        "caption": "自定义头、非简单方法都会触发",
-        "target": "触发",
+        "label": "浏览器先判复杂度",
+        "caption": "方法、头、Content-Type 三项都简单才算简单请求",
+        "target": "判定",
         "highlight": [
-          "trigger"
+          "simple"
         ]
       },
       {
-        "label": "先发 OPTIONS",
-        "caption": "询问允许的方法与头",
+        "label": "发 OPTIONS 问一遍",
+        "caption": "问句写在 Access-Control-Request-Method 与 Request-Headers 里",
         "target": "询问",
         "highlight": [
           "ask"
         ]
       },
       {
-        "label": "服务端回允许",
-        "caption": "方法、头与来源都要写全",
-        "target": "应答",
+        "label": "服务端逐项答应",
+        "caption": "Allow-Origin、Allow-Methods、Allow-Headers 少写一项就整单拒绝",
+        "target": "作答",
         "highlight": [
           "answer"
         ]
       },
       {
-        "label": "再发真实请求",
-        "caption": "通过后才发正式请求",
-        "target": "正式",
+        "label": "结果按 Max-Age 缓存",
+        "caption": "不写这个头就只有默认的 5 秒，等于每个请求前都站着一次往返",
+        "target": "缓存",
         "highlight": [
-          "real"
+          "cache"
         ]
       }
     ],
     "mock": {
       "kind": "network",
-      "title": "预检请求与正式请求",
+      "title": "预检请求被拒的那一次",
       "method": "OPTIONS",
-      "path": "/api/order",
+      "path": "/api/cart",
       "requestHeaders": [
-        "Origin: https://app.example.com",
-        "Access-Control-Request-Method: PUT",
+        "Origin: https://shop.example",
+        "Access-Control-Request-Method: POST",
         "Access-Control-Request-Headers: x-trace-id"
       ],
       "status": "204 No Content",
-      "response": "Access-Control-Allow-Origin: https://app.example.com\nAccess-Control-Allow-Methods: PUT\nAccess-Control-Allow-Headers: x-trace-id\nAccess-Control-Max-Age: 600",
-      "note": "自定义头触发预检；把三个允许头写全，并加 Max-Age 缓存结果"
+      "response": "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Methods: GET, POST\n（没有 Access-Control-Allow-Headers）",
+      "note": "请求要 x-trace-id，响应没答应，真正的 POST 不会发出"
     }
   },
   "points": [
     {
       "title": "三个头要写全",
-      "body": "来源、方法、允许头，缺一个预检就失败。 这一条的验收标准：把「三个头要写全」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "失败的时候别读服务端代码，直接把它复现出来：本地起一个只写了 Allow-Origin 与 Allow-Methods 的服务，然后 curl -sS -i -X OPTIONS http://127.0.0.1:8787/api/cart -H 'Origin: https://shop.example' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: x-trace-id'。真实响应是 204，头里只有 Access-Control-Allow-Origin: * 和 Access-Control-Allow-Methods: GET, POST，没有 Allow-Headers——请求要 x-trace-id，响应没答应，浏览器就不发那个 POST。诊断动作固定成一句：把 Request-Headers 逐项对着 Allow-Headers 勾，缺哪项就是哪项。",
       "demo": {
         "kind": "code",
-        "text": "Access-Control-Allow-Origin / -Methods / -Headers"
+        "text": "Access-Control-Allow-Headers: content-type, x-trace-id"
       }
     },
     {
       "title": "简单请求不预检",
-      "body": "GET 且无自定义头时浏览器直接发，不询问。 这一条的验收标准：把「简单请求不预检」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "什么时候会多出这个 OPTIONS，判据是「方法 + 头」两项都简单：方法只能是 GET、HEAD、POST；头只能带 Accept、Accept-Language、Content-Language、Content-Type 四个，且 Content-Type 只能是 application/x-www-form-urlencoded、multipart/form-data、text/plain 三个值之一。任何一项破格就升级成需要预检的请求。最容易踩的是最后一条：同一个 POST，表单提交不预检，改成 JSON 提交就预检——代码看起来只改了一个请求头，网络面板里却多了一次往返。",
       "demo": {
         "kind": "chips",
         "items": [
-          "GET 无自定义头",
-          "不预检",
-          "少一次往返"
+          "GET / HEAD / POST",
+          "四个允许的请求头",
+          "Content-Type 只能是那三个值"
         ]
       }
     },
     {
       "title": "预检可缓存",
-      "body": "设置 max-age 后，同类请求不必每次预检。 这一条的验收标准：把「预检可缓存」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "预检不是每个请求都发一次，浏览器会按 Access-Control-Max-Age 把结果缓存起来。这个头的默认值是 5 秒（MDN 的 CORS 文档），也就是说服务端不写它，等于每个跨域请求前面都站着一次完整往返；写成 86400 就是 24 小时。缓存的代价藏在运维那一侧：这 24 小时里改 CORS 配置不生效，改完以为没改对，回头又改一遍。所以发布后要验证配置变更，得等缓存过期，或者临时换个路径测。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "未缓存",
-            "width": "100%",
-            "value": "每请求多一次"
+            "label": "不写 Max-Age",
+            "width": "2%",
+            "value": "5 秒"
           },
           {
-            "label": "缓存 10 分钟",
-            "width": "20%",
-            "value": "省往返"
+            "label": "Max-Age: 86400",
+            "width": "100%",
+            "value": "24 小时"
           }
         ]
       }
     }
   ],
   "quiz": {
-    "question": "下面哪种请求会触发预检？",
+    "question": "上传接口一上线就报跨域错，Network 里那个 OPTIONS 返回了 204，缺的是什么？",
     "options": [
-      "带自定义请求头的 PUT",
-      "不带自定义头的 GET",
-      "加载一张图片"
+      "响应头里没有 Access-Control-Allow-Headers 提到请求里的自定义头",
+      "状态码该是 200 而不是 204",
+      "OPTIONS 请求应该带上用户的 Cookie"
     ],
     "answer": 0,
-    "explain": "预检针对「非简单请求」：使用了简单方法之外的动词（PUT、DELETE），或带自定义头、非简单内容类型。普通 GET 与图片加载不会触发，所以很多人只在接入带鉴权头的接口时才第一次遇到 OPTIONS。 回到「预检请求」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「状态码该是 200 而不是 204」错在把预检当普通接口看：它只回答头允不允许，204 空响应体是正常结果，浏览器不按状态码判成败。「OPTIONS 请求应该带上 Cookie」方向反了：预检本身不带凭据，带凭据的是它后面那个真请求，而凭据能不能带由 Access-Control-Allow-Credentials 决定，与预检无关。预检失败几乎总是「请求要的东西」和「响应答应的东西」对不上，Allow-Headers 漏了请求里的自定义头是其中最常见的一处。"
   },
   "further": [
     {
-      "label": "MDN · CORS 预检",
-      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS#preflighted_requests"
+      "label": "MDN · 跨源资源共享（CORS）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
     }
   ],
-  "summary": "带自定义头的请求，浏览器会先发一个 OPTIONS 问一句行不行。 用「预检请求」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "预检是浏览器替你先问一次：方法、头、来源三项要对上；简单请求不预检，结果按 Max-Age 缓存，默认只有 5 秒。"
 }

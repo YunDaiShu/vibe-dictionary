@@ -13,102 +13,87 @@
     "WebP": "一种现代图片格式，体积比 JPEG 小"
   },
   "canonical": "bundle-size",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "同样一张图，我的页面比别人的大好几倍，是不是格式选错了？",
   "definition": "图片格式决定压缩方式与体积，选错会让页面白白变重。",
-  "example": "同一张照片 JPEG 240KB，WebP 96KB，AVIF 54KB。 实现「图片格式」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "同一张 800×600 的商品图，三种格式的体积差了一个数量级：JPEG 是 66,798 字节，WebP 是 56,572 字节，PNG 是 546,810 字节——PNG 是 JPEG 的八倍多。差别不在压缩算法先进不先进，而在前提不同：JPEG 和 WebP 是有损的，扔掉的是人眼不敏感的高频细节，一张照片本来就满是噪点，扔了看不出来；PNG 无损，每个像素都原样存，照片的细节全留下来，结果必然大。所以「选错格式」的典型样子不是选了老的，而是拿无损格式存照片。",
   "prerequisites": [
     "bundle-size"
   ],
   "prompts": {
-    "vague": "我页面上图片很大，加载慢。听说换格式能小一半，是真的吗？该换成什么？",
-    "precise": "目标：给页面图片选出体积最小的可用格式。边界：不改布局与尺寸；保留原图备份；旧浏览器要能回退。验收：给出三张图在 JPEG/WebP/AVIF 下的体积对比；说明用 picture 标签如何回退；加载前后首屏时间各是多少。"
+    "vague": "我们页面上的图特别大，用户说加载慢，要不要全换成 WebP？",
+    "precise": "目标：按图片内容类型选格式，并给出可量的体积对比。边界：只处理图片资源；不改布局与响应式逻辑；不引入在线转码服务。验收：给出照片与图形两类各自的格式选择；说明透明通道的限制；给出一条能量出体积的命令。"
   },
   "flow": {
     "kind": "mini-browser",
-    "title": "同一张图的四种格式",
+    "title": "一张图从原稿到上线的四个岔口",
     "steps": [
       {
-        "label": "PNG 无损",
-        "caption": "截图与图标合适，照片会非常大",
-        "target": "PNG",
+        "label": "先看内容类型",
+        "caption": "照片、线稿、图标、动画，四类各有各的合适格式",
+        "target": "分类",
         "highlight": [
-          "png"
+          "kind"
         ]
       },
       {
-        "label": "JPEG 有损",
-        "caption": "照片默认选择，但不支持透明",
-        "target": "JPEG",
+        "label": "再看要不要透明",
+        "caption": "有 alpha 通道的图进不了 JPEG，硬转会填成黑底",
+        "target": "透明",
         "highlight": [
-          "jpeg"
+          "alpha"
         ]
       },
       {
-        "label": "WebP",
-        "caption": "体积比 JPEG 小三四成，兼容性好",
-        "target": "WebP",
+        "label": "量一遍再决定换不换",
+        "caption": "按体积排序，先动最大的那两张",
+        "target": "量化",
         "highlight": [
-          "webp"
+          "measure"
         ]
       },
       {
-        "label": "AVIF",
-        "caption": "更小，但编码慢、老旧设备不支持",
-        "target": "AVIF",
+        "label": "给旧设备留退路",
+        "caption": "picture 元素里放回退格式，不支持时自动降级",
+        "target": "回退",
         "highlight": [
-          "avif"
+          "fallback"
         ]
       }
     ],
     "mock": {
       "kind": "duo",
-      "title": "同一张图的体积",
+      "title": "同一张 800×600 商品图，三种存法",
       "panes": [
         {
-          "title": "PNG",
+          "title": "JPEG（照片的正确选择）",
+          "tone": "good",
+          "head": [
+            "质量",
+            "体积"
+          ],
+          "rows": [
+            [
+              "80",
+              "66,798 B"
+            ]
+          ],
+          "note": "有损，但照片的噪点本来就盖住了损失"
+        },
+        {
+          "title": "PNG（无损存照片）",
           "tone": "bad",
           "head": [
-            "体积",
-            "适用"
+            "模式",
+            "体积"
           ],
           "rows": [
             [
-              "1.8MB",
-              "图标/截图"
+              "无损",
+              "546,810 B"
             ]
           ],
-          "note": "照片用它最浪费"
-        },
-        {
-          "title": "JPEG",
-          "tone": "good",
-          "head": [
-            "体积",
-            "适用"
-          ],
-          "rows": [
-            [
-              "240KB",
-              "照片"
-            ]
-          ],
-          "note": "不支持透明"
-        },
-        {
-          "title": "WebP",
-          "tone": "good",
-          "head": [
-            "体积",
-            "适用"
-          ],
-          "rows": [
-            [
-              "96KB",
-              "通用"
-            ]
-          ],
-          "note": "同清晰度更小"
+          "note": "八倍多，多出来的全是没人看得到的细节"
         }
       ]
     }
@@ -116,59 +101,64 @@
   "points": [
     {
       "title": "照片与图形分开选",
-      "body": "照片用 JPEG 或 WebP，图标与截图用 PNG 或 SVG。用错格式体积会差十倍。 这一条的验收标准：把「照片与图形分开选」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "照片 → JPEG / WebP",
-          "图标截图 → PNG / SVG"
-        ]
-      }
-    },
-    {
-      "title": "先量再换",
-      "body": "同一张图导出三种格式，量完再决定。凭感觉换格式常常换来换去差别不大。 这一条的验收标准：把「先量再换」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一张 800×600 的图实测三种存法：JPEG 66,798 字节、WebP 56,572 字节、PNG 546,810 字节，PNG 是 JPEG 的八倍多。差别源于前提：JPEG 与 WebP 有损，丢掉的是人眼不敏感的高频细节，照片满身噪点，丢了看不出来；PNG 无损，每个像素原样保留，照片的细节全存下来，大是必然。反过来，图标、线稿、纯色底这类只有少量颜色的图，PNG 往往比 JPEG 更小，而且边缘不会糊出一圈灰晕——判据是「这张图有没有大量连续的色彩过渡」，不是「新旧」。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "同一张图 PNG",
-            "width": "100%",
-            "value": "1.8MB"
+            "label": "WebP 80",
+            "width": "10%",
+            "value": "56,572 B"
           },
           {
-            "label": "WebP",
-            "width": "6%",
-            "value": "96KB"
+            "label": "JPEG 80",
+            "width": "12%",
+            "value": "66,798 B"
+          },
+          {
+            "label": "PNG 无损",
+            "width": "100%",
+            "value": "546,810 B"
           }
         ]
       }
     },
     {
-      "title": "给旧设备留退路",
-      "body": "用 picture 提供 AVIF、WebP、JPEG 三份，浏览器自己挑第一个能用的。 这一条的验收标准：把「给旧设备留退路」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "透明通道进不了 JPEG",
+      "body": "设计师给的 PNG 带透明背景，构建脚本一把梭全转 JPEG，上线后商品图的白底变成纯黑块：JPEG 没有 alpha 通道，透明区域按底色填，填什么得由转码参数决定。这个错不会报错，也不会在构建日志里留一行警告，只能靠眼睛在图库里翻出来。要保住透明，就留在 PNG 或 WebP；确实要出 JPEG，必须在转码时显式铺一层底色——这一层底色要写进脚本，不能指望转码库替你猜。",
       "demo": {
         "kind": "code",
-        "text": "<picture><source type=\"image/avif\"><source type=\"image/webp\"><img src=\"a.jpg\"></picture>"
+        "text": "sharp(in).flatten({ background: '#ffffff' }).jpeg({ quality: 80 })"
+      }
+    },
+    {
+      "title": "先量再换",
+      "body": "换格式之前先量，别凭印象动手：file --mime-type 看清它到底是什么（.jpg 后缀里躺着 PNG 的事故很常见），再按体积排序挑嫌疑犯。多数页面里，前两张图就占了大半体积，把剩下十几张小图从 PNG 换成 WebP 省不下多少，反而给每张图多添一次回退分支。量的时候顺手核对尺寸：一张 2400 像素宽的图在 360 宽的卡片里显示，先缩到 720 再谈格式，收益比换编码大得多。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "file --mime-type",
+          "按体积排序",
+          "先缩尺寸再换编码"
+        ]
       }
     }
   ],
   "quiz": {
-    "question": "一张商品照片最不该用哪种格式？",
+    "question": "一张带透明背景的 PNG 商品图转成 JPEG 后，最可能出现什么问题？",
     "options": [
-      "PNG",
-      "WebP",
-      "JPEG"
+      "透明区域被填成黑色或别的底色",
+      "文件体积涨到原来的好几倍",
+      "颜色数量被压到 256 色以内"
     ],
     "answer": 0,
-    "explain": "PNG 是无损格式，为截图、图标、需要透明通道的素材设计。用它存照片，体积会膨胀好几倍，而画质提升肉眼几乎看不出；反过来，把图标存成 JPEG，边缘会出现明显噪点。 回到「图片格式」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「文件体积涨到原来的好几倍」与事实相反：JPEG 是有损压缩，同类照片转过去通常更小，省下的正是那些看不见的细节，同一张图实测是 66,798 字节对 546,810 字节。「颜色数量被压到 256 色以内」是 GIF 和索引色 PNG 的限制，JPEG 是 24 位真彩色，不干这件事。JPEG 缺的是 alpha 通道，透明的地方只能被填成某个底色，填什么由转码参数决定——所以要保住透明就留在 PNG/WebP，非要转 JPEG 就得在脚本里显式指定底色。"
   },
   "further": [
     {
-      "label": "web.dev · 图片格式选择",
-      "url": "https://web.dev/articles/choose-the-right-image-format"
+      "label": "MDN · Image file type and format guide",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types"
     }
   ],
-  "subcategory": "加载与性能",
-  "summary": "同一张图存成 PNG 还是 WebP，体积能差十倍。 用「图片格式」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "有大量色彩过渡的照片用有损格式，线条与纯色的图形用无损格式；透明图别进 JPEG，换格式之前先量体积与尺寸。"
 }

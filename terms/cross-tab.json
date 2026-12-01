@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "cookie",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我在一个标签页退出登录，另一个标签页还显示已登录，怎么同步？",
   "definition": "跨页通信让同一站点的多个标签页之间传递状态变化。",
-  "example": "退出登录后广播事件，其他标签页一起跳转。 实现「跨页通信」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "用户开着三个标签页，在其中一个点了退出。A 页清掉令牌、写入 localStorage，另外两个页面上的 storage 监听被唤醒，各自跳到登录页。这里有个常被写错的细节：A 自己收不到自己写入触发的事件，所以「写完之后本地也要走一遍登出逻辑」得单独补一行，否则发起退出的那个页面反而还显示着登录状态。",
   "prerequisites": [
     "cookie",
     "cache"
@@ -94,7 +94,7 @@
   "points": [
     {
       "title": "storage 事件最省事",
-      "body": "同源其他标签页会自动收到，不需要额外依赖。 这一条的验收标准：把「storage 事件最省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "验证很短：开两个同源标签页，在 A 里执行 localStorage.setItem('probe', String(Date.now()))，看 B 的控制台有没有打出事件对象，再回头看 A 自己——什么都没有。这不是 bug，规范写明了写入的那个窗口不触发、同源的其他窗口才触发。由此有一条纪律：监听函数里只同步状态，不要再写一次 storage，否则两个页面互相唤醒，能来回打成死循环。",
       "demo": {
         "kind": "code",
         "text": "localStorage.setItem('logout', Date.now())\nwindow.addEventListener('storage', onSync)"
@@ -102,7 +102,7 @@
     },
     {
       "title": "BroadcastChannel 更清晰",
-      "body": "它是专为跨页消息设计的，能直接传结构化数据，比塞进存储再读回干净得多。 这一条的验收标准：把「BroadcastChannel 更清晰」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "把退出事件塞进 localStorage 的前提是「每次都写一个不同的值」：同一个值写两次，值没变，事件就不触发，用户第二次退出时另一个标签页收不到通知。BroadcastChannel 没有这个约束——postMessage 传的是对象，同样的事件发两次就是两条消息，不用靠时间戳伪造一个「变了的值」。它同样只对同源文档生效，也一样收不到自己发的那条。",
       "demo": {
         "kind": "code",
         "text": "const ch = new BroadcastChannel('auth'); ch.postMessage({ type: 'logout' })"
@@ -110,7 +110,7 @@
     },
     {
       "title": "轮询是最后手段",
-      "body": "定时问服务器既有秒级延迟，又产生大量无用请求，只适合兜底。 这一条的验收标准：把「轮询是最后手段」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "每 2 秒问一次服务器，单标签页一天就是 43200 次请求，开三个标签页是 129600 次；这些轮次里绝大多数什么变化都没带来。它唯一站得住的地方是「登出发生在浏览器之外」——用户在手机 App 里退了，网页这边没有任何本地事件可听，此时只能靠服务端告知，轮询或长连接都行。把它当默认方案，等于用一个稳定产生噪声的定时器，替代一个本来就有的事件。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -136,13 +136,17 @@
       "用 iframe 互相通信"
     ],
     "answer": 0,
-    "explain": "storage 事件专为同源共享数据设计：一个标签页写入，其他标签页立刻收到通知，零依赖、零请求、不占带宽。轮询要定时问服务器，iframe 方案要维护一个隐藏窗口，两者都明显更重，也更难清理。 回到「跨页通信」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「每两秒请求一次服务器」错在把一个本地就有的事件换成了网络往返：同源标签页本来共享 localStorage，写入的一方会唤醒其他页面，一天能省掉 43200 次请求。「用 iframe 互相通信」错在引入了一个要常驻、要维护加载与销毁的隐藏窗口，而它传数据最后仍然得靠 postMessage 交回父页面，比直接监听 storage 多出整整一层。"
   },
   "further": [
     {
       "label": "MDN · BroadcastChannel",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/BroadcastChannel"
+    },
+    {
+      "label": "MDN · storage 事件",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event"
     }
   ],
-  "summary": "一个标签页退出登录，其他标签页也得跟着退。 用「跨页通信」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "一个标签页退了，别的标签页要跟着退；写入的那个自己收不到通知，这一行得单独补。"
 }
