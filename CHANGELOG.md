@@ -1,5 +1,57 @@
 # 更新记录
 
+## 0.25.0 — 黑名单外链清零（55 + 2 条）
+
+### 结果
+
+全站 `terms/` 与 `styles/` 里**黑名单域名引用归零**：
+
+```
+修前 67 条（docs.anthropic.com 28 · web.dev 15 · platform.openai.com 11 · dev.mysql.com 7
+             sre.google 3 · docs.docker.com 2 · developers.google.com 1）
+修后 0 条
+```
+
+其中 54 条换成实测 200 的一手来源、1 条删除（同文件已有等价来源）、2 条是我合并后补的漏网（`list-virtualization` 与 `styles/bento.json` 各一条 web.dev）。
+
+### 各域名的替换去向
+
+| 原域名 | 条数 | 去向 |
+|---|---|---|
+| `docs.anthropic.com` | 23 | `anthropic.com/research/*`、`claude.com/resources/articles/*`、arXiv、RFC 2119 |
+| `web.dev` | 10 | MDN、W3C TR / WAI |
+| `platform.openai.com` | 9 | arXiv、`github.com/openai/*`、12factor.net、JSON Schema、AWS Bedrock |
+| `dev.mysql.com` | 7 | PostgreSQL、SQLite、Redis 官方手册 |
+| `sre.google` | 3 | Prometheus、martinfowler.com、AWS Builders' Library |
+| `docs.docker.com` | 2 | Kubernetes、man7.org |
+| `developers.google.com` | 1 | RFC 9309 |
+
+`docs.anthropic.com` 有一条关键发现：该域的 `/engineering/*` 路径会 **301 到 `www.anthropic.com/research/*`**，是绕开区域封锁的可用通道——不是所有路径都被拦。
+
+### 这一轮核验方法的完整教训
+
+七种假信号，前五种会让人把好链接当坏的换掉：
+
+| 假信号 | 判别 | 实例 |
+|---|---|---|
+| 200 但落到区域封锁页 | 看 `url_effective` | `docs.anthropic.com` → `claude.com/app-unavailable-in-region` |
+| 200 但标题为空 | 加 `--compressed` | `developers.weixin.qq.com` 强制 gzip；裸 Markdown 本来没标题 |
+| 403 但是人机挑战 | 换普通 UA（别伪装浏览器 UA） | `w3.org`、`iso.org` |
+| 200 但是 SPA 占位标题 | 读正文关键词 | `ant.design` |
+| 000 但是并发限速 | 串行复测 | MDN |
+| `<title>` 跨多行 | 别按行 grep | `grafana.com` |
+| `<title>` 带属性 | 正则要写成 `<title[^>]*>` | `react.dev` 的 `<title data-next-head="">` |
+
+### 遗留（结构性，不是缺陷）
+
+- `annotations`（33 条）与 `subcategory`（27 条）两个死字段，`tools/` 里零引用。
+- `aliasNotes` 是死数据（`build.mjs` 不读它），453 条缺说明属于"填了也不显示"。
+- `step.highlight` 同样是死数据：2812 步携带，0 步生效。
+- 480 条 `quiz.explain` 未逐字点名两个错项（只报数，未修）。
+- 40 条自测题选项长度差 >4 倍（只报数，最离谱的 14 条已修）。
+
+这三处"死数据"值得单独决定：要么让渲染器真的消费它们，要么整字段删掉——现在是纯负担，还诱使 agent 把内容写进看不见的地方（`fix-gj` 就踩过：把「部分应用」移进 `aliasNotes` 等于没写）。
+
 ## 0.24.0 — 修 51 处外链与内容（六个修复批合并）
 
 ### 外链：约 38 条失效链接换成实测可达的一手来源
