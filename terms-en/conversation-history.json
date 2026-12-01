@@ -1,0 +1,55 @@
+{
+  "slug": "conversation-history",
+  "question": "How does it still know what I said earlier, and is it keeping every chat I have ever had?",
+  "definition": "Conversation history is the earlier turns of a chat resent with every new request, and that resend is where multi-turn memory comes from.",
+  "example": "On the second turn you say that button, and it picks the login button because the previous turn named it. Nothing was remembered between the two requests: the first turn was simply sent again, attached to the second.",
+  "summary": "The memory is a transcript that travels with each request, so how much to keep and how much to compress is a bill, and pronouns depend on keeping the last few turns intact.",
+  "prompts": {
+    "vague": "Why does it start forgetting things after a long chat, so that stuff I said earlier is just gone?",
+    "precise": "Goal: manage the history of a multi-turn conversation so a long one keeps the context that matters. Boundary: turn trimming only; keep the recent turns plus a short global note; do not add a vector store. Acceptance: show how the history enters the request; give the trimming rule; show what happens when the context outgrows the window."
+  },
+  "points": [
+    {
+      "title": "Memory is billed by the turn",
+      "body": "Every earlier turn sits inside the request and is paid for on each call that follows it, so keeping everything is expensive and keeping almost nothing loses the thread. Match the number of turns to the job: a chat runs on three to five, a task with state in it is worth carrying ten, and a few lines of global notes go on top of either."
+    },
+    {
+      "title": "Compress old turns instead of dropping them",
+      "body": "A turn on its way out of the window does not have to vanish. Fold the decisions in it into two or three lines kept near the top, and the interface choice from turn two and the preference stated in turn three stay in front of the model for a few dozen tokens instead of a full turn. Dropping it outright is cheaper still, and it is also how an afternoon gets spent re-explaining a decision the team had already made."
+    },
+    {
+      "title": "That one points at the previous turn",
+      "body": "People refer back instead of repeating themselves: the button, the file we discussed, that number. Cut the recent turns and the referent is gone, so the model has to guess at what the user can still see on screen. Keep the last few turns word for word and compress the older ones, because the near turns are where the pointing happens."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Accumulate",
+        "caption": "Each question and each answer is appended to the transcript."
+      },
+      {
+        "label": "Carry",
+        "caption": "The next request sends the transcript along with the new turn."
+      },
+      {
+        "label": "Approach the ceiling",
+        "caption": "The transcript grows toward the window limit and every call costs more."
+      },
+      {
+        "label": "Trim",
+        "caption": "Keep the recent turns verbatim and fold the older ones into notes."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The transcript is nearly at the window limit and an important decision was made in turn two. What keeps it usable?",
+    "options": [
+      "Keep the last few turns and fold the turn two decision into a short note at the top",
+      "Keep the first few turns word for word and drop every turn that came after them",
+      "Resend every turn in full on each request so that nothing can ever be lost"
+    ],
+    "answer": 0,
+    "explain": "\"Keep the first few turns word for word and drop every turn that came after them\" is wrong: it keeps the decision and throws away the turns the user is pointing at, so the screen mentioned by name has nothing behind it by turn twelve. \"Resend every turn in full on each request so that nothing can ever be lost\" is wrong too: it cannot get past the window at all, since the resend is what reached the limit, and paying for the whole transcript on every call is the most expensive version of the same failure. Keeping the recent turns while folding the older decision into two or three lines spends a few dozen tokens instead of a whole turn."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "prompt-chain",
+  "question": "One prompt that analyses and then writes the code does both badly. Should it be two prompts?",
+  "definition": "Prompt chaining splits one hard request into steps, where each step's output becomes the input to the next step.",
+  "example": "Ask for the plan first and nothing else: the pieces, the order, the open questions. Read it, fix the one wrong assumption, then send that plan back as the input to a second request that writes the implementation. The second call never sees the original question, only the plan, which is exactly why a bad plan has to be caught before it travels any further.",
+  "summary": "A hard job becomes steps a person can check, each step's output feeds the next, and the chain costs more calls than the single request it replaced.",
+  "prompts": {
+    "vague": "I asked for the analysis and the implementation in one go, and the analysis came out vague and the code came out wrong. How should this be split?",
+    "precise": "Goal: turn one oversized request into three steps that can each be checked. Boundary: split this one flow only; add no external service; every step must produce output a person can verify. Acceptance: state what decides where the cuts go; give the input and the output of each step; name the new cost that comes with the longer chain."
+  },
+  "points": [
+    {
+      "title": "One step, one job",
+      "body": "A model that reasons and produces at the same time does both less well, because the two jobs compete for the same output budget. Separating them is the point: the analysis step can be long and partly wrong and still be useful, since it gets read and corrected, while the writing step that starts from a settled plan has nothing left to decide. This is the shape Least-to-Most prompting describes, where a problem is decomposed first and the sub-problems are then solved in order."
+    },
+    {
+      "title": "The joins have to be inspectable",
+      "body": "The value of a chain sits at the seam, not at the steps. If a step's output cannot be read by a person in a few seconds, the chain is one request with extra latency. Print the intermediate, keep it in the same form on every run, and put the human check exactly where a mistake would be cheapest to catch rather than at the end where it is most expensive."
+    },
+    {
+      "title": "A longer chain costs more",
+      "body": "Each step carries its own context, so cost accumulates by step rather than by task: three steps that each resend the same background come to roughly three times the input. A chain earns that when a wrong intermediate would have been costly to discover at the end, and it is a straight loss when the task was never hard enough to need the seam in the first place."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "List the pieces",
+        "caption": "Analysis only; no code is written in this step."
+      },
+      {
+        "label": "Read the result",
+        "caption": "Fix the wrong assumption before it travels downstream."
+      },
+      {
+        "label": "Build from the plan",
+        "caption": "The input is the plan, not the original question."
+      },
+      {
+        "label": "Check against it",
+        "caption": "The same list verifies what came back out."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does splitting a hard request into a chain buy most directly?",
+    "options": [
+      "Fewer tokens over the whole task than one request",
+      "Each output can be checked before the next step uses it",
+      "Faster answers, since each step has a smaller job"
+    ],
+    "answer": 1,
+    "explain": "\"Fewer tokens over the whole task than one request\" is wrong: it is the opposite of what usually happens, since every step resends the context it needs and three steps cost more input than one request that carried the same background once. \"Faster answers, since each step has a smaller job\" is wrong too: it counts calls instead of the whole run, and the total wait grows with every round trip added between the user and the result. What the chain adds is a seam a person can inspect, which is why a wrong analysis stops at step one instead of surfacing inside the code."
+  }
+}

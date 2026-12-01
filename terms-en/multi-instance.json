@@ -1,0 +1,56 @@
+{
+  "slug": "multi-instance",
+  "question": "The same service is running three times over. Which copy does a request land on?",
+  "definition": "Multi-instance means running the same service several times behind a balancer so load and failure are shared across the copies.",
+  "example": "Three API instances sit behind a load balancer, health checks pull a failing one out, and traffic splits across the survivors. Configuration drift makes instances behave differently, so configuration is pushed from one place and validated on arrival. A scaling drill adds an instance and traffic reaches it without anyone routing it by hand. A canary release goes out in batches of instances, and a bad batch stops the rollout.",
+  "summary": "Instances stay stateless, health checks have to be honest, logs get collected. Statelessness is the premise: once any instance can serve any request, scaling is adding a machine.",
+  "prompts": {
+    "vague": "Help me work out how to deploy this service as multiple instances.",
+    "precise": "Goal: design a multi-instance deployment. Boundaries: stateless services only; no framework to adopt. Acceptance: instances hold no local state; the balancer's health check matches reality; one instance failing loses no request; configuration is identical across instances; logs land in one place; scaling is adding an instance."
+  },
+  "points": [
+    {
+      "title": "Instances have to be stateless",
+      "body": "Sessions and local caches are what break multi-instance. State goes to shared storage so any instance can serve any request, because an instance that remembers something is one the balancer can route away from at the worst possible moment, and the request that depended on that memory fails for no visible reason."
+    },
+    {
+      "title": "Health checks have to be honest",
+      "body": "An instance that is up but cannot do the work has to be taken out. That means the check covers its dependencies, the database and the cache and the downstream calls, rather than answering 200 because the process is alive. A process-level probe keeps a broken instance in rotation and every third request fails while the monitoring says the fleet is healthy."
+    },
+    {
+      "title": "Logs have to be collected",
+      "body": "Three instances means three logs. Left where they are, debugging is guesswork: the error turns up in one file and there is no way to tell what the other two saw for the same request. One place to look, correlated by request ID, turns three logs into a single trace."
+    }
+  ],
+  "flow": {
+    "title": "How one request reaches three instances",
+    "steps": [
+      {
+        "label": "Request arrives",
+        "caption": "It reaches the load balancer, not an instance directly."
+      },
+      {
+        "label": "Pick an instance",
+        "caption": "A policy chooses among the ones marked healthy."
+      },
+      {
+        "label": "The instance works",
+        "caption": "Any of them can serve it, because none holds state."
+      },
+      {
+        "label": "Failure is removed",
+        "caption": "A failing instance leaves rotation and users notice nothing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the first prerequisite for running several instances?",
+    "options": [
+      "Identical configuration on every instance",
+      "Container technology for packaging the service",
+      "Instances that hold no local state"
+    ],
+    "answer": 2,
+    "explain": "\"Identical configuration on every instance\" is a prerequisite for behaving correctly, not the one that makes multi-instance possible: configuration can be pushed and validated, and a service holding a session in memory still cannot be routed freely. \"Container technology for packaging the service\" is a tooling choice, and the same problem appears with three processes on three machines and no containers anywhere. Statelessness is the architectural condition, because only when any instance can serve any request does a new machine add capacity, and local sessions and caches are what force a request back to one specific copy."
+  }
+}

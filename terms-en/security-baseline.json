@@ -1,0 +1,56 @@
+{
+  "slug": "security-baseline",
+  "question": "The pre-release checklist was signed off and an outside scan still found a hole. What was the checklist worth?",
+  "definition": "A security baseline is the short list of requirements that must hold before every release, each one checkable by a script.",
+  "example": "Give each of the three lowest requirements a command before anyone talks about a checklist. Secrets: grep -rEn 'sk-[A-Za-z0-9-]{20,}|AKIA[0-9A-Z]{16}' --include=*.mjs --include=*.json . prints nothing on a clean repository, but zero lines only means nothing was found, so plant a fake key, scan again, watch the hit appear, delete the file and scan back to zero; only then has the rule been shown to run. Headers: request the live homepage and check that Strict-Transport-Security is there and that max-age is counted in seconds, since RFC 6797 uses max-age=7776000 for 90 days while max-age=90 is a minute and a half. Dependencies: run an audit in CI and hold the release on a high severity finding. All three have to answer pass or fail from one command.",
+  "summary": "A baseline is the gate in front of a release, and it only counts as a gate if it is a command with an exit code; three requirements, three checks, and red means no deploy.",
+  "prompts": {
+    "vague": "A scanner says we are missing a pile of security basics. Should we write a checklist and go through it before each release?",
+    "precise": "Goal: reduce the release safety net to three requirements that each produce a pass or fail from one command. Boundaries: secrets, response headers and dependency audit only; no new tooling beyond the existing CI. Acceptance: show the command for each item; show how a check is proven to fire before it is trusted; give the exit code convention and where it hooks into the pipeline."
+  },
+  "points": [
+    {
+      "title": "A check that never fired is unverified",
+      "body": "The first requirement is the easiest to turn into decoration: no hardcoded secrets. One command decides whether the check works, and the grep above prints zero lines on a clean repository, which only means nothing was found, not that the check is effective. To prove the rule really runs, create a file with a fake key, scan again, watch the matching line show up, delete the file and scan back to zero lines; two different results is the bar. A check that has never matched anything and a check that does not exist behave identically on the night of an incident."
+    },
+    {
+      "title": "Gaps happen on the busiest night",
+      "body": "Scripting is not about speed, it is about running when nobody is watching. A real scene: the release is set for 23:40, item five on the list is to confirm the HSTS header has been added, the front end rolled back twice, the list went round the group chat three times, and item five was skipped. On day three an external scan reported that the domain still served plain HTTP; that item had sat on the list for half a year without ever being missed, and it was missed on the one night everything was on fire. Move it out of the list and into the pipeline and the next release of the same repository goes red at build time, with nobody needing to remember anything. People do not drop what they remember; the problem is that on release night a person is remembering five things at once."
+    },
+    {
+      "title": "Check the unit, not the presence",
+      "body": "For the header item the unit is what needs checking. The Strict-Transport-Security max-age value is counted in seconds and is required: RFC 6797 gives max-age=7776000 as its example, and 7776000 divided by 86400 is 90 days. A configuration that writes max-age=90 meaning ninety days leaves the browser remembering for ninety seconds, so the protection has expired before the user comes back, while the header itself looks completely normal and not one character in a screenshot is wrong. The only way to catch it is arithmetic: divide the value the live site returns by 86400 and see whether it equals the number of days you meant to write, then confirm includeSubDomains is present, because it decides whether subdomains are covered too. Once this item is an assertion, later headers such as content security policy and Referrer-Policy reuse the same shape."
+    }
+  ],
+  "flow": {
+    "title": "From a list to a gate",
+    "steps": [
+      {
+        "label": "Name the minimums",
+        "caption": "Headers, secrets and dependencies to start with, each one decidable rather than aspirational."
+      },
+      {
+        "label": "One command each",
+        "caption": "Every item answers pass or fail with an exit code instead of a report someone has to read."
+      },
+      {
+        "label": "Hook it to the build",
+        "caption": "Run it in the pipeline so a red check means there is no deploy button to press."
+      },
+      {
+        "label": "Keep it short",
+        "caption": "Add an item only when the threat changed, and merge near-duplicates instead of letting the list grow."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a security baseline have to be checked by a script?",
+    "options": [
+      "A script runs faster, so the check costs only a few seconds",
+      "Automated checks leave a complete audit trail behind",
+      "A manual checklist gets skipped when the schedule slips, and a script runs every time"
+    ],
+    "answer": 2,
+    "explain": "One option says \"A script runs faster, so the check costs only a few seconds\", which mistakes cost for purpose: the grep takes under a second and a human check takes minutes, both of them noise beside a release, and skipping the check altogether is faster still, which is exactly what a baseline exists to prevent. Another says \"Automated checks leave a complete audit trail behind\", which is a by-product and not a reason: a log proves that a check ran and never that it decided anything, and a check that always returns green leaves a beautiful trail while stopping nothing. What repeatability buys is that the same commit and the same script produce the same verdict, while a human verdict depends on the hour, the workload and the memory, and on release night all three are usually against you."
+  }
+}

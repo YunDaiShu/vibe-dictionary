@@ -1,0 +1,56 @@
+{
+  "slug": "structured-planning",
+  "question": "Give the assistant a big job and it drifts from one thing to another. Can I make it write a plan first and then stick to it?",
+  "definition": "Structured planning asks the model for a numbered plan with an acceptance test per step before any work begins.",
+  "example": "Three steps come back before anything runs: find the data, write the script, run the check. Each carries what will be true when it is finished, which for the first is three sources with their addresses attached rather than look into the data. During execution the plan holds, and when a step turns out to be wrong the run stops and says so instead of quietly taking a different route.",
+  "summary": "Ask for five steps or fewer, each with a test that says when it is done, and stop to report when the plan stops fitting.",
+  "prompts": {
+    "vague": "I asked for one small change and got a rewrite of four files. Maybe it needs to plan first? What should the plan actually contain?",
+    "precise": "Goal: a plan the work can be checked against, before the work happens. Boundaries: no more than five steps, no step without a completion test, and no silent change of direction mid-run. Acceptance: the plan as written, the test attached to each step, what happens when a test fails, and how a deviation is reported."
+  },
+  "points": [
+    {
+      "title": "Every step needs a test",
+      "body": "Look into the data is not a step; three sources with their addresses written down is. The difference is whether a reader can say yes or no at the end of it without asking the model for an opinion. That test is what the rest of the run is checked against, and writing it exposes the step that was never clear in the first place: if no completion test can be phrased, the step is a wish and the first thing it will do is expand to fill the whole task. Failing to write a test early is cheaper than failing to notice later."
+    },
+    {
+      "title": "Five steps, then split the task",
+      "body": "The longer the plan, the more chances it has to lose its place in the middle, and the more expensive checking becomes, since every step is also a review. Beyond five steps the usual cause is not thoroughness but size: the goal is too large to finish in one run, and the plan is compensating for that by adding detail. Splitting it into two tasks with a plan each is the smaller move, and it gives the second half a fresh context rather than a long history of the first."
+    },
+    {
+      "title": "A deviation has to be spoken",
+      "body": "Plans go wrong in execution, and the failure mode worth designing against is the quiet detour: the third step does not work, the run improvises a fourth, and the report at the end describes something nobody asked for. The rule is to stop, name the step that did not hold, and say what the new route would be, so the change is a decision rather than a discovery. That keeps the output traceable and, more practically, it keeps the plan correctable: a plan that can be revised survives the run, one that is abandoned halfway is discarded."
+    }
+  ],
+  "flow": {
+    "title": "Plan first, then act",
+    "steps": [
+      {
+        "label": "Split the goal",
+        "caption": "The goal becomes steps small enough to be checked one at a time."
+      },
+      {
+        "label": "Attach the tests",
+        "caption": "Each step says what will be true when it is finished."
+      },
+      {
+        "label": "Work in order",
+        "caption": "One step closes before the next one opens."
+      },
+      {
+        "label": "Compare and report",
+        "caption": "A step that did not hold stops the run and says so."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does the completion test in a plan actually do?",
+    "options": [
+      "It holds each step to a set word count",
+      "It makes the result of each step checkable",
+      "It makes the plan look more thorough on screen"
+    ],
+    "answer": 1,
+    "explain": "It holds each step to a set word count measures the wrong thing entirely, since a step can hit its length and still produce nothing anyone can verify, which is the failure the test exists to prevent. It makes the plan look more thorough on screen treats the plan as a document rather than as a control, and a longer plan that nobody checks costs more to read and constrains nothing. The test turns a vague step into something that can be answered yes or no, which is what lets the next step start on solid ground."
+  }
+}

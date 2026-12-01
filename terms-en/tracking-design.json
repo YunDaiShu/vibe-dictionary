@@ -1,0 +1,56 @@
+{
+  "slug": "tracking-design",
+  "question": "The release is live and we want to see where users drop off. Nothing was ever instrumented. What now?",
+  "definition": "Tracking design starts from the questions the data has to answer, then decides which events and properties to record.",
+  "example": "Work backwards from the questions. Write down the three things that have to be answerable after launch: which step loses the most people, which entry point brings people who stay longest, and what someone does next when a search returns nothing. Three questions usually collapse into a dozen events, each carrying a set of properties: page, position on the page, result, duration. Done the other way round, with the client firing everything it can, the usual outcome is three hundred events of which none answers any of those three, because nothing ties two actions together into one person or one session.",
+  "summary": "Tracking is a list derived from questions: one question maps to a set of events, properties carry where and what result, and names freeze at launch.",
+  "prompts": {
+    "vague": "After launch we wanted to see where users leave, and it turned out nothing was ever instrumented.",
+    "precise": "Goal: answer three named questions with one set of events and properties. Boundaries: only the path under study; no site-wide automatic collection; naming and definitions fixed before development. Acceptance: every event points back at a specific question; twenty real events sampled without a missing page, position, result or duration; two separate actions can be joined through the same user identifier."
+  },
+  "points": [
+    {
+      "title": "Derive events from questions",
+      "body": "Every event has to point at a specific question; one that points nowhere is pure debt, since nobody reads it and renaming it means migrating history. The check is mechanical: lay the event table out row by row and ask which columns of this event support which question, then delete the rows that cannot answer. Half the table usually goes. The common failure is three hundred click events that still cannot say where the drop-off is, because the steps a funnel needs are scattered across unrelated events with no order between them."
+    },
+    {
+      "title": "Properties outrank event names",
+      "body": "A name only says something happened; the properties say where and with what result. Without position and result, a single search_submitted cannot separate a search that found something from one that returned nothing, and those two groups of users do completely different things next. Make the four properties part of the spec: page, position within the page, result, duration. Then sample twenty real events before release and send back anything missing one of them, and keep property names from picking up synonyms, one page here and one pageName there, which costs a mapping layer at report time."
+    },
+    {
+      "title": "Names freeze at launch",
+      "body": "A name that has shipped is a contract. Snowplow tracking-design documentation makes deciding nouns before verbs a step of its own, precisely because names are harder to change than events: after a rename the old data stays under the old name, so you either write a mapping or accept a gap in the history. Object plus past-tense verb is enough of a convention to hold, as in term_opened and term_saved, and a new behaviour gets a name built from that rule rather than a fresh synonym. One command shows whether it held: group event names by their first segment and see whether two spellings sit in the same group."
+    }
+  ],
+  "flow": {
+    "title": "From question to report",
+    "steps": [
+      {
+        "label": "Write three questions",
+        "caption": "Leave out any question that cannot be answered; it only produces events nobody needs."
+      },
+      {
+        "label": "Fix events and properties",
+        "caption": "About a dozen events, each carrying page, position, result, duration."
+      },
+      {
+        "label": "Align names and definitions",
+        "caption": "A rename after launch means a gap in the history."
+      },
+      {
+        "label": "Check it with real traffic",
+        "caption": "Click through yourself and see whether the question can be computed from the table."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the first step in tracking design?",
+    "options": [
+      "Capture every click the client can fire, and filter later",
+      "Pick a tracking platform first, since the platform decides the plan",
+      "Write down the questions the data has to answer, then pick events"
+    ],
+    "answer": 2,
+    "explain": "Capture every click the client can fire, and filter later treats collection as design: a table with no question attached cannot say which rows matter, and what you end up with is a heap of events missing the properties you needed, discovered too late to add them. Pick a tracking platform first, since the platform decides the plan treats the tool as the answer, and a platform supplies pipes and queries while deciding nothing about what to record, how to name it, or which properties to attach. Design starts from the questions the data must answer, because those are what give the events, the properties and the instrumented spots their reason to exist."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "mcp",
+  "question": "When the assistant queries our database and reads our files, what is the layer in between actually doing?",
+  "definition": "The Model Context Protocol is a standard way for a model to discover another program's tools and call them, so one client works with many servers.",
+  "example": "A server exposes a single tool, look up order. The assistant reads the tool list, sees the arguments the tool expects and the side effects it admits to, calls it with an order number, and gets back a structured result instead of a paragraph of prose it has to parse first.",
+  "summary": "The description is the instruction sheet, permissions are cut to the minimum, and failures come back as data. The protocol standardises discovery and calling, and the server still enforces who may call what.",
+  "prompts": {
+    "vague": "Help me wire up an MCP so the assistant can reach our data.",
+    "precise": "Goal: connect one MCP server. Boundary: a single tool, no extra libraries. Acceptance: the tool description is readable on its own; arguments are validated on the server; errors come back structured; permissions are the smallest that work; calls are logged; no internal detail leaks into the description."
+  },
+  "points": [
+    {
+      "title": "The description is the whole interface",
+      "body": "A model picks a tool from its description, so the description carries the input schema, the shape of the result and the side effects. A vague description is not a weak tool, it is no tool: the model cannot tell it apart from the next one, and it will call the wrong one confidently. Writing the description is design work, not documentation added afterwards."
+    },
+    {
+      "title": "Give each tool the smallest permission that works",
+      "body": "A tool that looks up orders has no business writing to them. When a prompt tries to walk the model into something else, the permission boundary is the only thing left standing, and it has to live on the server: the server validates the arguments and checks the caller on every request, not on the first one of a session."
+    },
+    {
+      "title": "Failures come back as data",
+      "body": "A tool that throws a stack trace hands the model a wall of text it cannot act on. A structured error, carrying a code and a hint about whether a retry could help, lets it choose between a retry, a different tool and stopping. The rule is the same as everywhere else in an agent: the caller decides on data, not on prose."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Discover",
+        "caption": "The assistant asks the server which tools exist and receives the ones it may use."
+      },
+      {
+        "label": "Choose",
+        "caption": "It picks by description, because the description is everything it has."
+      },
+      {
+        "label": "Call",
+        "caption": "Arguments go out; the server validates both them and the caller."
+      },
+      {
+        "label": "Return",
+        "caption": "Results and errors arrive structured, not as an exception dump."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What has to be in an MCP tool description for a model to choose well?",
+    "options": [
+      "The input it expects, the result it returns and the side effects it causes",
+      "The author of the server and the licence the code is released under",
+      "The language the tool was written in and the version of its runtime"
+    ],
+    "answer": 0,
+    "explain": "\"The author of the server and the licence the code is released under\" is wrong: it matters to a person deciding whether to install that server and says nothing about what a call does, so it cannot separate two tools that look alike. \"The language the tool was written in and the version of its runtime\" is wrong too: it never reaches the caller, since the model sends arguments and reads a result while the implementation stays on the other side. Input, result and side effects are the three things that decide whether a call is the right one to make."
+  }
+}

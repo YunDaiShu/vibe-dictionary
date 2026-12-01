@@ -1,0 +1,56 @@
+{
+  "slug": "read-after-write",
+  "question": "I submitted the record, refreshed, and it is not there. Was it lost?",
+  "definition": "Read-after-write guarantees that a user who has just written something sees that change immediately.",
+  "example": "Make read-write splitting run locally. The primary writes v = 1, a copy of the database file stands in for a replica, and the primary writes v = 2, at which point the primary reads 2 while the copy reads 1. The write itself reports changes 1, so it did happen; the old value read back is not lost data, it is the snapshot that replica is still on. Write once more and the primary reaches v = 3 while the copy stays at 1, and the gap between them is the replication delay.",
+  "summary": "The primary is already at v = 3 and the replica is still on 1. Reading the old value is not lost data, it is the copy that has not caught up yet.",
+  "prompts": {
+    "vague": "A user saves and refreshes straight away and the old content is still there, so they are opening tickets saying we lose data.",
+    "precise": "Goal: make a user's own writes visible at once without giving up what read scaling bought. Boundaries: one page; no storage change; measure the delay first. Acceptance: explain what causes the inconsistency; give two ways to fix it; state the extra cost of each."
+  },
+  "points": [
+    {
+      "title": "What the user calls lost data",
+      "body": "The complaint has a shape. Change the nickname, get a success message, refresh, still the old nickname; try again, still old; file a ticket saying the system loses data. Meanwhile the row has been new since the first save and the write returned changes 1. Debug it in that order: did the write land, and is this read coming from the same node."
+    },
+    {
+      "title": "Read the primary briefly, or wait for the replica",
+      "body": "The two fixes trade different things. Force this user's reads to the primary for a few seconds after a write: smallest change, visible immediately, and the cost is extra read load on the primary. Or have the write wait until a replica reaches a position and then return: no stale read, and the cost is a slower save that can fail outright when a replica lags. The first suits a profile page where people look at their own edit; the second suits a flow that has to show a confirmation page."
+    },
+    {
+      "title": "Give the write a position to compare",
+      "body": "To know whether a read is old you need something comparable. Return a version number or an LSN from the write, carry a minimum version on the read, and let the read fall back to the primary when the replica is behind. Without a position there is a cheaper option: mark the user for five seconds after a write so their reads go to the primary, and let the mark expire. Measure both either way, the share of requests hitting the mark and the extra load the primary now carries."
+    }
+  ],
+  "flow": {
+    "title": "Where the old value comes from",
+    "steps": [
+      {
+        "label": "Write to the primary",
+        "caption": "It returns as soon as the write lands."
+      },
+      {
+        "label": "Replica catches up",
+        "caption": "Usually tens to hundreds of milliseconds behind."
+      },
+      {
+        "label": "The user reads at once",
+        "caption": "Landing on the replica returns the old value."
+      },
+      {
+        "label": "Read the primary briefly",
+        "caption": "For a few seconds after that write only."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A save reports success and the refresh still shows the old content. What is the usual cause?",
+    "options": [
+      "The write went to the primary, the read to a replica that has not caught up",
+      "The transaction was rolled back after the save",
+      "The browser served a cached copy of the page"
+    ],
+    "answer": 0,
+    "explain": "\"The transaction was rolled back after the save\" treats a failed read as a failed write, but the write returned changes 1, which means it committed, and a rollback would not have produced that 1 to begin with. \"The browser served a cached copy of the page\" cannot survive a full refresh, which re-requests the document and the API; at most it costs one 304, while the API here answers from a replica still holding the older row. A successful write, a read that went to a replica and a replication delay are the three things that have to line up for this to appear."
+  }
+}

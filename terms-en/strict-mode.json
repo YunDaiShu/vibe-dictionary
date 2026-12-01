@@ -1,0 +1,56 @@
+{
+  "slug": "strict-mode",
+  "question": "The same line throws in one file and fails silently in another. Why?",
+  "definition": "Strict mode turns a set of silent failures into explicit errors, which makes hidden problems visible.",
+  "example": "Three lines, run twice. Without strict mode, x = 1 succeeds and x in globalThis is true: the variable was quietly attached to the global object instead of being refused. Add the directive at the top and the same assignment throws ReferenceError: y is not defined. The third case is quieter still: assigning a new value to a frozen object changes nothing and raises nothing, a stays 1, while in strict mode the same line throws TypeError: Cannot assign to read only property. What the three have in common is not that the language got stricter, it is that it stopped pretending the write worked.",
+  "summary": "An error at the line that caused it costs a stack trace. A silent failure costs a debugging session much later, in a different file, about a variable nobody declared. That trade is the whole reason the directive exists.",
+  "prompts": {
+    "vague": "Half our files throw and half do not, for the same code. Something about strict mode?",
+    "precise": "Goal: pin down which behaviours strict mode changes. Boundaries: language behaviour only; no build configuration changes; no attempt to enumerate the specification. Acceptance: list at least three behavioural differences; explain that modules are strict by default; name the most common reason for the error people hit first."
+  },
+  "points": [
+    {
+      "title": "Silent failures are the expensive kind",
+      "body": "An assignment to an undeclared name creating a global looks like it worked, so the leak survives until a second file declares the same name and the two overwrite each other at runtime. The same applies to writing to a frozen object: the statement is a no-op that reports success, and the code that reads the value later has no way to tell that the write never happened."
+    },
+    {
+      "title": "Much of your code is already strict",
+      "body": "Modules are strict by default, and so are class bodies, which means the directive is missing from most files that behave strictly, and a script loaded the old way is the one that does not. That split explains the file-to-file difference people find confusing: same syntax, different goal, because one file is a module and the other is a classic script."
+    },
+    {
+      "title": "The error names the cause if you read it",
+      "body": "ReferenceError on an assignment almost always means a name was never declared, and the usual suspects are a typo and a missing declaration in a loop or a callback. TypeError about a read-only property means the target was frozen or sealed upstream. Both messages point at the line, which is the whole improvement over finding out later that a global acquired a value nobody set."
+    }
+  ],
+  "flow": {
+    "title": "The same assignment in two modes",
+    "steps": [
+      {
+        "label": "Sloppy assignment",
+        "caption": "The name was never declared, and the engine creates a global."
+      },
+      {
+        "label": "The leak is real",
+        "caption": "The property is visible on the global object from then on."
+      },
+      {
+        "label": "Strict assignment",
+        "caption": "The same line throws a ReferenceError at the point of the fault."
+      },
+      {
+        "label": "Read and fix",
+        "caption": "Declare the name; the error was pointing at the typo all along."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these does strict mode convert into an error?",
+    "options": [
+      "Reading a property that does not exist on an object",
+      "Assigning to an undeclared name, which otherwise becomes a global",
+      "Calling a function with fewer arguments than it declares"
+    ],
+    "answer": 1,
+    "explain": "Reading a property that does not exist on an object stays legal in strict mode and still evaluates to undefined, which is one of the cases people expect the directive to catch and then are surprised it does not. Calling a function with fewer arguments than it declares is also untouched: the missing parameters are simply undefined, and that behaviour is the same in both modes. What does change is the assignment: an undeclared name throws a ReferenceError instead of silently creating a property on the global object, and that single difference is behind most of the bugs the directive is credited with preventing."
+  }
+}

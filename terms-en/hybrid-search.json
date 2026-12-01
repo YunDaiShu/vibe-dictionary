@@ -1,0 +1,55 @@
+{
+  "slug": "hybrid-search",
+  "question": "Vector search on its own keeps missing things I typed exactly right. What is going on?",
+  "definition": "Hybrid search runs a keyword match and a vector match over the same index, then merges the two ranked lists into one answer.",
+  "example": "A search for ERR_1042 hits on the keyword path in the top spot, because that string sits in the page exactly as typed. A search for cannot sign in lands on the page titled authentication failure on the vector path, because not one word of the query appears in that document.",
+  "summary": "Exact strings need the literal path and rephrasings need the semantic one, and merging two ranked lists is not the same operation as adding two scores.",
+  "prompts": {
+    "vague": "I keep failing to find product model numbers. Is our data badly set up, or is the search just wrong?",
+    "precise": "Goal: combine a keyword path and a vector path into one more reliable candidate list. Boundary: use the existing indices, add no new model service, and do not hand-edit results. Acceptance: name the weakness of each path; state the merge rule, whether by interleaved rank or weighted fusion; show what happens if only the reranker is added and the keyword path is not."
+  },
+  "points": [
+    {
+      "title": "Part numbers, error codes and names need the literal path",
+      "body": "ERR_1042 has no synonyms. A vector folds that string into a smear of neighbouring meaning and drops the characters that were the entire point, so a query copied out of an error dialog can rank below a page that merely talks about errors. Anything a user will copy and paste needs one path that matches characters rather than meaning."
+    },
+    {
+      "title": "A different wording needs the semantic path",
+      "body": "The user types cannot sign in and the document says authentication failure. No word overlaps, and the vector path is what connects the two. Neither path replaces the other, because they answer two different habits of asking, and dropping either leaves a whole class of queries with no route home."
+    },
+    {
+      "title": "Merge the ranks, do not add the scores",
+      "body": "A keyword score and a cosine similarity are numbers on unrelated scales. Added together, whichever scale runs larger decides the order, so a mediocre hit on the dominant path outranks an exact one on the other and nobody can explain the ranking afterwards. Interleaving by position, or a weighted rank fusion, keeps the comparison to things that are actually comparable."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "The query arrives",
+        "caption": "It may be a part number, or a sentence describing one."
+      },
+      {
+        "label": "Keyword path",
+        "caption": "Literal matching, so codes and model names land where they should."
+      },
+      {
+        "label": "Vector path",
+        "caption": "Semantic matching, so a rephrasing still finds the page."
+      },
+      {
+        "label": "Merge and rank",
+        "caption": "De-duplicate the two lists, then rank the union once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Users paste error codes into the search box and get nothing back. Which path is missing?",
+    "options": [
+      "The literal path that matches the code as typed",
+      "A larger embedding model behind the vector path",
+      "A longer prompt in front of the search call"
+    ],
+    "answer": 0,
+    "explain": "\"A larger embedding model behind the vector path\" is wrong: it smooths the code further into meaning, and a bigger model is better at paraphrase without being any better at keeping a string of characters intact, so the pasted code still ranks below a general page about errors. \"A longer prompt in front of the search call\" is wrong too: it changes how the query is worded, when the problem is that the code is being read semantically at all. The literal path is what turns an exact string into an exact hit."
+  }
+}

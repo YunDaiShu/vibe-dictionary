@@ -1,0 +1,56 @@
+{
+  "slug": "optimistic-lock",
+  "question": "Two people edit the same record and the later save wipes out the earlier one. How do I prevent that?",
+  "definition": "An optimistic lock checks a version number on update and refuses the write when the number no longer matches.",
+  "example": "Two saves at the same moment come down to row counts. The row sits at version 1 and both editors read 1. The first save runs UPDATE doc SET body = 'draft A', version = version + 1 WHERE id = 1 AND version = 1, affects 1 row, and the row moves to version 2. The second save carries the same 1 and runs the same statement, affecting 0 rows — not an error, quietly nothing changed. Code that does not read that 0 tells the later editor the save worked, and a refresh shows the work gone.",
+  "summary": "A version that no longer matches means zero rows affected and no complaint. The save path has to read the count, or the later writer silently overwrites the earlier one.",
+  "prompts": {
+    "vague": "Two people edit the same document and whoever saves last wins, so the other person's work disappears. How do I handle that?",
+    "precise": "Goal: detect a concurrent edit with a version number and tell the user. Boundaries: this one save path; no schema change; a conflict has to offer a way forward. Acceptance: say where the version column lives; give the response and the prompt on conflict; show that the later of two simultaneous saves gets the conflict."
+  },
+  "points": [
+    {
+      "title": "The affected-row count is the answer",
+      "body": "Conflict detection rests on one number: read changes after run(), where 1 means the row is still the version you read and 0 means someone got there first. So the save path needs a check on changes === 0 that raises a conflict, not an UPDATE followed by a return of success. The database staying quiet is by design, since a condition that matches nothing matches no rows and it has no obligation to announce that someone else won."
+    },
+    {
+      "title": "How the silent overwrite happens",
+      "body": "The version without the check reads the row, changes a field and updates by id, with only id in the WHERE clause. Two editors at once and the later write replaces the whole row, the page shows nothing out of the ordinary, both log lines say success, and support hears that the change disappeared. Adding the version condition is not the whole fix either: the front end has to pull the current content back when it gets a conflict, or the user only sees an unexplained failure."
+    },
+    {
+      "title": "An optimistic lock holds nothing; a pessimistic one queues",
+      "body": "The two buy different things. BEGIN IMMEDIATE and its kind take the write lock when the transaction opens, so another connection writing there gets database is locked straight away, which node:sqlite raises with code ERR_SQLITE_ERROR, and it can only wait or retry. An optimistic lock takes nothing at all: everyone reads and writes, and the version check finds the collision at commit. On a read-heavy editing screen the first makes people block each other, the second costs at most one person a re-fill. On frequent writes to the same key the retry count of the second gets ugly instead."
+    }
+  ],
+  "flow": {
+    "title": "Two editors, one row",
+    "steps": [
+      {
+        "label": "Both read version 1",
+        "caption": "Each edits without knowing about the other."
+      },
+      {
+        "label": "The first save lands",
+        "caption": "Version goes from 1 to 2, one row affected."
+      },
+      {
+        "label": "The second save runs",
+        "caption": "Same statement with version=1, zero rows affected."
+      },
+      {
+        "label": "Ask for a reload",
+        "caption": "Show the other edit and let the second editor decide."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What tells an optimistic lock that a conflict happened?",
+    "options": [
+      "The update affected zero rows",
+      "The database raised a unique constraint error",
+      "The read timestamps were in a certain order"
+    ],
+    "answer": 0,
+    "explain": "\"The database raised a unique constraint error\" names the wrong signal, because a unique constraint is about two rows sharing a primary or unique key, which a concurrent overwrite never triggers, while an optimistic lock works from a condition that matched nothing. \"The read timestamps were in a certain order\" compares something else entirely: timestamps taken on two machines cannot establish who committed first, and even if they could, the timestamp is not in the WHERE clause, only the version number is."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "slash-command",
+  "question": "Type one slash in the input box and a list of commands drops down. Why does that feel so much better than a menu?",
+  "definition": "A slash command is a command list opened by typing a slash at the start of the input, used to reach a specific capability.",
+  "example": "Type a slash in the message box and four entries appear: translate, summarise, draw, clear context. Each carries one line of description and the arguments it expects. Picking one inserts it into the input as a labelled chip rather than as text, so it can be deleted in one go, and a sentence typed after it becomes the argument. Without the descriptions the list is four verbs that a new user has to try one at a time.",
+  "summary": "Open the list only at the start of the input, give every entry a line that tells the similar ones apart, and insert the choice as a chip.",
+  "prompts": {
+    "vague": "We have six actions behind buttons and nobody uses them. Someone suggested a slash menu in the text box. Is that actually better, and what goes in the list?",
+    "precise": "Goal: a command list that opens from the input and is understood at a glance. Boundaries: it opens only when the input is empty or holds nothing but spaces, and no command ever fires from a slash in the middle of a sentence. Acceptance: the description under each entry, what gets inserted after a selection, the behaviour for a date typed mid-sentence, and what the list shows when nothing matches."
+  },
+  "points": [
+    {
+      "title": "The list has to explain the difference",
+      "body": "Summarise and compress are not distinguishable from their names, and a user who picks the wrong one learns by getting an answer they did not want. One short line under each entry plus the argument format turns the list into a small piece of documentation that is read at the moment of need, which is the only moment it will be read. This is also where the ordering matters: the two entries people confuse should not sit next to each other with nothing between them."
+    },
+    {
+      "title": "Insert a chip, not a sentence",
+      "body": "After selection the command goes into the input as a single labelled block. Backspace removes it whole, the styling marks it as a command rather than as prose, and the arguments that follow are visibly separate from it. Pasting the command name in as ordinary characters produces the opposite experience: deleting it means holding backspace and watching letters disappear one at a time, and nothing on screen says the text is going to be interpreted rather than sent."
+    },
+    {
+      "title": "Only at the start",
+      "body": "A slash in the middle of a sentence is almost always a date like 11/28, a path fragment, or a fraction. Opening the list on every slash means the menu materialises while someone is typing a date, which is both annoying and, over a week, the reason people stop using it. Restricting the trigger to an empty input or an input holding only spaces removes nearly all of that, and it matches what the command means: the message begins with an instruction rather than containing one."
+    }
+  ],
+  "flow": {
+    "title": "Four details that decide whether it works",
+    "steps": [
+      {
+        "label": "Trigger at the start",
+        "caption": "A slash mid-sentence is a date or a path, not a command."
+      },
+      {
+        "label": "Describe each entry",
+        "caption": "Translate and rewrite need a line each, or nobody can choose."
+      },
+      {
+        "label": "Insert as a chip",
+        "caption": "One block that deletes whole, not a string of characters."
+      },
+      {
+        "label": "Show the arguments",
+        "caption": "Draw expects a description after it, and the list should say so."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where should the command list open?",
+    "options": [
+      "After the message has been sent, as a follow-up",
+      "At the start of the input, with only spaces before it",
+      "Anywhere in the text, as soon as a slash appears"
+    ],
+    "answer": 1,
+    "explain": "After the message has been sent, as a follow-up puts the command behind the thing it was supposed to modify, so the user either resends the message or edits it, and both are more work than the button this was meant to replace. Anywhere in the text, as soon as a slash appears is the version that fires while somebody types a date, and a menu that interrupts ordinary typing gets switched off by the people it was built for. Restricting it to the start of the input, with nothing but spaces in front, keeps the command meaning intact and removes the false triggers."
+  }
+}

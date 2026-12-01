@@ -1,0 +1,56 @@
+{
+  "slug": "undo",
+  "question": "You click delete and regret it a second later. Is there a better safety net than a confirmation dialog?",
+  "definition": "Undo lets a user put the action they just took back, trading a confirmation step for reversibility.",
+  "example": "After a term is deleted, a strip appears at the bottom right saying that 1 term has been deleted, with an undo action beside it, and it stays for 6 seconds. Click undo and the term comes back immediately, in the position it held in the list. Let the 6 seconds pass and the record drops into the recycle bin, where it stays recoverable for 30 days. No confirmation dialog appears at any point, so deleting something ordinary costs one click rather than two.",
+  "summary": "Reversibility instead of a confirmation step: run it, offer a five to eight second window, put the thing back where it was, and keep a recycle bin past the window.",
+  "prompts": {
+    "vague": "Surely a confirmation dialog on every action is the safest option?",
+    "precise": "Goal: add undo to delete and archive. Boundaries: those two actions only; no global undo stack; the prompt stays for 6 seconds. Acceptance: the undo prompt appears within 300 milliseconds of the action; undo restores the data and its original position; once the prompt is gone the record is still recoverable from the recycle bin; a screen reader announces that the action can be undone."
+  },
+  "points": [
+    {
+      "title": "Undo interrupts less than confirm",
+      "body": "Confirm on every step and people build muscle memory for the primary button, so the confirmation stops being read. Run the action and offer a way back instead: the practised user is not slowed down, and the slipped click still has an exit. Friction and safety both survive, which is more than a dialog everybody dismisses can claim."
+    },
+    {
+      "title": "The window has to be long enough, and no longer",
+      "body": "One second and the user has not registered anything; half a minute and the strip stands in front of the content. Five to eight seconds is the comfortable stretch, paired with a light message that is visible without covering anything, so undo stays reachable and out of the way. Too short is the more common failure, because the person testing it already knows the undo is there."
+    },
+    {
+      "title": "Restore means the original position",
+      "body": "A restored item that reappears at the top of the list makes the user search for it a second time, and that is where they stop trusting the feature. Insert it back at its original index and highlight it briefly, so the confirmation is visual: this one came back. That detail decides whether people rely on undo or keep hovering over delete."
+    }
+  ],
+  "flow": {
+    "title": "Four details of an undo",
+    "steps": [
+      {
+        "label": "Run first, offer after",
+        "caption": "Do not put a dialog in the way of the action."
+      },
+      {
+        "label": "Give it time",
+        "caption": "Five to eight seconds is the comfortable stretch."
+      },
+      {
+        "label": "Restore in place",
+        "caption": "The position is part of the state that was changed."
+      },
+      {
+        "label": "Keep a way back after that",
+        "caption": "The recycle bin covers everything past the window."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What makes undo better than a confirmation dialog on every step?",
+    "options": [
+      "It leaves expert users alone and still catches a slipped click",
+      "It makes every action slower, which is safer",
+      "It reduces the number of elements on the page"
+    ],
+    "answer": 0,
+    "explain": "It makes every action slower, which is safer gets the mechanism backwards: slowness that everyone learns to click through trains the dismissal, which is exactly how a confirmation stops protecting anyone, and undo works by making the action reversible rather than by making it expensive. It reduces the number of elements on the page is a side effect at best, since a prompt and a recycle bin are elements too, and it says nothing about whether a mistaken delete can be put right. Reversibility is what is being bought here, and it is the only one of the three that helps the fast user and the careless one at the same time."
+  }
+}

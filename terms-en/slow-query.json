@@ -1,0 +1,56 @@
+{
+  "slug": "slow-query",
+  "question": "One query is slow. Should we add an index, or is something else going on?",
+  "definition": "A slow query log records statements over a threshold, and it exists to find performance problems on the database side.",
+  "example": "Replace elapsed time with what the database actually did and it becomes clear. Build a twenty thousand row table and run the same fetch by column twice: with no index the plan reads SCAN orders and pulling 200 rows costs 485 microseconds, and after adding the index the plan becomes SEARCH orders USING COVERING INDEX with the same 200 rows costing 56 microseconds. Both runs return the same 200 rows, so the whole difference sits in how many rows had to be walked. Elapsed time is the result; the access path is the cause.",
+  "summary": "Read the plan for SCAN or SEARCH, look at rows scanned rather than elapsed time, and fix the statement before reaching for an index.",
+  "prompts": {
+    "vague": "The slow query log has a few entries and they are all a bit over the threshold. Which one do we fix first?",
+    "precise": "Goal: find why a statement is slow instead of how slow it is, and fix the cheapest cause first. Boundaries: read queries on one table; production unchanged. Acceptance: the plan before and after; the rows scanned in each; which of a statement rewrite and a new index was tried first and why."
+  },
+  "points": [
+    {
+      "title": "Read the verb in the plan",
+      "body": "Put EXPLAIN QUERY PLAN in front of the statement and it prints one action per line, where only two verbs matter: SCAN walks the whole table and SEARCH visits a subset of rows. SQLite's own documentation says it plainly, SCAN is used for a full table scan and SEARCH means only a subset of the table's rows is visited. Locally, before the index the plan reads SCAN orders, after it reads SEARCH orders USING COVERING INDEX, with the same 200 rows costing 485 microseconds in the first run and 56 in the second. Absolute numbers move with the machine and with what is in the page cache, the difference between the two verbs does not, which is why the verb is the thing to read."
+    },
+    {
+      "title": "An unused index is usually a writing problem",
+      "body": "Having an index does not mean the query can use it, and two rewrites of the same statement show it. Write the predicate as substr(note,1,2) = 'n1' and a function sits on the indexed column, so the plan falls back to SCAN orders; write it as LIKE '%n1' and the wildcard leads, so the plan is SCAN again. Both stay around a millisecond while the indexed version takes 56 microseconds; the index is still there, this shape of query simply cannot reach it. The order of fixes follows from that: move the function to the parameter side and turn the leading wildcard into a range condition first, then consider a second index."
+    },
+    {
+      "title": "Queries under the threshold still slow the page",
+      "body": "With the threshold at one second, an 800 millisecond query never appears in the log, yet a page that calls it four times per render spends 3.2 seconds in it, so users report that the page sometimes spins for three seconds while the slow log stays spotless. These are caught by aggregation rather than by a threshold: normalize the statements, then sort by total time and by call count, and the fast but frequent ones surface on their own. The threshold catches the statements that blow up on their own, the aggregation catches the ones that arrive in numbers, and a page is usually slowed by the second kind."
+    }
+  ],
+  "flow": {
+    "title": "From symptom to cause",
+    "steps": [
+      {
+        "label": "Set the threshold",
+        "caption": "Record what crosses it, and sample some of what does not."
+      },
+      {
+        "label": "Capture the sample",
+        "caption": "Statement, elapsed time and rows scanned go into the record together."
+      },
+      {
+        "label": "Read the plan",
+        "caption": "EXPLAIN QUERY PLAN first, and look for SCAN before anything else."
+      },
+      {
+        "label": "Rewrite, then index",
+        "caption": "Fix the statement shape if you can, and treat a new index as the second move."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When analysing a slow query, which signal is steadier than elapsed time?",
+    "options": [
+      "The total number of rows the table holds",
+      "The length of the SQL statement itself",
+      "The access method in the plan and the rows scanned"
+    ],
+    "answer": 2,
+    "explain": "\"The length of the SQL statement itself\" treats the size of the text as a proxy for cost, and a short SELECT can walk twenty thousand rows while a long join with several predicates takes thirty rows from each table through an index. \"The total number of rows the table holds\" gives a denominator without a numerator, since on one twenty thousand row table, reading 200 rows and reading all of them differ by more than eight times while the total row count is identical in both cases. The access method and the rows scanned do not drift with machine load or with what happens to be cached, which is what makes them read as a cause instead of a symptom."
+  }
+}

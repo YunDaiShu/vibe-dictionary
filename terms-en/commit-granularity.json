@@ -1,0 +1,56 @@
+{
+  "slug": "commit-granularity",
+  "question": "One commit touched twenty files. When something breaks, how do I take out just the part that caused it?",
+  "definition": "Commit granularity is how much change one commit covers, which decides how precisely it can be reverted and reviewed.",
+  "example": "One commit carried three jobs at once: rewording some copy, extracting a function, and re-indenting a whole file on the way past. When the copy has to come back out after release, git revert takes the function extraction with it and the code stops compiling, so reverting only the copy means putting it back by hand and adding another commit. Another path through the same repository stayed clean, because that commit had one intent: git revert is one command, git log --oneline gains one line, the code goes back where it was and every other commit stays untouched.",
+  "summary": "How much one commit covers decides how precisely a problem can be pulled back out later; split by intent, keep formatting out of logic changes, and do not go down to one line per commit.",
+  "prompts": {
+    "vague": "My commits are always huge. Reviewers cannot get through them and rolling one back is a nightmare. How should I split them?",
+    "precise": "Goal: split commits by one job each, with the rule for deciding size written down. Boundaries: no change to the code itself; commits get reorganised only; history is not rewritten. Acceptance: three rules for splitting; how a split commit is reverted; a demonstration of reverting one of them without touching the rest."
+  },
+  "points": [
+    {
+      "title": "A good size is one you can revert alone",
+      "body": "No abstract rule is needed, because one question does the work: can this commit be reverted on its own without touching anything else? If it can, the size is right, and if it cannot, at least two jobs are packed in there. The check is to look at git diff --cached --stat before committing, where a long file list is not the problem and two different intents are: one refactor across twenty files is normal, and two jobs across three files still needs splitting."
+    },
+    {
+      "title": "Keep unrelated formatting out",
+      "body": "Formatting mixed into a logic change is the most common dirty commit: the editor re-indented on save, the whole file is marked, and the reviewer hunts three real lines inside a few hundred and approves when the hunt fails. Reverting gets worse from there, since pulling the logic out means pulling the formatting out with it, and someone else may have touched the same lines by then. Two commits cost one extra step, formatting on its own first and the logic after it, and then each one reads by itself."
+    },
+    {
+      "title": "Splitting too finely has a cost too",
+      "body": "Finer is not automatically better. Split by file and commit one line at a time, and the history turns into dozens of fragments nobody can read, so when something breaks there is no obvious commit to open. The landing point in practice is three to five commits per job rather than one per file, and the saving can be counted: git bisect over 64 commits takes at most 6 steps and over 2,048 takes at most 11, so an even granularity leaves shorter diffs to read at each step."
+    }
+  ],
+  "flow": {
+    "title": "What counts as one job",
+    "steps": [
+      {
+        "label": "One intent",
+        "caption": "A fix, a feature and a restyle each stand on their own."
+      },
+      {
+        "label": "Revertible alone",
+        "caption": "Undoing it does not drag anything else out with it."
+      },
+      {
+        "label": "Reviewable alone",
+        "caption": "A reviewer reads it in one pass and can judge it."
+      },
+      {
+        "label": "One job per commit",
+        "caption": "Mixed together, the revert can only be the whole block."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most useful test of whether a commit is the right size?",
+    "options": [
+      "Whether this one commit can be reverted alone",
+      "The number of files the commit touches",
+      "The length of the commit message it carries"
+    ],
+    "answer": 0,
+    "explain": "\"The number of files the commit touches\" says nothing about intent, since a rename spread over twenty files belongs in one commit while copy plus logic inside a single file does not, and the same number supports opposite answers. \"The length of the commit message it carries\" describes the change rather than bounding it, and a long message sits just as easily on top of three jobs as on one. The test that holds up is whether this commit can come back out on its own without dragging anything else with it."
+  }
+}

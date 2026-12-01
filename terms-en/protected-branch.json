@@ -1,0 +1,56 @@
+{
+  "slug": "protected-branch",
+  "question": "Why can I not push? It says the branch is protected.",
+  "definition": "A protected branch refuses direct pushes, and changes only get in through review and checks.",
+  "example": "Turn a rule on for the trunk and what it stops first is often a command rather than a person: git push origin main comes back rejected by the server, with protected branch somewhere in the message. GitHub's documentation says these rules block force pushes and stop the branch being deleted by default, and the rest is switched on as needed, a pull request required, status checks required to pass, one review required. For the rules to bind you as well, Do not allow bypassing the above settings has to be turned on separately, since administrators can bypass them by default.",
+  "summary": "The trunk takes no direct pushes: changes leave on a branch, pass review and clear the checks. An administrator's way around it has to be closed, or at least recorded.",
+  "prompts": {
+    "vague": "I cannot push, it says the branch is protected. Is that rule wrong, or is it doing its job?",
+    "precise": "Goal: let the trunk take only changes that have been checked and reviewed. Boundaries: the rules of this one branch; no other repository touched; the hotfix path stays open. Acceptance: which things the rule protects; how it should be configured; how an administrator bypass leaves a record."
+  },
+  "points": [
+    {
+      "title": "What it protects is the trunk staying usable",
+      "body": "No documentation is needed to verify it, two tries settle the question: commit to the trunk locally and push, where a rejection means the rule is in place, then try push --force and see whether the force push is stopped as well. With both blocked, the trunk really does take only compliant merges, and worth adding, GitHub's rules block force pushes and deletions by default, so neither of those needs configuring. If push --force goes through, the must-go-through-a-pull-request settings above it are decoration."
+    },
+    {
+      "title": "The checks are the actual gate",
+      "body": "To find out whether the gate works, hand it one deliberately broken change: cut a branch, break something that affects nobody else, open the pull request and watch whether a status check turns red. A protected branch whose checks always pass is only an extra nod, and reviewers then look at whether something passed rather than at the code. At least one check has to be able to catch that change, or the rule stands for nothing."
+    },
+    {
+      "title": "The emergency path needs limits",
+      "body": "The emergency path has to leave a trace. The settings page carries Do not allow bypassing the above settings as well as a bypass list for individual accounts, and the second one presupposes an audit, since who bypassed it, why, and whether the missing check ran afterwards all have to be answerable. A message in chat saying this one went in first hands the same opening to the next person, because the next person can cite this one."
+    }
+  ],
+  "flow": {
+    "title": "How a change reaches the trunk",
+    "steps": [
+      {
+        "label": "Commit on a branch",
+        "caption": "The change starts life on a branch of its own."
+      },
+      {
+        "label": "Open a pull request",
+        "caption": "Review starts and the automated checks fire."
+      },
+      {
+        "label": "Checks have to be green",
+        "caption": "Red does not merge, and that is the core of the protection."
+      },
+      {
+        "label": "Merge into the trunk",
+        "caption": "A rule performs the merge, not a person pushing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the central restriction of a protected branch?",
+    "options": [
+      "Tags can no longer be created on it at all",
+      "Nothing goes straight in; checks and review come first",
+      "New branches can no longer be cut from it"
+    ],
+    "answer": 1,
+    "explain": "\"New branches can no longer be cut from it\" points the wrong way, because the rule restricts writes into the trunk and in fact pushes you towards cutting a branch of your own, which was never forbidden. \"Tags can no longer be created on it at all\" concerns a different object, since tags belong to releases, come under another permission, and have nothing to do with stopping a direct push. The restriction the rest hangs off is that nothing goes straight in, and the pull request, the checks and the review each close a side door around it."
+  }
+}

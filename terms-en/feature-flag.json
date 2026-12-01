@@ -1,0 +1,44 @@
+{
+  "slug": "feature-flag",
+  "question": "The branch has been open two weeks and merging it is a mess. Can unfinished code land on the main branch without users seeing it?",
+  "definition": "A feature flag is a configuration value read at run time that decides whether a block of code runs.",
+  "example": "The flag ships with the release turned off, so the new path is compiled in and no user reaches it. A config entry under the flag key allowlists two internal accounts, and a day later it becomes a percentage that climbs. When the flag has been on for every account for a week, the branch it guarded is deleted from the code along with the config key. Between those stages the request handler itself never changes; only the answer to whether the new side runs changes.",
+  "summary": "The code ships either way and the config decides who sees it, so unfinished work can merge in small pieces and the flag can be retired once it has done its job.",
+  "prompts": {
+    "vague": "Our branch has been open for two weeks and the merge conflicts are getting silly. Can we let half-finished features into the main branch without showing them to users?",
+    "precise": "Goal: hide one unfinished feature behind a flag so it can merge in small pieces. Boundaries: add a single flag, leave the business logic alone, default the flag to off. Acceptance: say where the flag lives and how it is read; show that with the flag off behaviour matches the release before it; give the steps for turning it on plus the date by which the flag and the old path are deleted."
+  },
+  "points": [
+    {
+      "title": "A flag has a lifetime",
+      "body": "The flag exists to separate the moment code merges from the moment users get it, and once both moments have passed it is dead weight. Left in place, the file keeps two behaviours with nobody able to say which one is real, and half a year later a change that touches that if statement needs two test passes to prove anything. Deleting the flag and the path it guarded on a chosen date is part of shipping the feature, not cleanup for later."
+    },
+    {
+      "title": "The default has to be the safe side",
+      "body": "Off by default means the worst outcome of a bad deploy is that some internal account sees a page differently. On by default hands the risk to every user the moment the flag config is missing or unreadable, which is exactly the state a fresh environment is in. When a flag has to default to on because the behaviour is now normal, the flag has stopped having a job."
+    },
+    {
+      "title": "Not a place for settings",
+      "body": "A flag decides when a release reaches people. Prices, business rules and wording are read for years and need an owner, defaults and validation; putting them in the flag system turns a release tool into an undocumented settings store that nobody validates. Two different questions, two different places to answer them."
+    }
+  ],
+  "flow": {
+    "title": "The two paths a flag holds apart",
+    "steps": [
+      { "label": "Code merges", "caption": "The finished part of the feature sits in the main branch, wrapped in a flag." },
+      { "label": "Flag off", "caption": "Users take the old path and behaviour matches the release before the change." },
+      { "label": "Internal first", "caption": "An allowlist of staff accounts or a small percentage reaches the new path." },
+      { "label": "On for everyone, then delete", "caption": "Once it has been stable the flag and the old path are removed together." }
+    ]
+  },
+  "quiz": {
+    "question": "A flag has been on for every account for three weeks and nothing has broken. What happens to it now?",
+    "options": [
+      "Leave it in place, so the old path stays as a fallback",
+      "Delete the flag and the old path it guarded",
+      "Turn it into a permanent setting for the product team"
+    ],
+    "answer": 1,
+    "explain": "The option \"Leave it in place, so the old path stays as a fallback\" keeps a second behaviour that no traffic reaches: a fallback nothing runs is not a safety net, it is code that has not been executed since the day it was written, and the next reader of the file still has to work out which side is live. \"Turn it into a permanent setting for the product team\" swaps a release tool for a product setting, which is a different object with different requirements: settings are read for years and need defaults, validation and an owner, and none of that arrives with a release flag. With the rollout stable the flag has no job left, so it goes out together with the old path."
+  }
+}

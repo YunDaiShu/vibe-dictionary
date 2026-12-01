@@ -1,0 +1,56 @@
+{
+  "slug": "reasoning-model",
+  "question": "One question comes back instantly and another takes forty seconds. Does the slow one think better, or just think longer?",
+  "definition": "A reasoning model writes an internal line of thought before it answers, which suits tasks that need several dependent steps.",
+  "example": "A multiple-choice question that has to be split into cases. The model lists the cases it can see, rules them out one at a time, then returns the answer plus the three steps that decided it. The same question answered by a model that goes straight to the conclusion takes a fraction of the time and lands on the first plausible option, because there was nowhere for the elimination to happen.",
+  "summary": "It thinks before it speaks, so check whether the steps hold together rather than how long they took, and keep the cheap model for work that needs no such chain.",
+  "prompts": {
+    "vague": "This thing takes a minute to answer a simple question about a word. Is the slow model the good one, or am I paying for nothing?",
+    "precise": "Goal: pick the right model per task instead of one for everything. Boundaries: no change to the tasks themselves and no hidden retries to hide a bad result. Acceptance: which task types go to the reasoning model and why, the token cost of thinking on a hard question against a simple one, and what in the output you actually check before accepting an answer."
+  },
+  "points": [
+    {
+      "title": "Longer is not more correct",
+      "body": "Thinking time correlates with accuracy without being the same thing. A model can spend forty seconds circling, restating the question in three ways and arriving at an answer it could have reached in two, and the token count says nothing about which happened. Read the steps instead and ask whether each one follows from the one before, whether a case was dropped, whether two lines contradict each other. The signal is structure, not length; a short derivation that holds is worth more than a long one that wanders."
+    },
+    {
+      "title": "You pay for the thinking",
+      "body": "The internal steps are tokens like any other, and on a hard problem they can outnumber the visible answer several times over. That is a fair trade on a task where the answer is worth having and a poor one on a task with one step. The question to ask before the call is dull and saves money: does this need to be thought through, or does it need to be written down. Renaming a field, converting a snippet into another format and rewriting a paragraph for tone are all one step, and none of them improve with a chain in front of them."
+    },
+    {
+      "title": "Choose by task, not by novelty",
+      "body": "Mathematical derivation, elimination across conditions, planning under constraints and cross-checking a long document against a rule set are the shapes that benefit, because each one decomposes into steps where a mistake can be caught before it propagates. Rewriting, translating, formatting and short factual lookup are single transformations. The practical consequence is a routing rule written down somewhere, so the next person knows which task goes where, rather than a habit of reaching for the newest model and paying for it on a spelling question."
+    }
+  ],
+  "flow": {
+    "title": "How long it thinks before it speaks",
+    "steps": [
+      {
+        "label": "Read the question",
+        "caption": "Pull the conditions apart before touching the answer."
+      },
+      {
+        "label": "Work it out",
+        "caption": "The step-by-step reasoning happens here and is not part of the reply."
+      },
+      {
+        "label": "Check the chain",
+        "caption": "Go back over the steps for a dropped case or a contradiction."
+      },
+      {
+        "label": "Answer",
+        "caption": "The conclusion goes out with the few steps that carry it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is worth the thinking tokens?",
+    "options": [
+      "Tightening one paragraph of marketing copy",
+      "Converting a table into JSON",
+      "Eliminating cases in a multi-condition question"
+    ],
+    "answer": 2,
+    "explain": "Tightening one paragraph of marketing copy is a single rewrite of text that is already in front of the model, so there are no intermediate results to inspect and the chain only adds seconds. Converting a table into JSON is mechanical as well: the mapping is fixed, a mistake shows up as a malformed field rather than as a subtle wrong conclusion, and validation catches it faster than a derivation would. Eliminating cases in a multi-condition question is the opposite shape, since each condition can be dropped or misapplied and having the eliminations written out gives the error somewhere visible to stop."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "zero-shot",
+  "question": "Asking with no examples at all, versus giving two first: what actually changes?",
+  "definition": "Zero-shot means describing the task in words and giving the model no worked examples to copy.",
+  "example": "Translate this sentence into English is zero-shot. Handing over two Chinese and English pairs and then the sentence is few-shot, and the second version holds a particular format far better than any amount of describing it, because the model has something to match rather than something to interpret.",
+  "summary": "Describe the task when the description covers it, add one example when the format is unusual, and remember that an example is a template rather than background reading.",
+  "prompts": {
+    "vague": "I do not want to write examples every time. Is describing the task properly enough on its own?",
+    "precise": "Goal: decide whether this task needs an example instead of adding one by default. Boundaries: one request, no automatic retry; no evaluation harness. Acceptance: give three signs that a description is enough and three that an example is required; describe how results move as examples go from zero to three; say what happens when the example itself is wrong."
+  },
+  "points": [
+    {
+      "title": "If the description covers it, skip the examples",
+      "body": "On a plain task with a common output format, a sentence of description costs less than a block of examples and keeps the model from locking onto one phrasing. Examples are not free: every one of them is tokens that the request carries on every turn of the conversation, and a long block of them crowds out the material the task is actually about. The description has to answer three things and no more, what the input is, what shape the output takes, and how long it should be."
+    },
+    {
+      "title": "Unusual formats need a worked pair",
+      "body": "When the answer has to follow a specific separator, field order or tone, adjectives describe it poorly and one real input and output pair shows it exactly. Two things belong in that pair: a normal case, and one edge case such as an empty field or a missing value, because the model generalises from what it can see and the edge case is the part it would otherwise invent. This is the trade that makes few-shot worth its tokens, and the trade only applies to format, not to content the model already knows how to produce."
+    },
+    {
+      "title": "A wrong example gets copied",
+      "body": "An example is an object of imitation rather than a piece of context, so a mistake in it becomes the standard for every answer that follows. A hand-written sample with an inconsistent date format teaches the inconsistency; one with a plausible but invented field name teaches the invented name, and both look like the model's own error in the output. Check the example as carefully as the code that consumes the answer: it is the part of the prompt that carries the most weight per word."
+    }
+  ],
+  "flow": {
+    "title": "Describe first, then decide",
+    "steps": [
+      {
+        "label": "Say what goes in",
+        "caption": "Where the input comes from and what shape it has."
+      },
+      {
+        "label": "Say what comes out",
+        "caption": "Format, language and length, all fixed."
+      },
+      {
+        "label": "Judge how odd the format is",
+        "caption": "If it needs an exact separator or tone, words will not carry it."
+      },
+      {
+        "label": "Add one or two pairs",
+        "caption": "A real input and output beats an adjective every time."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which task most needs an example added before anything else?",
+    "options": [
+      "Outputting fields in a fixed order with a fixed separator",
+      "Translating a paragraph into English",
+      "A task where the current answers are already good"
+    ],
+    "answer": 0,
+    "explain": "Translating a paragraph into English is the case where the description already does the work, since the task is common and the output format is unremarkable, so examples mostly add tokens. A task where the current answers are already good is the one place to leave alone entirely, because adding examples there spends money to change a style that already passes and can pin the wording to a single pattern. Outputting fields in a fixed order with a fixed separator is where words fail: order and punctuation are exactly what a description cannot pin down and what one real pair demonstrates without ambiguity."
+  }
+}

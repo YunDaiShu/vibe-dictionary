@@ -1,0 +1,60 @@
+{
+  "slug": "type-system",
+  "question": "If the project has types, does that stop bad data from reaching the page?",
+  "definition": "A type system checks the shape of data before the code runs, moving some errors from runtime to edit time.",
+  "example": "Save const n: number = 'not a number' as a .ts file, run it with node, and the program prints not a number string. The annotation was replaced with whitespace and the value went through untouched, because the runtime performs no type checking at all, which the Node documentation states in as many words. That single line draws the boundary of the whole idea: types govern the moment the code is written, and they govern nothing at the moment it runs. So having types is not the same as being safe, while renaming a field or forgetting an argument and having the build fail is the value actually delivered.",
+  "summary": "A type system is a proof about code, not a filter on data. It is exact where the code talks to itself and blind where the code talks to the world, and knowing which side a bug lives on tells you whether a type will catch it.",
+  "prompts": {
+    "vague": "We added types everywhere, so why do we still get runtime errors?",
+    "precise": "Goal: explain what a type system can catch and what it cannot. Boundaries: skip migration cost; no project restructuring; keep the discussion on field renames. Acceptance: give one error types do catch; give one they cannot, drawn from runtime data; describe a way to adopt types gradually instead of rewriting."
+  },
+  "points": [
+    {
+      "title": "What it catches is real and narrow",
+      "body": "Renaming a field in one place and missing the other, passing an argument in the wrong position, forgetting a case in a union: these are errors inside the program's own vocabulary, and the compiler can prove them because both sides of the conversation are declarations. This is the class of bug that used to surface as undefined is not a function three screens later, and it is genuinely gone."
+    },
+    {
+      "title": "What it cannot catch arrives through the door",
+      "body": "A response from the network is a claim, not a fact, and an annotation on it is a wish. The same applies to environment values, stored records written by an older version, and any dependency whose types are a hand-written description of a different release. Data entering the program needs a validation step that either converts the value or rejects it, and the type follows from that step rather than standing in for it."
+    },
+    {
+      "title": "Adoption is a boundary problem",
+      "body": "Turning types on across an existing codebase at once fails on volume, so the workable order is strictness where code is new, validation at the edges where data enters, and conversion of old modules as they are touched. Each step is verifiable on its own, and none of them requires the rewrite that makes teams abandon the attempt."
+    }
+  ],
+  "flow": {
+    "title": "Where the check happens and where it does not",
+    "steps": [
+      {
+        "label": "Write the annotation",
+        "caption": "The declaration states a shape the compiler can reason about."
+      },
+      {
+        "label": "The compiler checks",
+        "caption": "Internal mismatches fail at build time, before anything runs."
+      },
+      {
+        "label": "Erasure before execution",
+        "caption": "The annotation becomes whitespace and no check remains."
+      },
+      {
+        "label": "Runtime data is unchecked",
+        "caption": "A wrong shape arrives as a value and fails at first use."
+      },
+      {
+        "label": "Validate at the boundary",
+        "caption": "Parse or reject on the way in, so the declared type becomes true."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which pair does a type system handle correctly?",
+    "options": [
+      "A field renamed in the code, and a field renamed in a response from the server",
+      "A field renamed in a response, because the type is written down and compared",
+      "A field renamed in the code, but not a response whose shape changed underneath"
+    ],
+    "answer": 2,
+    "explain": "A field renamed in the code, and a field renamed in a response from the server treats both cases as one, but the response is only ever described by a declaration, and a declaration cannot contradict the network. A field renamed in a response, because the type is written down and compared inverts the direction of the check: nothing compares the annotation against the bytes, and the annotation is erased long before the bytes arrive. A rename inside the code is caught, because both sides are declarations the compiler can see, and a response that changed shape is not, because the only defence there is a runtime validation at the boundary."
+  }
+}

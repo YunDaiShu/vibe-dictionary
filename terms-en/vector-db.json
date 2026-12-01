@@ -1,0 +1,56 @@
+{
+  "slug": "vector-db",
+  "question": "Tens of thousands of documents, and I need the few most relevant paragraphs in under a second. How?",
+  "definition": "A vector database retrieves by semantic similarity, which is how a question finds the passages that answer it without sharing its wording.",
+  "example": "A user asks where to submit an expense claim. Keyword search finds only the sentences containing that phrase, while the vector search lands on the section titled expense approval process at a distance of 0.11, and the top three passages go into the prompt with their document names attached.",
+  "summary": "Chunking, embedding and retrieval are three separate decisions and the first one caps the other two; keyword search still has to run alongside it for identifiers.",
+  "prompts": {
+    "vague": "We are building a question answering feature and the documentation will not fit in the prompt. How do we pull out just the relevant paragraphs?",
+    "precise": "Goal: describe the retrieval chain end to end and the traps in it. Boundaries: one document collection only; no model change; start with a small sample before indexing everything. Acceptance: walk through chunking, embedding and retrieval as three steps; say how a match is judged; name what pure vector search will miss."
+  },
+  "points": [
+    {
+      "title": "Chunking sets the ceiling",
+      "body": "Cut too fine and a passage loses the sentence that made it mean something; cut too coarse and a paragraph about five different things averages into a vector about nothing in particular. Retrieval cannot repair either mistake, because the passage that comes back is the passage that was stored. Chunk along the document's own structure, keep the heading with the body so a fragment still says what it is about, and hold sections to a few hundred characters so one topic dominates each vector."
+    },
+    {
+      "title": "Vectors are not a replacement for search",
+      "body": "Similarity is a judgement about meaning, and there are things people look up where meaning is not the question. An error code, an invoice number, a function name: the reader needs the exact string, and a semantically close neighbour is a wrong answer delivered confidently. Run both and merge the two result sets, since the cost of a keyword index beside a vector index is small next to the cost of a support answer that cites the wrong clause."
+    },
+    {
+      "title": "Close is not the same as useful",
+      "body": "The nearest passage is the most similar one available, which is not the same claim as the one that answers the question, especially in a collection where several documents discuss the same topic at different levels of detail. Return the document name and the section with every fragment so a reader can check the source in one click, and treat a low distance as a hint rather than a verdict. The failure that hurts is not a missing answer, it is a plausible one attached to the wrong page."
+    }
+  ],
+  "flow": {
+    "title": "One document from storage to retrieval",
+    "steps": [
+      {
+        "label": "Chunk it",
+        "caption": "Split on meaning; too long dilutes, too short cuts a sentence in half."
+      },
+      {
+        "label": "Embed each chunk",
+        "caption": "One vector per passage, written into the store."
+      },
+      {
+        "label": "Embed the question",
+        "caption": "The same model, so the two live in one space."
+      },
+      {
+        "label": "Take the nearest few",
+        "caption": "Sort by distance and pass the top three to five."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does vector-only retrieval fail most reliably?",
+    "options": [
+      "When the vectors have too many dimensions",
+      "When someone looks up an exact code or product name",
+      "When the collection is small"
+    ],
+    "answer": 1,
+    "explain": "When the vectors have too many dimensions describes a parameter of the index rather than a limit of the approach, and dimension count is a property of the embedding model rather than something a query runs into. When the collection is small has the pressure backwards: a small collection is where a full scan is fast and cheap, so similarity search has the least to lose there. When someone looks up an exact code or product name is the real gap, because similarity is measured over meaning and an identifier carries almost none, so the literal match that a keyword index finds in one step is exactly what a vector search has no reason to rank first."
+  }
+}

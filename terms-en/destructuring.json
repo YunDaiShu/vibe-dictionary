@@ -1,0 +1,55 @@
+{
+  "slug": "destructuring",
+  "question": "Pulling five fields out of an object takes five lines. Is there a shorter way to write it?",
+  "definition": "Destructuring binds several values out of one structure in a single statement, with optional defaults and renames.",
+  "example": "Run both forms and the two failure modes separate immediately. const { a } = null throws, with the message TypeError: Cannot destructure property 'a' of 'null' as it is null, while const { a = 1 } = { a: null } does not throw and gives a the value null rather than 1. The default only fires on undefined: const { b = 1 } = { b: undefined } yields 1, and { b: null } yields null. So ask first whether a field arrives as null instead of missing; when it does, the default will not cover it and the guard belongs in a ?? 1 or in const { a } = resp ?? {} around the target.",
+  "summary": "A default fires on undefined and on nothing else. Destructuring null throws on the spot, while destructuring { a: null } quietly hands you null and postpones the crash to the next call.",
+  "prompts": {
+    "vague": "Inside functions I keep writing options.a and options.b and the code looks repetitive.",
+    "precise": "Goal: use destructuring to shorten the reads and name the traps. Boundaries: this one read site; no data structure change; do not hide a needed validation. Acceptance: give both the object and the array form; state when a default applies; explain what deep destructuring costs."
+  },
+  "points": [
+    {
+      "title": "Destructuring null throws where you stand",
+      "body": "When the API returns null, destructuring fails at once, and the failure usually lands far from the mistake that caused it: the whole render function dies, and the stack points at a property read rather than at the response that should have had a body. The measured message names the property and the reason, TypeError: Cannot destructure property 'a' of 'null' as it is null, which is at least specific. Two defences exist and both are explicit: confirm the object is not null before destructuring, or guard the target itself with const { a } = resp ?? {}, which covers null and undefined together."
+    },
+    {
+      "title": "It is syntax, not a performance move",
+      "body": "Destructuring performs the same property reads as writing each line by hand, so there is no speed difference to win and no micro-optimisation to argue about. What changes is the reader: five fields from a nested response take five lines that repeat the object name and introduce intermediate variables, while one destructuring line shows which keys were taken. The cost is on the other side of the same trade, since nesting the pattern three levels deep means any null on the way throws at the outermost property and the message never mentions which level broke, so a named intermediate is better than a deeper pattern once the depth outruns the meaning."
+    },
+    {
+      "title": "One command finds the destructures that will throw",
+      "body": "Do not reason about which read sites survive an empty response, run them. node -e 'const { a } = null' prints the exact TypeError, and node -e 'const [x] = undefined' throws on the array form too. Put the probes in a scratch file and cover the cases that actually arrive: null, undefined, an empty object, and an object with only some of the fields. The output separates the sites that throw from the ones that quietly bind undefined, and doing that first is faster than tabbing through pages and never reaches the branches that only run when the response is empty."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Read field by field",
+        "caption": "One line per value, repeating the object name each time."
+      },
+      {
+        "label": "Destructure instead",
+        "caption": "Several values in one line, with renames when needed."
+      },
+      {
+        "label": "Add defaults carefully",
+        "caption": "They apply to undefined only; a null passes straight through."
+      },
+      {
+        "label": "Stop before it gets deep",
+        "caption": "Past a couple of levels, a named intermediate reads better."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After const { a = 1 } = { a: null } runs, what is a?",
+    "options": [
+      "It throws a TypeError, because the field is null",
+      "null, because a default only fires on undefined",
+      "1, because null counts as having no value"
+    ],
+    "answer": 1,
+    "explain": "null, because a default only fires on undefined is the rule as specified: the initialiser is used when the bound value is undefined, and an explicit null is a value like any other, so it is assigned as it stands. 1, because null counts as having no value merges two different situations, the field being absent and the field holding null, and only the first one is caught by the default. It throws a TypeError, because the field is null confuses this with const { a } = null, where the target itself is null and the destructure does fail with TypeError: Cannot destructure property 'a' of 'null' as it is null; here the target is a perfectly ordinary object."
+  }
+}

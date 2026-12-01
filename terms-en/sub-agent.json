@@ -1,0 +1,56 @@
+{
+  "slug": "sub-agent",
+  "question": "One agent runs out of room on a big job. Can it hand pieces to smaller agents and take the results back?",
+  "definition": "A subagent is an agent spawned by a main agent for one self-contained piece of the work, and it returns only the result.",
+  "example": "The main agent splits a research job three ways: one subagent reads the documentation and comes back with three citations, one writes the patch and comes back with a list of changed files, one runs the tests and comes back with pass or fail. Each keeps its own context, so the forty tool outputs behind those three citations never enter the main conversation, and the main agent ends up holding three short reports instead of a transcript it has to scroll.",
+  "summary": "Split the work that stands on its own, get conclusions back rather than transcripts, and keep one agent responsible for merging them and settling disagreements.",
+  "prompts": {
+    "vague": "The job is too big and the agent loses the thread halfway through. Can it split the work up and run the pieces side by side?",
+    "precise": "Goal: split one task across two subagents that run at the same time. Boundaries: each subagent gets a single subtask; it returns conclusions only, not its process; the main agent merges the results. Acceptance: state which tasks are safe to split; give the brief each subagent receives; show the merged result and how a conflict between them is settled."
+  },
+  "points": [
+    {
+      "title": "The subtask has to stand alone",
+      "body": "Two subagents that need each other's output are not parallel, they are serial with extra hops: one waits, then the other waits, and both spend context restating what they already said. The test is simple enough to apply before dispatch. Could a competent colleague finish this from the brief alone, without coming back with follow-up questions? If the answer is no, the split is in the wrong place, and the fix is a different split rather than a longer brief. Whatever the subtask needs to know goes into the brief, because the subagent cannot see the conversation it came from and will not ask."
+    },
+    {
+      "title": "Send back the conclusion, not the transcript",
+      "body": "A subagent that returns everything it did defeats the purpose. The point of the split is that twenty search results, four false starts and a pile of half-read files stay out of the main conversation. Agree the return format before dispatch: the conclusion, the evidence behind it, and anything still unresolved. Three lines that can be checked beat a page that has to be read again, and the process stays in the subagent's own log, where it is still available the day a conclusion gets challenged."
+    },
+    {
+      "title": "Someone has to merge and arbitrate",
+      "body": "The parts still have to be assembled, and that is the main agent's job rather than a fourth subtask. Two things break without a named owner. Overlapping pieces get stitched twice, and contradicting pieces get passed along as if both were true. When two subagents disagree, the main agent decides which one is right, or sends the question back with the exact point of conflict, because handing a reader two incompatible answers is worse than handing them one that is wrong and clearly marked."
+    }
+  ],
+  "flow": {
+    "title": "One task, three agents",
+    "steps": [
+      {
+        "label": "Split the job",
+        "caption": "Find the pieces that can be finished without asking anything back."
+      },
+      {
+        "label": "Brief each one",
+        "caption": "One subtask per subagent, plus the format the answer comes back in."
+      },
+      {
+        "label": "Run them at once",
+        "caption": "Separate contexts, nothing shared to collide in."
+      },
+      {
+        "label": "Merge and settle",
+        "caption": "Combine the reports and arbitrate anything that conflicts."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which task is a good candidate for a subagent?",
+    "options": [
+      "One that needs what the main agent decided two steps ago",
+      "One that can be finished alone from its own brief",
+      "One that needs to check back with the main agent every few minutes"
+    ],
+    "answer": 1,
+    "explain": "One that needs what the main agent decided two steps ago drags the conversation it depends on along with it, which is exactly the context the split was meant to keep out, so the subagent either receives a very long brief or quietly guesses. One that needs to check back with the main agent every few minutes turns the split into a serial conversation with a queue in the middle, and the parallel gain disappears into round trips. The option that holds is a self-contained brief: it is the only shape where a separate context helps instead of costing a rewrite."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "soft-delete",
+  "question": "We deleted a record and cannot create it again under the same name. Why?",
+  "definition": "Soft delete marks a row as deleted and leaves the data in the table.",
+  "example": "Add a deleted_at column to a term table and write only a timestamp when a term is deleted. Running it against the sqlite module shows three things at once: after the delete, select count(*) prints 1 while the same count with where deleted_at is null prints 0; rebuilding the deleted term whose code is cache returns UNIQUE constraint failed: term.code against a plain unique index; and nothing removes the old row physically, so it stays in the table indefinitely.",
+  "summary": "Filter in one place, add where deleted_at is null to the unique index, and delete physically once the retention period runs out.",
+  "prompts": {
+    "vague": "We mark rows as deleted instead of removing them. It works, but something about it feels off. What should we watch?",
+    "precise": "Goal: keep soft delete without the two bugs it usually brings. Boundaries: one table and its queries; no change to the API shape. Acceptance: how the filter is applied exactly once; the unique index that lets a deleted name be reused; the job that eventually deletes rows for real."
+  },
+  "points": [
+    {
+      "title": "The filter has to live in one place",
+      "body": "Put the two counts side by side: select count(*) from term prints 1, and select count(*) from term where deleted_at is null prints 0. Both are correct for the same table, and the only difference is which one the code happens to use, so a statistics page, a search and an export that each write their own where clause give three chances to leave one out. The omission is quiet rather than loud: that page reports one row and renders an empty list, which reads like a data problem rather than a query problem. The fix is to put the condition into a query scope or a view so callers cannot forget, then compare those two counts against every place that counts the table directly."
+    },
+    {
+      "title": "The unique key stays occupied",
+      "body": "Run the same sequence twice with two index definitions and the results differ. After create unique index uq on term(code), soft deleting and inserting the same code returns UNIQUE constraint failed: term.code; change it to create unique index uq on term(code) where deleted_at is null and the same insert returns OK, with two rows in the table of which one is undeleted. The two indexes differ only by that trailing where clause, and what it buys is that a deleted name becomes available again. The price is a dependency on partial index support, which PostgreSQL and SQLite both provide, so the question is whether the database in front of you does."
+    },
+    {
+      "title": "There has to be a real delete eventually",
+      "body": "A table that only ever sets a timestamp turns into an archive that grows forever: the row count climbs, the indexes climb with it, and backup and migration times follow, while the part still worth keeping may only be the last 90 days. Incidents tend to land in maintenance windows rather than in business queries, because a full backup or an index build is where the size finally shows up, and that is the moment you discover most of the table is soft-deleted rows nobody looks at. So retention belongs in a scheduled job: rows older than the retention period get removed physically, after confirming that audit and compliance genuinely do not need them."
+    }
+  ],
+  "flow": {
+    "title": "What soft delete changes",
+    "steps": [
+      {
+        "label": "Write the timestamp",
+        "caption": "Nothing is removed, so the row is still in the table and count(*) still counts it."
+      },
+      {
+        "label": "Filter everywhere",
+        "caption": "A where clause written by each caller gets missed by one of them; a scope or a view is written once."
+      },
+      {
+        "label": "The unique key collides",
+        "caption": "A deleted row still holds its unique value, so rebuilding it fails with a constraint error."
+      },
+      {
+        "label": "Delete for real, later",
+        "caption": "A job removes rows past the retention period so the table and its indexes stop growing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the hidden cost of soft delete?",
+    "options": [
+      "The disk gets faster, so capacity estimates stop working",
+      "Indexes are dropped automatically and queries slow down",
+      "Queries forget the filter, and deleted rows keep holding unique keys"
+    ],
+    "answer": 2,
+    "explain": "\"The disk gets faster, so capacity estimates stop working\" has the direction backwards, because marking rows instead of removing them only makes the table larger and slower, and stale capacity numbers are a consequence of that growth rather than the problem. \"Indexes are dropped automatically and queries slow down\" is not something a database does: adding a timestamp column does not cause indexes to be dropped, they are maintained exactly as before, there is simply more data for them to maintain. What hides is the pair above, a query missing its where clause showing rows the user deleted, and an invisible row holding a unique name so that rebuilding it returns a server error."
+  }
+}

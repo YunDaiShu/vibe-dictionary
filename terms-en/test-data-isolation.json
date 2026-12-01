@@ -1,0 +1,56 @@
+{
+  "slug": "test-data-isolation",
+  "question": "Every test passes on its own and a few fail together. Is the order the problem?",
+  "definition": "Test data isolation means each case brings its own data and does not depend on what another case left behind.",
+  "example": "The default scope for a pytest fixture is function, and the documentation puts it as torn down at the end of each test, which means building a separate set of data for one case costs almost nothing. Trouble comes from the shared set: several cases writing to the same table or the same account, the earlier one changing state, the later one reading the mess, so the suite passes alone and fails together. The search therefore starts at the scope, checking that the fixture which builds the data is function-scoped, and then at whether the data it builds carries a unique identifier.",
+  "summary": "Each case brings its own data, cleans up after itself and passes in any order; a test reading live data is only half isolated.",
+  "prompts": {
+    "vague": "My tests all pass on their own and a few fail when they run together. Is it the order?",
+    "precise": "Goal: make each case's data independent, so any order passes. Boundaries: this group of cases only; no changes to the code under test; existing assertions stay. Acceptance: how the data is built and cleaned is documented; there is a way to verify the isolation; the risk of depending on live data is named."
+  },
+  "points": [
+    {
+      "title": "Order dependence hides best",
+      "body": "One run in shuffled order exposes it: install the random-order plugin, pytest-randomly, whose description is that it randomises test order and controls the random seed, run once, then change the seed and run again. Passing both times is isolation. Passing once means a hand-off between cases, and alphabetical file order had been putting the one that creates the data in front of the one that needs it. When that shows up, find who changed the shared data before touching any assertion."
+    },
+    {
+      "title": "Shared data needs a prefix",
+      "body": "On a shared test database the prefix is what cleanup hangs on: build each case's rows from a fixed prefix plus a random string, then delete by prefix at the end. The check runs after a full pass, querying by prefix again and requiring 0 rows; whatever is left becomes interference for the next run and makes assertions such as how many rows this table holds drift with every execution."
+    },
+    {
+      "title": "Do not lean on live samples",
+      "body": "A test that reads a sample from production has half its fate outside its own hands: change the real data and the test fails at random, usually reporting nothing more than that the assertion did not hold. Search the test directory for hard-coded order numbers or phone numbers, and for a connection string pointed at a production replica. Replace what you find with a fixed data set built by a fixture, where the data is controlled and a failure reproduces, which is the precondition for fixing anything."
+    }
+  ],
+  "flow": {
+    "title": "One case's independent life",
+    "steps": [
+      {
+        "label": "Shared mutable data",
+        "caption": "The previous case changed it, this one reads the mess."
+      },
+      {
+        "label": "Depends on the order",
+        "caption": "One case assumes another has already created its data."
+      },
+      {
+        "label": "Everybody builds its own",
+        "caption": "Each case prepares its data and cleans up after itself."
+      },
+      {
+        "label": "Shuffle and re-run",
+        "caption": "Passing in random order is what makes the isolation real."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Tests pass one at a time and fail together. What is the most common cause?",
+    "options": [
+      "Cases share mutable data or depend on execution order",
+      "The test framework has a bug",
+      "The machine does not have enough resources"
+    ],
+    "answer": 0,
+    "explain": "The test framework has a bug gets the elimination wrong: a framework-level isolation fault takes out a large batch of cases at once and keeps doing it on another machine, while a failure that only appears in one particular combination looks far more like data changed by an earlier case. The machine does not have enough resources has the symptom wrong, since resource pressure shows up as timeouts and random jitter rather than as a reliable failure whenever the order changes. Contamination between cases that run together is what fits the evidence, so shuffle the order first and then go looking for the shared data."
+  }
+}

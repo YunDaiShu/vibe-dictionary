@@ -1,0 +1,55 @@
+{
+  "slug": "xss",
+  "question": "Somebody pasted a snippet into a comment field and it now pops an alert for every reader. How does that happen?",
+  "definition": "Cross-site scripting is executable script injected into a page so that it runs inside somebody else's browser.",
+  "example": "A comment rendered with innerHTML turns the user string into markup, so an image tag carrying an onerror handler runs the moment the page loads. Rendered that way the payload does not stay with the person who submitted it: every reader of the thread executes it in their own session, which is where reading cookies and issuing requests as the victim become possible. The fix is not a filter over the string but a different rendering call, because textContent never parses markup in the first place.",
+  "summary": "Render user text as text and never as markup. The stored variant is the dangerous one, because the payload runs for every reader rather than for whoever sent it.",
+  "prompts": {
+    "vague": "Someone posted code in our comments and now the page pops an alert when you open it. How do we close this?",
+    "precise": "Goal: stop user input from being executed as code. Boundaries: this one input path only; no architecture change; do not ban all formatting. Acceptance: say what textContent and escaping each solve; show the payload appearing as plain text; give a checklist of three places to audit."
+  },
+  "points": [
+    {
+      "title": "Render as text, not as markup",
+      "body": "textContent assigns a string and the browser stores it as text; innerHTML parses it as HTML, and anything in it that looks like a tag becomes a tag. The difference is one property name and it decides whether a comment can execute. Rich text is the case where text alone is not enough, and the answer there is an allowlist over the parsed result, keeping known tags and attributes and dropping the rest. Hand-written regex substitution is not that: the list of ways an attribute can carry script is longer than any pattern somebody writes in an afternoon."
+    },
+    {
+      "title": "The stored kind is the dangerous kind",
+      "body": "Three variants differ in where the payload sits. Reflected runs in the victim's own request, reflected from a link they clicked. DOM-based never reaches the server at all and executes in the page that reads the URL. Stored is saved into the database and runs for every reader afterwards, on a page that looks completely ordinary and with no link to click. Stored is the one worth spending the audit budget on, because the payload keeps working after the attacker has left, and because cleaning it out means finding every row that already contains it."
+    },
+    {
+      "title": "Escaping in the template is only half",
+      "body": "A template that escapes on output protects the page it renders and nothing else. The same API is reachable directly by any client that skips your template, and the value then arrives in a mobile app, an export, an admin panel or a partner integration where the escaping never happens. The durable arrangement is to validate on the way in where the shape is knowable, and to encode on the way out for the context being written into, HTML, attribute, URL or script, since each context has its own escaping rules and one escaping function cannot serve all four."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "The payload is submitted",
+        "caption": "A comment arrives containing a script tag or an onerror attribute."
+      },
+      {
+        "label": "The server stores it raw",
+        "caption": "No validation on the way in, so the bytes are kept as sent."
+      },
+      {
+        "label": "The page renders it as HTML",
+        "caption": "The browser parses the string into nodes and builds the tag."
+      },
+      {
+        "label": "It runs for every reader",
+        "caption": "Cookies get read and requests go out as the victim."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the safest way to put a user-supplied string on the page?",
+    "options": [
+      "Render it with textContent so that it stays text",
+      "Put it through innerHTML inside a try block",
+      "Replace the angle brackets in the string by hand"
+    ],
+    "answer": 0,
+    "explain": "Render it with textContent so that it stays text leaves the string as text, so no tag is ever built and no event handler can be attached to one. Put it through innerHTML inside a try block changes nothing about parsing: the markup is parsed before any error could be raised, and a payload that succeeds raises no error at all, so the catch block never runs. Replace the angle brackets in the string by hand covers the tag syntax and misses the contexts that do not need it, since an attribute value, a URL in an href, and an insertion into a script block are all executable without a single angle bracket."
+  }
+}

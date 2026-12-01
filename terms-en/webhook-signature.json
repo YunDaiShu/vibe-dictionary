@@ -1,0 +1,55 @@
+{
+  "slug": "webhook-signature",
+  "question": "Anyone can POST to our callback URL. How do we tell a real notification from a forged one?",
+  "definition": "A webhook signature is a digest computed over a delivery with a shared secret, compared against the digest the sender attached.",
+  "example": "The header looks like X-Signature: t=1764374400,v1=5d41402abc4b2a76, with the timestamp and the digest in one field. You take the timestamp and the raw request body, compute the same digest with the shared secret, and compare. Mismatch, or a timestamp older than five minutes, gets a 401 and no parsing. Keeping the timestamp inside the signed string is what stops it being swapped: a forged timestamp changes the input, so the digest stops matching.",
+  "summary": "Sign the timestamp together with the raw body using the shared secret, compare in constant time, and reject anything outside the tolerance window. A signature over the body alone can be replayed forever.",
+  "prompts": {
+    "vague": "Our callback endpoint answers to anybody. If someone fabricates a successful payment, what is there to stop them?",
+    "precise": "Goal: make a forged delivery fail verification. Boundaries: signing and replay protection only, no change to business handling; an address allowlist is not a substitute. Acceptance: explain why the signature has to include a timestamp; give the comparison order; name what a body-only signature misses."
+  },
+  "points": [
+    {
+      "title": "A signature needs a timestamp",
+      "body": "Sign the body and nothing else, and an attacker who captures one legitimate delivery can send it again at will, because the content never changes and the digest keeps matching. Fold the timestamp into the signed string and the replay window closes: a delivery older than the tolerance is refused even when the digest is correct, and re-signing an old body with a fresh timestamp is impossible without the secret. The tolerance is a real trade-off rather than a constant to copy, since too tight and clock drift between the two machines rejects honest deliveries."
+    },
+    {
+      "title": "Sign the raw bytes",
+      "body": "Parse the JSON first and the whitespace, the key order and the number formatting may all come back different, so a digest computed over the re-serialised object never matches the sender's. The signature covers bytes, so you compute it over the bytes that arrived, before any framework middleware has parsed and rebuilt the payload. hmac(secret, timestamp + '.' + rawBody) is the shape: the timestamp, a separator, then the untouched body. This is the single most common reason a correct implementation still fails against a live provider."
+    },
+    {
+      "title": "Compare in constant time, and log the failures",
+      "body": "An ordinary string comparison returns at the first differing byte, which leaks how much of the prefix was right; a constant-time comparison walks the whole string either way. That is cheap to adopt and it removes a timing channel. The logging matters as much: count verifications that failed separately from requests that were merely rejected, because a sudden rise is either a misrotated secret or somebody probing the endpoint, and the two need different responses. Neither shows up in a request log that only records status codes."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Read the raw body",
+        "caption": "Before parsing; re-serialising changes the bytes and the digest."
+      },
+      {
+        "label": "Recompute the digest",
+        "caption": "Timestamp plus the body, hashed with the shared secret."
+      },
+      {
+        "label": "Compare with the header",
+        "caption": "Constant time, and a mismatch ends the request."
+      },
+      {
+        "label": "Check the timestamp",
+        "caption": "Older than the tolerance means replay, refused."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A signature covers the body only, with no timestamp. Which attack gets through?",
+    "options": [
+      "Capturing one valid delivery and sending it again repeatedly",
+      "Dropping packets on the way from the provider",
+      "A slow query on the receiver's database"
+    ],
+    "answer": 0,
+    "explain": "Capturing one valid delivery and sending it again repeatedly survives every check, because the content and therefore the digest never change; the receiver cannot tell the tenth copy from the first. Dropping packets on the way from the provider is a transport problem that retries and delivery guarantees address, and it produces missing events rather than accepted forgeries, so a signature has nothing to add. A slow query on the receiver's database is a performance symptom inside the handler, and it happens after verification has already passed, so no cryptographic change moves it."
+  }
+}

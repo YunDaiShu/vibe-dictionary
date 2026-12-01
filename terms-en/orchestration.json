@@ -1,0 +1,44 @@
+{
+  "slug": "orchestration",
+  "question": "When a container dies someone has to restart it by hand. Is that still reasonable?",
+  "definition": "Container orchestration schedules containers, restarts them, scales them and routes traffic without a person.",
+  "example": "The difference between manual and orchestrated is not whether the app runs, it is the first thing that happens after a failure. On a machine where the container was started by hand with docker run, a dead process is noticed by whoever finds the page broken, and that person then logs in and restarts it, so noticing, logging in and finding the command all need somebody present. Inside an orchestrated system the same exit is caught by a probe on the node and rebuilt by a controller with nobody involved. So the question is not how many containers you run but whether a person has to get up at night: write down the interventions of the past month and count the restarts, the scaling and the traffic pulls.",
+  "summary": "Orchestration takes over four repeated chores; whether to adopt it depends on how often a person intervened last month, and probes that mix up their jobs turn self-healing into a restart storm.",
+  "prompts": {
+    "vague": "We start containers by hand and when a machine dies someone has to go and restart things. When does it make sense to bring in an orchestrator?",
+    "precise": "Goal: decide whether orchestration is worth adopting and name what it takes over. Boundaries: assess one service, migrate nothing yet, list the required capabilities first. Acceptance: the four chores it takes over; what works instead at small scale; the two conditions to meet before introducing it."
+  },
+  "points": [
+    {
+      "title": "Four chores it takes over",
+      "body": "Putting a container on a machine that has room, starting it again after the process exits, changing the number of replicas as traffic moves, and sending requests only to replicas that are ready: all four can be done by hand, and each one needs somebody watching. The test is written in operations, not opinions: pull up last month's records and count restarts, scaling actions and traffic pulls, and if the weekly figure is still in double digits that labour is really being spent. A single small server often runs more cheaply on systemd or one compose file than on a cluster whose control plane also needs care."
+    },
+    {
+      "title": "A misconfigured probe becomes a restart storm",
+      "body": "The usual accident is not a broken cluster, it is a probe that asks the wrong question. A real one: /health also queried the database and a downstream service, so when the downstream wobbled, liveness failed on three replicas at once, the orchestrator decided all three were dead and restarted them, and while they restarted the error rate rose, the downstream took more pressure and the probes kept failing round after round. Separate the jobs: liveness answers only whether this process should stay alive and checks a local port, while readiness answers whether it can take traffic now and may check dependencies. kubectl describe pod and its Events show restart counts and lastState, and a count still climbing within the hour means the criterion is wrong."
+    },
+    {
+      "title": "Self-healing has to be visible",
+      "body": "Orchestrated recovery is silent, so anyone who never looks at state cannot tell that it worked, or that it stopped working. Two checks carry it. kubectl get pods -o wide for the AGE and RESTARTS columns: a RESTARTS above 0 means a recent crash, and an AGE much shorter than the Deployment's creation time means the whole set was rebuilt. Then kubectl describe deployment for Conditions and Events, which separates the worse case where the new replicas never come up together at all. Together those outputs should answer how often it crashed, why, and whether traffic came back; if they cannot, the orchestrator has only made the process dying quieter."
+    }
+  ],
+  "flow": {
+    "title": "The manual work orchestration absorbs",
+    "steps": [
+      { "label": "Scheduling", "caption": "A container goes to a machine with room, or waits in a queue until one has." },
+      { "label": "Self-healing", "caption": "A process exit or a failed probe is rebuilt by a controller, with nobody logging in." },
+      { "label": "Scaling", "caption": "Replica counts follow a metric or a command, with no config edit per change." },
+      { "label": "Traffic routing", "caption": "Requests reach only the replicas that pass their readiness check." }
+    ]
+  },
+  "quiz": {
+    "question": "Which probe setup is most likely to turn self-healing into a restart storm?",
+    "options": [
+      "Downstream calls checked in the liveness probe",
+      "A local port check in the liveness probe",
+      "Dependency checks in the readiness probe only"
+    ],
+    "answer": 0,
+    "explain": "The option \"A local port check in the liveness probe\" points the other way: a local port reflects whether this process is still serving, a wobble downstream cannot make it fail, and that is precisely what a liveness probe should be asking. \"Dependency checks in the readiness probe only\" is not the fault either, since a failing readiness pulls the replica out of the load balancer without restarting the process, and the replica returns by itself once the dependency recovers, which is the division of labour working. What turns recovery into a loop is a downstream check inside liveness: one wobble marks every replica dead, the restarts add pressure to the downstream, and the failures feed themselves."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "unique-index",
+  "question": "Two requests landed at the same moment and the same record got written twice. What stops that at the database layer?",
+  "definition": "A unique index keeps a column, or a combination of columns, free of duplicates inside the database, and the check holds under concurrency.",
+  "example": "Clear the duplicates before building the index, because the index will not build over them: run SELECT phone, COUNT(*) AS c FROM users GROUP BY phone HAVING c > 1 and you get every repeated number with its count. The failure is also cheap to reproduce. Run CREATE UNIQUE INDEX uq_phone ON users(phone) against a dirty table with node:sqlite and the error reads UNIQUE constraint failed: users.phone, while PostgreSQL reports SQLSTATE 23505, identified as unique_violation. Once the table is clean and the index exists, a duplicate insert is refused inside the same write instead of slipping through the gap between a check and an insert.",
+  "summary": "Deduplicate in the database, not in the application: a unique index decides inside the write, and a check-then-insert cannot. NULLs are exempt from the check by default, so the column should be NOT NULL.",
+  "prompts": {
+    "vague": "We look for an existing row before inserting and we still end up with two identical records when traffic spikes.",
+    "precise": "Goal: move deduplication from the application into the database and handle the conflict on the way out. Boundaries: one table only; no change to business meaning; clear the existing duplicates first. Acceptance: explain why check-then-insert cannot hold; give the index statement; show a duplicate insert being rejected with a specific error."
+  },
+  "points": [
+    {
+      "title": "Check-then-insert always leaves a gap",
+      "body": "Two requests arrive milliseconds apart when signup opens. Each runs its own SELECT, each reads that the phone number is not registered yet, and both reads were true when they ran. Then both write. Nothing in that sequence is a broken query; the missing piece is mutual exclusion, because the check and the write are separate operations, and one request can finish checking before the other writes and still be just as wrong as if it had never checked. The bill arrives later, when somebody has to merge the two enrollment rows across the enrollment, payment and notification tables, and it is far larger than the index would have been."
+    },
+    {
+      "title": "Wire the error code into the flow, not the message",
+      "body": "Before touching the schema, find the rows that block it: SELECT phone, COUNT(*) AS c FROM users GROUP BY phone HAVING c > 1 returning anything means the index will not build until those are merged. Then try it, because the failure costs nothing to reproduce: CREATE UNIQUE INDEX uq_phone ON users(phone) on a dirty table fails with UNIQUE constraint failed: users.phone under node:sqlite, and PostgreSQL answers with SQLSTATE 23505, unique_violation. The step that gets skipped is the one after: catch 23505 and turn it into the sentence the user needs, already registered, log in instead. Match on the code rather than the message text, because the message moves with the database version and the locale while the code does not."
+    },
+    {
+      "title": "A unique index does not govern NULL",
+      "body": "PostgreSQL documents the opposite of what most people assume: by default NULLs on a unique column are not equal to each other, so any number of NULLs can coexist inside a unique index. Making NULL participate in the check takes an explicit NULLS NOT DISTINCT. In business terms that matters, because a nullable phone column lets hundreds of rows with no phone number pass a unique index everyone believes is guarding it. Set the column NOT NULL, or fall back to a partial index with WHERE phone IS NOT NULL, so the requirement lives in the schema rather than in the caller's memory."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Two requests arrive together",
+        "caption": "Each one checks, and each reads that nothing matches yet."
+      },
+      {
+        "label": "Both writes go through",
+        "caption": "The application check cannot stop this step; nothing holds a lock."
+      },
+      {
+        "label": "The index refuses the second",
+        "caption": "It decides inside the same write, and the second row gets 23505."
+      },
+      {
+        "label": "Translate the error",
+        "caption": "23505 becomes a message about logging in, not a raw database error on screen."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a check-then-insert unreliable once requests run concurrently?",
+    "options": [
+      "The database caches the query and the second read is stale",
+      "The check and the insert are separate, so both requests pass",
+      "The query is slow, so a timeout makes the check meaningless"
+    ],
+    "answer": 1,
+    "explain": "The check and the insert are separate, so both requests pass is the whole mechanism, and it has nothing to do with speed. The query is slow, so a timeout makes the check meaningless gets it backwards: even a check that takes 0.1 milliseconds sits in its own operation, so the gap between it and the insert stays open however fast either one runs, and more requests fall into it as concurrency rises. The database caches the query and the second read is stale assumes a stale read, but at ordinary isolation levels each statement sees the snapshot taken when it executes; the real problem is that the second statement ran before the other write arrived."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "commit-signing",
+  "question": "How do I show that a commit really came from me, rather than from someone typing my name?",
+  "definition": "Commit signing puts a key signature on a commit, so both the author and the content can be checked.",
+  "example": "With a key configured, git commit -S signs the commit, and once it is pushed the hosting platform shows Verified beside it. Change one character of the commit content and the signature stops verifying. What that proves is narrow: the content has not been altered since signing, and whoever made the commit holds that private key. The author email is free text, so signing does not stop anyone writing your name on a commit, it only stops them producing a signature that verifies under it.",
+  "summary": "A signature proves the content has not been altered and that someone holds the private key; it says nothing about the code being right, and an unsigned commit does not always come with a warning.",
+  "prompts": {
+    "vague": "Somebody's commits had the author details changed and we cannot tell the real ones from the fake. What can we do?",
+    "precise": "Goal: let the commits on the trunk prove where they came from. Boundaries: the trunk only; no history rewritten; proved out on one machine first. Acceptance: what signing does and does not verify; the setup steps; the things a signature cannot prove."
+  },
+  "points": [
+    {
+      "title": "It verifies content and identity",
+      "body": "The signature covers the content and metadata of the commit object, and changing any byte of either makes verification fail. That is a different question from who the author field says wrote it, because the author field is free text anyone can set, while a signature that verifies can only have come from the matching private key. So trust in a commit is read from the verification state beside it rather than the name inside it: the author field states an identity and the signature proves one."
+    },
+    {
+      "title": "It does not prove the code is right",
+      "body": "The failure is concrete: once the trunk requires signatures, a commit carrying a vulnerability merges without trouble, because the signature answers who committed this and nothing about whether the code is correct, while the review record reading signature verified gets treated as a pass. Signature and review are two separate gates, one for origin and integrity, one for logic and safety, and neither stands in for the other."
+    },
+    {
+      "title": "Protect the key",
+      "body": "GitHub splits the verification state: a commit whose signature verifies is marked Verified, one whose signature is valid but does not match the committer's email is marked Partially verified, and without vigilant mode switched on an unsigned commit simply shows nothing rather than Unverified, so a missing red cross does not mean every commit was signed. A leaked private key is just as direct, since whoever holds it can produce Verified in your name, which is why the key gets a passphrase, stays out of CI in plain text, and gets revoked when a machine is replaced."
+    }
+  ],
+  "flow": {
+    "title": "How one signed commit gets verified",
+    "steps": [
+      {
+        "label": "Sign on the machine",
+        "caption": "The private key signs the content of the commit."
+      },
+      {
+        "label": "Push it",
+        "caption": "The signature travels along with the commit."
+      },
+      {
+        "label": "The platform verifies",
+        "caption": "The signature is checked against the bound public key."
+      },
+      {
+        "label": "Show the result",
+        "caption": "Verified or Unverified, next to the commit in the log."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a commit signature prove, and what does it leave open?",
+    "options": [
+      "That the commit was made at the time it records",
+      "That the committer held the private key and nothing changed since",
+      "That the code underneath it contains no bugs"
+    ],
+    "answer": 1,
+    "explain": "\"That the code underneath it contains no bugs\" asks the signature to do another job, since it checks the bytes of the commit object against a key and whether the logic is right is only answerable by review and tests. \"That the commit was made at the time it records\" runs into a limit of the same kind, because the timestamp is a field the committer's own machine wrote into the commit, and the signature shows only that nobody edited it afterwards, never that the clock was right at the time."
+  }
+}

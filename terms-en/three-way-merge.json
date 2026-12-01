@@ -1,0 +1,56 @@
+{
+  "slug": "three-way-merge",
+  "question": "Both branches edited the same stretch of code. How does Git work out which version to keep?",
+  "definition": "A three-way merge compares the common ancestor, our side and their side, and settles each line by which of the three moved.",
+  "example": "The common ancestor says timeout 30 seconds, I changed it to 60 and a colleague changed it to 45. That line was touched on both sides, Git cannot read the intent behind either number, so it marks a conflict and shows all three versions side by side. Had only one of us edited that line, that edit would have been taken with nobody asked.",
+  "summary": "A three-way merge works line by line from the common ancestor: an edit on one side is taken as it stands, and only edits on both sides become a conflict a person settles.",
+  "prompts": {
+    "vague": "A merge conflict means Git broke the code, and rewriting the whole file is probably faster, right?",
+    "precise": "Goal: finish one three-way merge that came back with conflicts. Boundaries: resolve the conflicts only, no business logic touched; three conflicts handled one at a time. Acceptance: each conflict decided against all three versions; tests run after the merge; no conflict markers left behind; the commit message says how each was settled."
+  },
+  "points": [
+    {
+      "title": "The baseline is the common ancestor",
+      "body": "Two final versions on their own cannot tell you who changed what, or which parts simply never moved. With the common ancestor as the baseline, a difference has a side to it: changed on one side is taken automatically, changed on both sides is a decision for a person. The ancestor also keeps unrelated work out of the comparison, since a file nobody touched on either side is identical in all three versions and never comes up at all."
+    },
+    {
+      "title": "A conflict is a signal, not a breakdown",
+      "body": "When both sides rework the same line, Git cannot guess a correct result, and marking a conflict is the responsible move rather than a failure. Rewriting the whole passage looks quicker and throws away the other side's intent, which is often where a production problem comes from weeks later. Settling each spot keeps both intents visible, and the price is one small decision per conflicting line."
+    },
+    {
+      "title": "Verify after resolving",
+      "body": "Compiling after a merge is not the same as being correct, because two changes stacked together can create a boundary nobody tested. Run the tests before committing the merge, and when there were many conflicts walk the callers again, since this is the step that catches a value one side raised while the other lowered something that depended on it. The order is to settle each conflict against the three versions, run the tests, and only then write into the commit message how the conflicts were settled."
+    }
+  ],
+  "flow": {
+    "title": "The four positions in a three-way merge",
+    "steps": [
+      {
+        "label": "Find the common ancestor",
+        "caption": "The baseline the whole merge works from."
+      },
+      {
+        "label": "Compare both sides",
+        "caption": "Which lines each side moved while the other did not."
+      },
+      {
+        "label": "Only one side changed",
+        "caption": "Taken as it stands, with no person needed."
+      },
+      {
+        "label": "Both sides changed",
+        "caption": "Marked as a conflict, and a person decides."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When does a three-way merge need a person to decide?",
+    "options": [
+      "Only one of the two sides edited the line",
+      "Both sides edited the same line, differently",
+      "Both sides deleted the same file"
+    ],
+    "answer": 1,
+    "explain": "\"Only one of the two sides edited the line\" needs nobody, because the other side left it alone and the edit is the whole of the change, so it goes in as it stands. \"Both sides deleted the same file\" is the same situation from the other direction, with both sides agreeing on the outcome, so nothing is left to choose between and the deletion is recorded. What needs a person is the line both sides rewrote, since two intents now sit on one line and only a human can keep both, pick one, or write a third."
+  }
+}

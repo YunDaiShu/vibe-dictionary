@@ -1,0 +1,56 @@
+{
+  "slug": "permission-model",
+  "question": "The button is hidden in the interface, so why can someone still call the endpoint with a tool?",
+  "definition": "A permission model decides on the server who may do what; hiding a button in the front end is only comfort.",
+  "example": "An ordinary user sends a delete for an article that belongs to someone else. The page never showed the button, and the server refuses the request anyway, because the decision was made where the data lives rather than where the pixels are.",
+  "summary": "The button is hidden and the endpoint still answers. Permission exists only where the server compares the caller with the resource on every single request.",
+  "prompts": {
+    "vague": "Our front end hides the admin buttons, but I am told that is not actually safe. How do we fix it?",
+    "precise": "Goal: move the permission decision to the server and describe how the model is organised. Boundaries: one kind of resource; the front end does not change shape; small enough to ship this week. Acceptance: explain why hiding the button is not a control; give the relation between roles and resources; show a request outside the caller's scope being refused."
+  },
+  "points": [
+    {
+      "title": "Hiding is not a permission",
+      "body": "The endpoint address can be requested by hand, from a terminal or a proxy, carrying the same token the browser already holds. Hiding the button removes a way to make a mistake. It does not remove a way to make a request, and only one of those two things was ever the problem."
+    },
+    {
+      "title": "Ownership has to be checked",
+      "body": "Holding an edit permission is not the same as holding it over this row. Without an ownership or scope check any editor can edit anything: the role check passes, the request succeeds, and the audit trail records the action as authorised. The gap is not in the role table, it is in the comparison nobody performed."
+    },
+    {
+      "title": "Least privilege by default",
+      "body": "Start from no access and grant what the job needs, item by item. Then review, because permissions granted for a project that ended two quarters ago are still live and still count as access. The only way to know which ones those are is to list them and ask who still needs each."
+    }
+  ],
+  "flow": {
+    "title": "Where the decision has to happen",
+    "steps": [
+      {
+        "label": "The front end hides",
+        "caption": "The button is not drawn; the endpoint is still there."
+      },
+      {
+        "label": "The server decides",
+        "caption": "Every request checks the caller against the resource."
+      },
+      {
+        "label": "Roles meet resources",
+        "caption": "What a role may do, and whose rows it may do it to."
+      },
+      {
+        "label": "Refusals get recorded",
+        "caption": "Denied requests are logged, which is how probing shows up."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can hiding a button not replace a permission check?",
+    "options": [
+      "Hidden buttons make the page load slower",
+      "The endpoint can still be called by hand, and an unchecked server allows it",
+      "Button styles may break on some browsers"
+    ],
+    "answer": 1,
+    "explain": "\"Hidden buttons make the page load slower\" confuses a cost with a control: not drawing an element is not a permission, and a page that renders faster leaves the endpoint answering exactly as before. \"Button styles may break on some browsers\" is a rendering concern with no bearing on authorisation, since a request can be built without loading any page at all. What makes the check real is the server comparing the caller with the row on every request, and that comparison is the one thing the interface cannot do for it."
+  }
+}

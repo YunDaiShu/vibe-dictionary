@@ -1,0 +1,56 @@
+{
+  "slug": "side-effect",
+  "question": "Why does calling a lookup function twice sometimes change what the app shows?",
+  "definition": "A side effect is any change to state outside the function's return value.",
+  "example": "A query function that quietly warms a cache, writes a log line and sends a notification has three side effects, while a pure query returns data and touches nothing else. Pure functions can be cached and retried at will and side-effecting ones have to be idempotent, so keeping the two apart is what makes the behaviour of the system predictable under retries.",
+  "summary": "Reads stay reads and writes stay writes, side effects get written down, and logs count as observability rather than business effects; the deeper a side effect hides, the larger the incident it eventually causes.",
+  "prompts": {
+    "vague": "A function seems to have effects the caller does not expect. How do we get a handle on that?",
+    "precise": "Goal: make the side effects of a module visible and keep them away from read paths. Boundaries: one module and its callers; no rewrite of the data layer. Acceptance: a list of every side effect the functions perform; which of them belong on a write path; how the boundary is enforced so a later change cannot quietly add one."
+  },
+  "points": [
+    {
+      "title": "Separate reading from writing",
+      "body": "A read endpoint that does not write and a write endpoint that does not read is the simplest control there is, and it is the command-query separation idea in one sentence. Mixed together, the caller can never know what a call changed: a lookup that also updates a last-seen timestamp looks identical to a lookup that does not, so caching and retrying a read becomes a decision nobody can make safely. The cost of the split is a little duplication on the write path, and it buys the ability to retry, cache and prefetch reads without auditing what they touch."
+    },
+    {
+      "title": "Write the side effects down",
+      "body": "A function's documentation should say what it changes and whether it sends anything, because that is what a caller needs in order to decide whether calling it twice is safe. Hidden ones are the expensive kind: a helper named for reading that also emits an event forces every caller to reason about event volume they never intended to produce. Documentation is a weak enforcement mechanism, but it is stronger than the alternative of having callers read the implementation and guess, and the act of writing it down usually exposes the effect that should not be there at all."
+    },
+    {
+      "title": "Logs are not business side effects",
+      "body": "Logs and metrics are observability, not business state, and folding them into the same category makes both harder to reason about. The practical difference shows up under retries and replays: writing the same log line twice is harmless and expected, while writing the same business row twice corrupts data, so the two need different safety guarantees. Observability should also be switchable, since a debugging switch or a sampling rate may reasonably turn it down, whereas a business write that can be turned off by configuration is a bug waiting for the right deployment."
+    }
+  ],
+  "flow": {
+    "title": "Finding and confining the effects",
+    "steps": [
+      {
+        "label": "Identify",
+        "caption": "List everything a function touches besides its arguments and its return value."
+      },
+      {
+        "label": "Classify",
+        "caption": "Sort them into business writes, notifications and observability, because each needs a different guarantee."
+      },
+      {
+        "label": "Isolate",
+        "caption": "Push the effects to the boundary so the middle of the call graph stays pure."
+      },
+      {
+        "label": "Test",
+        "caption": "Assert in tests that read paths produce no business writes, so a later change cannot add one silently."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should never happen inside a query function?",
+    "options": [
+      "It returns the rows the caller asked for",
+      "It writes a log line for the request",
+      "It silently modifies state outside itself"
+    ],
+    "answer": 2,
+    "explain": "\"It returns the rows the caller asked for\" is the contract rather than a violation, and returning the data is the reason the function exists. \"It writes a log line for the request\" is observability, which is not business state and may legitimately be sampled or switched off, so it is a much narrower thing than the problem here. The damaging case is an effect nobody declared: a lookup that writes a cache, bumps a counter or sends a notification looks read-only from outside, every caller treats it as safe to retry, and the harm shows up only once retries and concurrency are ordinary."
+  }
+}

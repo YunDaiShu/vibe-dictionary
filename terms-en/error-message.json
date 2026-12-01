@@ -1,0 +1,56 @@
+{
+  "slug": "error-message",
+  "question": "Saving fails and the user sees only operation failed, please try again. They keep asking support what happened. What should that line say?",
+  "definition": "An error message states what happened, why, and what the person can do next.",
+  "example": "That nickname is taken, try another is worth far more than operation failed: one sentence names the field and the repair, and the form keeps everything the person already typed so they change one box instead of retyping six. The stack trace and the field name nickName stay in the log, where the engineer who reads them can act on them.",
+  "summary": "Three parts in two sentences at most, no internal names, and the input the person already typed is never thrown away.",
+  "prompts": {
+    "vague": "Every error in our product says operation failed and users cannot tell what went wrong. How should these be written?",
+    "precise": "Goal: rewrite three common errors so each one names a cause and a next step. Boundaries: copy only, no API change; no internal field names or stack traces; two sentences per message. Acceptance: each message covers cause and action; no technical terms reach the user; five real errors rewritten side by side with the original."
+  },
+  "points": [
+    {
+      "title": "Three parts, in this order",
+      "body": "What happened, why, and what to do now. Drop any one of the three and the support ticket is already written, because the reader has to reconstruct the missing part from a screen that does not contain it. The order matters too: leading with the cause tells someone whether they can fix it themselves, while leading with an apology fills the first line with nothing actionable. Two sentences is usually enough for all three, and a message that needs a paragraph is often describing two errors stuck together."
+    },
+    {
+      "title": "Keep the internals out of it",
+      "body": "Field names, stack traces and status codes belong in the log. A user reading 422 Unprocessable Entity learns nothing they can act on, and the same string tells anyone probing the form how the backend is built. The split is worth writing down because it is easy to get wrong under time pressure: the log gets 409 duplicate key on nickName with the request id, the screen gets one sentence about the nickname. The request id is the one internal value that can safely appear, since it helps support find the matching log line."
+    },
+    {
+      "title": "Do not clear what they typed",
+      "body": "A form that empties itself after a failed submit turns a thirty-second fix into retyping six fields from memory, and it is the detail people describe when they explain why they dislike a product. Keep the input, mark the one field that needs changing, and put the focus there. Nothing about validation requires discarding the rest, and the cost of preserving it is a line of state that the form already holds."
+    }
+  ],
+  "flow": {
+    "title": "Three versions of one failure",
+    "steps": [
+      {
+        "label": "The machine's version",
+        "caption": "422 Unprocessable Entity, field nickName: unreadable and revealing."
+      },
+      {
+        "label": "The empty version",
+        "caption": "Operation failed: no cause, no next step."
+      },
+      {
+        "label": "The cause",
+        "caption": "That nickname is taken, so the reader knows what to change."
+      },
+      {
+        "label": "The action",
+        "caption": "Try another one, with the cursor already in the box."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which error message is the most useful to the person who hit it?",
+    "options": [
+      "Error 422 with the field name attached",
+      "That nickname is taken, try another one",
+      "Operation failed, please try again"
+    ],
+    "answer": 1,
+    "explain": "Error 422 with the field name attached hands over the server's view of the request, and the reader has no way to turn a status code into a change of behaviour, while the field name publishes how the endpoint is built. Operation failed, please try again names neither a cause nor a repair, so the only available action is to repeat the thing that just failed, which is how people end up in a loop and then in a support queue. That nickname is taken, try another one carries the cause and the next step in one sentence, so the reader closes the problem without asking anyone."
+  }
+}

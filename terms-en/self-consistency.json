@@ -1,0 +1,56 @@
+{
+  "slug": "self-consistency",
+  "question": "I asked the same question three times and got three different answers. Which one am I supposed to believe?",
+  "definition": "Self-consistency asks the same question several times and keeps the answer that came up most often.",
+  "example": "Ask for the stock count three times. Two runs answer one hundred and twenty and one answers one hundred and eighteen, so the figure goes in at one hundred and twenty with a note saying it came from a vote. If the three runs come back one twenty, one eighteen and one nineteen, there is nothing to vote on and the disagreement is the finding: the question or the source material is not stable enough for a single number.",
+  "summary": "Ask several times and count, which flattens random wobble and does nothing at all for a mistake the model makes every time.",
+  "prompts": {
+    "vague": "The answers to the same question keep moving around. Should I ask it five times and take the one that shows up most, or is that just superstition?",
+    "precise": "Goal: a number or a choice that survives repetition. Boundaries: the answer has to be comparable mechanically, so prose and open-ended writing are out; the sampling has to vary; the cost of five runs has to be acceptable. Acceptance: what the vote is over, what gets recorded when the runs disagree, and one example where all runs agreed and were still wrong."
+  },
+  "points": [
+    {
+      "title": "Zero temperature makes the vote pointless",
+      "body": "At temperature zero the same prompt tends to produce the same output three times, and voting over three identical answers is one answer with three times the bill. For the vote to mean anything the samples have to be genuinely independent: leave some room in the temperature, or vary the framing of the question so the model approaches it from different directions. That second option changes what is being averaged, so it is worth being deliberate about which of the two you want before the runs start."
+    },
+    {
+      "title": "Only answers that can be compared",
+      "body": "A number, a choice among options, a set of fixed fields: these can be counted, because two runs either agree or they do not. Two hundred words of analysis cannot be voted on, since no two runs are identical and none of them is more correct for being repeated, so the same idea has to be turned into something scorable first, with a checklist or a mark per criterion. Decide whether your answer is mechanically comparable before reaching for this, because for prose the honest answer is that it is not."
+    },
+    {
+      "title": "Three agreeing runs can share one mistake",
+      "body": "Unanimity is not proof. When all the runs are wrong the error sits in the material or in the prompt, not in the sampling, and the vote cannot touch it because the vote only averages over randomness. The paper behind the technique reports this clearly on a benchmark: with PaLM 540B on GSM8K, greedy decoding scored 56.5 and unweighted majority vote over sampled paths scored 74.4, a large gain from the same model, which is a gain over sampling noise and not a repair of what the model never knew."
+    }
+  ],
+  "flow": {
+    "title": "Run it three times, then decide",
+    "steps": [
+      {
+        "label": "One baseline run",
+        "caption": "The first answer is what the vote will be measured against."
+      },
+      {
+        "label": "Leave room to vary",
+        "caption": "At zero temperature the three runs come back nearly identical."
+      },
+      {
+        "label": "Count the answers",
+        "caption": "Two the same is the result; a third that differs is recorded as a split."
+      },
+      {
+        "label": "Write down the split",
+        "caption": "A wide split says the question is unstable, so change the source or the phrasing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which kind of task suits a vote over repeated runs?",
+    "options": [
+      "A task that must end in a definite number or option",
+      "A paragraph that needs a particular voice",
+      "An open-ended story the reader will interpret"
+    ],
+    "answer": 0,
+    "explain": "A paragraph that needs a particular voice is a case where repetition changes the result by design, and no majority exists among three differently worded paragraphs, so the vote multiplies the cost and slows the response while choosing nothing. An open-ended story the reader will interpret has the same problem in a stronger form: variation is the point of the output, not a defect in it, and three drafts are three drafts. A vote needs answers that can be compared mechanically, which means the outcome has to be a number, an option or a fixed set of fields."
+  }
+}

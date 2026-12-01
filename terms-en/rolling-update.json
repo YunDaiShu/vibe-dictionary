@@ -1,0 +1,56 @@
+{
+  "slug": "rolling-update",
+  "question": "How many replicas can be down in the middle of a rollout before users feel it?",
+  "definition": "A rolling update replaces instances a batch at a time, always leaving part of the fleet able to serve.",
+  "example": "The pace is arithmetic rather than instinct. A Kubernetes Deployment defaults to 25% max unavailable and 25% max surge, so with 8 replicas at most 2 are down and at most 2 extra come up, which leaves at least 6 available at every moment of the rollout. kubectl rollout status reports how many replicas are still waiting, which is the number to watch while it runs. progressDeadlineSeconds defaults to 600 s: if the new replicas are not ready inside that window the Deployment is reported as not progressing, and that is the line between slow and stuck.",
+  "summary": "Two percentages decide whether a rollout is visible to users, and a readiness check decides whether a new replica was ever counted as available. Without the check, a container that is running but not ready gets traffic, and the percentages describe a fleet that is only half there.",
+  "prompts": {
+    "vague": "Every deploy has a short window where some requests fail. How do we make that disappear?",
+    "precise": "Goal: remove the interruption during deploys by replacing instances gradually. Boundaries: the rollout strategy only; no business logic changes; validate on a single service first. Acceptance: state how replica count and batch size relate; give the health and readiness checks required; show all requests succeeding during a deploy."
+  },
+  "points": [
+    {
+      "title": "The percentages are a capacity budget",
+      "body": "With 8 replicas and 25% unavailable, 6 keep serving, which means the remaining ones carry 33% more load each for the length of the rollout. That is harmless for a service running at a third of its capacity and fatal for one already near its limit, so the batch size has to be chosen against the load each surviving replica will take rather than against the clock."
+    },
+    {
+      "title": "Readiness is what makes a replica count",
+      "body": "A replica is only available once its readiness check passes, so a missing or optimistic check turns the rollout into a drain: new pods are counted up and receive traffic while their process is still starting. The surge allowance then adds load to instances that cannot serve it, and the failure looks like a rollout problem when it is a probe problem."
+    },
+    {
+      "title": "A deadline turns a hang into a signal",
+      "body": "Slowness and a wedged rollout look identical from the outside until something declares the difference. progressDeadlineSeconds does that: past 600 s without progress the Deployment reports a stalled condition instead of sitting in a running state forever, so the response starts inside the ten minutes that deadline allows rather than after somebody notices the version never changed."
+    }
+  ],
+  "flow": {
+    "title": "One batch at a time",
+    "steps": [
+      {
+        "label": "Take a batch down",
+        "caption": "At most 25% of the desired replicas, so 6 of 8 stay up here."
+      },
+      {
+        "label": "Bring new ones up",
+        "caption": "At most 25% surge, two extra pods alongside the old ones."
+      },
+      {
+        "label": "Wait for readiness",
+        "caption": "A pod that is running but not ready does not receive traffic yet."
+      },
+      {
+        "label": "Repeat or stop",
+        "caption": "Progress resets the deadline; no progress for 600 s reports a stall."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "8 replicas, default maxUnavailable 25% and maxSurge 25%. What is the floor during a rollout?",
+    "options": [
+      "6 available, with at most 2 down and at most 2 extra pods coming up",
+      "8 available, because a rollout only replaces a pod after the new one is ready",
+      "4 available, since half of the fleet is replaced in each batch at this size"
+    ],
+    "answer": 0,
+    "explain": "8 available, because a rollout only replaces a pod after the new one is ready describes a different strategy, and with maxSurge at 25% the controller is allowed to run two extra pods, but the unavailable side is still permitted to drop two of the original ones. 4 available, since half of the fleet is replaced in each batch at this size doubles 25% into 50%, which would be the setting for a much bolder rollout and would leave the remaining replicas carrying twice the load. The floor is 6 available, the arithmetic of 8 minus the 2 that 25% allows to be unavailable."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "magic-link",
+  "question": "I click the link in the email and I am signed in. Why does it sometimes say the link has expired?",
+  "definition": "A magic link is a one-time sign-in link sent to your email; clicking it proves the address and no password is typed.",
+  "example": "Type an address and a mail arrives with a link carrying a one-time token, valid for 15 minutes and good for a single use. Opened in the same browser it signs you straight in. Opened on a different device it asks for verification again, so a forwarded link cannot be redeemed by whoever got to it first.",
+  "summary": "Magic links work on a one-time token that expires in 15 minutes, answer the same way whether or not the address exists, and ask for one more check on a new device.",
+  "prompts": {
+    "vague": "The user types an email, we mail them a link, clicking it signs them in. How much simpler could sign-in get?",
+    "precise": "Goal: ship email magic-link sign-in. Boundaries: sign-in only, no profile completion afterwards; the token is single-use and valid for 15 minutes. Acceptance: a token works once and is bound to where the request came from; an expired link offers a resend; the URL leaks nothing sensitive into browser history; failed attempts are rate limited."
+  },
+  "points": [
+    {
+      "title": "One token, one use, a short clock",
+      "body": "Fifteen minutes is long enough to switch to a mail client and come back, and short enough to cap what an intercepted link is worth. Redeeming it burns it, so a replay comes back 401. Those two settings are the floor for a magic link, not an optional hardening pass someone adds later."
+    },
+    {
+      "title": "Never say whether the address is registered",
+      "body": "Always answer that if the address is registered the link has been sent. Anything more specific turns this endpoint into an account enumeration probe that runs at whatever rate the limiter allows. Keep the response time close as well, so timing cannot answer the question the body just refused to answer."
+    },
+    {
+      "title": "A new device gets a second gate",
+      "body": "A forwarded link, or a mail gateway that opens every message to scan it, still leaves a way in if the link alone is enough. Bind the token to where the request came from, or ask for one more check on an unfamiliar device. A little friction here buys off a whole class of risk instead of one report at a time."
+    }
+  ],
+  "flow": {
+    "title": "How a magic-link sign-in runs",
+    "steps": [
+      {
+        "label": "Request the link",
+        "caption": "Reply only that it was sent; never confirm the account exists."
+      },
+      {
+        "label": "Mint a one-time token",
+        "caption": "Valid for 15 minutes, and dead after the first use."
+      },
+      {
+        "label": "Click to verify",
+        "caption": "A different device has to verify once more."
+      },
+      {
+        "label": "Say why it failed",
+        "caption": "Expired or already used, and offer a resend."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which property matters most in a magic-link token?",
+    "options": [
+      "As short as possible so it is easy to type",
+      "Long enough to be reused across sign-ins",
+      "Single use with a short expiry"
+    ],
+    "answer": 2,
+    "explain": "The link travels through mail systems and can be forwarded or opened by a scanner, so single use and a short expiry are what shrink the window. \"As short as possible so it is easy to type\" trades the wrong thing: nobody types this link, a mail client follows it, and its length has no bearing on whether an attacker can redeem it. \"Long enough to be reused across sign-ins\" gives up exactly the property that does the work, because a token that still works on the second attempt turns the mailbox into a permanent back door."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "type-assertion",
+  "question": "I added as number and the error disappeared. Is the value a number now?",
+  "definition": "A type assertion tells the compiler to trust the author, and performs no check at runtime.",
+  "example": "One line shows what an assertion leaves behind. Evaluate const n = '5' as number, then print typeof n and n + 1, and the output is string 51: the assertion did not turn the string into a number, it was erased, typeof still reports string and adding 1 concatenates. Ask the same runtime what it does with type syntax by printing process.features.typescript and it answers strip, which is the whole story, since stripping deletes the annotation and checks nothing. So the compiler going quiet means the analysis was silenced, not that the data changed.",
+  "summary": "An assertion is a comment the compiler is forced to believe. It is honest when the invariant was established somewhere the compiler cannot see, and it is a lie whenever it is used to make a red line go away, because the checking stops at exactly the point where the risk starts.",
+  "prompts": {
+    "vague": "The type error was in the way, so I asserted the type. Is that fine?",
+    "precise": "Goal: separate what an assertion does from what a validation does. Boundaries: this one type handling site; no runtime behaviour changes; no type library introduced. Acceptance: show that the assertion is erased from the output; give the runtime check that replaces it; demonstrate that wrong data still misbehaves after being asserted."
+  },
+  "points": [
+    {
+      "title": "Erased, not converted",
+      "body": "Whatever the syntax looks like, an assertion emits nothing, so the value at runtime is the value that arrived: a string stays a string, a missing field stays missing, and the arithmetic that follows does whatever the runtime does with the wrong type. The output above is the proof, string 51 rather than the number 6."
+    },
+    {
+      "title": "A wrong claim fails later and elsewhere",
+      "body": "An assertion does not fail where it is written, which is the point and the danger. If the shape was wrong, the failure surfaces where the value is used: a render that throws on an undefined property, a query that sends a string to a numeric column, a total that becomes a concatenation. The distance between the assertion and the crash is the measure of how expensive the silence was."
+    },
+    {
+      "title": "Validate at the boundary, assert only invariants",
+      "body": "Data crossing into the program from JSON, a request or storage is unverified by definition, so that is where a runtime check belongs, and it should narrow the type rather than claim it. Assertions then stay available for the cases the compiler genuinely cannot see, such as an invariant already enforced by a caller or a value produced by a constructor that the types cannot express."
+    }
+  ],
+  "flow": {
+    "title": "What the assertion actually did",
+    "steps": [
+      {
+        "label": "Claim the type",
+        "caption": "One line tells the compiler the value is a number."
+      },
+      {
+        "label": "The compiler accepts",
+        "caption": "No red squiggle, and no information about the value."
+      },
+      {
+        "label": "The claim is erased",
+        "caption": "The emitted code contains no trace of as number."
+      },
+      {
+        "label": "Data decides the outcome",
+        "caption": "typeof says string and the addition concatenates."
+      },
+      {
+        "label": "Check at the edge",
+        "caption": "A parse or guard converts or rejects, so the type becomes true."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "const n = '5' as number prints string 51 for typeof n and n + 1. What did the assertion do?",
+    "options": [
+      "It converted the value and the conversion skipped because the text looked numeric",
+      "It was erased before execution, so the value stayed text and + joined instead of adding",
+      "It recorded a warning that the runtime suppressed and then continued with the string"
+    ],
+    "answer": 1,
+    "explain": "It converted the value and the conversion skipped because the text looked numeric assumes a runtime step that does not exist, and no input, numeric looking or otherwise, would have been converted by it. It recorded a warning that the runtime suppressed and then continued with the string invents a diagnostic channel: nothing is logged, nothing is collected, and the annotation leaves no trace at all. What happened is erasure, the annotation was deleted before the program ran, so the value was the string it always was and the plus operator did what plus does with two strings."
+  }
+}

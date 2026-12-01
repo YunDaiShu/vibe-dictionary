@@ -1,0 +1,56 @@
+{
+  "slug": "test-readability",
+  "question": "The tests are called test1, test2, test3. Six months on nobody can tell what any of them is guarding. What do we do?",
+  "definition": "Test readability means the name and the shape of a test say what behaviour it protects.",
+  "example": "A test named \"rejects a save when the nickname is empty\" puts that line at the top of the CI output when it fails, so anyone can see which rule broke without opening an editor. The same failure under the name test2 means opening the file and reading code to work out what is affected. Across a few dozen failures a day the difference compounds: readability does not save the time spent writing tests, it saves the time spent reading them after every failure.",
+  "summary": "The name says what should happen under which condition, the body runs in three parts, and each test watches a single assertion.",
+  "prompts": {
+    "vague": "Our test files are named however they came out, and when something goes red I cannot tell what it broke.",
+    "precise": "Goal: make the names and the structure of this test file explain themselves. Boundaries: this one test file only; the code under test does not change; behaviour stays the same. Acceptance: the naming rule; the three-part structure of a test; why a test carrying too many assertions stops being readable."
+  },
+  "points": [
+    {
+      "title": "Name the behaviour, not the method",
+      "body": "Take the failure list, hand it to someone without the code, and ask which business rule broke. The names they cannot answer for are the ones to change, and they tend to look alike: test1, testSave2, shouldBeOkay, fix bug. A rule that holds up in practice: a name carrying a method name or a number is usually lost, while a name carrying a condition (the nickname is empty) and an expectation (the save is rejected) is usually fine."
+    },
+    {
+      "title": "Three parts, one job each",
+      "body": "Arrange, act, assert is the split Bill Wake wrote up, and his own line for it is that arrange-act-assert is a pattern for good tests. Each part has a job: the arrange part builds an interesting starting state, the act part calls the thing under test once, the assert part checks only the result this test is about. A test with the parts mixed has a recognisable symptom, which is a second call turning up inside the act part while the assertions start checking side effects the first call left behind."
+    },
+    {
+      "title": "One assertion focus per test",
+      "body": "A test that asserts five fields reports expected 3 to be 4 and leaves you unable to say which business field broke, or whether the code is wrong while the expectation has gone stale. Worse, it hides how much actually failed, since three broken assertions out of five still read as one failure in the report. Split into five and CI names the two rules that broke, the nickname length cap and the nickname character set."
+    }
+  ],
+  "flow": {
+    "title": "The parts of reading one test",
+    "steps": [
+      {
+        "label": "The name states the behaviour",
+        "caption": "One look at the failure tells you which rule it guards."
+      },
+      {
+        "label": "Arrange",
+        "caption": "The arrange part builds the state this test needs."
+      },
+      {
+        "label": "Act",
+        "caption": "The act part calls the method under test once."
+      },
+      {
+        "label": "Assert",
+        "caption": "The assert part checks only the result this test is about."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does the name of a test most need to express?",
+    "options": [
+      "The order the tests were written in",
+      "The behaviour it protects and the condition behind it",
+      "The name of the method being called"
+    ],
+    "answer": 1,
+    "explain": "\"The name of the method being called\" gets the job backwards: a method name says where the code sits, while a test name has to say what broke, and seven rules can hang off one saveUser with a method name telling none of them apart. \"The order the tests were written in\" describes the implementation rather than the behaviour, and refactoring changes the order, so the name follows it and the history breaks exactly when you want to know whether this rule has failed before."
+  }
+}

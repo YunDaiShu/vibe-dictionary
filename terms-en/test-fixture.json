@@ -1,0 +1,56 @@
+{
+  "slug": "test-fixture",
+  "question": "Every test builds its own data, so changing one field means editing a hundred places. What is the alternative?",
+  "definition": "A test fixture builds test data in one place, leaving each case to state only what it differs in.",
+  "example": "makeUser() returns a user with every field filled in, and every case starts from it; an admin is makeUser({ role: \"admin\" }). Martin Fowler named this an Object Mother and said himself that it is just a catchy name for such a factory. The value sits in the defaults existing once: when the user table gains a required field, the factory changes and the three hundred copies inside individual cases never come up.",
+  "summary": "Test data lives in one factory, the defaults pass validation, and a case states only the fields it is actually about.",
+  "prompts": {
+    "vague": "Our tests hand-write objects everywhere, so one field rename breaks the whole repository. Is there a better way to organise them?",
+    "precise": "Goal: move test data into a factory and override per case. Boundaries: test data only; no changes to the code under test; case semantics unchanged. Acceptance: it is clear which job the factory does and which the fixed sample does; the single-field override is shown; a field change is demonstrated as a one-line edit."
+  },
+  "points": [
+    {
+      "title": "The defaults have to be valid",
+      "body": "Run the factory's output straight through the business validation function and check it comes back with no errors. Teams skip that step and end up with defaults missing fields, so every case quietly patches them, which solves duplicated writing while leaving the central edit unsolved: one new field still means three hundred edits. Valid defaults carry a second benefit, since every override a case makes is then a difference it genuinely cares about, and a reader can see at a glance where the variation is."
+    },
+    {
+      "title": "Do not over-abstract it",
+      "body": "Fowler's own entry carries the caveat that object mothers do have their faults, and maintenance cost is the main one. Twenty specialised factories, three levels of inheritance inside each and a further override at every level mean reading one case takes three files to work out what the object looks like. The test for having gone too far is simple: does a reader need a second file to know the fields that matter to the case under test."
+    },
+    {
+      "title": "Keep samples apart from the factory",
+      "body": "Two different things get confused here. A factory builds objects and moves when the business structure moves; a sample that gets compared literally, such as a rendered JSON document, has to stay stable and must not be dragged around by factory edits. Put both in one file and the snapshot test goes red constantly, so everyone reaches for -u to update it and the snapshot stops verifying anything. Setup and teardown in jest belong to the first kind; the second is closer to a fixed file read straight off disk."
+    }
+  ],
+  "flow": {
+    "title": "Where the test data should come from",
+    "steps": [
+      {
+        "label": "Define it in one place",
+        "caption": "The factory hands back defaults that pass validation as they are."
+      },
+      {
+        "label": "Override what matters",
+        "caption": "A case writes down only the fields it is about."
+      },
+      {
+        "label": "A field changes once",
+        "caption": "The structure moves and exactly one file follows."
+      },
+      {
+        "label": "Fixed samples live elsewhere",
+        "caption": "Anything compared literally sits in its own file."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the core value of a test fixture?",
+    "options": [
+      "It raises the coverage figure reported at the end",
+      "It puts test data in one place, so a field changes once",
+      "It makes the whole suite run faster"
+    ],
+    "answer": 1,
+    "explain": "It makes the whole suite run faster confuses two things: a factory only moves where objects get constructed, the same objects still get built, and speed follows from I/O and from how many cases there are. It raises the coverage figure reported at the end reverses cause and effect, since coverage counts executed lines of production code and a fixture executes none of it; more cases may lift the number, but that is a consequence rather than the mechanism. The mechanism is that the defaults exist once, so a new required field is one edit instead of three hundred."
+  }
+}

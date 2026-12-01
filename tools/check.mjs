@@ -286,6 +286,33 @@ for (const f of pages) {
     if (!fs.existsSync(target)) { broken++; if (broken <= 3) problems.push(f + ' 链接失效：' + m[1]); }
   }
 }
+// further 守卫：这一组形状以前完全没有校验，30 余条错配因此长期存在。
+// 只判「机器能确定是错的」；「链接讲不讲这条词条」要靠抓正文数关键词，机检管不到。
+let fBad = 0;
+let fEmpty = 0;
+let fIndexLike = 0;
+// 目录页形态：路径以这些栏目根结尾，通常只列子页、不讲解正文。只报数不判失败，
+// 因为个别文章 URL 天生就长这样（NN/g 的文章都以 / 结尾）。
+const INDEX_TAIL = /\/(Understanding|Techniques|Tutorials|articles|blog|docs|guide|patterns|concepts|learn)\/?$/i;
+for (const t of terms) {
+  const list = Array.isArray(t.further) ? t.further : [];
+  if (list.length === 0) { fEmpty++; continue; }
+  const seen = new Set();
+  for (const [i, item] of list.entries()) {
+    const where = t.slug + '.further[' + i + ']';
+    const url = item && item.url;
+    const label = item && item.label;
+    if (typeof url !== 'string' || !/^https:\/\/[^\s]+$/.test(url)) { fBad++; problems.push('外链不是绝对 https 地址：' + where); continue; }
+    if (typeof label !== 'string' || !label.trim()) { fBad++; problems.push('外链缺少标签：' + where); }
+    else if (label.trim() === url.trim()) { fBad++; problems.push('外链标签直接写成网址：' + where); }
+    if (seen.has(url)) { fBad++; problems.push('同一条词条内重复引用同一外链：' + where); }
+    seen.add(url);
+    try { if (INDEX_TAIL.test(new URL(url).pathname)) fIndexLike++; } catch { fBad++; problems.push('外链地址无法解析：' + where); }
+  }
+}
+say('外链形状（绝对地址 / 有标签 / 同条不重复）', fBad === 0 ? '全部合规' : fBad + ' 处问题');
+say('目录页形态的外链（仅报数）', fIndexLike + ' 条 · 无外链的词条 ' + fEmpty + ' 条');
+
 say('站内死链', broken);
 
 // sitemap 与产物一致性

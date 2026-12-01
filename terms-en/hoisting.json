@@ -1,0 +1,44 @@
+{
+  "slug": "hoisting",
+  "question": "A function call works above its own declaration, but a variable in the same place throws. Why the difference?",
+  "definition": "Hoisting is declarations being created at the top of their scope before any code in it runs.",
+  "example": "Put all three declarations in one file and the difference shows up at once. var read before its assignment gives undefined; let read before its declaration throws ReferenceError: Cannot access 'b' before initialization; a function declared with the function keyword can be called above the line where it is defined. A loop shows a second face of the same thing: three closures collected from a loop that uses var all read 3, 3, 3, while the same loop with let gives 0, 1, 2, because every iteration gets its own let binding.",
+  "summary": "var hoists the name and leaves the value where it was; let throws when read early. Declare before you use, and stop handing order over to the runtime.",
+  "prompts": {
+    "vague": "A function defined further down the file still gets called fine, but a variable further down throws. What is the difference between those two cases?",
+    "precise": "Goal: explain how function, let and const declarations differ in what is hoisted. Boundaries: talk about declaration position only, change no code style, bring in no tooling. Acceptance: two runnable snippets that show the difference; a working definition of the temporal dead zone; the reason for declaring before use."
+  },
+  "points": [
+    {
+      "title": "The declaration moves, the assignment does not",
+      "body": "One line settles it: put console.log(n) above var n = 1 and the output is undefined rather than an error, because the name is created when the scope is entered while the assignment stays on its own line. Read that as two separate facts, that the variable exists and that the variable has a value, and hoisting only does the first. Declaring the same name with var a second time is not an error either: the later declaration is ignored and the value stays where it was, which explains how old files came to define one name in several places without anyone noticing."
+    },
+    {
+      "title": "let has a dead zone",
+      "body": "Reading before the declaration gives undefined with var and ReferenceError with let, and that is a rule rather than noise: a let binding sits in the temporal dead zone from entering the scope until the declaration is executed, and reading it there throws. Run the two side by side and the assumption that changing the keyword changes nothing falls apart on the spot: a block that tested for undefined for years starts throwing on the startup path the first day it becomes let. The upside is the same event, since the failure arrives at startup instead of riding an undefined value into business logic."
+    },
+    {
+      "title": "Declaring first is the dull, reliable rule",
+      "body": "The loop is the clearest crime scene: for (var k = 0; k < 3; k++) pushes three callbacks into an array, each reads k when it runs, by then k is 3, and three buttons are wired to the same index. Switch the loop to let and the callbacks see 0, 1, 2 as separate bindings. Bugs of this shape say nothing at build time and look identical at run time, so reading the code rarely catches them and printing the values does. The rule that follows is short: declare above the first use and let hoisting look after nothing."
+    }
+  ],
+  "flow": {
+    "title": "Same position in the file, three different outcomes",
+    "steps": [
+      { "label": "function declaration", "caption": "The whole function is hoisted, so it can be called above its definition." },
+      { "label": "var", "caption": "Only the declaration moves; the value is undefined until the assignment runs." },
+      { "label": "let and const", "caption": "The binding is created but not initialised, and reading it throws." },
+      { "label": "The conclusion", "caption": "Declare all three before use and none of this comes up." }
+    ]
+  },
+  "quiz": {
+    "question": "What comes back from a var that is read above the line that assigns it?",
+    "options": [
+      "null, because a variable without a value is always null",
+      "undefined, since the name exists and the value does not yet",
+      "A ReferenceError, the same as let inside the dead zone"
+    ],
+    "answer": 1,
+    "explain": "The option \"A ReferenceError, the same as let inside the dead zone\" folds two declarations into one: a var binding is created and initialised to undefined as the scope is entered, so there is no dead zone to speak of, and only let and const are unreachable between the start of the scope and the declaration. \"null, because a variable without a value is always null\" has the default backwards: the value for nothing in JavaScript is undefined, and null exists only where someone assigned it. Returning undefined is also what hides the fact that the value is not ready yet, which is the reason var earns its bad reputation."
+  }
+}

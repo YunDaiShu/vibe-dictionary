@@ -1,0 +1,56 @@
+{
+  "slug": "provider",
+  "question": "Why does switching model vendor mean rewriting half the app, when the model behind it is doing the same job?",
+  "definition": "A provider is the company or platform that serves a model behind an API.",
+  "example": "An app moves from one vendor to another. Three things change: the base URL, the model name, and the billing configuration. The rest of the code is untouched, including the retry policy and the prompt assembly, because those never knew a vendor's name in the first place. Billing and rate limits travel with that configuration too, so the move is also the moment to compare how each side counts a request, before the first invoice rather than after it.",
+  "summary": "A vendor is configuration, not code: base URL, model name and key live in settings, keys stay on the server, and error codes get translated at the seam.",
+  "prompts": {
+    "vague": "The vendor we use is getting expensive and a colleague says the other one is faster. How much work is it to try them side by side?",
+    "precise": "Goal: switch vendors without touching the calling code. Boundaries: no vendor name hard-coded outside the integration layer; keys come from server-side environment variables and never reach the browser. Acceptance: one full call working against the second vendor, the three settings that changed, the retry and timeout behaviour under a slow response, and the error messages a user sees for an unpaid bill, a rate limit and a timeout."
+  },
+  "points": [
+    {
+      "title": "Configuration, not code",
+      "body": "The base URL, the model name and the key belong in configuration, and the code that calls them belongs in one integration layer that nothing else bypasses. With that in place, switching vendors is a settings change and a rerun of the test call. Without it every switch becomes surgery: the host is spelled out in four files, the model name in a constant, and the response shape is parsed in three places that each assumed the same field names. The integration layer is the switch, and it is worth building before the second vendor exists."
+    },
+    {
+      "title": "Keys never reach the browser",
+      "body": "The key goes in a server-side environment variable, and the front end talks to your server rather than to the vendor. A key that ships to the browser is a billing key handed to every visitor: it is visible in the network panel, it can be copied out of the bundle, and the only way to stop the leak is to rotate it. Rotating from the server side is a five-minute job. Rotating after a key has been published in a client bundle also means finding every copy that was cached along the way."
+    },
+    {
+      "title": "Translate the errors at the seam",
+      "body": "Each vendor returns its own codes and its own words for the same three situations: the bill is unpaid, the rate limit is hit, the request timed out. Normalise them in the integration layer so the rest of the app sees one vocabulary, and the user reads a sentence instead of a number. This is also where the retry decision lives, since only the layer knows whether a given code is worth retrying. Without the translation, a rate limit surfaces as a generic failure and the first person to see it starts debugging the wrong system."
+    }
+  ],
+  "flow": {
+    "title": "Bringing one vendor online",
+    "steps": [
+      {
+        "label": "Choose",
+        "caption": "Pick on capability and price, with the rate limits written down."
+      },
+      {
+        "label": "Configure",
+        "caption": "Base URL, model name and key go into settings, not into source."
+      },
+      {
+        "label": "Run one call",
+        "caption": "One complete request through the integration layer, prompt and parse included."
+      },
+      {
+        "label": "Check the edges",
+        "caption": "Timeout, retry and the shape of the bill are verified before traffic moves."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the smallest change a vendor switch should require?",
+    "options": [
+      "Rewrite the calls and the response parsing too",
+      "Change the base URL, model name and key in config",
+      "Move the front end to a different framework"
+    ],
+    "answer": 1,
+    "explain": "Rewrite the calls and the response parsing too is what a missing integration layer costs you, and paying it once per vendor means the second vendor is as expensive as the first. Move the front end to a different framework is unrelated work wearing the costume of a migration, since the framework does not decide who serves the model. If the three settings are the only thing that changes, the app was built so that a vendor is data; if more than three things change, the layer is the thing to fix."
+  }
+}

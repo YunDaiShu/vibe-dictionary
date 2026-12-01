@@ -1,0 +1,56 @@
+{
+  "slug": "weakmap",
+  "question": "The cache keeps growing and memory never comes back down. Is a plain Map the reason?",
+  "definition": "A WeakMap holds its keys weakly, so an entry disappears on its own once nothing else references the key.",
+  "example": "One line shows the restriction: calling set with a string key on a new WeakMap throws TypeError: Invalid value used as weak map key, because keys have to be objects. What the weaker reference buys shows up in heap numbers. Under the garbage collector flag, putting 200,000 objects into a Map keeps every one of them alive, and in one such run the heap sat about 55 MB above the baseline with all 200,000 entries still in it, freed only by clearing the map by hand, while the same objects in a WeakMap fell back to about 12 MB once the keys were collected.",
+  "summary": "The difference is who owns the entry: a Map owns its keys, a WeakMap is only allowed to observe them. That one sentence explains the restriction on key types, the missing size and iteration methods, and why the memory comes back without anybody calling clear.",
+  "prompts": {
+    "vague": "We attach data to DOM nodes in a Map and memory only goes up. What should we use instead?",
+    "precise": "Goal: explain the weak reference and the automatic cleanup it enables. Boundaries: this one cache; no business logic changes; no library introduced. Acceptance: state the difference from a Map; name the operations it does not support; show entries disappearing after the element is gone."
+  },
+  "points": [
+    {
+      "title": "Keys are objects, and that is the point",
+      "body": "Strings and numbers are values the runtime cannot observe being collected, so there is nothing to hold weakly and the constructor refuses them. The workaround is to wrap the value in an object or to key by the element or record that owns the data, which is usually what a cache keyed by a stored primitive was trying to do anyway."
+    },
+    {
+      "title": "No size, no iteration, no clear",
+      "body": "You cannot count entries, list them, or empty the map, because any of those operations would require the entries to exist independently of their keys, which is exactly what the weak reference forbids. A WeakMap is a place to hang data off something else, not a collection to be inspected, and code that needs to report cache size needs a Map with an explicit eviction rule instead."
+    },
+    {
+      "title": "The cleanup is not a timer",
+      "body": "Entries vanish when the key is collected, and collection happens when the engine decides, which means the memory does not come back at a predictable moment and may not come back at all before the process ends. That is fine for correctness, since a collected key means no reference exists and therefore no lookup can miss the entry, and it is not fine as a resource budget, which is why anything with a memory ceiling needs a size limit somewhere else."
+    }
+  ],
+  "flow": {
+    "title": "An entry and its key",
+    "steps": [
+      {
+        "label": "Key must be an object",
+        "caption": "A primitive key throws instead of being coerced."
+      },
+      {
+        "label": "The entry stores weakly",
+        "caption": "The map references the key without keeping it alive."
+      },
+      {
+        "label": "The last other reference goes",
+        "caption": "Nothing else points at the key, so it becomes collectable."
+      },
+      {
+        "label": "The entry disappears",
+        "caption": "No clear call, and no way to observe it happening."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a plain Map keep growing where a WeakMap would not?",
+    "options": [
+      "A Map stores its keys more compactly, so the entries it holds stay small and never trigger a sweep",
+      "A Map keeps a strong reference to every key, so nothing it holds can be collected while it lives",
+      "A Map has to be cleared by hand, while a WeakMap empties itself on a periodic timer"
+    ],
+    "answer": 1,
+    "explain": "A Map stores its keys more compactly, so the entries it holds stay small and never trigger a sweep gets the causality backwards: compactness has nothing to do with collection, and a Map of tiny entries still pins every key it holds. A Map has to be cleared by hand, while a WeakMap empties itself on a periodic timer invents a mechanism, since there is no timer anywhere in this: entries go when the key is collected, whenever the engine gets to it. The real difference is the reference strength, and a strong reference is what makes collection impossible while the map itself is still reachable."
+  }
+}

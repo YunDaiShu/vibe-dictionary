@@ -1,0 +1,56 @@
+{
+  "slug": "stream-abort",
+  "question": "When I hit stop, does the model actually stop generating, or does it finish the whole answer and just hide it from me?",
+  "definition": "A stream abort cuts the connection from the client, and the server stops producing more output.",
+  "example": "The answer starts drifting in the first line, so stop is pressed there and then. The tokens that would have followed are never generated, and the part that was never produced is not billed. The expensive version is the opposite habit: letting the reply finish and then throwing it away, which pays for every token in an answer nobody read. Pressing stop early is the cheapest edit available to a user.",
+  "summary": "Cutting the connection stops the generation, so stop early; tidy the half-written state, and log the abort as its own outcome.",
+  "prompts": {
+    "vague": "When the answer goes sideways I hit stop. Am I actually saving anything, or does the model just carry on somewhere out of sight?",
+    "precise": "Goal: stopping actually stops, and the interface is clean afterwards. Boundaries: no change to the model call itself, only the client-side abort and the cleanup path. Acceptance: what the server does with the connection, the three pieces of state reset after an abort, and how the event appears in the log against a timeout."
+  },
+  "points": [
+    {
+      "title": "Disconnect is stop",
+      "body": "Most servers stop generating once the connection is gone, because there is nowhere to write the next chunk and no reason to keep the process alive. That means the saving is real and it is proportional to how early you stop: the first sentence costs a handful of tokens, the last two thirds of a long answer cost the rest. Waiting to see how it ends and then discarding it inverts the arithmetic, and it is the common habit, since the moment of doubt arrives well before the moment of decision."
+    },
+    {
+      "title": "Clean up what the abort left behind",
+      "body": "An abort leaves three things half-finished. The JSON stream stops mid-object so the parser gives up, the button stays in its loading state because the success handler never ran, and the retry counter still holds a pending attempt. None of them is fatal and together they read as a frozen page: the user presses stop, nothing appears to change, and they press it again. Resetting those three on the abort path takes a few lines and is the difference between a tool that feels responsive and one that feels stuck."
+    },
+    {
+      "title": "It is not a failure",
+      "body": "A deliberate stop and a network timeout look almost identical in a log that only records that the stream ended early, and merging them inflates the error rate with something the user did on purpose. Worse, it buries the timeouts that matter under a pile of ordinary impatience. Give the abort its own outcome value, so the error rate keeps meaning what it says, the abandoned-answer count becomes a usable signal about answer quality, and a real timeout is still visible in the same chart."
+    }
+  ],
+  "flow": {
+    "title": "The whole path of one abort",
+    "steps": [
+      {
+        "label": "Start streaming",
+        "caption": "The connection opens and the first characters arrive."
+      },
+      {
+        "label": "Notice the drift",
+        "caption": "Thirty characters are enough to see the answer heading the wrong way."
+      },
+      {
+        "label": "Cut the connection",
+        "caption": "The client disconnects and the server stops producing."
+      },
+      {
+        "label": "Reset the leftovers",
+        "caption": "Half a JSON object, the loading button and the retry count all come back to rest."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The user pressed stop. How should that appear in the log?",
+    "options": [
+      "A user-initiated abort, recorded as its own state",
+      "A failed request, added to the error rate",
+      "Nothing that needs to be recorded at all"
+    ],
+    "answer": 0,
+    "explain": "A failed request, added to the error rate turns ordinary impatience into an outage signal, so the error rate moves with how patient users happen to be this week and the timeouts worth investigating are hidden inside that noise. Nothing that needs to be recorded at all throws away the one measurement that tells you whether answers are drifting; a rising count of abandoned replies is a quality signal that arrives before anyone files a complaint. Its own outcome value keeps the error rate honest and keeps the abandonment count useful."
+  }
+}

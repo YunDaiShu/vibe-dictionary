@@ -13,7 +13,7 @@
   "updated": "2026-12-01",
   "question": "给 DOM 元素存额外数据，为什么用 WeakMap 就不会泄漏？",
   "definition": "WeakMap 对键保持弱引用，键被回收时对应条目自动消失。",
-  "example": "先用一行代码看清限制：new WeakMap().set('a', 1) 直接抛 TypeError: Invalid value used as weak map key——键只能是对象。再看它省下了什么：在 --expose-gc 下把 20 万个对象分别塞进 Map 与 WeakMap，Map 那边 heapUsed 涨了 55 MB 且条目一直留着（只能手动 clear），WeakMap 那边回收之后回落到 12 MB。差的就是那 55 MB。",
+  "example": "先用一行代码看清限制：new WeakMap().set('a', 1) 直接抛 TypeError: Invalid value used as weak map key——键只能是对象。再看它省下了什么：在 --expose-gc 下把 20 万个对象分别塞进 Map 与 WeakMap，Map 那边 heapUsed 一下涨二十几 MB（换台机器或换个 Node 版本，同一段脚本量到过五十几 MB），条目一直留着，只能手动 clear；WeakMap 那边键没有别的强引用，回收之后回落到基线那个数。涨多少跟着机器和版本走，站得住的只有方向：强引用的条目留下来，弱引用的随回收走。",
   "prerequisites": [
     "garbage-collection",
     "prototype-chain"
@@ -69,7 +69,7 @@
           "lines": [
             "map.set(el, data)",
             "el 移除后条目仍在",
-            "heapUsed +55 MB",
+            "heapUsed 涨二十几 MB",
             "只能手动 clear"
           ]
         },
@@ -79,7 +79,7 @@
           "lines": [
             "wm.set(el, data)",
             "el 被回收后条目消失",
-            "回收后回落到 12 MB"
+            "回收后回落到基线"
           ]
         },
         {
@@ -116,7 +116,7 @@
     },
     {
       "title": "适合挂私有数据",
-      "body": "给列表里每个 DOM 节点挂一份展开状态，用 Map 存：节点被删、列表重渲染之后，Map 里的条目和它引用的节点都还在，页面上看不见，内存里一直涨——上面那次实测是 55 MB 的量级，翻页几十次就是几百 MB，浏览器开始卡。换成以节点为键的 WeakMap，节点被回收、条目跟着走，同一段代码不用写一条清理语句。代价是不能遍历，而「给对象挂私有状态」恰好不需要这个能力。",
+      "body": "给列表里每个 DOM 节点挂一份展开状态，用 Map 存：节点被删、列表重渲染之后，Map 里的条目和它引用的节点都还在，页面上看不见，内存里一直涨——上面那次实测涨了二十几 MB，翻页几十次就是几百 MB，浏览器开始卡。换成以节点为键的 WeakMap，节点被回收、条目跟着走，同一段代码不用写一条清理语句。代价是不能遍历，而「给对象挂私有状态」恰好不需要这个能力。",
       "demo": {
         "kind": "code",
         "text": "const state = new WeakMap()\nstate.set(el, { open: false })   // el 没了，这份状态也没了"
@@ -139,5 +139,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/WeakMap"
     }
   ],
-  "summary": "键必须是对象、不能遍历、只适合给对象挂私有状态；接受这三条，它省下的就是那几十 MB 的量级。"
+  "summary": "键必须是对象、不能遍历、只适合给对象挂私有状态；接受这三条，它省下的就是几十 MB 的量级，具体多少看机器。"
 }

@@ -1,0 +1,56 @@
+{
+  "slug": "sprite",
+  "question": "I asked an AI for a walking character, why did it hand me one big image crammed with tiny figures?",
+  "definition": "A sprite sheet packs a set of small frames onto one image, and each frame is shown by taking a single cell at its coordinates.",
+  "example": "You ask for a walking character and get not one picture but the same pose drawn four times across a single file. Playback shows one cell, waits a moment, shows the next, and a walk appears. The same sheet can hold jumping, taking a hit and standing as well, a dozen or so cells in total. The payoff is real, since one file covers every action, it is downloaded once, and switching action is a new coordinate rather than another request for another image. For somebody building a small game with AI, that means handing the work over as cells and taking it back one cell at a time.",
+  "summary": "One image holds every action and a coordinate picks the frame. Cells are equal in size, and the interval between frames is what the walk feels like.",
+  "prompts": {
+    "vague": "Make me a little character that walks, just draw a few pictures and stick them together.",
+    "precise": "Goal: a four frame walking loop. Boundaries: the four frames sit on one image with every cell exactly the same size; nothing else in the game changes and no extra image files are added. Acceptance: the four frames loop without a white flash between them; the character does not jump position from frame to frame; the first frame still displays correctly with animation turned off."
+  },
+  "points": [
+    {
+      "title": "One file for every action",
+      "body": "A dozen or so cells on a single image is one download, and after that an action change is a coordinate change. The reverse, one file per action, queues up the round trips and leaves the game stuck loading before it has begun. For a small game this is the largest saving available."
+    },
+    {
+      "title": "Cell size has to be identical",
+      "body": "Cells of differing size in one sheet make the character grow and shrink and jump around on the spot. When the art is being generated, say how many pixels per cell, left to right, and no padding, because saying it costs one line and repairing it afterwards costs a pixel at a time."
+    },
+    {
+      "title": "The frame interval is the feel",
+      "body": "The same four frames run at four a second are slow motion and at sixteen a second are a twitch. For a looping walk, around a hundred milliseconds per cell looks most natural. When the rhythm is wrong the reflex is to redraw the art, and the interval is usually what is actually wrong."
+    }
+  ],
+  "flow": {
+    "title": "One image, read one cell at a time",
+    "steps": [
+      {
+        "label": "Lay every frame onto one image",
+        "caption": "Equal cell sizes, or the character comes out off centre"
+      },
+      {
+        "label": "Work out which cell is wanted",
+        "caption": "Cell n sits at n times the width of a cell"
+      },
+      {
+        "label": "Draw only that cell",
+        "caption": "The rest of the sheet is present and simply not shown"
+      },
+      {
+        "label": "Advance on a timer",
+        "caption": "Too fast reads as a twitch and too slow as slow motion"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why keep the four walking frames of one character on a single image instead of four files?",
+    "options": [
+      "One download, and changing action only moves the coordinate",
+      "Four separate files would collide on their file names",
+      "A single image is always cheaper in memory"
+    ],
+    "answer": 0,
+    "explain": "One image means one download, and playback becomes a coordinate change on a sheet already in hand, which saves the round trips and the waiting along with them. Four separate files would collide on their file names is solved by naming and says nothing at all about transfer. A single image is always cheaper in memory is not guaranteed either, since what memory holds depends on the real size of the image and of the cells cut from it."
+  }
+}

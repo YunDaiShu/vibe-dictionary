@@ -1,0 +1,56 @@
+{
+  "slug": "trunk-based",
+  "question": "Our branches live for a fortnight and merging them is a wall of conflicts. Is there a calmer way?",
+  "definition": "Trunk-based development has everyone merge small changes into the trunk often, so a branch rarely lives a day.",
+  "example": "How long a branch has been alive is something git reports itself. Run git for-each-ref --format='%(refname:short) %(committerdate:relative) %(ahead-behind:master)' refs/heads and two lines come back, feat/long 10 seconds ago 1 1 and master 10 seconds ago 0 0. The three columns are the branch name, how long ago its last commit was, and how many commits it sits ahead of and behind the trunk. On a real repository the middle column reads three days ago or two weeks ago, and the branches past a day are the list of merges that will conflict next.",
+  "summary": "Measure how long branches live with one git command, then split the work so it merges the same day, with unfinished features held by a flag rather than a long branch.",
+  "prompts": {
+    "vague": "Long branches hurt. Every merge takes an age to untangle. How would trunk-based development actually work here?",
+    "precise": "Goal: bring the life of a branch under a day. Boundaries: the existing review process stays; unfinished work is hidden behind a flag; nobody is asked to change every habit at once. Acceptance: one command that reports how old a branch is; how the conflict count follows the fork time; a demonstration of an unfinished feature reaching the trunk with the flag off."
+  },
+  "points": [
+    {
+      "title": "Measure branch age first",
+      "body": "One command turns our branches live too long from a feeling into a number: git for-each-ref --format='%(refname:short) %(committerdate:relative) %(ahead-behind:master)' refs/heads. Run locally it answers with two lines, feat/long 10 seconds ago 1 1 and master 10 seconds ago 0 0, where the last column means one commit ahead of the trunk and one behind it. Swap master for whatever your trunk is called, run it weekly, and every branch whose middle column is past a day is the one to land today."
+    },
+    {
+      "title": "The conflict count follows the fork time",
+      "body": "Take one file, change a line on each of two branches cut from the same commit, and what the merge gives depends on how far apart in time the two edits sat. In one local run git answered Auto-merging app.txt, then CONFLICT (content): Merge conflict in app.txt, then Automatic merge failed, and git diff --name-only --diff-filter=U listed that single file. Hours apart, the same merge goes through by itself, which is not luck but both sides still seeing the same base version."
+    },
+    {
+      "title": "The real cost of a long branch is review and rollback",
+      "body": "The scene is recognisable: a branch two weeks old comes back to a trunk that was restructured in the meantime. On the day the pull request opens, the reviewer faces more than forty files and a couple of thousand changed lines, unable to tell old idiom from new and reading the whole thing from the top. The merge itself still resolves, and what blocks comes after it, since nobody can say which batch brought a problem in and the rollback is the entire branch. Split into one merge a day, the same work becomes ten commits that can each come out alone."
+    }
+  ],
+  "flow": {
+    "title": "How long a branch lives decides how much it conflicts",
+    "steps": [
+      {
+        "label": "Cut a branch",
+        "caption": "Off the trunk, as small as the work allows."
+      },
+      {
+        "label": "Merge the same day",
+        "caption": "A small change finishes review and merges within a day."
+      },
+      {
+        "label": "Hide what is unfinished",
+        "caption": "The flag is off and the code already sits on the trunk."
+      },
+      {
+        "label": "The trunk stays shippable",
+        "caption": "Nothing enters while checks are red, and nobody goes around them."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does trunk-based development reduce conflicts?",
+    "options": [
+      "Branches live under a day, so the window for parallel edits to one file shrinks",
+      "Each person only edits the files they are responsible for",
+      "Git branches are no longer used for anything at all"
+    ],
+    "answer": 0,
+    "explain": "\"Git branches are no longer used for anything at all\" takes the method for the goal, since branches are still cut and simply go back the same day, which lands the same way as committing straight to the trunk. \"Each person only edits the files they are responsible for\" assumes files can be staked out, while a directory restructure, a shared component or a dependency bump reaches across files by nature, and conflicts dodged by claiming territory come back on the day of the upgrade. What actually shrinks is the gap in time, so the versions of one file two people are building on stay close."
+  }
+}

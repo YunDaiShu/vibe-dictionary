@@ -1,0 +1,56 @@
+{
+  "slug": "object-pool",
+  "question": "The screen is full of bullets that each get created and destroyed, is that what is dragging the phone down?",
+  "definition": "An object pool builds a batch of objects up front and lends them out and back, so nothing is created or collected during play.",
+  "example": "Two hundred bullets are built the moment the level loads, and not one is created after that. Firing borrows a bullet, and a bullet that leaves the screen goes straight back into the pool with its position, speed and timer wiped before the next lend. The pool therefore holds the same two hundred objects from the first second to the last, and the frame never has to absorb a wave of allocation and collection.",
+  "summary": "Build a batch up front, borrow one when it is needed, and hand it back the moment it leaves play; the pool then holds the same objects throughout, with no allocation in the middle.",
+  "prompts": {
+    "vague": "It stutters whenever a lot of bullets are on screen, is that because I create a new object on every shot?",
+    "precise": "Goal: replace frequent creation and destruction with borrowing and returning. Boundaries: only this one object type, and no changes to the rules; do not push every object in the game into a pool. Acceptance: say where in the frame frequent creation hurts most; give the moment of borrowing and the moment of returning; describe what shows up after a return is forgotten."
+  },
+  "points": [
+    {
+      "title": "Borrowing and returning are a pair",
+      "body": "A borrow with no return drains the pool, and after a few minutes the bullets simply stop appearing, which reads as a broken feature rather than as a leak. Every place that borrows needs its return condition written down beside it: off the screen, or past a timeout."
+    },
+    {
+      "title": "Reset before you reuse",
+      "body": "An object coming back out of the pool still carries the speed, colour and remaining health of its last life. Use it as it is and a fresh bullet flies backwards the instant it is born, which looks like a physics bug and is not one."
+    },
+    {
+      "title": "Pool only what is frequent and short lived",
+      "body": "Bullets, particles and floating numbers appear dozens of times a second and suit a pool exactly. Buttons and set dressing that change once every few minutes gain nothing but another layer of bookkeeping, and that layer has to be maintained by somebody."
+    }
+  ],
+  "flow": {
+    "title": "The life of one pool",
+    "steps": [
+      {
+        "label": "Build a batch at load",
+        "caption": "Two hundred objects, once, and no creation after that"
+      },
+      {
+        "label": "Borrow when one is needed",
+        "caption": "Firing takes a bullet out and resets it on the way"
+      },
+      {
+        "label": "Return it when it leaves",
+        "caption": "Off screen means straight back into the pool"
+      },
+      {
+        "label": "Decide what an empty pool does",
+        "caption": "Skipping the shot beats stuttering the whole frame"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Bullets are borrowed from the pool and never returned. What shows up after a few minutes of play?",
+    "options": [
+      "The pool quietly builds replacement objects for the ones in flight",
+      "The pool drains and the bullets thin out until nothing fires at all",
+      "Memory blows up at once and the game crashes instantly"
+    ],
+    "answer": 1,
+    "explain": "The pool holds a fixed number of objects, so every borrow that never returns permanently reduces what is available. The symptom is bullets thinning out and then stopping entirely several minutes in, which is why it rarely gets connected to the pool, and watching the free count is the quickest way to see it. The pool quietly builds replacement objects for the ones in flight describes the one thing a pool never does. Memory blows up at once and the game crashes instantly is the wrong shape for this fault, since nothing is allocated and the failure creeps rather than lands."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "deep-copy",
+  "question": "I copied an object, edited the copy, and the original changed too. Why?",
+  "definition": "A shallow copy duplicates the first level only, so nested values stay shared; a deep copy walks the whole tree.",
+  "example": "Run one object through three kinds of copy and the differences print. Start from { list: [1, 2], at: new Date('2026-12-01'), tags: new Map([['a', 1]]), n: undefined, big: Infinity }. After the spread { ...src } and a push(3), the original list reads [1, 2, 3]. JSON.parse(JSON.stringify(src)) gives an independent tree, but at becomes the string 2026-12-01T00:00:00.000Z, tags becomes {}, the key n is gone entirely and big becomes null. structuredClone(src) keeps at as a Date, tags as a Map, n present and big as Infinity. One word, three structures.",
+  "summary": "A copy is only deep when the nested values are new too. structuredClone keeps Date and Map intact and throws on a function, while a JSON round trip mangles all of them without complaining.",
+  "prompts": {
+    "vague": "Editing my copy changed the original object, even though I copied it first. Is this about the copy method?",
+    "precise": "Goal: separate shallow from deep copying, including the cost of each. Boundaries: this one copy site only; no data structure change; no library. Acceptance: give a case where a shallow copy fails; explain how a deep copy is implemented and what it costs; name when no copy is needed."
+  },
+  "points": [
+    {
+      "title": "One line tells you whether the copy is deep",
+      "body": "const a = { list: [1, 2] }; const b = { ...a }; b.list.push(3); then print a.list. If it reads [1, 2, 3] the two objects share the same array, because the spread copied the reference rather than the array. Swap { ...a } for structuredClone(a) and rerun: a.list stays [1, 2]. Then test the other direction, changing a field on the original and seeing whether the copy follows. Only when neither direction moves anything is the copy actually independent, and that second direction is the one people skip."
+    },
+    {
+      "title": "Structured clone has edges of its own",
+      "body": "structuredClone implements the structured clone algorithm, which is a defined list of types rather than everything JavaScript can hold. Put a function in the object and it throws DataCloneError with the message function fn(){} could not be cloned. Clone a class instance and what comes back is a plain object with the prototype gone: instanceof User is false, the greet method defined on the prototype is missing, and the own keys are reduced to whatever the constructor assigned. Passing an instance through requires rebuilding it in a constructor or keeping state and class separate."
+    },
+    {
+      "title": "Immutability can be cheaper than copying",
+      "body": "A deep copy touches every node in the tree, so a state update that changes one field pays for the whole structure. Rebuilding only the changed path, { ...state, list: [...state.list, 3] }, touches the levels it rewrites and leaves the rest shared, which is why it scales to frequent updates. The precondition is that everything downstream treats the shared levels as read-only, because one write into a shared array defeats the whole arrangement silently. A large table that loads once can afford a deep copy at start-up; a reducer that fires on every keystroke cannot."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Copy the top level",
+        "caption": "Keys are moved across, and the nested objects are not."
+      },
+      {
+        "label": "Edit a nested field",
+        "caption": "The write lands in the array both objects point at."
+      },
+      {
+        "label": "Copy deeply instead",
+        "caption": "Recursion over the tree, with a cost that grows with it."
+      },
+      {
+        "label": "Choose per case",
+        "caption": "A first-level change does not need a deep copy at all."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which copy stays independent when the nested array is edited?",
+    "options": [
+      "Object.assign({}, a)",
+      "structuredClone(a)",
+      "The spread { ...a }"
+    ],
+    "answer": 1,
+    "explain": "structuredClone(a) recurses through the structure, so the nested array is a new array and the original cannot be reached through the copy at all; Date and Map survive the trip as themselves. The spread { ...a } copies the top-level keys and carries the nested reference across, which is why pushing into the copy shows up in the original. Object.assign({}, a) fails in exactly the same way for exactly the same reason, since it is the same shallow operation written as a function call rather than as syntax."
+  }
+}

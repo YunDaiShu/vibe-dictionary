@@ -1,0 +1,55 @@
+{
+  "slug": "exception-boundary",
+  "question": "One endpoint returns an error and the whole page goes blank. How do we keep the failure inside one block?",
+  "definition": "An exception boundary sets how far a failure travels, so the code outside the boundary carries on running.",
+  "example": "Run the same render two ways and the difference shows. With a single try wrapped around the page, a throw in the second block means the third block never renders even though its data arrived fine. With one boundary per block, the failing block shows a fallback and the other two render exactly as before. The error is identical in both cases; what changed is who is taken down with it. Asynchronous work adds a second scene: an error thrown inside a setTimeout callback has no boundary above it to catch it, so Node exits the process with status 1 and the request in flight goes with it.",
+  "summary": "Draw the boundary at the block, leave a log line in every catch, and write a fallback that says which block broke and what the reader can do about it. One bad field then costs one block.",
+  "prompts": {
+    "vague": "One field comes back broken from the backend and the entire page fails to render, so nothing else is visible either.",
+    "precise": "Goal: confine the failure to the smallest area and show a degraded version. Boundaries: this one render path; no API change; error reporting stays. Acceptance: say which layer the boundary belongs at; give the fallback markup; name the risk of swallowing the error."
+  },
+  "points": [
+    {
+      "title": "Count what one boundary covers",
+      "body": "The check is arithmetic: one boundary over three blocks gives all three of them a single shared failure. When the second block's data source answers 502, the whole region collapses into one loading failed line and the list that would have rendered sits behind it doing nothing. One boundary per block pushes the blast radius down to the block and costs a few extra lines of wrapping. Running it makes the result visible in the output, three lines in a row where the first renders, the second falls back and the third renders, which is the propagation being stopped rather than the error being fixed."
+    },
+    {
+      "title": "Swallowing is the dangerous option",
+      "body": "The version that reaches production looks like this: the API answers 502, the catch holds a comment and nothing else, and the code reads the exception as there are no orders today. The page says no data, support hears that the orders were lost, and no log line or alert exists anywhere in that chain, so the only detector is a customer. The test is blunt and easy to apply in review: a catch block has to leave something behind, at minimum one log line with context or one report. A catch that leaves nothing is equivalent to deleting the block, and harder to find afterwards."
+    },
+    {
+      "title": "A fallback has to carry information",
+      "body": "Put two fallbacks next to each other and the difference is immediate. Something went wrong tells the reader nothing about whether to reload, wait or call, and it tells support nothing either. Chart data source returned 502, retried twice automatically, click to retry answers three questions at once: which block failed, what the system already tried, and what the reader can still do. Printing the retry count also means nobody has to reconstruct how many times the page was clicked when comparing against the server logs afterwards, which is where these details usually go missing."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "A block throws",
+        "caption": "Bad data or a render failure inside one component."
+      },
+      {
+        "label": "The boundary catches it",
+        "caption": "Only that block is affected; the rest keep rendering."
+      },
+      {
+        "label": "The fallback shows",
+        "caption": "A message plus a way to try again."
+      },
+      {
+        "label": "The error gets reported",
+        "caption": "Without a log it may as well not have happened."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a boundary per block keep the rest of the page usable?",
+    "options": [
+      "A block that fails repairs itself once a boundary wraps it",
+      "The browser spots the boundary element and skips that block",
+      "The error stops inside the boundary and other blocks render"
+    ],
+    "answer": 2,
+    "explain": "The error stops inside the boundary and other blocks render describes the limit of what a boundary does: the failure is caught at the nearest enclosing block, that block shows its fallback, and the code after it continues from a known state. A block that fails repairs itself once a boundary wraps it treats a fallback as a repair, but the broken data is still broken and the reader still sees the degraded message rather than the content. The browser spots the boundary element and skips that block attributes a framework convention to the browser, which knows nothing about boundaries, throws and keeps executing until something in your own code catches it."
+  }
+}

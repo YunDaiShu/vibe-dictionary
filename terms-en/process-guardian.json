@@ -1,0 +1,56 @@
+{
+  "slug": "process-guardian",
+  "question": "The service dies at two in the morning and we find out at standup. Can it come back by itself?",
+  "definition": "A process guardian restarts a service when it exits abnormally, and keeps the reason it failed.",
+  "example": "Read the defaults before trusting them. In systemd, RestartSec defaults to 100ms and RestartSteps defaults to 0, which is no backoff at all: a crash loop gets pulled up every 100 ms, ten times a second, and the only thing that stops it is the start rate limit, DefaultStartLimitBurst 5 within DefaultStartLimitIntervalSec 10s. With RestartSec=10s, RestartSteps=4 and RestartMaxDelaySec=160s the intervals become 10s, 20s, 40s, 80s, 160s, so five restarts cost 310 seconds of waiting in total. Skip the ceiling and doubling from 10 s puts the tenth interval at 5,120 seconds, roughly 85 minutes: automatic recovery turns into looking at it after lunch.",
+  "summary": "Restarting without a backoff and without the exit reason only moves the outage. The service flaps at full speed until the rate limit refuses to start it at all, and the reason it died the first time is gone before anyone opens a log.",
+  "prompts": {
+    "vague": "Our service crashes sometimes and nobody notices until morning. Can it just restart itself?",
+    "precise": "Goal: add automatic restart plus a guard against crash loops. Boundaries: one service; no changes to business code; the restart history has to survive. Acceptance: state the restart policy and the backoff; describe how a crash loop is recognised; show a killed process coming back on its own."
+  },
+  "points": [
+    {
+      "title": "Defaults are tuned for the crash that happens once",
+      "body": "RestartSec 100ms with RestartSteps 0 means every restart waits the same tenth of a second, which is right for a service that died once and wrong for one that dies on every start. In a loop the guardian becomes the load: ten starts a second until the rate limit cuts in, and the rate limit does not slow the loop down, it refuses to start the unit, which looks exactly like the outage it was supposed to prevent."
+    },
+    {
+      "title": "Backoff needs a ceiling, not just a curve",
+      "body": "Four exponential steps from 10 s give 10, 20, 40, 80, 160 s and a total of 310 s across five attempts, which is the shape you want: a transient fault recovers in seconds, and a real bug stops hammering. Without a maximum the same curve reaches 5,120 s by the tenth try, so the ceiling is what keeps the wait inside a timeframe where a human is still awake."
+    },
+    {
+      "title": "The exit code is the only evidence",
+      "body": "A restart wipes the scene: the stack trace, the exit status, the last lines of output. If the guardian's own log says nothing beyond restarted, a service that dies every few minutes is indistinguishable from one that is healthy, and the next investigation begins by trying to reproduce a crash whose evidence was deleted at two in the morning."
+    }
+  ],
+  "flow": {
+    "title": "From a dead process to a diagnosable restart",
+    "steps": [
+      {
+        "label": "Notice the exit",
+        "caption": "A supervised process reports its exit status instead of vanishing."
+      },
+      {
+        "label": "Start it again by policy",
+        "caption": "Restart on failure, not on a clean shutdown the operator asked for."
+      },
+      {
+        "label": "Widen the gap on repeats",
+        "caption": "10, 20, 40, 80, 160 seconds, then hold at the maximum."
+      },
+      {
+        "label": "Keep the reason",
+        "caption": "Exit code and last output go somewhere that outlives the process."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "With RestartSec=10s, RestartSteps=4 and RestartMaxDelaySec=160s, how long does the fifth restart wait?",
+    "options": [
+      "160 seconds, the point where the curve reaches its ceiling",
+      "10 seconds, the same first value, because the interval is fixed",
+      "310 seconds, the sum of the four delays that came before it"
+    ],
+    "answer": 0,
+    "explain": "10 seconds, the same first value, because the interval is fixed describes the default pair, RestartSec with RestartSteps 0, and that is exactly the configuration being replaced here: with four steps the interval doubles each time instead of repeating. 310 seconds, the sum of the four delays that came before it is a real number in this setup, but it is the cumulative waiting across five restarts, not the wait before the fifth one, so it answers a different question. The fifth interval is 160 seconds, the value the sequence climbs to and then holds for every restart after it."
+  }
+}

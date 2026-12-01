@@ -1,0 +1,56 @@
+{
+  "slug": "top-p",
+  "question": "Besides temperature there is another dial called nucleus sampling. What does it actually change?",
+  "definition": "Top-p keeps only the smallest set of next words whose probabilities add up to p, and samples from that set.",
+  "example": "At p of 0.9 the long tail of unlikely words is cut away, so the model rarely produces a word that comes out of nowhere. At p of 1.0 every candidate stays in play and an odd word can win; at p of 0.5 only a handful of words remain, which is very safe for a single field and visibly flat across a long paragraph.",
+  "summary": "It decides how many candidates the next word is drawn from, which makes it the dial that moves word choice rather than the dial that moves surprise.",
+  "prompts": {
+    "vague": "I keep turning the temperature up and down and the output is still not right. Is there another setting I have been ignoring?",
+    "precise": "Goal: separate what nucleus sampling controls from what temperature controls, then pick defaults. Boundaries: change only these two parameters, not the prompt and not the model; do not move both far in the same run. Acceptance: explain why a lower p is more conservative; give a value for translation, for copywriting and for extracting a field; say what a very small p cuts away that you still needed."
+  },
+  "points": [
+    {
+      "title": "One sets the range, the other sets the randomness",
+      "body": "p decides how many candidate words are eligible; temperature decides how evenly the draw is spread across them. Turning both at once means a bad result has two possible authors and no way to tell them apart, so the next attempt is a coin flip rather than a test. Change one, run the same input ten times, read the outputs, then change the other. That order costs an extra round and it is the only one that produces a setting somebody can defend later."
+    },
+    {
+      "title": "Extraction wants a small p",
+      "body": "When the answer is a fixed value such as an order number or a status word, narrowing the candidate set removes most of the strange outputs, and it does so faster than another round of prompt editing. Copywriting is the opposite case: narrow it there and the sentences start repeating their own phrasing, because the model is choosing from the same few words each time. The task decides the direction, so there is no single value that is right for a whole product."
+    },
+    {
+      "title": "Too small and the text goes stiff",
+      "body": "With only a few candidates left, expression becomes repetitive and flat, and long text shows it first: the same connector, the same sentence shape, the same rhythm across paragraphs. The workable band sits roughly between 0.8 and 0.95, and below that someone has to read the output rather than skim it. A very low p also cuts the word you needed along with the ones you did not, which shows up as an answer that is fluent, on topic, and slightly wrong."
+    }
+  ],
+  "flow": {
+    "title": "From every candidate to a handful",
+    "steps": [
+      {
+        "label": "Score the candidates",
+        "caption": "The model puts a probability on every possible next word."
+      },
+      {
+        "label": "Add them up to p",
+        "caption": "Walk down from the most likely until the total reaches p."
+      },
+      {
+        "label": "Sample inside that set",
+        "caption": "Everything past the cut is out of the draw."
+      },
+      {
+        "label": "Read the wording",
+        "caption": "Lower p concentrates the language and stiffens it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is most likely to happen when p goes from 0.95 down to 0.4?",
+    "options": [
+      "The answers get longer",
+      "The model responds faster",
+      "The wording gets flatter and repeats itself"
+    ],
+    "answer": 2,
+    "explain": "The answers get longer has the mechanism backwards: nothing about the candidate set changes how much text is produced, since length comes from the output budget and from where the model decides to stop. The model responds faster sounds plausible because a smaller set looks cheaper to search, but the draw happens over a handful of values either way and the time is dominated by the pass over the whole context. The wording gets flatter and repeats itself is what narrowing does: with fewer candidates the frequent words win more often, so the text concentrates, and across a long piece that concentration reads as repetition."
+  }
+}

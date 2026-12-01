@@ -1,0 +1,56 @@
+{
+  "slug": "vector-index",
+  "question": "Vector search over tens of thousands of documents is as slow as reading a phone book page by page. Why?",
+  "definition": "A vector index is a structure that finds near neighbours quickly instead of comparing the query against every stored vector.",
+  "example": "A hundred thousand vectors compared one by one takes a few hundred milliseconds; the same collection behind an index answers in about ten milliseconds and occasionally misses one or two percent of the true neighbours. The saving is real and it is not free, which is why recall gets measured on a sample rather than assumed from the latency graph.",
+  "summary": "The index buys speed by looking in fewer places first; above a few thousand vectors that trade is worth making, and below it the scan is simpler than the machinery.",
+  "prompts": {
+    "vague": "Retrieval got slow once we put real data in. Should I switch to a more expensive database?",
+    "precise": "Goal: place the index in the retrieval chain and decide between building one and tuning the query. Boundaries: index and query parameters only, no model change; do not paper over the latency by adding machines. Acceptance: contrast a full scan against an index lookup; name the knob that trades recall for speed; say what a stale index looks like from the outside."
+  },
+  "points": [
+    {
+      "title": "Below a few thousand, skip it",
+      "body": "A few thousand vectors compared against one query finishes fast enough that an index only adds a build step, a rebuild step and a second thing that can be out of date. The moment to build one is measured rather than felt: send a real query, read the latency, and compare it with what the screen can afford. What decides the answer is the request rate and the acceptable delay, not the size of the collection on its own, and the number should come from a stopwatch rather than from an architecture diagram."
+    },
+    {
+      "title": "Recall and speed are one dial",
+      "body": "The index narrows the search to a few promising groups and then measures inside them, so a wider net is more accurate and slower at the same time. That knob goes by search width or number of probed groups depending on the engine, and it is the first place to look when results feel incomplete. Turning it up raises recall and the response time together, so the setting is chosen from the delay the screen can tolerate, then verified by sampling queries whose answers are already known."
+    },
+    {
+      "title": "New data needs a rebuild",
+      "body": "An index is a picture of the collection as it was built. Import twenty thousand documents and leave the index alone, and the new material is technically in the database and invisible to search, which surfaces as a support report saying the content is definitely there and definitely cannot be found. The routine is short and boring: import, rebuild, then run a handful of queries whose correct answers are known and confirm they still come back. Skip the last step and the rebuild itself becomes an assumption."
+    }
+  ],
+  "flow": {
+    "title": "From a full scan to a guided lookup",
+    "steps": [
+      {
+        "label": "Vectors go in",
+        "caption": "Each passage arrives as a list of numbers."
+      },
+      {
+        "label": "Build the index",
+        "caption": "Nearby vectors are grouped ahead of time."
+      },
+      {
+        "label": "Narrow the search",
+        "caption": "Only the closest groups are opened."
+      },
+      {
+        "label": "Measure inside them",
+        "caption": "Distances are computed properly in that smaller set."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Twenty thousand documents were imported after the index was built. What needs checking first?",
+    "options": [
+      "The model of the disk the database runs on",
+      "The temperature setting on the embedding call",
+      "Whether the new documents are in the index and recall held"
+    ],
+    "answer": 2,
+    "explain": "The model of the disk the database runs on decides how fast bytes move, which is not the thing that changed: the query is exactly as fast as before and simply cannot see the new material, so a faster disk returns the same incomplete answer sooner. The temperature setting on the embedding call belongs to a different step, and embeddings are not sampled the way generated text is, so turning it has nothing to act on. Whether the new documents are in the index and recall held is the question the symptom points at, because an index does not include vectors written after it was built unless it is rebuilt or updated, and the failure looks like content that exists and cannot be found."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "sharding",
+  "question": "One table is getting too big to write to. Do we split it?",
+  "definition": "Sharding splits data across several databases or tables by a key, so one table stops setting the ceiling.",
+  "example": "Take the order table, hash the user id modulo 8 and land each order in one of eight tables, with the application computing the target before it sends the query. The point of the key is that all of one user's orders end up in the same place, so the one query that matters most, the order history for a user, still touches a single shard.",
+  "summary": "The key decides almost everything, and a key chosen wrong turns most queries into broadcasts across every shard, which is slower than the single table you started with.",
+  "prompts": {
+    "vague": "Our biggest table is getting painful. Should we shard it, or is there something cheaper to try first?",
+    "precise": "Goal: decide whether to shard, and if so on which key. Boundaries: one hot table; no change to the query layer yet. Acceptance: the workload split by whether a query carries the shard key; the cheaper options listed with what they cost; the consequences of the key you pick stated before any data moves."
+  },
+  "points": [
+    {
+      "title": "The shard key decides everything",
+      "body": "A key is only useful if it appears in the queries that run most often. Shard orders by user id and history lookups stay on one shard, while an admin view sorted by creation time has to ask all eight and merge. Shard by creation time instead and the admin view is cheap while every user's history scatters across shards and arrives as eight partial answers. Before committing, take the top queries by volume and count how many of them carry the candidate key in the predicate; that ratio is the forecast of what the split will cost, and it is much cheaper to compute than the migration."
+    },
+    {
+      "title": "Cross-shard queries are the real bill",
+      "body": "Pagination, sorting and aggregation get harder the moment they cross shards, because each one has to be answered per shard and then reconciled in the application. A page of twenty rows sorted globally means asking every shard for its top twenty, merging, discarding most of it, then repeating for the next page with a cursor that has to encode per-shard positions. Aggregates need a summary layer or a warehouse, because summing in the application stops scaling somewhere short of the row counts that made you shard. None of this is impossible; it is simply work that the query planner used to do for free."
+    },
+    {
+      "title": "Spend the cheap options first",
+      "body": "Adding a missing index, archiving cold rows to a separate store and moving reads to a replica all cost far less than a resharding and often buy years. The order matters because sharding is close to irreversible: once data is distributed by a key, changing the key means rebuilding and moving all of it while the service keeps running. Work through the cheap options and see whether the write volume on the hot table actually drops; shard when they are exhausted, not when the table first becomes inconvenient."
+    }
+  ],
+  "flow": {
+    "title": "What the split changes",
+    "steps": [
+      {
+        "label": "Choose the key",
+        "caption": "The user id is the usual choice, since one user's orders then land on one shard."
+      },
+      {
+        "label": "Route to a shard",
+        "caption": "The application works out the target before sending the statement, so the database never has to guess."
+      },
+      {
+        "label": "Pay for cross-shard reads",
+        "caption": "A query without the key has to ask every shard and merge the answers."
+      },
+      {
+        "label": "Aggregate elsewhere",
+        "caption": "Sorting and statistics end up in a summary layer or a warehouse rather than the request path."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most painful consequence of splitting a table?",
+    "options": [
+      "Indexes stop being used on the split tables",
+      "Queries without the shard key have to ask every shard and merge",
+      "Rows written during the split get lost"
+    ],
+    "answer": 1,
+    "explain": "\"Indexes stop being used on the split tables\" is not how partitioning works, because each shard keeps its own indexes and uses them normally, and a shard that lost them would be slow for reasons unrelated to having been split. \"Rows written during the split get lost\" describes a migration hazard rather than a property of the design, and a controlled resharding copies, verifies and only then switches over. What stays with you is the query pattern, since a statement without the shard key has no single place to go, so it fans out to every shard, and pagination and sorting over those partial answers is where the work goes."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "human-in-the-loop",
+  "question": "It says it can run the whole thing unattended, but I want it to ask me before the parts that matter. How?",
+  "definition": "Human in the loop means the steps that cannot be undone wait for a person to approve, edit or reject them before they run.",
+  "example": "A drafted reply stops in the outbox until someone reads it and presses send. The same gate sits in front of a payment and in front of a delete: the run pauses, shows what it is about to do, and continues only on an explicit answer.",
+  "summary": "The point is not a person watching every step. It is a few gates on the actions that cannot be taken back, with a conservative answer when nobody shows up.",
+  "prompts": {
+    "vague": "I want an automatic reply system, but I am afraid it will say or do the wrong thing. Can it just check with me at the important moments?",
+    "precise": "Goal: add confirmation points to an automated flow. Boundary: require a person at two high-risk steps only; a timeout has a defined default; do not bring in an approval system. Acceptance: list which steps need a person; say what happens on a timeout; show one gate stopping a run and one rejection returning it to a state it can retry from."
+  },
+  "points": [
+    {
+      "title": "Gate the steps that cannot be undone",
+      "body": "Sending, paying and deleting need a person. Reading a file or checking a price does not, and asking anyway is how a queue of confirmations becomes a row of clicks nobody reads. Two or three gates per run is the range where each one still gets looked at, and ten is a form that gets approved in a second."
+    },
+    {
+      "title": "A timeout needs a default answer",
+      "body": "The person may be at lunch, asleep or gone for the week. When a confirmation goes unanswered, the conservative outcome is that nothing happens, and the run records that nobody answered rather than reading silence as consent. A timeout that defaults to yes is an automatic system with a decorative dialog in front of it."
+    },
+    {
+      "title": "A rejection has to rewind",
+      "body": "A gate that only blocks leaves the user fixing the draft and then starting the whole run again from the top. Rejecting should put the run back into a state it can retry from with the edit kept, so the second pass costs one click and the gate can be crossed again. Blocking without a way back is a gate people learn to route around."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Run the cheap steps",
+        "caption": "Low-risk work goes ahead without asking anyone."
+      },
+      {
+        "label": "Stop before the gate",
+        "caption": "Sending, paying or deleting pauses the run and shows what it intends."
+      },
+      {
+        "label": "A person decides",
+        "caption": "Approve, edit or reject the proposal that is on screen."
+      },
+      {
+        "label": "Continue or rewind",
+        "caption": "The run resumes, or returns to a state the user can retry."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Nobody answers a confirmation request before it times out. What should the run do?",
+    "options": [
+      "Carry on, because the work was already in motion anyway",
+      "Leave the action undone and record that nobody answered it",
+      "Drop the task and rebuild the run from the beginning"
+    ],
+    "answer": 1,
+    "explain": "\"Carry on, because the work was already in motion anyway\" is wrong: it turns the gate into a delay, because if silence counts as consent the irreversible step runs whether or not anyone looked and no later audit can tell the difference. \"Drop the task and rebuild the run from the beginning\" is wrong too: it throws away the work that was already safe and leaves the person with nothing to approve when they come back. Leaving the action undone and recording that nobody answered keeps the record honest and the action reversible."
+  }
+}

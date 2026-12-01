@@ -1,0 +1,56 @@
+{
+  "slug": "release-record",
+  "question": "A rollback at two in the morning needs to know what is live. Where is that written down?",
+  "definition": "A release record states what each deployment changed and which commit it came from.",
+  "example": "A rollback has to answer three questions: which commit is running, what time it went out, and who approved it. With a record all three sit in one place, the version number pointing at the commit, the deploy time and approver on the line beside it, the change list for that build attached to it. Without one the rollback becomes archaeology: search the chat to find out whether anybody deployed, dig through the log for commits that fall inside the deploy window, then decide from memory which of them is actually the one serving traffic. The first path takes a minute, the second starts at twenty and ends in a guess.",
+  "summary": "The record is cheap while the release is happening and impossible to reconstruct afterwards, because the deploy window stops being a fact once the deploy command has returned. Three fields carry most of the value: the commit, the time, the approver.",
+  "prompts": {
+    "vague": "When something goes wrong after a deploy, we cannot tell what actually shipped. Where should that live?",
+    "precise": "Goal: make every deploy leave a record somebody can act on, and make rollback read from it. Boundaries: the record and the rollback only; no changes to the pre-deploy gatekeeping; no backfilling of history. Acceptance: pick any old version and open the code from the commit in its record; list the change surface of that version; show that a rollback leaves a record of its own."
+  },
+  "points": [
+    {
+      "title": "Written at deploy time or never written",
+      "body": "An hour after a deploy, the mapping from a running build back to a commit lives in one person's shell history and in a chat message that may or may not have been sent. Reconstruction is possible for about a day and becomes guesswork after the next deploy, so the record has to be a side effect of shipping rather than a document somebody is asked to write afterwards."
+    },
+    {
+      "title": "The commit, the time, the approver",
+      "body": "Those three fields turn a rollback into a lookup, and each one covers a different failure. The commit says what to go back to, the time bounds which changes are suspects, and the approver answers the question that gets asked in the postmortem. The change surface is the fourth field: it is what tells a person reading the record at 02:00 whether the version in front of them could plausibly have caused the symptom."
+    },
+    {
+      "title": "A rollback is a release and needs a record",
+      "body": "Going back to the previous version is another change to production, with its own commit, its own time and its own reason, and leaving it unrecorded creates a version that is live and undocumented. That gap is what makes the next investigation harder than the first one, because now two unexplained states sit between the code and the symptom."
+    }
+  ],
+  "flow": {
+    "title": "A deploy and the rollback that reads it",
+    "steps": [
+      {
+        "label": "Deploy writes the record",
+        "caption": "Version, commit, time and approver, produced by the deploy itself."
+      },
+      {
+        "label": "The record points at code",
+        "caption": "Anyone can open the running version instead of guessing at it."
+      },
+      {
+        "label": "Rollback reads the record",
+        "caption": "The previous version is the previous line, not a memory exercise."
+      },
+      {
+        "label": "Rollback writes its own",
+        "caption": "The version that is live now is documented like any other release."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What turns a rollback from an investigation into a lookup?",
+    "options": [
+      "The pull request description, since it already explains what changed",
+      "The commit that is live, when it went out, and who approved it",
+      "The build log, because it shows which tests passed before the deploy"
+    ],
+    "answer": 1,
+    "explain": "The pull request description, since it already explains what changed describes intent and not state: it says what somebody meant to ship, it may cover several deploys, and it does not say which of them is running right now. The build log, because it shows which tests passed before the deploy proves the pipeline ran, not what reached production, and it says nothing about the time or the approval. The commit that is live, when it went out, and who approved it are the three facts that turn the rollback into reading one line and acting on it."
+  }
+}

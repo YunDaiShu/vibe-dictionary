@@ -1,0 +1,56 @@
+{
+  "slug": "streaming-response",
+  "question": "Why does the answer appear a word at a time instead of arriving all at once after a wait?",
+  "definition": "A streaming response returns output while it is being generated, so the page renders each piece as it arrives.",
+  "example": "The typewriter effect is streaming visible from the outside: each fragment is pushed to the page the moment the model produces it, and the text grows while the reader watches. Nothing about the total time changes. What changes is that the first words arrive in a few hundred milliseconds instead of after the whole answer has been generated, and the reader can start on the first sentence while the rest is still being written.",
+  "summary": "Show each piece as it lands, keep the first word early, let the reader stop, and append to the page instead of redrawing it.",
+  "prompts": {
+    "vague": "The answer takes ten seconds either way, so why bother with the letter-by-letter effect? It looks like decoration.",
+    "precise": "Goal: an answer that starts appearing immediately and can be stopped. Boundaries: no change to the model or the prompt, and no full re-render on each chunk. Acceptance: the time to first word, the behaviour of the stop button mid-answer, and evidence that the scroll position does not jump as text arrives."
+  },
+  "points": [
+    {
+      "title": "The first word decides how it feels",
+      "body": "People judge a wait by when something happens, not by how long it takes in total, and streaming splits one long wait into many short ones. A few hundred milliseconds to the first fragment reads as responsive; the same answer delivered at the end of a blank ten seconds reads as broken. This is why the first-token time is worth measuring separately from the total, and why a slow first token is a different bug from a slow generation: one is a bad impression, the other is a long read."
+    },
+    {
+      "title": "A stream the user cannot stop is a trap",
+      "body": "Once the reply is being written in front of someone, stopping has to work, because a long answer that has clearly gone wrong now costs attention as well as tokens. The client aborts the request, the server stops producing, and the half-written text stays on screen with a note rather than vanishing. Both sides save work, and the interaction stops feeling like waiting for a process you cannot influence. On long answers this is not a nicety; it is the difference between a tool people keep open and one they avoid."
+    },
+    {
+      "title": "Append the piece, do not redraw the block",
+      "body": "Each new fragment goes onto the end of what is already there, rather than replacing the container's contents with the accumulated string. Replacing looks harmless and is not: the whole block is re-parsed and repainted on every chunk, which gets expensive as the answer grows, and any selection or scroll position inside it is lost. If the container also scrolls, hold its position so incoming text does not push the reader's eye off the line they were reading. Both details are invisible when done right."
+    }
+  ],
+  "flow": {
+    "title": "One answer arriving in parts",
+    "steps": [
+      {
+        "label": "Ask for a stream",
+        "caption": "The request says the answer should come back incrementally."
+      },
+      {
+        "label": "Generate in pieces",
+        "caption": "Each fragment is pushed out as soon as the model produces it."
+      },
+      {
+        "label": "Render as it lands",
+        "caption": "Append to what is on screen and never clear the block."
+      },
+      {
+        "label": "Finish or stop",
+        "caption": "A completion marker closes it, and the reader can end it earlier."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does streaming actually buy?",
+    "options": [
+      "Higher accuracy from the same model",
+      "Fewer network round trips per answer",
+      "Less time before the first word is on screen"
+    ],
+    "answer": 2,
+    "explain": "Higher accuracy from the same model is not on the table, since the tokens are produced by the same process in the same order and nothing about delivery changes which ones they are. Fewer network round trips per answer goes the wrong way: streaming typically keeps one connection open and sends many small chunks over it instead of one response, so the count of round trips does not fall. What changes is perceived waiting, because the total duration stays roughly the same while the first readable text arrives far earlier."
+  }
+}

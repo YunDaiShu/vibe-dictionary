@@ -1,0 +1,56 @@
+{
+  "slug": "partition-table",
+  "question": "We partition by hour so old data is easy to drop. Why does the migration refuse?",
+  "definition": "Table partitioning splits a large table into pieces by a rule, so a query or a cleanup only touches the relevant piece.",
+  "example": "Start with the hard edges. The MySQL 8.4 manual states that the maximum number of partitions for a table not using the NDB storage engine is 8192, and that the number includes subpartitions; the same documentation carries a second limit, that a partitioned InnoDB table does not support foreign keys, so it can neither contain foreign key references nor be referenced by another table. Two calculations therefore belong in the design: hourly partitioning is 24 partitions a day and 8760 a year, already past the limit, so it has to become daily or weekly; and whether a foreign key points at this table, in which case either the key goes or the partitioning does. Until both hold, none of the pruning benefits are reachable.",
+  "summary": "The ceiling is 8192 including subpartitions and partitioned InnoDB tables carry no foreign keys; the gain is pruning plus deleting by metadata, and the price is that a query without the partition key reads every partition.",
+  "prompts": {
+    "vague": "We are thinking about partitioning the log table to make cleanup easier. Is there anything that would bite us later?",
+    "precise": "Goal: choose a partition key and granularity that survive the documented limits. Boundaries: one large table; no change to how rows are written. Acceptance: the partition count the plan produces over a year against the documented maximum; whether foreign keys are involved; how a cleanup becomes a metadata operation."
+  },
+  "points": [
+    {
+      "title": "Count the ceiling and the foreign keys first",
+      "body": "MySQL 8.4 documents that a table not using the NDB storage engine can have at most 8192 partitions, and that subpartitions count towards it, which fixes the granularity directly: hourly means 24 partitions a day and 8760 a year, already past the ceiling, while daily is 365 and weekly is 52, both comfortable. The same documentation records a limit that gets missed, that partitioned InnoDB tables do not support foreign keys in either direction. A third note on the same page is worth reading before choosing a number in the hundreds, since at that count file system operations and partition management make the arrangement less worthwhile. So whether a table can be partitioned depends on its data model and on operating costs, not on its row count alone."
+    },
+    {
+      "title": "Use EXPLAIN to see whether pruning happened",
+      "body": "The value of a partitioned table is entirely in pruning, and pruning is visible: put EXPLAIN in front of the query and the partitions column lists which partitions were touched. When the predicate carries the partition key a single name appears, something like p20261201, and when it does not the column lists every partition. That gives an order to follow, confirm the predicate has the partition key, then confirm the column holds one name, and only then look at type and rows scanned. It also exposes a key chosen badly, because partitioning by creation time while always querying by user id leaves that column full on every query, and the partitioning is doing nothing at all."
+    },
+    {
+      "title": "Cleanup moves from rows to metadata",
+      "body": "Clearing thirty million historical rows has completely different cost structures depending on how you do it. DELETE marks rows one at a time inside a transaction, writing undo and redo and updating indexes as it goes, so it gets slower the more there is, it has to roll back on failure, and the locks and rollback segment growth along the way slow down live queries. DROP PARTITION changes the table definition, taking that partition out and letting its data file become invalid, which finishes almost instantly and produces no large transaction. The precondition is a single one: the data really does land in partitions by time with clean boundaries, because a row spanning two months turns the delete into a move and the benefit disappears."
+    }
+  ],
+  "flow": {
+    "title": "What a partitioned table gives and takes",
+    "steps": [
+      {
+        "label": "Choose the key",
+        "caption": "Usually a time column, and it has to be the same column the queries filter on."
+      },
+      {
+        "label": "Hit one partition",
+        "caption": "Pruning only happens when the predicate carries the key, and the partitions column then shows a single name."
+      },
+      {
+        "label": "Drop instead of delete",
+        "caption": "Cleanup becomes a definition change that invalidates a whole block at once, with no large transaction."
+      },
+      {
+        "label": "No key, no pruning",
+        "caption": "A query without the partition key reads every partition, which is the single table again with extra steps."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is dropping a partition so much faster than deleting the same rows?",
+    "options": [
+      "Partitioned tables skip index maintenance on the affected rows",
+      "The partition is dropped by changing metadata, without deleting rows one at a time",
+      "Partitioned data stays in memory, so nothing has to be written"
+    ],
+    "answer": 1,
+    "explain": "\"Partitioned tables skip index maintenance on the affected rows\" is wrong on the facts, since partitioned tables build indexes normally and a local index per partition simply disappears together with its partition, so what is skipped is the row-by-row delete rather than the maintenance. \"Partitioned data stays in memory, so nothing has to be written\" mixes reading with deleting, because how quickly a cleanup runs has nothing to do with what is cached, and a delete still has to write undo and redo for every row. The speed comes from the operation being a definition change that invalidates a whole block at once instead of a transaction touching thirty million rows."
+  }
+}

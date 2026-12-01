@@ -1,0 +1,44 @@
+{
+  "slug": "handover",
+  "question": "Something was half-finished when the shift changed. How do you hand it over without losing it?",
+  "definition": "An on-call handover passes open items, temporary workarounds and risks to the next shift in writing.",
+  "example": "One handover, one parameter lost. The outgoing shift mentions that the latency alert has been dealt with, and not that the fix was raising a downstream timeout from 3 seconds to 10. The next shift sees P95 doubled, assumes a new problem, searches from scratch, and finds forty minutes later in the change record that the timeout was raised by their own team. A spoken handover only works inside the window where both people are present; outside it what remains is a memory of having said something. The note therefore carries state and context: which item is still moving, how far it moved, who takes the next step and when.",
+  "summary": "Write state, not a diary: every temporary switch has to answer who opened it, what changed, when it expires and how it is closed again.",
+  "prompts": {
+    "vague": "The handover was just a sentence saying nothing much happened, and then that alert went off at night and nobody knew the background.",
+    "precise": "Goal: one written handover that keeps information from falling through. Boundaries: this shift change only, change no monitoring, keep it under five items. Acceptance: the three kinds of information a handover must carry; the structure of the note; the specific risk of handing over by talking."
+  },
+  "points": [
+    {
+      "title": "Talking loses the parameter",
+      "body": "What gets lost is rarely the fact that something happened, it is what the something changed. In the case above the dropped item was a value: a timeout raised from 3 seconds to 10. Information of this kind shares one property, that it lives in no ticket and only in the spoken sentence, so the thing worth writing down is not a progress percentage but every temporary change the shift made and the value it replaced. Unwritten, the next shift can only work backwards from the symptoms, and that costs forty minutes."
+    },
+    {
+      "title": "Temporary switches are the easiest to forget",
+      "body": "Every temporary switch on the handover sheet has to answer four questions, and a shift should not end while one is unanswered: who opened it, what changed, when it expires, and how it is closed again. Four answers that do not exist mean the switch is already out of control, and it will resurface months later as a system that feels slow sometimes with nobody remembering why. The check is crude and it works: read the sheet out loud item by item before handing over, fill the gaps there and then, and do not leave the digging to the next shift."
+    },
+    {
+      "title": "State, not a diary",
+      "body": "Two handover sheets differ at a glance. One says six tickets were handled and two meetings attended, and a reader can do nothing with it. The other says ticket #4812 is still waiting on a reply from the database side and escalates to the database group at 10 a.m. if none arrives, and the next shift simply carries on. The difference is not length but subject: a diary is about the past, state is about what happens next. Where shifts change every few hours, the reader has five minutes, and every sentence about the past crowds out one that could be acted on."
+    }
+  ],
+  "flow": {
+    "title": "What one handover has to carry",
+    "steps": [
+      { "label": "Items still open", "caption": "Alerts and tickets that are being watched rather than closed." },
+      { "label": "Temporary workarounds", "caption": "Anything switched on to get through the incident, written down plainly." },
+      { "label": "What to watch", "caption": "The metrics that decide whether it is getting better." },
+      { "label": "What is coming", "caption": "Changes or busy periods already scheduled." }
+    ]
+  },
+  "quiz": {
+    "question": "The outgoing shift says the alert has been handled. What is worth asking first?",
+    "options": [
+      "What was changed, and when it goes back",
+      "How long the whole thing took to handle",
+      "Which engineer was on the shift at the time"
+    ],
+    "answer": 0,
+    "explain": "The option \"How long the whole thing took to handle\" treats effort as state: the duration says how much work went in and nothing about what the system is doing now or what is still not restored, so the next shift ends up investigating from the start anyway. \"Which engineer was on the shift at the time\" treats responsibility as information: a name is useful for a review afterwards, but at the moment of the changeover that person has usually gone home, and the only thing that helps is knowing what was altered and how to put it back. The question that changes the next action is what was changed and when it reverts."
+  }
+}

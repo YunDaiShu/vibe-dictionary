@@ -1,0 +1,56 @@
+{
+  "slug": "two-factor",
+  "question": "Someone bought my password from a breach dump. Does a six-digit code still keep them out?",
+  "definition": "Two-factor authentication asks for a second credential beyond the password, so a stolen password is not enough on its own.",
+  "example": "Recompute one RFC 6238 test vector in Node: seed 12345678901234567890, a step of 30 seconds and T=59. Run HMAC-SHA1 over the time counter, truncate dynamically, and the eight digit output is 94287082 while the six digit output is 287082; shifting the window one step earlier gives a different value. Those numbers match Appendix B of the RFC, which is what proves that the code comes from the clock plus a shared seed and has nothing to do with the password the server stored, and that is also exactly why losing the device locks the account out.",
+  "summary": "Two different kinds of factor or it is not two factors, a recovery route arranged before it is needed, and a fresh code for operations like changing the password.",
+  "prompts": {
+    "vague": "We want to add a code on top of the password. Is that enough, or are there traps in the flow?",
+    "precise": "Goal: add a second factor that resists a breached password and does not become the weak point itself. Boundaries: password login and two sensitive operations; no biometrics this round. Acceptance: which factor classes are in play; what the recovery path is when the device is gone; how a used code is prevented from being replayed."
+  },
+  "points": [
+    {
+      "title": "Two kinds of factor, not two questions",
+      "body": "Password plus a security question looks like two gates and is really one, because both answers live in the same category, something you know, and the ways they leak overlap too, often literally the same note in a password manager or the same recovery email. Password plus a code from an app is two categories: knowing and holding. Put both pairs into a breach scenario and the difference is not the number of questions but whether the leak that takes one also takes the other, since a dumped vault does not carry away a seed sitting on a separate piece of hardware."
+    },
+    {
+      "title": "There has to be a recovery route",
+      "body": "A user changes phones without exporting the seed and without storing the backup codes, and then the six-digit code is never right again. A support script that asks for the registration date and the most recent order answers to social engineering, because an attacker with a screenshot of an order can supply both. So a recovery route existing is not the standard to aim at: backup codes are handed out once when the second factor is switched on, together with a prompt to store them, and manual verification asks for something only the owner would know. Without that, the whole second factor gets bypassed by one phone call to support, which is a cheaper attack than breaking anything."
+    },
+    {
+      "title": "Sensitive operations need their own code",
+      "body": "The same six-digit code is accepted more than once inside its thirty second window, so changing the password or changing the payout account cannot rest on the session still being valid. Ask for a code again at those moments, and have the server remember which codes it has already accepted so the same one cannot be replayed. The verification side is checkable offline: run the RFC 6238 vector and the eight digit output is 94287082, the six digit output is 287082, and moving the window one step gives something else. Either the server computes with the same algorithm and compares, or it can reject a code that was used in the previous step, and if it can do neither then the code is decoration."
+    }
+  ],
+  "flow": {
+    "title": "The three factor classes",
+    "steps": [
+      {
+        "label": "Something you know",
+        "caption": "A password or a PIN, which a breach dump tends to carry away together with its siblings."
+      },
+      {
+        "label": "Something you have",
+        "caption": "A phone or a hardware key, where the seed lives on a device rather than in a database."
+      },
+      {
+        "label": "Something you are",
+        "caption": "A fingerprint or a face, which is awkward to change and impossible to reissue."
+      },
+      {
+        "label": "Pair two classes",
+        "caption": "Two questions from one class are still one factor, whatever the login form suggests."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is genuine two-factor authentication?",
+    "options": [
+      "A password plus a security question chosen at signup",
+      "A password plus a dynamic code from a phone app",
+      "A password plus a second, longer password"
+    ],
+    "answer": 1,
+    "explain": "\"A password plus a security question chosen at signup\" is one class wearing two hats, because a security question is also something you know, and recovery flows often send both to the same mailbox, so one compromise takes both. \"A password plus a second, longer password\" is the same problem with no disguise, since two passwords are two entries in the knowledge category and people reuse the pattern that produced the first when composing the second. A dynamic code belongs to another class because it is computed from a seed on a device you physically hold, independent of whatever the server stores for the password, which is also why losing the device hurts."
+  }
+}

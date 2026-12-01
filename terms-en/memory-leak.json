@@ -1,0 +1,44 @@
+{
+  "slug": "memory-leak",
+  "question": "Half an hour into a session the page crawls and memory only goes up. Where do I start looking?",
+  "definition": "A memory leak is an object that is no longer useful but is still referenced, so it cannot be collected.",
+  "example": "Listeners are the easiest thing to count. Attach 12 resize callbacks to one EventEmitter and listenerCount('resize') prints 12, while the runtime writes MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 resize listeners added to [EventEmitter]. MaxListeners is 10. Turn them off one at a time and the same count returns to 0. That limit of 10 is not a quota, it is the runtime saying callbacks on this object keep growing, which in a browser is the component that mounts, calls addEventListener and never calls removeEventListener.",
+  "summary": "Twelve listeners against a limit of ten is the warning saying nothing was unbound, and the count going back to zero is what a fix looks like.",
+  "prompts": {
+    "vague": "Users say the page gets slow after a while and a refresh makes it fine again. Is that a leak, and how would I find it?",
+    "precise": "Goal: find the leaked object in a heap snapshot and name what still references it. Boundaries: this page only, no business logic changes, gather evidence before changing anything. Acceptance: the method for comparing two snapshots; three leak shapes that occur in practice; a reading that comes back down after the fix."
+  },
+  "points": [
+    {
+      "title": "Count callbacks, not bytes",
+      "body": "The first measurement is a count. getMaxListeners(emitter) reads the default of 10, listenerCount('resize') reads 0 before anything is attached and 12 after, and the same call returns 0 once every listener is removed. Those three numbers turn the leak into a testable sentence: not returning to zero after unmount means something was never unbound. The browser side of this is the listeners section of the performance tools, or an assertion in the unmount path that the count is zero."
+    },
+    {
+      "title": "A cache and a leak differ in whether it comes back down",
+      "body": "The two curves look alike, and the difference sits in the recovery. A bounded cache evicts when it is full, so the heap flattens out at a high level; an unbounded one never evicts and the heap climbs. So the question is not how steep the climb is but whether dropping everything returns to the baseline: empty the cache, measure again, and a reading at baseline was a cache while a reading still up high means something else is holding the data."
+    },
+    {
+      "title": "Timers drag old closures along",
+      "body": "Another common shape: the component calls setInterval(tick, 1000) on mount and forgets clearInterval on unmount. The timer closure holds the component's state and its DOM references, so a component that has supposedly been destroyed is still running; five visits to the page later five ticks are firing, and each switch makes it worse while the memory panel shows the same callback turning up again and again. Clearing the interval in the unmount hook fixes it, with the id kept in a ref rather than a local variable that the next render overwrites."
+    }
+  ],
+  "flow": {
+    "title": "The three shapes that leak most often",
+    "steps": [
+      { "label": "A listener never removed", "caption": "A long-lived object holds the callback, so destroying the component frees nothing." },
+      { "label": "A timer never cleared", "caption": "The interval keeps pointing at the data inside its closure." },
+      { "label": "A cache with no ceiling", "caption": "A Map or an array that only grows." },
+      { "label": "Take two snapshots", "caption": "Compare them and look at what grew." }
+    ]
+  },
+  "quiz": {
+    "question": "Memory climbs the longer a page stays open and a refresh puts it back. Most likely cause?",
+    "options": [
+      "The browser is caching images on disk",
+      "The disk is running out of space",
+      "A reference is never released, so the object lives on"
+    ],
+    "answer": 2,
+    "explain": "The option \"The browser is caching images on disk\" confuses a disk cache with memory: image entries live in a cache directory with a ceiling and an eviction policy, and a refresh does not reset them, so they cannot explain a line that rises with time on the page. \"The disk is running out of space\" is not in this chain at all: a full disk makes writes fail, and it has no bearing on whether objects in the heap are still reachable. A climb that a refresh clears points at objects kept alive by references that outlive their use."
+  }
+}

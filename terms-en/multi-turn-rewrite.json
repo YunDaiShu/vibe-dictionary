@@ -1,0 +1,55 @@
+{
+  "slug": "multi-turn-rewrite",
+  "question": "By the third follow-up it has forgotten the rule we agreed on in the first. What do I do?",
+  "definition": "Multi-turn rewrite is refining one request across several turns, where a constraint stated once drifts out of the model's attention as the turns pile up.",
+  "example": "Turn one agrees on a single rule: code only, no explanation. By turn four the explanations are back, because four turns of new material now sit between the rule and the question. Restating it in one line at the end of the current turn costs a dozen characters and puts it back where it is read last.",
+  "summary": "Restate the constraint at the end of each turn, stop repasting the whole thread, and when the request changes say what changes, what stays and what done looks like.",
+  "prompts": {
+    "vague": "By the third turn it forgets the rules we set at the start, and I have to remind it every time. That is tiring. Is there a fix?",
+    "precise": "Goal: keep the key constraints live across a multi-turn conversation. Boundary: change only how the question is worded; do not switch models; do not repaste the whole history. Acceptance: explain why a constraint lapses; give the moment and the wording for restating it; show the third turn still obeying the rule from the first."
+  },
+  "points": [
+    {
+      "title": "Put the constraint where it is read last",
+      "body": "Whether a constraint belongs at the top or the bottom is answerable without an opinion: run the same constraint both ways, first line of the first turn against last line of the current turn, with every other word unchanged. The lapse usually appears from the third or fourth turn, which is why the test belongs in the same turn where the requirement changed. Restating once per turn is the habit that survives; trusting the sentence from turn one is not."
+    },
+    {
+      "title": "Restating is not repasting",
+      "body": "The two differ by more than an order of magnitude. Four hundred characters of question and four hundred of answer across ten rounds comes to 40,000 characters of cumulative input on an API that is stateless and resends the history anyway. Handing the whole thread over again each time takes that to 76,000 and lifts round ten alone from 7,600 to 14,800, while the new requirement ends up further back in the message. It also makes two copies of one requirement, so an edit applied to one copy and missed in the other is followed from the stale one, and the model gets the blame for reading what it was given."
+    },
+    {
+      "title": "Say what changes, what stays, what counts as done",
+      "body": "The failing request is the phrase change it a bit. Ask for the export button to be changed and the field names, the spacing and the copy come back changed too, not out of spite: a bit has no boundary, so everything next to the button is a candidate. Three clauses are enough, and each one is short. What changes. What must not. How the change is recognised as finished. A request written that way cannot quietly widen, which is why it is read as one request and not as a mood."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Set the rule",
+        "caption": "Turn one fixes it: code only, no explanation."
+      },
+      {
+        "label": "Add requests",
+        "caption": "New material pushes the early rule towards the edge."
+      },
+      {
+        "label": "The rule lapses",
+        "caption": "Explanations and comments come back on their own."
+      },
+      {
+        "label": "Restate each turn",
+        "caption": "One line at the end, at a cost of a dozen characters."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the cheapest way to keep one constraint alive across ten turns?",
+    "options": [
+      "Restate it in a single line at the end of each turn",
+      "Paste the entire thread back into the message every turn",
+      "Set the temperature to zero for every turn in the thread"
+    ],
+    "answer": 0,
+    "explain": "\"Paste the entire thread back into the message every turn\" is wrong: it pays twice for the same text, since the API has already resent the history, and it lifts the cumulative input from 40,000 to 76,000 characters while pushing the new requirement further back. \"Set the temperature to zero for every turn in the thread\" is wrong too: it controls how much the wording varies and says nothing about attention, so a constraint sitting far from the question stays far from it. One line at the end is what brings the constraint back into view."
+  }
+}

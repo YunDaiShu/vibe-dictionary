@@ -1,0 +1,56 @@
+{
+  "slug": "pr-template",
+  "question": "Every pull request gets asked how it was tested. Can the description say it before anyone asks?",
+  "definition": "A pull request template lays out the description in advance, so every pull request arrives carrying its evidence.",
+  "example": "This repository's own .github/pull_request_template.md is one sample: what changed this time, a checklist, the measured numbers and the related issue are already laid out, and the measured-numbers section asks for the key output of check.mjs with a text block left for it rather than a line where someone writes verified. A reviewer opens the pull request with the structure already in place, so the question shifts from whether it was tested to whether the lines pasted in actually support the conclusion.",
+  "summary": "The template fixes what changed, what it affects, how it was verified and how it comes back out into a few fields, so review checks facts instead of asking for them; fewer fields is what gets them filled in.",
+  "prompts": {
+    "vague": "Colleagues keep asking me for the background and how I tested it. Is there a way to say all of it once?",
+    "precise": "Goal: pin down background, verification and risk in the template. Boundaries: the template file only; the review process stays as it is; each section stays under two lines. Acceptance: the template contents; which field gets skipped most; a pull request filled in from it that draws fewer follow-up questions."
+  },
+  "points": [
+    {
+      "title": "Verified is not verification",
+      "body": "The check is to put the two versions side by side. Verified performs one action, which is to assert, and all a reviewer can do is believe it or ask again, while a pasted command and its raw output can be compared against the conclusion someone drew from them. So that field holds a command and its output rather than a verdict, because a command can be run again, output can be checked, and a verdict is only a retelling. Whether a template is any good shows in whether it leaves a place for that."
+    },
+    {
+      "title": "The risk section matters most",
+      "body": "The failure arrives on the day something has to be rolled back. A pull request saying it changed a few style class names sits in production for three days, then someone tries to revert it and finds it also edited a selector three pages share, so who is affected, which part comes out first and what has to be re-run afterwards all get guessed from the code. A pull request carrying affected surface and rollback steps has answered that during review, and the hurried day only follows the answer. The risk section earns its place because it serves the person three months later rather than this review."
+    },
+    {
+      "title": "Keep the template short",
+      "body": "Whether a template gets filled depends first on whether it gets used and only then on how long it is. GitHub's documentation puts it in the repository root, in docs or in the hidden .github directory, with a name that is case-insensitive and an extension of .md or .txt, and it has to exist on the default branch, since on any other branch the body opens empty and the team concludes the template is broken. Once it sits in the right place, length decides the rest, because every extra empty field is one more that gets skipped or filled with N/A, and three or four fields get taken seriously where a dozen questions do not."
+    }
+  ],
+  "flow": {
+    "title": "A pull request that can be reviewed quickly",
+    "steps": [
+      {
+        "label": "Say what changed",
+        "caption": "One sentence on how far the change reaches."
+      },
+      {
+        "label": "Say how it was verified",
+        "caption": "The command and its output, not the word verified."
+      },
+      {
+        "label": "Say where the risk sits",
+        "caption": "What could break, and how it comes back out."
+      },
+      {
+        "label": "Attach the evidence",
+        "caption": "A screenshot or a log beats a paragraph for anything visible."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which habit should a pull request template steer people away from?",
+    "options": [
+      "Writing only verified in the verification field",
+      "Pasting the command and the output it printed",
+      "Stating how the change would be rolled back"
+    ],
+    "answer": 0,
+    "explain": "\"Pasting the command and the output it printed\" is exactly the shape the field wants, since a command can be run again and the output checked, and the reviewer does not have to come back for a second round. \"Stating how the change would be rolled back\" is not overhead either, because it turns what would be a guess during an incident into a confirmation made during review. Verified carries no information at all, since it reports the author's confidence and offers nothing to check, which leaves belief or another question."
+  }
+}

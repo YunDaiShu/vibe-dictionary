@@ -1,0 +1,56 @@
+{
+  "slug": "mock-double",
+  "question": "The fake object in the test does not match the real endpoint. Does a passing test mean anything?",
+  "definition": "A test double stands in for a real dependency so the test runs isolated from the outside world.",
+  "example": "A checkout test swaps the payment endpoint for a double that always returns authorized: true. Forty-two cases finish in 0.8 seconds and the report looks clean. Then the payment provider makes a field mandatory on the callback, the double does not know about it, and all forty-two stay green. The first real charge fails at dawn, the error sits in the provider console, and the engineer on call is looking at a passing test report.",
+  "summary": "Take a double's field names from a captured real response, keep one real call on each critical path, and do not mix up the five kinds.",
+  "prompts": {
+    "vague": "We mock the endpoint in our tests, then the real response changed shape and the tests stayed green. How do we stop that?",
+    "precise": "Goal: doubles that isolate without hiding a contract change. Boundaries: test strategy only; no product code changes; contract checks added for the critical endpoints. Acceptance: it is clear which situations want a double and which want the real thing; one example of a leak that a double hides; the layer that must hit the real endpoint is named."
+  },
+  "points": [
+    {
+      "title": "A double has to match the contract",
+      "body": "A double and a real endpoint are often one field name apart. Read both: a stub carrying nickName beside a real body carrying nick_name, run through the same reader, prints the name for the stub and (undefined) for the real response. What passed was the double's contract, not the endpoint's. Field names in a double therefore come from a captured real response saved as a fixture file, not from memory."
+    },
+    {
+      "title": "Do not double everything that matters",
+      "body": "On a payment, login or coupon path a double returns what you remember success looking like. The provider adds a required field to the callback one day, the double does not know, and forty-two cases keep passing while the first real charge fails in the middle of the night. More fake requests do not close that gap, because they are all still fake. One real call on the path is the suite's only channel for noticing that the other side changed, so it runs before every release rather than being clicked by hand on launch day."
+    },
+    {
+      "title": "There are five kinds of double",
+      "body": "Fowler's Test Double entry follows Gerard's split into five: a Dummy is only a placeholder and is never used, a Fake has a working simplified implementation, a Stub returns canned answers, a Spy records calls on top of being a stub, and a Mock has expectations set in advance and checked at verification. Mixing the names causes real trouble, since treating a Stub as a Mock produces assertions about how many times a canned answer was called, which mean nothing. Once the names are fixed, which one belongs in this spot becomes a question with an answer in code review."
+    }
+  ],
+  "flow": {
+    "title": "A double isolates, and also hides",
+    "steps": [
+      {
+        "label": "Replace the dependency",
+        "caption": "No database, no request; forty-two cases in 0.8 seconds."
+      },
+      {
+        "label": "Return a preset value",
+        "caption": "Fixed success or failure, enough to cover every branch you wrote."
+      },
+      {
+        "label": "Drift from the real thing",
+        "caption": "The field names came from memory; the endpoint changed and this side did not."
+      },
+      {
+        "label": "One real call at the critical point",
+        "caption": "A contract or integration test, so at least one request actually leaves."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the biggest risk of doubling everything?",
+    "options": [
+      "Coverage figures end up inflated and misleading",
+      "A change in the real dependency's contract goes unnoticed",
+      "The tests run so fast that problems slip past"
+    ],
+    "answer": 1,
+    "explain": "The tests run so fast that problems slip past treats speed as the risk, and forty-two cases in 0.8 seconds is the one uncontested benefit a double brings; running quickly has never been what went wrong. Coverage figures end up inflated and misleading measures another thing entirely, since coverage counts whether a line executed and a double does not change that count, only whether the data fed to those lines was real. What gets covered up is the contract: the field names came from memory, the endpoint moved and this side did not, so the suite stays green while production fails at dawn."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "webhook",
+  "question": "The order flips to paid by itself after checkout and nobody clicks anything. What is doing that?",
+  "definition": "A webhook is a request a third party sends to a URL you registered, at the moment an event happens on their side.",
+  "example": "The payment provider POSTs to your /notify endpoint once the charge succeeds, carrying a signature header and the order number. The receiving endpoint does five things in order: verify the signature, deduplicate on the event ID, write the record, return 200, and run the actual business work afterwards. Each one you skip has its own failure: no signature check and anyone can post a fake payment, no deduplication and a retried delivery ships the order twice, and a handler that returns 200 only after the slow work finishes gets called again while it is still running.",
+  "summary": "The other side calls the URL you registered when something happens. Treat every delivery as possibly the second or third copy: verify, deduplicate, store, answer 200, and only then do the work.",
+  "prompts": {
+    "vague": "The payment went through but our order status never moved. They say they sent a notification. How do I check whether we received it?",
+    "precise": "Goal: receive a third-party callback and process each event exactly once. Boundaries: no change to order logic; this one event type only; idempotency is mandatory. Acceptance: list the five things the receiver must do; show how a duplicate delivery is handled; paste the log of a real delivery."
+  },
+  "points": [
+    {
+      "title": "Idempotent, or it ships twice",
+      "body": "The same event can arrive three times. Retries after a timeout, a manual resend from the provider dashboard and a load balancer replaying a request all produce deliveries that are correct in content and duplicate in effect. Deduplicate on the event ID, or on the order number when the event ID is not stable, and store the seen keys somewhere durable: an in-process Set is emptied by the next deploy, which is exactly when the retries land. idempotency_key = event.id is the whole idea; the storage behind it decides whether it survives a restart."
+    },
+    {
+      "title": "Verify the signature or accept forgeries",
+      "body": "Your callback URL is public. Without a signature check, any client that can reach it can post a delivery claiming the order was paid, and nothing in the request distinguishes it from the real one except the header your receiver never looks at. Read the header, which is usually X-Signature, recompute the digest from the raw body and the shared secret, and reject a mismatch before the payload is parsed. That single check is what turns an open URL into a channel only the provider can write to."
+    },
+    {
+      "title": "Store first, answer 200 second, work last",
+      "body": "The provider gives the delivery a few seconds and treats a slow answer as a failure, which it follows with a retry, which arrives while your first attempt is still running. So the receiving endpoint does the cheap half: verify, deduplicate, write the event row, return 200. The expensive half, generating an invoice or resending a mail, runs from a queue after the response is already gone. That split is also what makes the retry semantics understandable, because the endpoint never has partial business state to reconcile when the same event shows up again."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "You register the URL",
+        "caption": "In the provider dashboard the endpoint is https://your-domain/notify."
+      },
+      {
+        "label": "The event happens",
+        "caption": "The card is charged and the provider starts a delivery."
+      },
+      {
+        "label": "It calls your endpoint",
+        "caption": "A POST arrives carrying the signature header and the order number."
+      },
+      {
+        "label": "Verify, dedupe, answer 200",
+        "caption": "Anything but a 200 is read as a failure and retried."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right order of work inside a webhook receiver?",
+    "options": [
+      "Ship the order first, then answer with a 200",
+      "Answer with a 200 first and verify the signature afterwards",
+      "Verify the signature, dedupe and store, answer 200, then do the work"
+    ],
+    "answer": 2,
+    "explain": "Verify the signature, dedupe and store, answer 200, then do the work keeps the cheap decisions ahead of the response and the slow ones behind it. Ship the order first, then answer with a 200 does the opposite and pays for it twice: the provider times out, retries, and the order ships again from the second delivery. Answer with a 200 first and verify the signature afterwards removes the only check that distinguishes a real delivery from a forged one, and since a 200 tells the provider to stop retrying, a forged event is never corrected by a later legitimate one."
+  }
+}

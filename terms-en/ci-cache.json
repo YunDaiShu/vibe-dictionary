@@ -1,0 +1,55 @@
+{
+  "slug": "ci-cache",
+  "question": "Every pipeline run reinstalls the whole dependency tree. Can those fifteen minutes be skipped?",
+  "definition": "A CI cache stores dependencies and build output between runs so the next run restores them instead of rebuilding.",
+  "example": "The dependency directory is stored under a key built from the lockfile hash, so a run whose lockfile has not changed restores it in seconds. On a hit the log reads Cache restored from key: linux-node-v3-8f2ac1 and the install step is skipped; on a miss the install runs and the result is saved under the same key for next time. What gets saved is exactly the install, nothing else in the pipeline, so a build and a test stage that take minutes each are untouched by any of this.",
+  "summary": "Key the cache on the inputs that change the result: lockfile hash, operating system, runtime version. A fixed key restores stale dependencies that no error message will explain.",
+  "prompts": {
+    "vague": "The pipeline reinstalls dependencies every single run and we spend fifteen minutes just waiting. Can that be cut?",
+    "precise": "Goal: store the reusable parts and shorten each run. Boundaries: dependencies and build output only; no stage changes; never cache anything holding a credential. Acceptance: explain how the key is composed; show the log difference between a hit and a miss; name the consequence of caching the wrong thing."
+  },
+  "points": [
+    {
+      "title": "The key has to move with the inputs",
+      "body": "A cache key is a claim that the stored bytes are still valid, and the only way to keep that claim true is to build the key from everything that would change the bytes: the lockfile hash, the operating system, the runtime version. Hash the lockfile and a changed dependency produces a different key, so the stale directory is not even reachable. Write a fixed string instead and the claim is never checked again, which is the failure worth recognising early, because it looks like a passing cache rather than a broken one."
+    },
+    {
+      "title": "Never put secrets or throwaway files in it",
+      "body": "Cache storage is readable by other jobs in the same repository, and in a fork-based workflow it can be reachable from branches you did not write. Anything cached becomes an artifact whose access you no longer control, so credentials, generated config and logs belong somewhere with an explicit policy. The practical form of the rule is simple: only dependency directories and build output, secrets injected at run time from the secret store, and an expiry so an abandoned cache eventually stops costing storage. Cleaning up is part of the design, not maintenance."
+    },
+    {
+      "title": "Watch the hit rate, not the wall clock",
+      "body": "Total run time swings with network conditions and machine contention, so it is a poor signal for whether the cache works. The hit rate is the direct one: if it falls, something unstable has entered the key, a timestamp, a branch name, a run ID, and every run now saves a new entry nobody restores. key: os-runtime-hash(lockfile) is the shape that stays stable. Once the hit rate is pinned, the remaining time goes into the stages that actually do work, and adding machines stops being the answer to a caching problem."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Compute the key",
+        "caption": "Lockfile hash plus operating system and runtime version."
+      },
+      {
+        "label": "Restore on a hit",
+        "caption": "The directory comes back in seconds and the install is skipped."
+      },
+      {
+        "label": "Install on a miss",
+        "caption": "The install runs, then the result is saved for next time."
+      },
+      {
+        "label": "Watch the hit rate",
+        "caption": "A falling rate means the key contains something unstable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The cache key is one fixed string that never changes. What happens?",
+    "options": [
+      "Builds get slower but stay correct",
+      "A changed lockfile still restores the old dependencies",
+      "The cache never hits, so nothing is restored"
+    ],
+    "answer": 1,
+    "explain": "A changed lockfile still restores the old dependencies follows from the key being constant: the cache has exactly one entry and it is restored no matter what the dependency list now says, so a newly added package is missing and a removed one is still on disk. The cache never hits, so nothing is restored is the opposite failure, and it belongs to a key that changes too often rather than too rarely. Builds get slower but stay correct would be a tolerable outcome, and it is the one that does not happen: a constant key is the configuration that runs fastest and is wrong."
+  }
+}

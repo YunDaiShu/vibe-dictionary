@@ -1,0 +1,56 @@
+{
+  "slug": "joystick",
+  "question": "No keyboard on a phone and the AI gave me four direction buttons, so why is turning a corner such a fight?",
+  "definition": "A virtual joystick is an area of the screen where dragging a finger produces a direction and a speed.",
+  "example": "Four direction buttons in the bottom left are the obvious answer, and they fall apart immediately: up means straight up, a diagonal needs two fingers at once, and turning means sliding a finger across the glass, at which point the feel is gone. A virtual joystick makes the same gesture continuous, since pressing inside the circle and dragging out from the centre sets the direction the character walks while how far the finger travels sets the speed. The finger never has to leave, so the heading can change at any moment. The costs are real as well, because it occupies screen, a finger leaving the area has to be handled, and a first-time player needs a second or two to work out where to put a thumb.",
+  "summary": "The stick turns a drag into a continuous direction and speed: past the rim the direction survives and the distance is capped, the area must not scroll the page, and the touch target stays generous.",
+  "prompts": {
+    "vague": "Add a joystick for me, it just needs to walk on a phone.",
+    "precise": "Goal: put a virtual joystick in the bottom left of the screen and let a drag set the direction and the speed of the character. Boundaries: movement only, with no attack button added; the stick area stays fixed rather than following the finger, and a finger that slides outside it still works. Acceptance: any angle is available rather than four; lifting the finger stops the character immediately; on a screen 375 wide the stick does not cover the character and does not make the page scroll."
+  },
+  "points": [
+    {
+      "title": "Continuous direction, not four",
+      "body": "The value of a stick is that it can return any angle, so a little up and a little right sends the character diagonally. If the code only ever tests four directions and treats them as buttons, it is a d-pad that happens to take up more room. The test is simple: can it walk at an angle, and can the speed be trimmed."
+    },
+    {
+      "title": "A finger past the rim keeps its direction",
+      "body": "Dragging outside the circle is simply what fingers do. Reading that as invalid makes the stick feel like it cut out mid-move, so keep the direction and cap the distance instead: the heading still counts and the speed becomes the maximum. This one decision settles most of the first minute of feel."
+    },
+    {
+      "title": "Do not let the page scroll with the finger",
+      "body": "A phone browser reads a drag as a request to scroll, and the result is a character standing still while the page slides away. The stick area has to tell the browser that nothing scrolls there. Leave the touch target generous as well, because a finger is nowhere near as precise as a mouse."
+    }
+  ],
+  "flow": {
+    "title": "Four steps in a single drag",
+    "steps": [
+      {
+        "label": "The finger lands",
+        "caption": "Claim the area first, so the page does not scroll under it"
+      },
+      {
+        "label": "Work out the offset",
+        "caption": "Finger position minus the centre gives direction and distance"
+      },
+      {
+        "label": "Hold it inside the circle",
+        "caption": "Too far keeps the direction and caps the distance"
+      },
+      {
+        "label": "Release returns to zero",
+        "caption": "The character stops on the lift, with no glide afterwards"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a virtual joystick give you that four direction buttons do not?",
+    "options": [
+      "It takes up less of the screen than a d-pad does",
+      "It returns any angle and a trimmable speed, so corners turn smoothly",
+      "It needs no handling for the finger going down"
+    ],
+    "answer": 1,
+    "explain": "The stick emits a continuous offset, so heading and speed can both be trimmed finely and movement flows round a corner instead of snapping to four directions. It takes up less of the screen than a d-pad does has the comparison backwards, since a drag area is normally the larger target of the two. It needs no handling for the finger going down is wrong in the other direction: down, drag and release are all events the stick has to catch, and skipping the first leaves it unable to start a drag at all."
+  }
+}

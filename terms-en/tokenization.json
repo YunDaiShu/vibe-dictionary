@@ -1,0 +1,56 @@
+{
+  "slug": "tokenization",
+  "question": "The API says my input is over the token limit. Is a token a character or a word?",
+  "definition": "Tokenization splits text into the units a model reads, and one token can be a character, a word, or part of a word.",
+  "example": "Twenty-four Chinese characters land around twenty-four tokens, because the vocabulary tends to chop them one character at a time, while the English sentence carrying the same meaning comes in near fourteen: common English words are stored whole, or as a stem plus an ending. As a rule of thumb, budget one token per Chinese character and about half that per English word, then measure rather than guess, because the ratio moves with the subject matter.",
+  "summary": "The limit is counted in tokens across the whole conversation rather than in characters in your message, and the conversation is usually the expensive half.",
+  "prompts": {
+    "vague": "A Chinese paragraph of mine got rejected for being over the token limit even though it is short. The English version of the same thing goes through. What am I missing?",
+    "precise": "Goal: explain how the same content costs different token counts in the two languages, then compress one input. Boundaries: keep the meaning; keep every constraint that changes the answer; no paid tooling. Acceptance: give the input before and after with an estimated count for each; say what was merged and why nothing was lost; point at the part that takes up the most room."
+  },
+  "points": [
+    {
+      "title": "A character is not a token",
+      "body": "Chinese is often one character per token, sometimes two, and English words are frequently split into a stem and an ending, so one word can be one token or three. Both directions of the naive estimate are wrong in ways nobody notices until a request is refused. Estimating by character count on English text undercounts, estimating by word count on Chinese overcounts, and the error compounds across a long conversation. The reliable move is to count with the same tokenizer the model uses, and to remember that the ratio depends on the language pair rather than on the length."
+    },
+    {
+      "title": "The limit covers the context",
+      "body": "The number in the error message is not about your last message. The system prompt, every earlier turn, the tool definitions and any attached document all draw on the same allowance, and in a working session they are routinely several times the size of the line you just typed. That is why a conversation that ran fine all morning suddenly refuses a two-line question: nothing about the question changed, the history behind it did. When a request is close to the line, the first question is what the conversation is carrying rather than what the message says."
+    },
+    {
+      "title": "Cut the repeats before the examples",
+      "body": "Compressing in the wrong order is how meaning gets lost for no gain. Duplicated constraints and pleasantries go first, since the second copy of a rule adds nothing and an apology at the top of a prompt carries no instruction. Collapsing worked examples comes next, and only then the constraints themselves, which are last for a reason: an example makes the format clear, and a constraint decides whether the answer is usable at all. Compress in that order and the surviving prompt answers the same questions as the original."
+    }
+  ],
+  "flow": {
+    "title": "The same content, two meters",
+    "steps": [
+      {
+        "label": "Chinese goes per character",
+        "caption": "One character is often one token, so the allowance drains fast."
+      },
+      {
+        "label": "English goes per word",
+        "caption": "A common word is usually one or two tokens, packed tighter."
+      },
+      {
+        "label": "The context counts too",
+        "caption": "System prompt and history share the same window as this message."
+      },
+      {
+        "label": "Compress in order",
+        "caption": "Repeated constraints first, pleasantries next, real constraints last."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Same sentence in Chinese and in English: which one usually costs more tokens?",
+    "options": [
+      "Chinese, because the vocabulary often splits it per character",
+      "English, because the words are longer on the page",
+      "Neither, the count is the same in both languages"
+    ],
+    "answer": 0,
+    "explain": "English, because the words are longer on the page confuses length on screen with length in the vocabulary: a familiar English word is frequently a single token, so a long-looking sentence can cost less than a short Chinese one. Neither, the count is the same in both languages treats the tokenizer as a character counter, which it is not, since the vocabulary is built from frequency in the training text and the two languages are packed differently. Chinese wins the comparison because one character is often one token, which is why the same meaning in Chinese takes noticeably more of the window."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "query-plan",
+  "question": "The same SQL was fast yesterday and is slow today. How do I see what the database intends to do with it?",
+  "definition": "A query plan is the access path and the order the database picks before it runs a statement.",
+  "example": "A local run makes it concrete, with a 50,000-row orders table in node:sqlite. Looking up user_id = 312 matches 7 rows and the plan reads SEARCH orders USING INDEX idx_orders_user (user_id=?), averaging 0.01 ms. Asking for status = 'refund' instead matches 16,667 rows and the plan becomes SCAN orders, averaging 11.62 ms, even though an index on status exists and was not chosen. Same data, three orders of magnitude apart in rows touched, and the timings follow the rows.",
+  "summary": "Read rows before timings, because the plan says which path was taken. Stale statistics can flip which path gets picked, and an index you built is not an index that gets used.",
+  "prompts": {
+    "vague": "The SQL has not changed but it got slow. What do I even look at to find out why?",
+    "precise": "Goal: read the three fields that matter in a query plan. Boundaries: one statement; no schema change; run the plan against a test database first. Acceptance: explain what the three fields mean; compare a full scan with an index lookup; say why statistics change which plan gets chosen."
+  },
+  "points": [
+    {
+      "title": "Rows first, timings second",
+      "body": "Read two things off the plan: the access method, SCAN or SEARCH, and the rows touched or estimated. On one machine over one dataset, a query that touched 16,667 rows took 11.62 ms and another that touched 7 took 0.01 ms, and the gap in time matches the gap in rows. Timings move with how busy the machine is. Row counts do not, which is why they are what you compare."
+    },
+    {
+      "title": "Statistics go stale",
+      "body": "The planner estimates cost from statistics, and statistics are sampled. PostgreSQL's default_statistics_target defaults to 100, as the documentation states, which sets how much is collected per column: the histogram and the most-common-value list, enough to tell a common value from a rare one right up until the distribution moves. The flip is ordinary. A status value starts out rare and a lookup on it uses the index; let that value grow to a third of the table and the old estimate still says a few dozen rows while the query now has to touch tens of thousands."
+    },
+    {
+      "title": "A plan is not a promise",
+      "body": "One indexed table, two hit counts, two plans. user_id = 312 matches 7 rows and takes SEARCH orders USING INDEX idx_orders_user; status = 'refund' matches 16,667 rows, a third of the table, and the plan returns to SCAN orders with idx_orders_status sitting there unused. So having built the index is not the conclusion. The conclusion is the line EXPLAIN prints, and there the index exists and this time it was not worth taking."
+    }
+  ],
+  "flow": {
+    "title": "How a statement gets an execution path",
+    "steps": [
+      {
+        "label": "Parse the statement",
+        "caption": "Syntax and the tables involved are settled first."
+      },
+      {
+        "label": "Choose an access path",
+        "caption": "Scan or index, decided by estimated cost."
+      },
+      {
+        "label": "Run the plan",
+        "caption": "Rows are read, joined and sorted in that order."
+      },
+      {
+        "label": "Statistics shift",
+        "caption": "The data distribution moves and the chosen plan can flip."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The same SQL is suddenly slow with no change to it. What most likely happened?",
+    "options": [
+      "Statistics changed, so the database chose a different access path",
+      "The disk is two years old and slower by nature",
+      "The syntax aged and the old form stopped working"
+    ],
+    "answer": 0,
+    "explain": "\"The disk is two years old and slower by nature\" puts the cause in the hardware, and hardware degrades gradually, while this pattern goes from 0.01 ms to 11.62 ms, three orders of magnitude that no aging disk produces. \"The syntax aged and the old form stopped working\" describes something that does not happen at all, since a statement's syntax never expires; what changes is the way the database chooses to execute it. Estimation drives that choice, so once the statistics stop matching the data, the same query can fall from an index lookup to a full scan without a single character of the SQL changing."
+  }
+}

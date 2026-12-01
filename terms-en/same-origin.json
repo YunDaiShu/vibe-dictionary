@@ -1,0 +1,56 @@
+{
+  "slug": "same-origin",
+  "question": "My front end runs on my own machine. Why can it not read the local API?",
+  "definition": "The same-origin policy stops a page reading resources from another origin; scheme, host and port all have to match.",
+  "example": "Same origin is a three-part comparison and the port is part of it. http://a.com and http://a.com:80 are the same origin, because 80 is the default for http and writing it out changes nothing; http://a.com:3000 and http://a.com:8080 are not, on the port alone. The browser blocks the read, not the send: a cross-origin request still reaches the server and is still processed, and the page cannot read the response unless the right header came back. That shows up online in one command. curl -sSI -H 'Origin: https://example.com' https://api.github.com/ returns 200 and the headers include Access-Control-Allow-Origin: *, and that line is why a fetch in a page is allowed to read the response.",
+  "summary": "Same origin compares three things, scheme and host and port, and any one differing makes it cross-origin. The browser blocks the read rather than the send, and when a preflight fails the request is never sent at all.",
+  "prompts": {
+    "vague": "My front end is on port 3000 and the API is on 8080 and the browser keeps complaining about cross-origin. They are both localhost, are they not?",
+    "precise": "Goal: explain the three parts of an origin and the order to try fixes in. Boundaries: the front-end architecture does not change; a server header is the first attempt; the browser's security policy is not switched off. Acceptance: a table of the three parts showing why the local case is cross-origin; three fixes with the cost of each; a fetch that succeeds once the CORS header is there."
+  },
+  "points": [
+    {
+      "title": "Read the response headers instead of guessing the rules",
+      "body": "The fastest way to tell whether a page can read an endpoint is its response headers. curl -sSI -H 'Origin: https://example.com' https://api.github.com/ returns 200 with Access-Control-Allow-Origin: * among them; drop the -H and run it again and the line is still there, which makes it unconditional rather than a special case for one origin. Run the same command against your own endpoint: no such line means the fetch will fail, and the console will say CORS rather than network error. One command answers three questions, whether a CORS header comes back, which origins are allowed, and whether credentials are."
+    },
+    {
+      "title": "Three comparisons, one mismatch and it is cross-origin",
+      "body": "An origin is scheme plus host plus port, all three equal. Read down the list. http://a.com and https://a.com differ in scheme; http://a.com and http://api.a.com differ in host, because a subdomain does not inherit its parent; http://a.com:3000 and http://a.com:8080 differ in port; http://a.com and http://a.com:80 match, since 80 is the default for http. A page on port 3000 calling an API on 8080 is the third case and has nothing to do with both being localhost, because the browser compares the port. Move a port, add a subdomain, upgrade http to https, and it is cross-origin again."
+    },
+    {
+      "title": "A failed preflight is usually the method or the header",
+      "body": "Not every cross-origin request is preflighted, but once one is and the server does not answer, the symptom is that the request never leaves. A custom header such as X-Request-Id, a PUT or DELETE, or Content-Type set to application/json all trigger an OPTIONS first, asking which methods and headers are allowed. Without Access-Control-Allow-Methods and Access-Control-Allow-Headers the preflight fails and the real request is never sent. The scene repeats: a GET at that address works, the same call as a POST with JSON reports CORS at once, and the server log holds a single OPTIONS and no POST. The fix is listing the methods and headers in the CORS middleware, not dropping an Allow-Origin in somewhere."
+    }
+  ],
+  "flow": {
+    "title": "How an origin is compared",
+    "steps": [
+      {
+        "label": "Compare the scheme",
+        "caption": "http and https are different origins; switching scheme switches origin."
+      },
+      {
+        "label": "Compare the host",
+        "caption": "example.com and api.example.com differ, subdomains included."
+      },
+      {
+        "label": "Compare the port",
+        "caption": "3000 and 8080 differ; only a default port can be filled in."
+      },
+      {
+        "label": "Any mismatch blocks the read",
+        "caption": "The request goes out and is handled, but the page cannot read the answer."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Are http://a.com:3000 and http://a.com:8080 the same origin?",
+    "options": [
+      "Yes, matching the scheme is enough",
+      "No, the ports differ",
+      "Yes, matching the host is enough"
+    ],
+    "answer": 1,
+    "explain": "\"Yes, matching the host is enough\" narrows three parts down to one: the host matching is a single requirement, and the port has to be equal too, compared as a string with no normalisation, so 3000 and 8080 are two origins. \"Yes, matching the scheme is enough\" makes the same mistake in the other direction, since a shared scheme satisfies the first part only and host and port still have to match on their own. The one thing that does get filled in is a default port, which is why http://a.com and http://a.com:80 are the same origin, and no such allowance exists between two non-default ports."
+  }
+}

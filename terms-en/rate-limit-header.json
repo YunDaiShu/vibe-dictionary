@@ -1,0 +1,56 @@
+{
+  "slug": "rate-limit-header",
+  "question": "The API is rate limiting me. How long should the client wait instead of guessing?",
+  "definition": "Rate-limit headers tell a caller how large the quota is, how much is left and when it may come back.",
+  "example": "Return the remaining count and the reset time on every response and the client stops hitting the endpoint once a second hoping one attempt gets through. The same three numbers answer the follow-up question too: not just whether it may call again, but how long to sit still first.",
+  "summary": "Tell the caller how many calls are left and when the window resets, and it can work out a wait instead of probing the limit until one call happens to land.",
+  "prompts": {
+    "vague": "Our API rate limits people and the clients just keep retrying hard. How do we make them understand how long to wait?",
+    "precise": "Goal: let callers see the quota state and the waiting time. Boundaries: headers and the error code only, the limiting algorithm does not change; no internal implementation detail in the response body. Acceptance: say what each of the three headers means; give the response for a refused call; explain what happens when a client ignores the reset time."
+  },
+  "points": [
+    {
+      "title": "Give the remainder and the reset",
+      "body": "Saying only that the limit was exceeded leaves the client guessing. Return the limit, the remaining count and the seconds until reset together, and it can compute a backoff instead of hanging around the boundary trying again every second to see whether the window has moved."
+    },
+    {
+      "title": "A 429 needs a wait with it",
+      "body": "Refusing with 429 and no time hands the decision back to the client, and most clients retry at once, which turns a limiter into an avalanche of its own making. One explicit number of seconds makes the behaviour orderly straight away, because the client stops inventing a policy and follows the one it was given."
+    },
+    {
+      "title": "The client has to honour it",
+      "body": "A server that publishes the wait and a client that keeps a fixed interval is a server wasting its breath. On 429 the client waits as told and adds jitter, so that every caller refused in the same second does not come back in the same second either."
+    }
+  ],
+  "flow": {
+    "title": "One window, one caller",
+    "steps": [
+      {
+        "label": "The window opens",
+        "caption": "One hundred calls available in this minute."
+      },
+      {
+        "label": "Each call subtracts",
+        "caption": "The remainder rides back on every response."
+      },
+      {
+        "label": "Over the limit, refuse",
+        "caption": "429, and no point letting the caller keep waiting."
+      },
+      {
+        "label": "Publish the wait",
+        "caption": "How many seconds until it may try again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What happens when a client retries immediately after being limited?",
+    "options": [
+      "The next attempt goes through",
+      "The server relaxes the limit on its own",
+      "It keeps being refused and burns connections for nothing"
+    ],
+    "answer": 2,
+    "explain": "\"The next attempt goes through\" assumes the limit is a queue that clears on retry, but a limiter counts inside a window, and nothing frees up until the window moves. \"The server relaxes the limit on its own\" would give away the only thing the limiter does, since a refusal is not an invitation to negotiate. Retrying at once keeps meeting the refusal, holds a connection each time and spends the caller's own quota on calls that were never going to succeed, which is why the wait in the response is worth reading before the next attempt."
+  }
+}

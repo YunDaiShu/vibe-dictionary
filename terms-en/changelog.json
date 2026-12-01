@@ -1,0 +1,55 @@
+{
+  "slug": "changelog",
+  "question": "We bumped a dependency. How do I find out what changed and whether it breaks my code?",
+  "definition": "A changelog records what changed in each released version, grouped so a reader can see what affects them before upgrading.",
+  "example": "A CHANGELOG.md lists versions newest first, and each version carries three groups: added, fixed, breaking. A breaking entry gets its own heading and a migration step, so somebody upgrading a major version reads the edit they have to make before the notes start describing features. Each line points at the commit or the ticket behind it, which is what lets a reader follow a surprising behaviour change back to the discussion that produced it.",
+  "summary": "Three groups are enough: added, fixed, breaking. Breaking changes go where they cannot be missed and come with the migration step, and every line points at the commit or ticket it came from.",
+  "prompts": {
+    "vague": "Write me a changelog for this project.",
+    "precise": "Goal: establish a changelog convention for one project. Boundaries: no tooling to install; no history rewrite. Acceptance: entries grouped by version; breaking changes marked distinctly; three groups only; each version accounted for; generation from commits optional."
+  },
+  "points": [
+    {
+      "title": "Breaking changes go where they cannot be missed",
+      "body": "A breaking change is the only entry that requires the reader to edit their own code, so it earns a heading of its own and a migration step that says what to change rather than that something changed. Buried under added, it costs every downstream team a debugging session: the upgrade succeeds, the build passes, and the failure surfaces at run time in a call that used to work. The migration step is the difference between a changelog that lists changes and one that lets somebody upgrade without opening the source."
+    },
+    {
+      "title": "Three groups, not fifteen",
+      "body": "Added, fixed and breaking cover the questions a reader actually arrives with: is there anything new I can use, is the bug I hit gone, and what do I have to change. A taxonomy with fifteen categories is accurate for a week and abandoned by the second release, because the person writing the entry has to decide between two nearly identical labels and picks whichever is faster. A convention nobody follows produces the same file as no convention: a release with no entry, which is a black box to everyone outside the team."
+    },
+    {
+      "title": "Every entry hangs off a version",
+      "body": "The version number and the entry corroborate each other, which is the point of keeping them together: a patch version admits it only fixed something, a minor version announces an addition without a break, and a major version warns that reading is required. That correspondence is what makes the file trustworthy when a team is deciding whether an upgrade is safe, and it is why a version that shipped without an entry is worse than a version with a thin entry. The history is also the only record that survives a colleague leaving."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Commit the change",
+        "caption": "The code change lands with a message worth reading later."
+      },
+      {
+        "label": "Classify it",
+        "caption": "Added, fixed or breaking, and breaking needs a migration step."
+      },
+      {
+        "label": "Write it under the version",
+        "caption": "The entry sits under the release number it shipped in."
+      },
+      {
+        "label": "Ship it with the release",
+        "caption": "The file goes out with the artifact, not after it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which entry has to be impossible to miss when scanning a changelog?",
+    "options": [
+      "A breaking change, seen before anything else",
+      "The list of new features in the release",
+      "The typo fixes that came along with it"
+    ],
+    "answer": 0,
+    "explain": "A breaking change, seen before anything else is the one entry that obliges the reader to edit their own code, so it belongs at the top with its migration step rather than among the improvements. The list of new features in the release is what a reader wants next, and it is additive: skipping it costs an opportunity, not a broken build. The typo fixes that came along with it affect nobody's upgrade decision, and listing them individually is exactly how a changelog grows long enough that the breaking entry gets skipped."
+  }
+}

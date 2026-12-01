@@ -1,0 +1,56 @@
+{
+  "slug": "service-discovery",
+  "question": "Why does every instance address end up in somebody's configuration file?",
+  "definition": "Service discovery lets instances register their addresses in a registry, so a caller looks a service up by name and gets the healthy ones back.",
+  "example": "The order service asks the registry for user-service and gets three healthy addresses, and the client picks one to call. When one of the three starts failing its health check it drops out of the answer, and the next lookup returns two, without a configuration change and without a release.",
+  "summary": "Addresses change on every scale-up and every replacement, so callers should ask by name for whatever is healthy right now instead of holding a list.",
+  "prompts": {
+    "vague": "Every time we add a machine, someone edits a config file and redeploys. Is service discovery the answer to that?",
+    "precise": "Goal: explain what a registry does for a caller and for an operator, and when the extra hop is worth it. Boundaries: one service calling another inside a cluster; no multi-region, no service mesh. Acceptance: how registration and health checks work; what happens when the registry itself is briefly down; the questions to settle before adding a registry."
+  },
+  "points": [
+    {
+      "title": "Addresses do not belong in configuration",
+      "body": "Hardcoded addresses turn every capacity change into a configuration edit and a release, and the release has to happen before the new capacity can be used, which is backwards. A registry moves the list out of the deployable artifact: instances register the address and port they came up on, callers ask by name, and adding or removing a machine stops being an event that touches stored configuration. The question to ask about a proposed registry is whether it removes that edit, or merely moves it to a different file."
+    },
+    {
+      "title": "An unhealthy instance has to be ejected",
+      "body": "A dead node left in the answer keeps receiving traffic and keeps timing out, so the caller's error rate is set by how long the list stays stale. Health checks are what turn a failure into a routing change: a failing instance stops being returned, and the traffic that would have gone to it goes somewhere that answers. Two details decide how well this works, how aggressive the check interval is compared with how long the caller waits, and whether the client retries a different instance after one failure or gives up on the whole call."
+    },
+    {
+      "title": "The caller keeps a copy",
+      "body": "When the registry is briefly unreachable, a caller with a cached list keeps sending requests while a caller that asks on every request has just inherited a new single point of failure. The cache needs an age and a refresh, because a list that is never refreshed turns a quick failover back into a hardcoded address list with extra steps. Caching the healthy set for a short time costs a little staleness and buys the property the registry was supposed to give in the first place, that a registry restart is not a site outage."
+    }
+  ],
+  "flow": {
+    "title": "One lookup and one call",
+    "steps": [
+      {
+        "label": "Register",
+        "caption": "An instance records the address and port it actually came up on when it starts."
+      },
+      {
+        "label": "Health check",
+        "caption": "The registry probes on an interval and removes whatever stops answering."
+      },
+      {
+        "label": "Look up",
+        "caption": "The caller asks by service name and receives the currently healthy list."
+      },
+      {
+        "label": "Pick and retry",
+        "caption": "The client chooses one, sends the request, and moves to the next on failure."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does service discovery actually solve?",
+    "options": [
+      "Callers keep finding healthy instances by name while addresses keep changing",
+      "It makes each individual request arrive faster on the network",
+      "It removes the boilerplate of writing HTTP client code by hand"
+    ],
+    "answer": 0,
+    "explain": "\"It makes each individual request arrive faster on the network\" confuses routing with transport, since a lookup adds a hop or at least a cache to consult, and what improves is how quickly traffic stops going to a machine that died, which is a recovery property and not a speed one. \"It removes the boilerplate of writing HTTP client code by hand\" describes something a client library may save you, and a registry can be consumed in a few dozen lines, so code volume is not the reason to adopt one. The reason is that instances scale and die, and the addresses behind a service name change without anyone editing configuration or shipping a release."
+  }
+}

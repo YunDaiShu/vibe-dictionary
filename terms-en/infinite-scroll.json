@@ -1,0 +1,56 @@
+{
+  "slug": "infinite-scroll",
+  "question": "The list never ends, so how does someone get back to the item they were reading two screens up?",
+  "definition": "Infinite scroll loads the next page automatically as the reader nears the bottom, replacing pagination with one continuous list.",
+  "example": "The feed prefetches when the reader is 600 pixels from the bottom and inserts skeletons as tall as the rows they will become, so nothing already on screen moves. Someone taps into an item and comes back to find the list exactly where they left it, scroll offset 3240 and every loaded row still there, and the last page ends with a line saying there is nothing more rather than with another spinner.",
+  "summary": "Prefetch early, reserve the height the new rows will need, restore position and content on the way back, and end the list out loud.",
+  "prompts": {
+    "vague": "The list just keeps loading as you scroll and people cannot stop using it. That is good, right?",
+    "precise": "Goal: add infinite scroll to a feed. Boundaries: downward loading only, not bidirectional; no more than two pages prefetched on first paint. Acceptance: prefetch starts 600 pixels from the bottom; returning to the list keeps position and content; the end is stated explicitly; keyboard and screen reader users can reach the new rows."
+  },
+  "points": [
+    {
+      "title": "Coming back has to restore the scene",
+      "body": "Tap into an item, come back, and the list is at the top with the thirty loaded rows gone: the reader scrolls the same distance a second time. Nothing in the loader is broken, which is why this survives review; the state simply was not kept. Cache the scroll offset and the loaded rows for the length of the session and put them back on return. This is the most commonly missed piece of infinite scroll because it looks like navigation work rather than list work, and it is the one users feel every single time."
+    },
+    {
+      "title": "Loading must not push the page around",
+      "body": "A loading banner inserted at the bottom shoves everything above it upward, and the reader loses the sentence they were in the middle of. Reserve the height the incoming rows will occupy with skeletons, then swap them in place when the data arrives, so the reading position does not move at all. The rule generalises: anything that appears during scrolling arrives inside space that was already allocated, and anything that cannot be sized in advance should arrive off screen."
+    },
+    {
+      "title": "The bottom needs an end",
+      "body": "A list that never finishes reads as broken, and it also keeps people scrolling past the point where they wanted to stop. When the last page is in, say so and stop listening for scroll events: one line of text that ends the page is a place to stand. This is also the honest answer to the question the design is usually asked to avoid, which is how long the session is meant to last, and it belongs to the reader rather than to the metric."
+    }
+  ],
+  "flow": {
+    "title": "Four rules for one scroll",
+    "steps": [
+      {
+        "label": "Prefetch early",
+        "caption": "600 pixels before the bottom, while the reader is still moving."
+      },
+      {
+        "label": "Reserve the space",
+        "caption": "Skeletons match the row height so nothing shifts."
+      },
+      {
+        "label": "Restore on return",
+        "caption": "Position and loaded rows both come back."
+      },
+      {
+        "label": "Announce the end",
+        "caption": "The last page says there is nothing more."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which problem in infinite scroll is easiest to miss and hardest on the reader?",
+    "options": [
+      "Losing position and loaded items on the way back",
+      "The loading animation not being smooth enough",
+      "Each page holding too few items"
+    ],
+    "answer": 0,
+    "explain": "The loading animation not being smooth enough is visible immediately and gets fixed in the first review, and a rough animation costs a moment rather than a task. Each page holding too few items is a tuning question with an obvious symptom, more requests and a slower first screen, and it changes how often the loader runs rather than whether the reader can find their place. Losing position and loaded items on the way back is the one that hides, because the list reassembles correctly and simply reassembles at the top, so the reader repeats a minute of scrolling every time they look at something."
+  }
+}

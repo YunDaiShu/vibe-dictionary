@@ -1,0 +1,56 @@
+{
+  "slug": "testability",
+  "question": "This function is painful to test. Is the way it is written the problem?",
+  "definition": "Testability is how easily code can be checked in isolation, which comes from clear edges and replaceable dependencies.",
+  "example": "A getTodayOrders() reads the clock itself to find midnight, then opens a connection to fetch today's orders. Testing it means inventing real data and picking the right day to run. Turn it into getOrdersBetween(from, to, repo) and the test passes two fixed timestamps and a fake repo, so the same run gives the same answer on any day. The MDN page for Date.now() puts the hidden input plainly: the number of milliseconds from 00:00:00 UTC on 1 January 1970 to the current time, and that current is the input nobody passed in.",
+  "summary": "Turn the clock, the random source, the network and the storage hiding inside a function into parameters a test can pin, and leave a seam only where the dependency really varies.",
+  "prompts": {
+    "vague": "One of our functions opens a database connection and reads the current time inside itself, and it cannot be tested at all. How should it change?",
+    "precise": "Goal: raise testability through dependency injection and pure functions. Boundaries: this one function only; no change in behaviour; no framework added. Acceptance: which two kinds of dependency most need to move outside; the test code before and after; a demonstration that the new test runs without a database."
+  },
+  "points": [
+    {
+      "title": "Time and randomness are the hardest to test around",
+      "body": "Search the module you want to test for Date.now, new Date, Math.random and Math.floor(Math.random() * n). Anything you find inside a function body that did not arrive as a parameter is a hidden input, and it makes two calls return different results, so assertions turn vague (greater than zero) or the test starts waiting and retrying. The way out is to make them parameters: now and random arrive from outside, a fixed value in the test and Date.now and Math.random in production."
+    },
+    {
+      "title": "Pure functions are the easiest to test",
+      "body": "Purity can be checked on the spot: call it twice with the same input, and if the output is byte-for-byte the same with nothing observable changed outside, it is pure. It needs no database, no network and no double, so the test is three lines, set up the input, call it, compare the output, with no mocking library installed at all. One file write or one request inside the function changes that, because the test now prepares an environment and cleans up after itself, runs slower and fails now and then. Separate the calculation from the write and the calculation half is pure by construction."
+    },
+    {
+      "title": "Do not redesign past what testing needs",
+      "body": "The real failure looks like this: to make every call replaceable, an interface goes in front of each dependency, and reading twenty lines of logic means jumping five layers to find what actually happens. The tests exist and nobody wants to change the code. A cheap test for over-abstraction is an interface added for this one function that has a single implementation and no near-term prospect of another, which is usually a layer too many. A seam for time, randomness, network and storage covers the four that actually vary, and the other road ends at new OrderService(new Repo(new Db(new Pool(cfg))))."
+    }
+  ],
+  "flow": {
+    "title": "What makes code hard to test",
+    "steps": [
+      {
+        "label": "Dependencies built inside",
+        "caption": "The clock is read and the database opened from within the function."
+      },
+      {
+        "label": "Dependencies passed in",
+        "caption": "They arrive as parameters or as constructor arguments instead."
+      },
+      {
+        "label": "Side effects pulled apart",
+        "caption": "Calculation and writing split, so the calculation half is pure."
+      },
+      {
+        "label": "Tests get simple",
+        "caption": "Fake dependencies reach every branch without an environment."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which change raises testability the most?",
+    "options": [
+      "Splitting the function into several smaller functions",
+      "Adding comments that explain what the function does",
+      "Passing the clock and the network in as parameters"
+    ],
+    "answer": 2,
+    "explain": "\"Splitting the function into several smaller functions\" leaves the problem where it was, since a small function that opens a database inside itself is still untestable and the difficulty was never length but the dependency hiding in the body. \"Adding comments that explain what the function does\" changes nothing observable, so a test gains no new handle on it. Turning time, network and storage into parameters is what lets a test inject a fixed clock and a fake without an environment, and it is the only one of the three that changes what the test is able to do."
+  }
+}

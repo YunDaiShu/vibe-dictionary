@@ -1,0 +1,56 @@
+{
+  "slug": "test-pyramid",
+  "question": "There are hundreds of unit tests and production still breaks. Why?",
+  "definition": "The test pyramid layers by count: most unit tests, fewer integration tests, a handful end to end.",
+  "example": "Three hundred unit tests all pass, and on the first integration run the home page comes up blank. The endpoint returns nickName and the front end reads nickname, each function is correct on its own, and the mistake lives in the layer between them. Three integration tests, running real requests against real data, turn that failure red inside a minute. Each layer has its own job: unit tests cover branches of logic, integration tests cover the interface and the data between modules, and end to end covers the few main paths.",
+  "summary": "Wide at the bottom, narrow at the top: units test logic, integration tests the seams, end to end only the main paths.",
+  "prompts": {
+    "vague": "We have plenty of unit tests, but the problems all turn up between modules. Are we testing the wrong thing?",
+    "precise": "Goal: rebalance the suite toward the pyramid and fill in the integration layer. Boundaries: this one test structure only; existing unit tests are not rewritten; three integration tests come first. Acceptance: what each layer covers is stated; a reference for the ratio is given; an interface mismatch that only an integration test catches is demonstrated."
+  },
+  "points": [
+    {
+      "title": "Unit tests cannot see a mismatch between modules",
+      "body": "Real failure: formatUser has a unit test asserting every field, the other side of the interface changes the response from nested to flat, and the unit tests stay green while the type checker says nothing because the body arrives as any. The page then renders blank with a console full of undefined. That class of mismatch appears only when two real modules meet, which is why the integration test runs the real route and the real data layer instead of mocking one more time."
+    },
+    {
+      "title": "The shape matters, not the count",
+      "body": "Wide at the bottom, narrow at the top: units are the most numerous and the fastest, integration sits in the middle, end to end is the fewest and the slowest. Invert it and put dozens of end-to-end runs in the driving seat, and one commit takes forty minutes and comes back saying only that the home page will not open, which nobody wants to read. Two questions place a suite without counting anything: how long the slowest layer takes per run, and whether a failure points straight at a module."
+    },
+    {
+      "title": "A failure has to locate itself",
+      "body": "Martin Fowler's The Practical Test Pyramid is direct about the placement: an integration test talks to the network and to the file system, runs far slower than a unit test and stands higher in the pyramid, so it has to be few and accurate, and piling them up drags the pipeline down. Order the work by duration and start with the tests covering fields and configuration that cross a module boundary, since those catch what a unit test structurally cannot."
+    }
+  ],
+  "flow": {
+    "title": "Three layers, three kinds of risk",
+    "steps": [
+      {
+        "label": "Unit tests",
+        "caption": "Function level, fast, precise about where it broke, and the most numerous."
+      },
+      {
+        "label": "Integration tests",
+        "caption": "Between modules: the interface and the data moving through it."
+      },
+      {
+        "label": "End to end",
+        "caption": "A real browser on the whole path, the slowest and the fewest."
+      },
+      {
+        "label": "An inverted pyramid fails",
+        "caption": "All end to end: slow, and the failure does not say why."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Hundreds of unit tests and production still breaks. Which layer is most likely missing?",
+    "options": [
+      "Integration tests that cross modules",
+      "More unit tests of the same kind",
+      "Performance tests on the hot paths"
+    ],
+    "answer": 0,
+    "explain": "More unit tests of the same kind gets the structure wrong: the premise of a unit test is that it does not cross a module, so another hundred never touch the field mismatch between the two sides of an interface. Performance tests on the hot paths gets the class of problem wrong, since a blank page and undefined fields are a question of data shape, and a performance test measures duration and throughput however fast it runs. What sits between the two layers is the integration level, and it is the one this suite has none of."
+  }
+}

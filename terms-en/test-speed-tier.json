@@ -1,0 +1,56 @@
+{
+  "slug": "test-speed-tier",
+  "question": "The suite takes twenty minutes, so nobody runs it locally any more. What now?",
+  "definition": "Test speed tiers split a suite by how long the tests take, so the local run is only the fastest of them.",
+  "example": "A suite of 2,000 tests takes twenty minutes, so nobody runs it locally and every run queues on CI instead. The first step is not splitting but measuring, since pytest --durations lists the slowest tests straight out. What usually comes back looks like this: 1,800 unit tests at a few tens of milliseconds each, 180 that need a database at up to a minute each, and 20 left over that start a browser and click through pages, together worth ten minutes or more. The tiers are drawn by how long you can afford to wait for the answer, unit tests on every commit, integration on the pull request, end to end overnight, and after the split the local tier runs its 1,800 in a minute and a bit while the full suite stays for the night.",
+  "summary": "Tiers come from patience rather than from test type: measure the durations, hang three tiers on local, pull request and night, then give each tier a budget that turns red when it is exceeded.",
+  "prompts": {
+    "vague": "We keep writing tests. A run now takes twenty minutes, nobody runs it locally, and every pull request is stuck waiting on CI.",
+    "precise": "Goal: split the tests into tiers by duration and hang each tier on the moment it belongs to. Boundaries: only which tests run where changes; no test is deleted; no production code changes. Acceptance: the local tier finishes inside a ninety-second budget; the pull request tier catches integration regressions; the night tier runs everything and produces a report."
+  },
+  "points": [
+    {
+      "title": "Measure before splitting",
+      "body": "Estimates go wrong in both directions: a test that looks simple can be slow because it rebuilds its fixtures every time, and one that looks involved can be fast. pytest --durations=20 lists the twenty slowest, and that list is the only thing the split should trust. The failure is easy to picture, because the slow tier gets guessed by eye, a forty-second unit test that starts a container stays in the local tier, the local tier stops being run, and the split has bought nothing."
+    },
+    {
+      "title": "Tiers drawn by patience",
+      "body": "The tiers are not drawn by technology but by how soon you must know: the answer needed while editing a function goes local, anything that needs a database or a migration goes to the pull request, anything that starts a browser and clicks goes to the night. The test to apply is simple, so if you could wait a night to hear about this failure it does not belong in the local tier. The other direction matters too, and any test that turned red overnight invites the question of whether its failure could have reached you sooner."
+    },
+    {
+      "title": "Every tier needs a budget",
+      "body": "What breaks first after a split is the boundary: a new slow test slides into the fast tier, and three months on the local tier is ten minutes again. Write the budget into CI so the boundary hurts, ninety seconds locally and red when exceeded, which costs one painful build and moves the test. Bazel turns the same idea into a mechanism, tagging tests small, medium or large with an explicit time and resource limit per tag, and a test that runs past its limit simply fails instead of quietly slowing everyone down."
+    }
+  ],
+  "flow": {
+    "title": "Measure, split, wire, budget",
+    "steps": [
+      {
+        "label": "Measure the durations",
+        "caption": "Durations lists the slowest tests, so do not tag them by feel."
+      },
+      {
+        "label": "Three tiers by patience",
+        "caption": "Knew it while editing, knew it on the pull request, could wait a night."
+      },
+      {
+        "label": "Wire each tier to a moment",
+        "caption": "Local, pull request, night, each one wider than the last."
+      },
+      {
+        "label": "Give the tiers a budget",
+        "caption": "Over ninety seconds on the local tier is red, so slow tests cannot drift in."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What decides which tier a test belongs to?",
+    "options": [
+      "How long it takes, and how late you can afford to learn it failed",
+      "Which directory in the repository it happens to sit in",
+      "Whether it was written recently or has been around for years"
+    ],
+    "answer": 0,
+    "explain": "\"Which directory in the repository it happens to sit in\" is habit rather than a criterion, because one tests directory holds both millisecond unit tests and integration tests that start a container, and splitting by directory drags the slow ones into the local tier. \"Whether it was written recently or has been around for years\" treats age as cost, while a new test can be instant and an old one can be slow from the fixtures it accumulated. Duration and how late the answer still helps set the tier, and nothing else does."
+  }
+}

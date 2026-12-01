@@ -1,0 +1,56 @@
+{
+  "slug": "stateless-request",
+  "question": "Ask it the same thing twice and the wording comes back different. Has it forgotten what we were talking about?",
+  "definition": "A stateless request is one that carries nothing from earlier calls, so any memory has to be passed in from outside.",
+  "example": "Each call sends this turn's input and nothing else. The application assembles the earlier part of the conversation and puts it in the request, which is why the same input can return different wording on two runs: sampling varies, even when the input does not. The caller puts a conversation identifier in the parameters so retries and audit logs can be tied together, and an idempotency key in the header so a repeated submission takes effect once.",
+  "summary": "The model stores nothing between calls, so history is assembled outside and sent every time; keeping it that way is what makes retries and scale cheap.",
+  "prompts": {
+    "vague": "It forgot what we said three messages ago and I had to explain the whole thing again. Why can it not just remember the conversation?",
+    "precise": "Goal: a multi-turn conversation that survives a retry and a restart without the model holding state. Boundaries: no server-side session store keyed to a machine, history assembled by the application, and every side effect carrying an idempotency key. Acceptance: the request that shows the history being sent, the behaviour of a duplicated submission, and where the conversation identifier appears in the logs."
+  },
+  "points": [
+    {
+      "title": "The memory lives outside",
+      "body": "The model holds no conversation between calls. Whatever it appears to remember arrived in the request, usually as a list of earlier turns the application assembled and trimmed to fit. So the honest description of a forgotten detail is not that the model lost it: the history was never sent, or it was cut when the context filled up. This reframing is useful because it moves the fix into code you control, where you can log what was in the request and see exactly which turn went missing."
+    },
+    {
+      "title": "Stateless is what scales",
+      "body": "Each request stands alone, so any server can take it and the answer does not depend on which one did. Adding capacity means adding machines, and a machine that dies mid-conversation costs one request rather than a session. A server-side session keyed to a particular instance inverts all of this: the instance becomes a dependency, scaling means moving state out under load, and an ordinary deploy breaks conversations that were in progress. The cost of statelessness is the tokens spent resending history, which is a bill you can see coming."
+    },
+    {
+      "title": "Retries have to be safe",
+      "body": "Because a request carries everything it needs, retrying one is straightforward right up to the point where it is not: a retried call that creates an order creates two orders. The rule is that the caller puts an idempotency key in the request and the server deduplicates on it, so a duplicate submission is recognised rather than executed twice. The same key is what makes an audit trail readable, since the timeout, the retry and the success all carry one identifier instead of appearing in the logs as three unrelated events."
+    }
+  ],
+  "flow": {
+    "title": "One stateless call",
+    "steps": [
+      {
+        "label": "Assemble",
+        "caption": "The application builds the history and trims it to fit."
+      },
+      {
+        "label": "Send",
+        "caption": "One request carrying the input, the history and an idempotency key."
+      },
+      {
+        "label": "Infer",
+        "caption": "The model sees only what is in this request."
+      },
+      {
+        "label": "Return",
+        "caption": "The answer goes back, and nothing is kept on the server side."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does the assistant not recall the previous turn?",
+    "options": [
+      "The model keeps nothing; the app has to resend the history",
+      "The model is having an off day",
+      "The network connection dropped mid-request"
+    ],
+    "answer": 0,
+    "explain": "The model is having an off day is not a mechanism: inference runs the same way every time, and a missing turn does not appear as a mood but as an absence of text in the request that can be inspected. The network connection dropped mid-request would show up in the trace as a failed or truncated call rather than as a fluent answer that simply ignores an earlier message. Inference works on the input it is given, so multi-turn memory is an application-level feature, and a forgotten detail is a gap in what was sent."
+  }
+}

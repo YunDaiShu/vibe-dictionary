@@ -1,0 +1,55 @@
+{
+  "slug": "natural-language-interface",
+  "question": "The filters are fine as they are. Why would anyone want to type which departments went over budget last week?",
+  "definition": "A natural language interface turns a sentence into the conditions a filter would have been built from, and shows that reading back.",
+  "example": "A box at the top of the expense page accepts the departments that went over budget last month. The system reads it as three conditions, a period, a comparison and a field, runs the query, and leaves the reading on screen as three chips the user can open and adjust instead of retyping the sentence.",
+  "summary": "The parse is shown as chips the user can edit, a parse that fails offers sentences that do work, and a verb that changes data never travels through free text.",
+  "prompts": {
+    "vague": "Letting people describe what they want in a sentence and get data back sounds clever, does it not?",
+    "precise": "Goal: add a natural language entry point to the expense page. Boundary: parse only periods, departments and comparisons; perform no write operation of any kind. Acceptance: common phrasings become visible chips; a failed parse offers usable examples; a chip can be edited and the query re-run; the result matches what the existing filter would have returned."
+  },
+  "points": [
+    {
+      "title": "Show what it understood",
+      "body": "The parse is the interesting part, so it belongs on screen. Chips that spell out the period, the field and the comparison let the user confirm the reading at a glance and correct one wrong chip instead of rewriting the sentence and hoping for a better guess. Hiding the parse leaves the result as the only evidence of what was understood, and a result is read as a fact rather than as an interpretation."
+    },
+    {
+      "title": "A failed parse needs examples",
+      "body": "Ask for last quarter, get nothing back, and the feature has cost the user a minute and some confidence. Three sentences that do work, offered in place of an error message, turn a dead end into an edit of one word. The examples also teach the boundary of the grammar faster than any help text, because they are read at the moment of failure."
+    },
+    {
+      "title": "Keep writes out of free text",
+      "body": "A wrong query costs a second look. A wrong delete costs the afternoon. Free text is for filtering, sorting and jumping, while anything that changes data keeps its button and its confirmation step. The rule is not a limit of the parser, it is what makes the feature safe to leave switched on for everyone."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Take the sentence",
+        "caption": "Vague phrasing is allowed here, and expected."
+      },
+      {
+        "label": "Parse into conditions",
+        "caption": "A period, a field and a comparison."
+      },
+      {
+        "label": "Show it as chips",
+        "caption": "The reading sits on screen, not in a log file."
+      },
+      {
+        "label": "Let the user adjust",
+        "caption": "One wrong chip is edited rather than rewritten."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A sentence has been parsed into conditions. What should happen to that reading?",
+    "options": [
+      "Log it on the server and run the query quietly",
+      "Show it as editable chips before the query runs",
+      "Run the query and let the results speak for the parse"
+    ],
+    "answer": 1,
+    "explain": "\"Log it on the server and run the query quietly\" is wrong: it hides the reading from the only person who could catch it, and a log is read after the wrong number has already been quoted in a meeting. \"Run the query and let the results speak for the parse\" is wrong too: it makes the user infer the parse from the output, so an empty result could mean a wrong parse, a wrong field or no matching rows, and those three look identical on screen. Chips turn a guess about the reading into something the user can see and correct."
+  }
+}

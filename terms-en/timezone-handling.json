@@ -1,0 +1,56 @@
+{
+  "slug": "timezone-handling",
+  "question": "One timestamp shows three different times to three users. Which one is right?",
+  "definition": "Timezone handling stores every instant in one standard and converts it only when displaying.",
+  "example": "Take one instant, 2026-07-01T12:00:00Z. It is 20:00 in Shanghai, 13:00 in London and 05:00 in Los Angeles, and all three are correct because the conversion runs through the IANA time zone data rather than a fixed number of hours. Hand arithmetic is off by one: Los Angeles is on daylight time in July at GMT-7, so subtracting 8 gives 04:00. The offset for a single city also moves during the year, since 7 March 2026 is GMT-8 and 9 March 2026 is already GMT-7, which makes a rule of UTC minus 8 correct for part of the year and wrong for the rest.",
+  "summary": "Store an instant, send an instant, convert at the edge with a zone name. Three layers exist so that no layer has to guess, and the guesses are always the same two: a fixed offset, and a local time that was never stamped with where it was local.",
+  "prompts": {
+    "vague": "Users in different countries see times that look wrong, or right by accident. How should we handle time?",
+    "precise": "Goal: settle the rules for storing, transporting and displaying time. Boundaries: the order timestamps only; no business logic changes; existing rows keep their meaning. Acceptance: say which standard belongs in each layer; give the display conversion in code; show two clients seeing consistent results."
+  },
+  "points": [
+    {
+      "title": "A timestamp is an instant, not a wall clock",
+      "body": "Storing 2026-07-01 20:00 without a zone records a reading of somebody's clock and loses which clock it was, and the same row means three different instants depending on who reads it. Storing the instant in UTC keeps one answer and moves the ambiguity to the display, which is the only layer that knows who is looking."
+    },
+    {
+      "title": "Convert with the zone, not with the offset",
+      "body": "The offset is a property of a zone at an instant, not of the zone itself, so a conversion that subtracts eight hours is correct for Los Angeles in winter and wrong in summer. Passing the zone name into the conversion lets the platform look up the offset for that date, including the historical changes that make old records behave differently from new ones."
+    },
+    {
+      "title": "Every layer needs one answer to one question",
+      "body": "Storage answers when it happened, transport answers how to move that answer without reinterpretation, and display answers how to say it to one person. Systems break where two layers answer the same question: a database column that stores local time, an API that serialises a local time with no offset, a client that guesses the zone from the browser and reinterprets an already absolute value."
+    }
+  ],
+  "flow": {
+    "title": "One instant through three layers",
+    "steps": [
+      {
+        "label": "Store the instant",
+        "caption": "UTC in the column, so the record has one meaning."
+      },
+      {
+        "label": "Move it unchanged",
+        "caption": "An ISO 8601 string carrying its offset, not a formatted local time."
+      },
+      {
+        "label": "Convert by zone name",
+        "caption": "The lookup knows that July in Los Angeles is GMT-7."
+      },
+      {
+        "label": "Show one local reading",
+        "caption": "20:00, 13:00 or 05:00, each correct for the reader in front of it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "For 2026-07-01T12:00:00Z, hand arithmetic shows Los Angeles as 04:00 instead of 05:00. Why?",
+    "options": [
+      "The timestamp string carries no offset, so parsing it falls back to the local zone",
+      "Shanghai and London were converted through a library that applies a stale rule",
+      "July in Los Angeles is daylight time at GMT-7, so subtracting eight hours is one hour short"
+    ],
+    "answer": 2,
+    "explain": "The timestamp string carries no offset, so parsing it falls back to the local zone describes a different bug: the string here ends in Z and is an unambiguous instant, so the parse was never the problem. Shanghai and London were converted through a library that applies a stale rule is not supported either, since both of those results are correct, and the two zones have no daylight shift in July to get wrong. The error is the offset itself: Los Angeles sits at GMT-7 in July, so the honest conversion is 12:00 minus 7, and a rule of UTC minus 8 is only right once the clocks go back in November."
+  }
+}

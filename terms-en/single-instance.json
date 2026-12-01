@@ -1,0 +1,56 @@
+{
+  "slug": "single-instance",
+  "question": "The internal cron job does not need to survive a restart. Do we still have to run it on several machines?",
+  "definition": "Single instance is a deployment with exactly one running copy: simple to operate, and a single point of failure by construction.",
+  "example": "An internal scheduled job runs on one instance. It needs no coordination lock, the job pauses while the instance restarts, and that pause is acceptable for the work it does. It still gets a health check and an automatic restart so recovery stays short, the downtime window goes into the SLA so users and deployment shape agree, and backups plus a restore drill are in place, because the one node will fail eventually and rebuilding it should be a familiar operation rather than a first attempt.",
+  "summary": "Simplicity is a real gain and the single point is a real cost; own it out loud, keep state outside the process so a second copy stays possible, and one instance is a perfectly good answer.",
+  "prompts": {
+    "vague": "This service runs on one machine and has been fine for a year. Is that a problem we have to fix now?",
+    "precise": "Goal: decide whether a single instance is acceptable for this service, and what has to be true for that to hold. Boundaries: one internal service; no clustering work in this round. Acceptance: the downtime the callers can tolerate; the recovery path if the node dies; the changes that keep a later move to replicas open."
+  },
+  "points": [
+    {
+      "title": "Simplicity is a real gain",
+      "body": "No distributed coordination, no replica lag to reason about, no split brain, and no need to work out which of several copies actually sent an email. Those savings are not cosmetic: they remove whole classes of incident and they remove the code that would have handled them. Complexity is something you pay for a requirement, and if the requirement is not there, the complexity buys nothing and bills every week. The honest framing is that a single instance is cheaper because it promises less, so the work is to confirm the promise matches what callers need."
+    },
+    {
+      "title": "Own the single point out loud",
+      "body": "When the instance goes down, the service stops, and that cost should be written down and accepted rather than discovered during the first outage. Write the expected downtime into the SLA and into whatever runs the on-call rotation, so nobody is surprised when a restart takes minutes instead of seconds. If the honest answer is that the callers cannot tolerate this, then the single instance was never the right shape and the decision happens now instead of after an incident. What makes the choice respectable is not avoiding the single point, it is naming it."
+    },
+    {
+      "title": "Leave the expansion path open",
+      "body": "A single instance today does not have to be a single instance forever, and the cheap insurance is to keep the things that would block a second copy out of the process. Session state, uploaded files and scheduled work that must run once all belong somewhere shared or somewhere with a lock, and local disk used as durable storage is the change that costs the most to undo later. Keeping state outside costs little while there is one instance and is the entire difference between adding a second one later in an afternoon and a rewrite."
+    }
+  ],
+  "flow": {
+    "title": "Deciding on one copy",
+    "steps": [
+      {
+        "label": "Requirements first",
+        "caption": "Write down the availability and capacity the callers actually need, not what sounds respectable."
+      },
+      {
+        "label": "Weigh the outage",
+        "caption": "Ask whether the downtime and the single point are acceptable, and get an explicit answer."
+      },
+      {
+        "label": "Choose the shape",
+        "caption": "One instance and a short restart, or several copies and the coordination they bring."
+      },
+      {
+        "label": "Keep the door open",
+        "caption": "Push state out of the process so a second copy stays possible without a rewrite."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What matters most before choosing a single instance?",
+    "options": [
+      "Whether the hardware is sized for peak traffic",
+      "Whether the downtime and the single-point risk are acceptable",
+      "Whether the monitoring stack covers every metric"
+    ],
+    "answer": 1,
+    "explain": "\"Whether the hardware is sized for peak traffic\" is a capacity question, and capacity is what a single instance can still be sized for, since a bigger machine can be bought, while what cannot be bought is a second copy already running when this one dies. \"Whether the monitoring stack covers every metric\" is worth doing in any deployment shape and does not discriminate between them, because monitoring tells you the instance died without making the outage any shorter. The decision turns on what callers experience during an outage and whether that window is in the SLA, and only after that answer is yes does the rest of the checklist matter."
+  }
+}

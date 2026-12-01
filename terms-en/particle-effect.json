@@ -1,0 +1,56 @@
+{
+  "slug": "particle-effect",
+  "question": "I want a burst when something gets hit, do I have to draw a whole stack of explosion frames?",
+  "definition": "A particle effect is a crowd of tiny moving points that together read as an explosion, as sparks or as falling snow.",
+  "example": "Nothing has to be drawn frame by frame: spawn twenty small squares, give each one a random direction and speed, let them shrink and fade as they travel, and clear the lot half a second later. Every particle is trivial on its own and the burst lives in the combination. Keep the lifetime short and the count bounded, because twenty at a time stays light while two thousand seizes the frame, and the same effect that is smooth on a desktop arrives in stutters on a phone. The phone is where the count actually gets decided.",
+  "summary": "Start at twenty particles, check the count on a real handset, recycle each one when its lifetime runs out, and offer a calmer version to anyone who has asked for reduced motion.",
+  "prompts": {
+    "vague": "Add an explosion effect for me, the flashier the better.",
+    "precise": "Goal: burst a particle effect at the point of impact when an enemy is hit, fully cleared within half a second. Boundaries: only this one effect and no changes to the rest of the picture; twenty particles at most at any moment, and it has to stay smooth on a phone. Acceptance: ten fast hits in a row do not stutter; nothing is left behind on screen or in memory once the particles are gone; with motion turned down the burst becomes a single flash instead of a continuous one."
+  },
+  "points": [
+    {
+      "title": "The count sets both the look and the frame rate",
+      "body": "Twenty reads as a small spark, two hundred reads as an explosion, and two thousand is fine on a desktop and lethal on a phone. Start at twenty on the phone and only add once the higher number has been tried on a real handset; adding is easier than subtracting, but overshooting means walking it back one step at a time."
+    },
+    {
+      "title": "Recycling is not optional",
+      "body": "Particles live for a moment, so a system that only spawns and never collects leaves the field filling with objects, and the game starts to hitch around the third minute. Give each one a remaining lifetime and return it to the pool at zero, because the same objects in rotation hold up far better than constant creation."
+    },
+    {
+      "title": "Serve the people who do not want motion",
+      "body": "Flicker and fast movement bother some players, and the system already offers a reduced motion setting to say so. Swap the continuous burst for a single flash, and the effect still registers with much less of the agitation. That is basic care rather than an optional optimisation."
+    }
+  ],
+  "flow": {
+    "title": "One particle, start to finish",
+    "steps": [
+      {
+        "label": "Spawn a small handful",
+        "caption": "Around twenty at a time, not two thousand"
+      },
+      {
+        "label": "Give each one its own drift",
+        "caption": "A little randomness in direction and speed is what reads as a burst"
+      },
+      {
+        "label": "Shrink and fade on the way out",
+        "caption": "Retire it when the lifetime runs out instead of leaving it on the field"
+      },
+      {
+        "label": "Draw them in one pass",
+        "caption": "One loop over the list, not a fresh object per particle per frame"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which performance problem does a particle effect hide most easily?",
+    "options": [
+      "Spawned and never recycled, so the live object count keeps climbing",
+      "Particle colours that are not saturated enough to read",
+      "Particle movement that is simply too fast to follow"
+    ],
+    "answer": 0,
+    "explain": "Particles are numerous and short lived, so a lifetime that never triggers a return leaves the field accumulating objects, and the frame rate starts falling minutes later rather than immediately. Particle colours that are not saturated enough to read is a look problem that costs no frames at all. Particle movement that is simply too fast to follow changes how the effect reads, but it cannot make the cost grow over time; only the missing return does that."
+  }
+}

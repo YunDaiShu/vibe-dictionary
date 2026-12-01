@@ -1,0 +1,56 @@
+{
+  "slug": "pessimistic-lock",
+  "question": "One ticket is left and two people both get through checkout. How do I close that gap?",
+  "definition": "A pessimistic lock takes the data row before the work starts, so other transactions can only wait for it to finish.",
+  "example": "Two SQLite connections on one machine, driven through node:sqlite. With stock n=1 both connections read 1 and both believe the row is theirs to sell. Swapping in a conditional update, UPDATE stock SET n = n - 1 WHERE id = 7 AND n > 0, one connection reports 1 row affected and the other 0, the row lands at n=0, and exactly one sale happens. The lock behaves as advertised too: while connection A holds the write lock from BEGIN IMMEDIATE, B asking for it gets database is locked; B retries with busy_timeout=50ms set and still fails after waiting 54ms; the moment A commits, B has the lock.",
+  "summary": "Fold the check and the decrement into one statement and hold the lock only for that statement. The affected-row counts should come out as 1 and 0, and nothing else needs to happen.",
+  "prompts": {
+    "vague": "Our stock count goes negative during a sale. The code checks how many are left before it deducts, so how is that even possible?",
+    "precise": "Goal: make the check and the decrement one atomic operation under a lock. Boundaries: only the stock decrement changes; no schema change; no long transactions; the lock timeout needs a floor. Acceptance: explain why read-then-write oversells; give the lock or conditional-update form; show that concurrent requests no longer oversell."
+  },
+  "points": [
+    {
+      "title": "The check and the write have to be one step",
+      "body": "Overselling is visible in a single run: two connections decrement the same row and print their affected-row counts, and the answer should be 1 and 0. Two counts of 1 mean the code ran SELECT to see whether n was above zero and then UPDATE, and between those two statements sits a window both requests can walk through. Put the check inside the WHERE clause and let statement atomicity close the window instead of trying to time it."
+    },
+    {
+      "title": "A conditional update is usually enough",
+      "body": "The two forms differ in transaction boundary. A conditional update is one statement, finished when it ends, holding the write lock for exactly that long. SELECT ... FOR UPDATE has to sit inside a transaction and holds the lock until commit, so one external call added to that transaction drags the lock out to seconds. The 54 ms in the run above is what that costs: the waiter has not done any work yet and the time has already gone."
+    },
+    {
+      "title": "A lock has to be able to time out",
+      "body": "The expensive accident is usually the lock you hold yourself. One real case: the stock transaction called an inventory service outside the database, three seconds on average and eight in the tail. The row lock stayed for all of it, the fifty requests behind it queued on that single row, and p99 went from 80 ms to 3.2 seconds while database CPU sat near twenty percent. Keep network calls outside the transaction, and give a waiting lock a number through busy_timeout or NOWAIT rather than an unbounded wait that looks like it never failed."
+    }
+  ],
+  "flow": {
+    "title": "One row, two buyers",
+    "steps": [
+      {
+        "label": "Both read the row",
+        "caption": "Both see 1 left and both think it is theirs to sell."
+      },
+      {
+        "label": "Both decrement",
+        "caption": "Each statement runs and the stock reaches -1."
+      },
+      {
+        "label": "Lock or conditional update",
+        "caption": "Check and decrement become one atomic statement."
+      },
+      {
+        "label": "The lock has a price",
+        "caption": "The longer the transaction, the longer the wait and the lower the throughput."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Two requests decrement the same row where n=1. Which form lets exactly one succeed?",
+    "options": [
+      "Read n into memory, subtract one, write the result back",
+      "UPDATE stock SET n = n - 1 WHERE id = 7 AND n > 0",
+      "SELECT n to check it is above zero, then run the UPDATE"
+    ],
+    "answer": 1,
+    "explain": "The conditional update carries the check inside the statement, so the database decides who matched and who did not, and the counts come out 1 and 0 without any code doing arithmetic first. \"SELECT n to check it is above zero, then run the UPDATE\" leaves a window between the two statements, where both requests can read 1, both pass the check and both decrement, which lands the stock at -1 and shows up in the run above as two counts of 1. \"Read n into memory, subtract one, write the result back\" splits a read-modify-write into three steps, so the later write overwrites the earlier one with the value it read before the earlier one existed: the first sale vanishes and the count loses a unit instead of gaining a phantom one."
+  }
+}

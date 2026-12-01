@@ -1,0 +1,55 @@
+{
+  "slug": "zero-trust",
+  "question": "Is the internal network actually safe? Why would calls inside it need authentication as well?",
+  "definition": "Zero trust refuses to treat a request as trusted because it came from inside, so identity and scope are checked on every access.",
+  "example": "Service A calls service B with a short-lived service token, and B checks the scope on it before doing anything. Under a perimeter model the same call carries nothing, so any host that gains a foothold inside can reach everything it can route to. Note what changes and what does not: the network layout can stay as it is, because what moved is the check, from the edge of the network to every call.",
+  "summary": "The assumption that fails is inside means trusted. Verify identity, device and scope on each access, so one compromised machine stays one compromised machine instead of becoming the starting point for everything.",
+  "prompts": {
+    "vague": "Our internal services call each other with no authentication at all. Is that actually a risk?",
+    "precise": "Goal: state the core claim of zero trust and the smallest useful version of it. Boundaries: inter-service calls only; no network rebuild; one service first. Acceptance: explain why inside means trusted stopped holding; give a way to verify service identity; name where a full migration gets hard."
+  },
+  "points": [
+    {
+      "title": "Inside was never clean",
+      "body": "The perimeter model assumes a boundary that an attacker has to cross, and in practice the ways in are ordinary: a phishing mail that harvests one set of credentials, a dependency with a published vulnerability, a bucket or a database left reachable by a misconfiguration. Each of those arrives as legitimate traffic from a legitimate address, so a rule that trusts the network position waves it through. The premise worth dropping is not network segmentation, which still earns its place, but the inference from where a packet came from to what it may do."
+    },
+    {
+      "title": "Start with service identity",
+      "body": "An IP allowlist answers the wrong question, because it certifies an address rather than a workload and addresses are shared, recycled and spoofable from inside. A verifiable service identity answers the right one: this caller is this service, and it holds a scope that permits this operation. Short-lived tokens make the difference practical, since a stolen credential expires before it is useful and rotation stops being an event. The check belongs where the call lands, on the callee, not in the caller's good intentions."
+    },
+    {
+      "title": "Roll it out in slices",
+      "body": "A full migration means every call site, every service account and every legacy system that cannot present an identity in the first place, and it is the reason zero trust projects stall with a slide deck and no deployed change. The version that ships starts with the most sensitive service, puts identity checks on its inbound calls, and lets the rest of the estate carry on unchanged. That produces a measurable improvement, a template the next service can copy, and a list of the systems that will need real work, which is more than a network-wide rewrite delivers in its first quarter."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "The old assumption",
+        "caption": "Inside is trusted; only the outside needs defending."
+      },
+      {
+        "label": "The attacker is already inside",
+        "caption": "One compromised host moves sideways with no check in the way."
+      },
+      {
+        "label": "Every access gets verified",
+        "caption": "Identity, device and scope are checked per call."
+      },
+      {
+        "label": "Least privilege narrows the blast",
+        "caption": "A service reaches only the resources it needs."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which statement is the core claim of zero trust?",
+    "options": [
+      "A request from inside is not trusted by default and is verified each time",
+      "All traffic should be routed over the public internet",
+      "The firewall should be removed because it provides no value"
+    ],
+    "answer": 0,
+    "explain": "A request from inside is not trusted by default and is verified each time is the claim itself: what it rejects is the inference from network position to permission, and what it substitutes is a check performed on every access. All traffic should be routed over the public internet confuses the trust model with a transport choice, since a tunnel does not add a single identity check and the same verification is needed whatever path the packets take. The firewall should be removed because it provides no value reads the argument as a demolition order, when segmentation still limits reach; the change is that being inside a segment no longer substitutes for being authorised."
+  }
+}

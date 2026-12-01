@@ -1,0 +1,56 @@
+{
+  "slug": "security-headers",
+  "question": "A scan says we are missing five security headers. Will adding them break the site?",
+  "definition": "Security response headers switch on protections the browser already has, and they cost almost nothing and get left out anyway.",
+  "example": "Two local ports show the difference faster than any scan report. Start two servers returning the same page, one adding nothing and one writing four lines into the response: X-Content-Type-Options, X-Frame-Options, Content-Security-Policy and Strict-Transport-Security. Hit both with curl -sS -D - -o /dev/null and compare. The plain one answers with Content-Type, Date, Connection, Keep-Alive and Transfer-Encoding only; the configured one carries four more declarations in front of them. The whole change is four lines of configuration, and the application code was not touched.",
+  "summary": "Confirm the headers with curl instead of trusting a report, set max-age in seconds and decide how long you want to be locked in, and list who frames you and what you load before switching it on.",
+  "prompts": {
+    "vague": "The scanner says we are missing security headers. Adding them all at once feels risky, so where do we start?",
+    "precise": "Goal: add the three header classes that carry real risk, in an order that can be verified after each one. Boundaries: headers only, no page changes, verify on staging first. Acceptance: say which attack each header covers; give the curl comparison that proves each one is on; show that shared and embedded pages still work afterwards."
+  },
+  "points": [
+    {
+      "title": "Two ports beat a scan report",
+      "body": "Run the same page from two servers, one returning it untouched and one with four header lines added, then hit each with curl -sS -D - -o /dev/null. On a local machine the unconfigured one answers with only Content-Type, Date, Connection, Keep-Alive and Transfer-Encoding, while the configured one adds X-Content-Type-Options: nosniff, X-Frame-Options: DENY, Content-Security-Policy: default-src 'self' and Strict-Transport-Security: max-age=600 ahead of those lines. All four appearing in the response is the proof that the configuration took effect. A scan report can tell you something is missing; this command tells you something is actually being sent."
+    },
+    {
+      "title": "max-age is in seconds, so the number is the lock",
+      "body": "The number in HSTS is neither days nor months, it is seconds. RFC 6797 section 6.1.1 states that the required max-age directive specifies the number of seconds, after reception of the header, during which the user agent regards the host as a Known HSTS Host, and the same section notes that max-age=0 is what signals the user agent to stop regarding the host as one. The examples in the document use 31536000 for a year and 15768000 for half a year. Six hundred seconds is ten minutes: harmless during a load test, and on production it drops the protection every ten minutes."
+    },
+    {
+      "title": "List who frames you before you deny framing",
+      "body": "The afternoon after X-Frame-Options: DENY went out site-wide, support reported that shared term cards had turned blank. The reason was ordinary: a partner site displays those cards inside an iframe, and DENY closed that path outright. The same day brought a second one: the content security policy said default-src 'self', the footer analytics script came from another origin, and the console started reporting refusals. Neither header was written wrong. Nobody had listed the two things first, who embeds us and what we load from elsewhere."
+    }
+  ],
+  "flow": {
+    "title": "One header at a time",
+    "steps": [
+      {
+        "label": "Stop content sniffing",
+        "caption": "nosniff, so the browser cannot decide a payload is something other than the declared type."
+      },
+      {
+        "label": "Decide about framing",
+        "caption": "X-Frame-Options answers whether a page may be shown inside someone else's iframe."
+      },
+      {
+        "label": "Force HTTPS",
+        "caption": "max-age is a number of seconds, and the number is exactly how long the browser keeps refusing plain HTTP."
+      },
+      {
+        "label": "Walk the pages afterwards",
+        "caption": "Open a shared card, an embedded page and anything loading a third party script before calling it done."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the risk of a long HSTS max-age?",
+    "options": [
+      "Search engines stop indexing the host",
+      "The site cannot be opened at all while the certificate is broken",
+      "Pages load more slowly after the switch"
+    ],
+    "answer": 1,
+    "explain": "\"Search engines stop indexing the host\" treats a transport policy as a crawler rule, when indexing depends on robots and content, and on the day the certificate breaks a crawler cannot get in either way. \"Pages load more slowly after the switch\" treats it as a performance switch, when what HSTS removes is one redirect from HTTP to HTTPS, which has little to do with speed. What bites is the length of the window: inside max-age seconds the browser refuses to let the user click through, so a broken chain makes the site unreachable for everyone, and the only way to shorten that window is to have sent max-age=0 before the incident happened."
+  }
+}

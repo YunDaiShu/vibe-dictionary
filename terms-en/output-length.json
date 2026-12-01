@@ -1,0 +1,55 @@
+{
+  "slug": "output-length",
+  "question": "I asked for more detail and the answer still stopped mid-sentence. Is something set up wrong?",
+  "definition": "Output length is decided by the maximum output tokens and by the length the prompt asks for, and the smaller of the two wins.",
+  "example": "A cap of two hundred output tokens alongside an instruction to write a thousand words has one possible ending: the answer stops at the cap, mid-sentence, and reads like a model failure when it is a setting. Raising the cap to fit the request, or asking for three paragraphs instead of a thousand words, is a one-line fix on either side.",
+  "summary": "The cap decides whether the answer can be finished and the prompt decides how long it wants to be, so when the two disagree the cap wins and the run looks broken.",
+  "prompts": {
+    "vague": "I want it to write more, and it stops halfway. Is the model broken or something?",
+    "precise": "Goal: make the length of the output controllable instead of accidental. Boundary: adjust only the output cap and the length wording; do not paper over it by repeatedly sending continue. Acceptance: say which of the two wins when they conflict; give wording for shorter, longer and a fixed number of items; name the cost of stitching partial answers together."
+  },
+  "points": [
+    {
+      "title": "The cap is a hard ceiling",
+      "body": "Detail requested in the prompt does not raise the ceiling. The model fills the tokens it has and stops where the budget runs out, which lands in the middle of a sentence. For anything long, set the cap to fit the job before tuning how detailed the answer should be, because the other order means discovering the wall after two rewrites, with the wall blamed on the model both times."
+    },
+    {
+      "title": "Write the length as something countable",
+      "body": "Be more detailed and keep it brief are both handed to the model to interpret, and a model that interprets generously returns something that is neither. Three paragraphs of no more than three sentences, or five items of one line each, removes the interpretation entirely. Countable lengths also make two runs comparable, which vague ones never do, so a change in the prompt can be attributed to the prompt."
+    },
+    {
+      "title": "Show when it was cut off",
+      "body": "The response usually distinguishes a finished answer from one that hit the cap, and surfacing that distinction is the difference between a user who knows to ask for the rest and a user who treats half a sentence as the whole answer. It also separates two problems that look identical on screen: a model answering badly and a budget set too low."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Read the cap first",
+        "caption": "The maximum output tokens is the ceiling on everything else."
+      },
+      {
+        "label": "Write the length",
+        "caption": "Three paragraphs, or five items of one line each."
+      },
+      {
+        "label": "Check the finish reason",
+        "caption": "Cut off by the cap and finished are two different states."
+      },
+      {
+        "label": "Change one thing",
+        "caption": "Move the cap or the wording, never both at once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The cap is two hundred output tokens and the prompt asks for a thousand words. What happens?",
+    "options": [
+      "The call fails with an error before it starts generating",
+      "It writes up to the cap and stops in the middle of a sentence",
+      "The model raises the cap by itself to fit the request"
+    ],
+    "answer": 1,
+    "explain": "\"The call fails with an error before it starts generating\" is wrong: it describes a validation problem, and a cap that is merely too small for the request is not one: nothing about the request is malformed, so it runs. \"The model raises the cap by itself to fit the request\" is wrong too: it gives the model authority it does not have, since the cap belongs to the API layer, which is exactly why the ceiling cannot be talked past. The answer is generated up to the budget and cut there, which reads as a broken answer and is a setting."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "stateless-service",
+  "question": "If the process keeps nothing in memory, where does the logged-in user actually live?",
+  "definition": "A stateless service keeps no session on the machine, so any instance can serve any request.",
+  "example": "The session moves into Redis and the instances stay interchangeable: add three, remove two, and a request that landed on any of them gets the same answer, because the state it needs lives in the shared store rather than in the process that answered. What stays in the process is a cache with an age, and anything that has to survive a restart was never put there.",
+  "summary": "The service holds no session of its own, which is the whole reason adding and removing machines becomes a routine operation instead of an event.",
+  "prompts": {
+    "vague": "Someone says our service has to be stateless before we can scale it. What does that actually mean for the code?",
+    "precise": "Goal: identify what a service keeps locally and where each piece should live instead. Boundaries: one service and its session handling; no change to the data model. Acceptance: a list of the state that survives a request; where each item moves; the test that shows two instances behave identically."
+  },
+  "points": [
+    {
+      "title": "The session has to live outside the process",
+      "body": "A session held in local memory exists only on the instance that created it, so the next request has to reach that instance or the user is logged out. Moving it to shared storage changes who can answer: the key stays the session identifier, every instance reads the same copy, and routing stops being a correctness question. The state that has to move is not only the session either, since anything written to local disk or memory during a request is equally invisible to the next machine that receives the follow-up."
+    },
+    {
+      "title": "Sticky sessions are a patch, not a design",
+      "body": "Pinning a user to one instance makes the symptom disappear and moves the cost somewhere less visible. Scaling out redistributes users only when the balancer decides to, a failed instance still drops everyone pinned to it, and deploys become a slow drain as sessions wait to expire on machines being replaced. Worse, the pinning is usually a load balancer setting rather than application code, so the dependency is invisible in the repository and survives right up until a balancer migration takes it away. Fixing the storage is the same work and removes the dependency instead of hiding it."
+    },
+    {
+      "title": "Local caches are state too",
+      "body": "A cache inside the instance is state that two copies can disagree about, and the disagreement is hardest to notice when the values are nearly identical, because then the pages look right and only a few users see the stale one. Two rules keep it manageable: everything cached has an age, so no instance can hold a value forever, and nothing is cached that the application would be wrong to act on, such as an authorisation decision that has just been revoked. Reads that tolerate a little staleness belong in the process, anything where being wrong is expensive belongs in the shared store."
+    }
+  ],
+  "flow": {
+    "title": "Why the second instance breaks login",
+    "steps": [
+      {
+        "label": "Session stays local",
+        "caption": "One machine knows who this user is, and the others have never heard of them."
+      },
+      {
+        "label": "The request lands elsewhere",
+        "caption": "That instance finds no session, so it asks the user to sign in again."
+      },
+      {
+        "label": "Session moves to a shared store",
+        "caption": "Every instance reads the same copy, so it stops mattering which one answers."
+      },
+      {
+        "label": "Instances come and go",
+        "caption": "Capacity changes without pinning users, because no instance owns any session."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After scaling to several machines, users keep getting logged out. What is the most likely cause?",
+    "options": [
+      "The session lives in one machine's memory and the next request goes elsewhere",
+      "The network link between the instances is too narrow",
+      "The database is responding too slowly under load"
+    ],
+    "answer": 0,
+    "explain": "\"The network link between the instances is too narrow\" would show up as slow requests and timeouts rather than as a login page, and a session read from local memory never crosses the network at all. \"The database is responding too slowly under load\" would slow the login itself and leave the session intact afterwards, whereas here the login succeeds and the very next click loses it. The pattern is about ownership, because the instance that wrote the session is the only one able to recognise it, so when the balancer sends the follow-up to a different machine that machine correctly concludes it has never seen this user."
+  }
+}

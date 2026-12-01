@@ -1,0 +1,44 @@
+{
+  "slug": "lint-rule",
+  "question": "The team has argued about the same rule all week, one side wants it to block merges and the other finds it noisy. Where is the line?",
+  "definition": "A lint rule is one check inside a static analyser, with a switch, a severity and a written set of exceptions.",
+  "example": "Take the rule against unused variables. In the test directory it can sit at warning level, where a leftover import is a note rather than a stopped merge, while in the source tree the same rule reports as an error. The exception is one line in the config file, keyed by a directory pattern, so anyone can read where it applies and when it can come out. Nothing about the rule differs between those two places; only the severity and the path pattern do.",
+  "summary": "A rule carries a severity and a written list of exceptions, and tightening them one at a time is what makes it hold without making enemies.",
+  "prompts": {
+    "vague": "People keep arguing about the coding standard, some want things blocked and others say the checks are just annoying. How is this supposed to get decided?",
+    "precise": "Goal: turn an argument about style into rules with switches and severities. Boundaries: adjust rules and levels only, do not restructure business code, do not switch everything on at once. Acceptance: the relationship between a rule, its severity and its exceptions; the steps for putting one new rule live; what happens when the whole recommended set is enabled on a codebase that has never been checked."
+  },
+  "points": [
+    {
+      "title": "Severity matters more than the count",
+      "body": "Two rules at error level do more than two hundred at warning level. A warning list grows until nobody scrolls it, and once it is background noise the standard behind it is not enforced at all, it is merely mentioned. Promote a handful to error, fix what they catch, and the standard blocks what actually has to be blocked."
+    },
+    {
+      "title": "Exceptions belong in the config",
+      "body": "A comment disabling the rule on single lines is the fastest way to lose the plot: six months on, nobody can say which of those disables are still needed and which were a Tuesday afternoon. Written by directory or file pattern in the config, the exceptions are all visible in one place, they can be reviewed as a set, and they can be removed on purpose."
+    },
+    {
+      "title": "One rule at a time",
+      "body": "Switch ten rules on together and the existing code produces hundreds of errors, which stops every merge in the team at once. The first reaction to that is not a cleanup week, it is turning the configuration off, and the ten rules go with it. One rule, its backlog cleared, then the next; the standard grows at the speed people can absorb it."
+    }
+  ],
+  "flow": {
+    "title": "How one rule goes live",
+    "steps": [
+      { "label": "Pick a real problem", "caption": "Choose a pattern that has already caused an incident." },
+      { "label": "Start at warning", "caption": "Run it for a week to see how much existing code it hits." },
+      { "label": "Mark the exceptions", "caption": "Tests and scripts can be looser, written into the config." },
+      { "label": "Clear, then promote", "caption": "Once the count reaches zero, make it an error instead of leaving it yellow." }
+    ]
+  },
+  "quiz": {
+    "question": "A new rule is switched straight to error across the whole repository. What usually follows?",
+    "options": [
+      "Code quality improves the same afternoon",
+      "The backlog lights up and someone disables the rule",
+      "The build gets noticeably faster"
+    ],
+    "answer": 1,
+    "explain": "The option \"Code quality improves the same afternoon\" assumes the existing code was already close to clean, and a codebase that has never run the rule rarely is: the errors are old, not new, and nobody wrote them this week. \"The build gets noticeably faster\" has no mechanism behind it, since a check that now fails still has to run, and a failing rule adds work rather than removing it. Hundreds of red marks block every merge at once, and the cheapest way out for a team under pressure is switching the rule off, which ends the standard along with the check."
+  }
+}

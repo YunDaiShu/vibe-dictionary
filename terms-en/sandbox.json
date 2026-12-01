@@ -1,0 +1,56 @@
+{
+  "slug": "sandbox",
+  "question": "The assistant writes code and then runs it on my machine. What stops that from being a terrible idea?",
+  "definition": "A sandbox is a restricted execution environment kept apart from the host, so dangerous operations happen inside the box.",
+  "example": "A script the model wrote runs in the sandbox first: no network, the working directory mounted read-only, and a cap on memory and wall-clock time. If it survives that, it moves to the real environment. The image the box boots from is pinned to a version and upgraded through review rather than by pulling whatever tag is newest, escape attempts go to the monitoring feed, and the start-up cost is counted in the job's total time, which is why jobs that start slowly keep a warm image around.",
+  "summary": "Network off unless allowlisted, CPU, memory and time capped, and nothing left behind on exit; the box is where a mistake is allowed to happen.",
+  "prompts": {
+    "vague": "We want the agent to run the code it writes so it can check its own work. Can we just let it run in a subprocess on the same box?",
+    "precise": "Goal: run generated code with blast radius limited to the box. Boundaries: no network unless a domain is allowlisted, a read-only mount for the repository, hard limits on CPU, memory and elapsed time, and nothing persisted except what is written to the mount. Acceptance: the run that tries to reach the internet, the run that allocates past the memory cap, the files left on disk afterwards, and how long a cold start adds."
+  },
+  "points": [
+    {
+      "title": "No network unless asked for",
+      "body": "The default is no network at all. The most common damage from generated code is not deletion, it is exfiltration: a script that reads an environment variable and posts it somewhere. Cutting the network removes that path in one line of configuration, while opening an allowlist by domain keeps the legitimate case alive, such as fetching a package that the job genuinely needs. The order matters: start closed, add the exception when a job fails, and write down which domain was added and why."
+    },
+    {
+      "title": "Limits, with an alarm attached",
+      "body": "CPU time, memory and elapsed time all get a ceiling, so a runaway loop or an allocation that grows without bound dies inside the box instead of taking the host down with it. A limit on its own is only half the work: a job that keeps hitting the memory cap is telling you something about the code being generated, and that signal is lost if the only trace is a killed process. Pair the cap with an alert so the repeated hit is visible, and keep the last output around long enough to see what it was doing."
+    },
+    {
+      "title": "Exit means cleanup",
+      "body": "When the box is destroyed, everything in it goes: processes, temporary files, the half-written artefact, the tokens in memory. That is the default posture, and it is the reason a sandbox stays trustworthy over months rather than degrading into a shared machine with a strange history. Anything that should outlive the run goes to a mounted directory on purpose, which makes persistence a decision someone wrote down rather than a side effect nobody noticed. A box that keeps state between runs is a host with extra steps."
+    }
+  ],
+  "flow": {
+    "title": "One run inside the box",
+    "steps": [
+      {
+        "label": "Into the box",
+        "caption": "Code and the data it needs are handed to a pinned image."
+      },
+      {
+        "label": "Run restricted",
+        "caption": "No network, read-only mount, and a ceiling on time and memory."
+      },
+      {
+        "label": "Take the output",
+        "caption": "Results are copied out through the mount, nothing else crosses."
+      },
+      {
+        "label": "Destroy",
+        "caption": "The box is thrown away whole, so no state survives the run."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should the network policy of a sandbox be by default?",
+    "options": [
+      "Everything open, and hope the code behaves",
+      "Permanently offline, with no exception ever",
+      "Closed by default, opened per domain when needed"
+    ],
+    "answer": 2,
+    "explain": "Everything open, and hope the code behaves leaves the highest-risk path in the system wide open, since a single line posting a token to an unknown host is the failure this whole arrangement exists to prevent, and hope is not a control. Permanently offline, with no exception ever closes that path and also removes jobs that are legitimate, such as installing a dependency, so the pile of broken runs grows until somebody opens the network wide and the policy is worse than before. Closing by default and allowlisting a named domain keeps the default safe and makes each exception an explicit, reviewable act."
+  }
+}

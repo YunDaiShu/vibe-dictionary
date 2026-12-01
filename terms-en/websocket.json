@@ -1,0 +1,55 @@
+{
+  "slug": "websocket",
+  "question": "Messages show up in the chat window without a refresh. Is the browser asking the server over and over?",
+  "definition": "A WebSocket is a single handshake that leaves a two-way channel open, so either end can send at any moment.",
+  "example": "Chat, collaborative editing and live quotes all run on it. new WebSocket(url) performs one HTTP upgrade; after that a message goes out without a new request, and onmessage fires when the server pushes something in the other direction. Polling rebuilds the connection, the headers and the gateway hop for every check, so a chat that polls twice a second pays that cost two thousand times an hour per client, while the socket pays it once at the start.",
+  "summary": "One handshake, then a channel both ends can write to. The engineering is not in getting connected, it is in what happens every time the connection drops.",
+  "prompts": {
+    "vague": "I want a chat where a message from someone else appears immediately. Polling every second feels wasteful. Is there a better way?",
+    "precise": "Goal: replace polling with one long-lived two-way connection. Boundaries: no backend framework change; text messages first; reconnection is required. Acceptance: state when the connection opens and closes; give the reconnect policy and its retry cap; show the server pushing a message on its own."
+  },
+  "points": [
+    {
+      "title": "What it saves is the repeated handshake",
+      "body": "Every poll is a fresh connection: TCP and TLS setup, request headers, an authentication check, a hop through the gateway, then a payload that is usually empty. A socket does that work once, at the start, and afterwards a frame carries roughly its own bytes. The saving shows up worst on mobile networks, where the setup cost per request is highest and where the connection is most likely to be dropped, which is why the reconnect path is not an edge case but a main path."
+    },
+    {
+      "title": "Disconnects are the normal case",
+      "body": "A phone moving between Wi-Fi and cellular, a laptop waking from sleep, an idle proxy timing out at sixty seconds: all of them close the socket, and none of them raises an error the user will ever see. So onclose needs an explicit policy, exponential backoff so a server restart is not met with a reconnect storm, a cap on retries so a genuinely dead server stops being hammered, and a way to fetch what was missed during the gap. Without that last part the reconnect succeeds and the messages are still gone, because a socket delivers live traffic and remembers nothing."
+    },
+    {
+      "title": "Not every screen needs one",
+      "body": "Data that changes every few minutes is cheaper to poll, and it is far easier to operate: no connection registry, no heartbeat, no sticky routing on the load balancer. A socket earns its cost when the requirement is second-level latency and server-initiated pushes, and it costs a persistent connection per user, a heartbeat to detect half-open sockets, and a reconnect strategy that has to be written and tested. Choosing polling for a dashboard that refreshes on a cron is not a compromise; it is the smaller system."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Upgrade the handshake",
+        "caption": "One HTTP request turns into a two-way channel."
+      },
+      {
+        "label": "Client sends",
+        "caption": "Messages reuse the open connection instead of new requests."
+      },
+      {
+        "label": "Server pushes",
+        "caption": "Somebody else's message reaches you without asking for it."
+      },
+      {
+        "label": "Drop and reconnect",
+        "caption": "Backoff with a retry cap, then fetch whatever arrived during the gap."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does most of the hidden engineering in a live socket actually go?",
+    "options": [
+      "Writing the handshake request by hand",
+      "Picking the port the connection runs on",
+      "Reconnecting after drops and filling the message gap"
+    ],
+    "answer": 2,
+    "explain": "Reconnecting after drops and filling the message gap is the work nobody budgets for: backoff, the retry cap, the notice to the user, and the fetch that recovers what was missed while the socket was down. Writing the handshake request by hand is one line in every client library, and it is the part that works on the first try and then never changes again. Picking the port the connection runs on is decided by the URL and the load balancer, and getting it wrong fails loudly at connect time rather than silently three hours into a session."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "container",
+  "question": "It runs fine locally and the server reports a missing dependency. Can the environment be packaged and moved?",
+  "definition": "A container packages an application together with its dependencies into one unit that runs the same way anywhere.",
+  "example": "An image is a stack of read-only layers, one per build instruction, and a later layer can only hide a file from an earlier one, never remove its bytes. That is why a token written into a layer stays in the image after a RUN rm: docker history --no-trunc my-app:1.4.0 shows an ordinary rm taking a few hundred bytes while the layer that wrote the file keeps its full size, so the deletion removed a path rather than the data. What the stack does buy is reproducibility, because each layer carries an identifier derived from its content, and a layer whose content did not change is reused as it is.",
+  "summary": "An image fixes the layers, not the configuration. Secrets go in at run time, config goes in at run time, and consistency is the only guarantee left for the image to make.",
+  "prompts": {
+    "vague": "We keep getting environment problems in production, and everything works locally. Would containers fix this?",
+    "precise": "Goal: say what a container solves and what it does not. Boundaries: packaging and running only; no application redesign; one service first. Acceptance: explain the relation between image and container; show why it does not replace configuration management; list what must stay out of the image."
+  },
+  "points": [
+    {
+      "title": "No secrets in the image",
+      "body": "The audit is a single command: docker history --no-trunc my-app:1.4.0 and read the build command and size of every layer. A layer showing ARG NPM_TOKEN or ENV DB_PASSWORD= is the distribution boundary, because everyone who can pull the image gets that layer. Deleting the file afterwards does not help, since RUN rm ~/.npmrc writes a new layer that hides the path while the earlier layer keeps its bytes and the image keeps its total size. Secrets belong in run-time environment variables, with a placeholder left in the image at build time."
+    },
+    {
+      "title": "It guarantees sameness, not correctness",
+      "body": "The comparable datum is the build: the same Dockerfile over the same dependency set produces the same image, because layers are addressed by content and content that did not change keeps its identifier. Two machines somebody configured by hand drift within weeks, one taking a patch the other did not, and the bug reproduces on exactly one of them. A dependency that is outright wrong gets copied identically to every machine, which is worth saying out loud: the image removes the difference between machines as a source of confusion, and leaves every other kind of error in place."
+    },
+    {
+      "title": "It does not solve configuration",
+      "body": "The failure to watch for is a connection string baked into the image at build time. Test the image, promote the very same image to production, and the application connects to the test database, because that string was never a build input. The first order lands in test and the production report reads zero for a day, while the investigation is pulled off course by the image being identical everywhere. Configuration has to arrive at run time, from environment variables or a config service, with only defaults and placeholders inside the image."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Write the image definition",
+        "caption": "Base environment, dependencies and the start command."
+      },
+      {
+        "label": "Build it",
+        "caption": "One immutable pack of layers comes out the other side."
+      },
+      {
+        "label": "Run it",
+        "caption": "A container is that image with processes running in it."
+      },
+      {
+        "label": "Inject the configuration",
+        "caption": "Differences between environments arrive as variables, not as layers."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A secret file was written into a layer and then deleted with RUN rm. Is it in the image?",
+    "options": [
+      "Yes, the rm adds a layer and the bytes still ship",
+      "No, because the rm deletes the file for real",
+      "Only in the build cache, which pullers cannot read"
+    ],
+    "answer": 0,
+    "explain": "Yes, the rm adds a layer and the bytes still ship is the mechanics of the stack: each layer is read-only, the rm records that the path is hidden from this layer onwards, and the bytes it hid stay in the layer below at full size. No, because the rm deletes the file for real treats the image as a writable filesystem, which it is not, and docker history --no-trunc would show that the layer size did not shrink. Only in the build cache, which pullers cannot read mixes up two different stores: the build cache lives on the build machine, while image layers travel with docker push, so whoever pulls the image gets the whole stack."
+  }
+}

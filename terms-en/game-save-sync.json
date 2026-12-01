@@ -1,0 +1,56 @@
+{
+  "slug": "game-save-sync",
+  "question": "I moved to a new phone after three months of play, can the progress follow me across on its own?",
+  "definition": "Save sync keeps progress in the cloud, so a login on another device pulls back the same save.",
+  "example": "Two phones each play for a while, and after signing into the same account the newer save by timestamp is the one that loads. Where both sides played and the timestamps disagree with the progress, the conflict goes to the player to choose from rather than being settled by the code, because the code cannot know which of two hours mattered more.",
+  "summary": "Progress lands on the device first and travels to the cloud afterwards, and when two copies collide the user picks. The picker is part of the feature, not an error state.",
+  "prompts": {
+    "vague": "People lose their progress when they change phones and the complaints are piling up, how should this work?",
+    "precise": "Goal: one account sees one progress across every device it signs in on. Boundaries: cover only reading and writing saves and the conflicts between them, with no rebuild of the account system; do not let a last write win by default. Acceptance: say what happens when two devices play offline at once; give one way of handling the conflict that keeps both sides; say what an older client does with a save written by a newer version."
+  },
+  "points": [
+    {
+      "title": "Local first, cloud afterwards",
+      "body": "Nobody has a signal underground, so progress has to land on the device before it goes anywhere. Upload once the network returns, and mark whether each save has synced, or the user loses progress without ever seeing it leave the machine."
+    },
+    {
+      "title": "Do not overwrite a conflict silently",
+      "body": "Two devices playing two hours each and then reconnecting, with the last write winning, means one of those two hours is deleted without a sound. Putting both saves in front of the user, or merging them by level progress, both beat an overwrite nobody was told about."
+    },
+    {
+      "title": "The save carries a version",
+      "body": "After an update the fields move about, and an older client reading a newer save either fails to parse it or writes bad data back over it. Keep a version in the save, and treat an unknown version as read-only or as a reason to upgrade, never as permission to write."
+    }
+  ],
+  "flow": {
+    "title": "One save crossing between two machines",
+    "steps": [
+      {
+        "label": "Store it locally",
+        "caption": "Playable with no network, so the progress lands on the device"
+      },
+      {
+        "label": "Upload it with a version",
+        "caption": "Every save carries a time and a version"
+      },
+      {
+        "label": "Compare on the way back",
+        "caption": "Which one is newer is a question about the time and about the progress"
+      },
+      {
+        "label": "Let the user settle a clash",
+        "caption": "Two versions played on means two versions shown"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Two devices each play offline for two hours and then sync. What is the worst thing to do?",
+    "options": [
+      "Keep both saves and let the user pick one",
+      "Overwrite one with whichever copy uploaded last",
+      "Compare timestamps and level progress, then ask the user"
+    ],
+    "answer": 1,
+    "explain": "A silent overwrite deletes two hours of play on the other device without a sound, and the owner only finds out when the game hands back an older position. Keep both saves and let the user pick one costs one extra tap and leaves both runs of play intact. Compare timestamps and level progress, then ask the user costs the same and does the same job, so neither of those is the thing to avoid."
+  }
+}

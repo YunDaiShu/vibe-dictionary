@@ -1,0 +1,56 @@
+{
+  "slug": "tool-schema",
+  "question": "The tool is right there in the list and the model still fills the arguments wrong. Where does that come from?",
+  "definition": "A tool schema describes each field's type and whether it is required, so the model fills the call from the description instead of guessing.",
+  "example": "A date field typed as a string with one filled-in value, 2026-11-29, produces about half the errors of a field whose description says only the word date. The same holds for money: amount as a number, described as without a currency symbol, stops the model from sending a formatted string that the validator rejects after the round trip.",
+  "summary": "The description is the whole instruction the model gets for one field, so type, required and a real example value do more than a careful paragraph in the prompt.",
+  "prompts": {
+    "vague": "The tool is wired up and it keeps swapping the date and the amount. Is my description just too vague?",
+    "precise": "Goal: rewrite one tool's parameter definitions so the model stops filling them wrong. Boundaries: the schema only, no change to the tool's implementation; do not expect the model to infer a format that is not written down. Acceptance: say what type, required and example each fix; hand over a definition that can be pasted in as it stands; describe what happens when the field name and the user's wording disagree."
+  },
+  "points": [
+    {
+      "title": "Say the type and leave no grey area",
+      "body": "Amounts as numbers and dates as strings means the model does not have to decide which of two plausible shapes you wanted. Every place that requires a guess is a place that occasionally guesses wrong, and a wrong argument is not a bad suggestion: the call runs, the validator refuses it, and the turn is spent on an error message. Types are also the only part of the schema a validator can enforce before the call goes out, which makes getting them right the cheapest prevention available."
+    },
+    {
+      "title": "Required and optional are different failures",
+      "body": "A missing required field and a wrong field value need different repairs, and a schema that does not separate them leaves the reader to work out which one happened. Push the required list down to what the tool genuinely cannot run without, give the rest a default, and the number of ways a call can fail drops by a step. Nine required fields on a nine-field tool means every call has nine chances to be incomplete, and the error that comes back rarely says which one was blank."
+    },
+    {
+      "title": "The field name is the cheapest documentation",
+      "body": "A model reads the name literally. Called date, it may well write tomorrow, because that is what the word means in conversation; called check_in_date with one example value attached, it writes a date in the format the field expects. Names that match how the user talks cost nothing and remove a class of error that no amount of retrying fixes. Rename first when the values keep coming back in the wrong shape, and only then consider adding prompt text, since the description travels with the call and the prompt does not."
+    }
+  ],
+  "flow": {
+    "title": "A definition that fills correctly",
+    "steps": [
+      {
+        "label": "Name it like the user talks",
+        "caption": "check_in_date is harder to confuse than date."
+      },
+      {
+        "label": "Write the type",
+        "caption": "String, number, boolean, no ambiguity left."
+      },
+      {
+        "label": "Mark required against optional",
+        "caption": "A missing field and a wrong field break differently."
+      },
+      {
+        "label": "Attach one example value",
+        "caption": "2026-11-29 says more than the word date."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The model keeps filling the date field with the word tomorrow. What is the most effective change?",
+    "options": [
+      "Add a format note to the field and one example value",
+      "Remove the tool and answer in plain chat instead",
+      "Ask the user to type the date into a form themselves"
+    ],
+    "answer": 0,
+    "explain": "Remove the tool and answer in plain chat instead gives up the thing the tool was there to do, and a chat answer has no validator behind it, so a wrong date simply becomes a confident wrong sentence. Ask the user to type the date into a form themselves moves the work back to the person who asked for help, and it only looks like a fix because the error disappears from the log rather than from the flow. Add a format note to the field and one example value works because the model picks the most natural reading of an underspecified field, and a filled-in example is a template it can copy rather than a description it has to interpret."
+  }
+}

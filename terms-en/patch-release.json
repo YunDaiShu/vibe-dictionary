@@ -1,0 +1,56 @@
+{
+  "slug": "patch-release",
+  "question": "One small bug is live. Why does fixing it still mean walking through the whole release process?",
+  "definition": "A patch release ships fixes only, in the third version number, with a small surface and a low risk that is not zero.",
+  "example": "Login times out under load, so the fix follows the short path: cut a branch from the released version, change the timeout, run the full test suite anyway, turn 1.1.0 into 1.1.1, ship, watch the error rate for ten minutes, merge back to the main line. Every step survives the small diff, and the merge back is the one people skip. A branch cut from the release can live for weeks, and a fix that stays only there is gone at the next release, which is how a bug comes back with its original stack trace.",
+  "summary": "A patch is a claim about the diff, not permission to skip the record, the rollback plan or the merge back. The diff can be three lines and still be on the path every session crosses, so size sets the ceremony for review, never for testing.",
+  "prompts": {
+    "vague": "Can you push a quick patch for the login timeout on production today?",
+    "precise": "Goal: run a patch release by the book. Boundaries: one project; no platform work; touch nothing but the fix. Acceptance: the patch contains fixes only; the third version digit increments per semantic versioning; the release record lists the commit and the change surface; a rollback path exists; the fix is merged back to the main line; the tests cover the point being fixed."
+  },
+  "points": [
+    {
+      "title": "Small diff, unchanged blast radius",
+      "body": "A three-line change on the login path reaches every session that signs in, so the number of lines says nothing about how many users meet the change. Blast radius is set by the code path, not by the size of the diff, and that is why the full suite still runs: the suite is the only thing standing between a confident one-liner and all of the traffic."
+    },
+    {
+      "title": "The third digit is a promise",
+      "body": "Semantic Versioning defines the patch field as backward compatible bug fixes, so anyone pinned to 1.1.x has agreed to fixes and nothing else. Hide a behaviour change in a patch and every consumer that trusted the field gets a change they never opted into, in the middle of an unrelated upgrade, with no minor version to point at as the cause."
+    },
+    {
+      "title": "The merge back is part of the release",
+      "body": "A fix that exists only on the release branch is a fix with an expiry date: the next release is cut from the main line and quietly overwrites it. Two months later the same timeout reappears on a version that supposedly contained the fix, and the investigation starts by doubting the fix rather than doubting the branch."
+    }
+  ],
+  "flow": {
+    "title": "One patch from branch to main line",
+    "steps": [
+      {
+        "label": "Branch from the release",
+        "caption": "Not from the main line, and not with today's unrelated work on top."
+      },
+      {
+        "label": "Change only what broke",
+        "caption": "A refactor that rides along makes the diff unreviewable and the rollback unclear."
+      },
+      {
+        "label": "Full suite, then 1.1.1",
+        "caption": "The third digit moves; the record names the commit and the change surface."
+      },
+      {
+        "label": "Merge back to the main line",
+        "caption": "Otherwise the next release removes the fix without anyone noticing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A login timeout is fixed and released as 1.1.1. Which step still has to happen?",
+    "options": [
+      "The fix goes back to the main line after the release",
+      "Work that was already staged for 1.1.0 ships along with it",
+      "The test suite can be skipped because the change is three lines"
+    ],
+    "answer": 0,
+    "explain": "Work that was already staged for 1.1.0 ships along with it breaks the only thing the version field promises: a reader pinned to 1.1.x agreed to fixes, and a feature inside 1.1.1 is a change nobody chose, arriving in the middle of an unrelated upgrade. The test suite can be skipped because the change is three lines argues from line count, but those three lines sit on the login path every session crosses, and the suite is the one gate between that diff and all of the traffic. What has to happen after the release is the merge back to the main line, because the next release is cut from there and a fix left only on the release branch is overwritten without a trace."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "pathfinding",
+  "question": "I told the enemy to chase me and it ran straight into a wall, why does it just sit there?",
+  "definition": "Pathfinding is a character working out a route from here to there by itself, one that goes around the obstacles rather than into them.",
+  "example": "The obvious version walks the enemy straight at the player and pins it to the first wall in the way, which looks like it is staring at the brickwork. Pathfinding answers that: cut the map into cells, work out which cells can be walked, find a chain of them from under the enemy to under the player, then step along the chain. The rules underneath are simple, since each step moves to an adjacent cell, only to a cell that is open, and prefers the one closer to the goal.",
+  "summary": "Cut the map into cells, compute one connected route and follow it. Compute it once rather than every frame, and smooth the cell path so it reads as going round a corner rather than as hopping on squares.",
+  "prompts": {
+    "vague": "Add a few monsters that chase the player, they just need to run at them.",
+    "precise": "Goal: make three monsters find their own way around walls and reach the player. Boundaries: the map is measured in fixed sized cells; movement stops at cell centres and does not cut diagonal corners; player movement and map art stay as they are. Acceptance: no monster sticks in a corner; when the player hides in a dead end the monster waits at the nearest reachable spot; twenty monsters on the map at once still run smoothly."
+  },
+  "points": [
+    {
+      "title": "Cells are what make it computable",
+      "body": "A freely moving map has no notion of which places can be walked, so there is nothing for a search to work on. Once the map is a grid each step has a small finite set of options and a route becomes findable. It is also why small-game maps so often look like squares: the grid exists to make the search cheap, not to look good."
+    },
+    {
+      "title": "Do not recompute the whole map every frame",
+      "body": "A frame is only a dozen milliseconds or so, and twenty enemies each running a fresh search will eat that budget before anything is drawn. The usual shape is to compute once, keep the route, and compute again after it has been walked; while the player has barely moved, the old route is often still good enough to follow."
+    },
+    {
+      "title": "What the player sees has to be smooth",
+      "body": "The algorithm hands back cell to cell, and a character hopping between cell centres looks stiff. Blend the transition between adjacent cells and the player sees it curve around the corner instead of jumping on squares. That difference is what separates pathfinding that works from pathfinding that reads well."
+    }
+  ],
+  "flow": {
+    "title": "From under the enemy to next to the player",
+    "steps": [
+      {
+        "label": "Cut the map into cells",
+        "caption": "Mark what can be walked and what cannot, before anything else"
+      },
+      {
+        "label": "Spread out from the start",
+        "caption": "Expand a ring at a time toward the goal instead of guessing around"
+      },
+      {
+        "label": "Walk the route backwards",
+        "caption": "Retrace from the goal until you are back under the enemy"
+      },
+      {
+        "label": "Move cell by cell",
+        "caption": "Follow the route, and do not recompute it every frame"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An enemy moves in a straight line toward the player and a wall is in the way. What happens?",
+    "options": [
+      "It climbs over the wall and keeps chasing",
+      "It presses against the wall and stops, with no idea of going round",
+      "It picks a random direction and carries on from there"
+    ],
+    "answer": 1,
+    "explain": "Straight-line movement keeps pushing along the vector to the target, so the wall simply blocks it and the enemy waits there. Going round needs the map as cells, a connected route computed first, and then movement along that route. It climbs over the wall and keeps chasing is not a default behaviour of any of this. It picks a random direction and carries on from there describes wandering, which is a separate thing to build and not what chasing does."
+  }
+}

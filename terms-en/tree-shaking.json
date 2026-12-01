@@ -1,0 +1,56 @@
+{
+  "slug": "tree-shaking",
+  "question": "The library exports 300 functions and the page uses 3. Why is the bundle still carrying all 300?",
+  "definition": "Tree shaking drops exports that nothing uses, as long as the module can be analysed statically.",
+  "example": "A component library exports 300 functions and one page uses 3 of them, which leaves 297 candidates for removal. Whether they go depends on three conditions holding together: the library publishes an ESM entry so the structure can be read statically, the import is written as named imports rather than a namespace or a whole-object read, and the package declares sideEffects. The webpack guide is direct about the last one, since setting sideEffects to false is a promise to the bundler that importing these modules produces no effects, and only then will it skip them wholesale. Miss one of the three and shaking degrades into keeping everything.",
+  "summary": "Shaking works on structure, so anything that hides structure stops it: a CommonJS entry, a dynamic property read, a wildcard import. The declaration in package.json is the one part that cannot be checked by tooling, which is why it is the part that breaks silently.",
+  "prompts": {
+    "vague": "Our bundle is much bigger than the code we actually import. Can the unused parts be dropped?",
+    "precise": "Goal: get only the used exports into the output and leave the rest out. Boundaries: this library's entry and package declaration only; no business logic changes; no hand-editing of build output. Acceptance: search the output for the names of unused exports; the build log's used-export count matches real usage; files that do have side effects are not dropped."
+  },
+  "points": [
+    {
+      "title": "Three conditions, all of them",
+      "body": "An ESM entry gives the bundler a shape it can read, named imports give it a reference it can follow, and the sideEffects declaration gives it permission to drop a whole module. Any one missing reduces the analysis to a whole-package import, and the output keeps 300 functions while the source mentions 3, which is a size problem that looks like a configuration problem for weeks."
+    },
+    {
+      "title": "The declaration is a promise with a failure mode",
+      "body": "sideEffects false says that importing these modules does nothing observable, and a module that registers a global, patches a built-in, or imports a stylesheet does do something observable. Claiming otherwise drops the effect along with the code, so the failure is not a bigger bundle but a page that renders without its styles or a polyfill that never installed."
+    },
+    {
+      "title": "Check the output, not the documentation",
+      "body": "The only evidence that shaking happened is the artefact: search it for the names of the exports nobody imports, and compare the used-export count in the build log against the real list. Both take a minute and both catch the case where the configuration is right and the import was written in a way the analysis cannot follow, which is the state most bundles are in."
+    }
+  ],
+  "flow": {
+    "title": "From 300 exports to 3",
+    "steps": [
+      {
+        "label": "An ESM entry",
+        "caption": "Static import and export syntax, so the shape is readable."
+      },
+      {
+        "label": "Named imports only",
+        "caption": "A namespace object is a value; the analyser cannot see through it."
+      },
+      {
+        "label": "Declare side effects",
+        "caption": "sideEffects false licenses the bundler to drop whole modules."
+      },
+      {
+        "label": "Verify in the output",
+        "caption": "Search for the unused names; a hit means the chain broke somewhere."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The library is ESM with sideEffects false, and 297 of 300 exports are still in the bundle. Which import shape explains it?",
+    "options": [
+      "The page imports three functions by name from the package entry",
+      "The package sets sideEffects to false in its own package.json",
+      "The page imports the namespace object and reads three functions from it"
+    ],
+    "answer": 2,
+    "explain": "The page imports three functions by name from the package entry is the shape shaking is designed around, since each name is a reference the analyser can follow and the unused siblings have no reference at all. The package sets sideEffects to false in its own package.json is the permission slip rather than the obstacle, because that flag is what allows a module with no used exports to be skipped entirely. Importing the namespace object and reading functions off it is what breaks the chain, since the analyser sees one value that could expose any of the 300 and has to keep all of them."
+  }
+}

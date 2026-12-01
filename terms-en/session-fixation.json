@@ -1,0 +1,56 @@
+{
+  "slug": "session-fixation",
+  "question": "We set the session cookie to HttpOnly and Secure. Is the login flow safe now?",
+  "definition": "Session fixation is an attacker planting a session identifier in advance and reusing it after the victim logs in.",
+  "example": "Two ten-line servers reproduce it. Before login the first one hands out sid=A, and after a successful login it hands back sid=A again, so the value the attacker already holds has become a logged-in session. Compare with curl -s -D-: on port 8701 both /in and /login print Set-Cookie: sid=A, while on port 8702 /in prints sid=A and /login prints sid=B. Those two lines are the whole verdict, and no new identifier on the login path means no fix. Run the same two lines on privilege escalation and on password change as well.",
+  "summary": "Reissue the identifier the moment privileges change and delete the old record on the spot; clearing the cookie in the front end settles nothing.",
+  "prompts": {
+    "vague": "We tightened the cookie flags and the pen test still flags session fixation. What are we missing?",
+    "precise": "Goal: explain where a session identifier has to be reissued and how to prove it was. Boundaries: server-side session handling only; no change to the login UI. Acceptance: the two-response curl comparison that shows a new identifier; the second check that shows the old record is gone; which actions besides login must do the same."
+  },
+  "points": [
+    {
+      "title": "The moment that matters is login",
+      "body": "Write two ten-line servers and put them side by side, one that keeps sending the old value after login and one that swaps it. curl -s -D- against port 8701 prints Set-Cookie: sid=A for both /in and /login; the 8702 version prints sid=A on /in and sid=B on /login. That output is the test, because a login path that emits no new identifier is a login path that did not fix anything. The same pair of requests belongs on privilege escalation and on password change, since both raise what the session is allowed to do and both are worth the same check as login."
+    },
+    {
+      "title": "The old identifier has to be destroyed",
+      "body": "The version that issues a new id without deleting the old record is the quieter bug. Login returns sid=B and the browser only ever sends B, so everything looks correct from the outside, while the sid=A row is still in the session table and by then it is already bound to a userId. The attacker holding A needs no technique at all: request /orders with it and read someone else's orders. There is a definite way to test this one. After a successful login, look the old value up in the session table; if the lookup finds anything, it was not invalidated, and only an empty result counts as deleted."
+    },
+    {
+      "title": "The front end cannot fix it",
+      "body": "There is exactly one thing the front end can do, and that is stop sending the value. Clearing the cookie leaves the attacker's A untouched, because A lives in the attacker's browser and in the server-side session table, neither of which the victim's browser can reach. So the difference between clearing the cookie in the front end and deleting the record on the server is not how thorough each one is, it is where each one acts: the first removes one copy, the second removes the only source of the credential. The fix belongs to whichever code signs and stores sessions, and the front end's share is getting the redirect after invalidation right."
+    }
+  ],
+  "flow": {
+    "title": "How the attack lands, and where it stops",
+    "steps": [
+      {
+        "label": "Plant the identifier",
+        "caption": "The victim's browser is made to arrive carrying a sid the attacker chose in advance."
+      },
+      {
+        "label": "The victim logs in",
+        "caption": "Credentials are correct and the server keeps the same identifier it was handed."
+      },
+      {
+        "label": "Reuse",
+        "caption": "The attacker sends requests with that same sid and reads the victim's account."
+      },
+      {
+        "label": "Reissue and destroy",
+        "caption": "A new identifier is issued at login and the old row is deleted, so the planted value is worthless."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which step is the actual fix for session fixation?",
+    "options": [
+      "Adding a CAPTCHA challenge to the login page",
+      "Reissuing a new session id and destroying the old one when privileges change",
+      "Clearing the old cookie in the browser after login succeeds"
+    ],
+    "answer": 1,
+    "explain": "\"Adding a CAPTCHA challenge to the login page\" blocks automated credential stuffing, which is a different attack entirely, because fixation never guesses a password and instead waits for the victim to type their own into a session the attacker already owns. \"Clearing the old cookie in the browser after login succeeds\" acts in the wrong place, deleting the victim's copy while the attacker's copy and the server-side row both survive, so the request still authenticates. The fix is that one server-side moment when privileges change, where a fresh identifier is issued and the old record is removed in the same breath."
+  }
+}

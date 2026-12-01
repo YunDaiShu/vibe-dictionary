@@ -1,0 +1,55 @@
+{
+  "slug": "openai-compatible-api",
+  "question": "The new provider says its API is OpenAI compatible. What does that actually promise me?",
+  "definition": "An OpenAI compatible API accepts the OpenAI request and response shapes, so an existing client can point at it instead of at the original service.",
+  "example": "The provider serves the /chat/completions endpoint with the same request body and the same response envelope, so the client keeps its code and changes base-url. What it does not promise is that every parameter is accepted, that the stream looks the same on the wire, or that an error arrives in the same shape.",
+  "summary": "Compatibility covers the main call and stops somewhere short of the edges, so the deliverable of an integration is a list of what differs and what the client falls back to.",
+  "prompts": {
+    "vague": "Hook up this new model for me. They say it is compatible with OpenAI.",
+    "precise": "Goal: integrate one compatible endpoint. Boundary: the chat call only; bring in no new library. Acceptance: the existing client works after changing the address; parameter support is verified one by one; unsupported parameters have a fallback; error responses are normalised; the streaming path is tested on its own."
+  },
+  "points": [
+    {
+      "title": "Compatible is not identical",
+      "body": "The main call works, and the surrounding parameters are where the differences live: one provider silently ignores a parameter it never implemented, the next rejects the whole request because of it. From a distance both failures look like a bug in your own code. List every parameter the provider does not support, give each one a fallback, and treat that list as part of what the integration delivers rather than as a note nobody keeps."
+    },
+    {
+      "title": "Test the stream on its own",
+      "body": "A non-streaming call going through says nothing about streaming, because server-sent events are assembled by hand at both ends and the details differ between providers. Stream once, read the raw frames, and check where the chunk boundaries fall and what the first token costs in latency. Finding that difference after release means finding it in user reports, which is the most expensive place to find it."
+    },
+    {
+      "title": "Normalise errors at the edge",
+      "body": "One provider returns an error object, another returns a string, a third returns a success code with an error body inside it. Without a single normalisation step the calling code grows a branch per provider, and the branches outlive the providers that needed them. Translate at the boundary and let everything above it know exactly one error shape."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Point at the new base",
+        "caption": "The client keeps its code and changes one setting."
+      },
+      {
+        "label": "Run the call and the stream",
+        "caption": "Both paths, with the raw frames actually inspected."
+      },
+      {
+        "label": "Diff the behaviour",
+        "caption": "Every unsupported parameter gets a fallback of its own."
+      },
+      {
+        "label": "Normalise and ship",
+        "caption": "Errors translated at the boundary, then checked from above it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the safe reading of the phrase OpenAI compatible?",
+    "options": [
+      "The main path matches and the edges may differ",
+      "Every behaviour matches the original service exactly",
+      "It is a marketing phrase with nothing behind it"
+    ],
+    "answer": 0,
+    "explain": "\"Every behaviour matches the original service exactly\" is wrong: it is the reading that gets a team surprised in production, because parameter handling, stream framing and error shapes are exactly where providers part company. \"It is a marketing phrase with nothing behind it\" is wrong too: it throws away a real gain, since a client that already speaks the protocol usually works after one setting changes, which is why the phrase carries weight. Matching on the main path and differing at the edges is the claim that can be checked against a written list."
+  }
+}

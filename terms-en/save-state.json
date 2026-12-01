@@ -1,0 +1,56 @@
+{
+  "slug": "save-state",
+  "question": "The player closes the page and comes back, why are they on the first level again?",
+  "definition": "Saving and loading writes the progress down, so the next visit carries on from where the last one stopped.",
+  "example": "A small game runs in the browser, and closing the page takes everything in memory with it. Letting somebody continue means writing the key values out on purpose: which level, what score, what was bought. Read them on the next load and a save jumps straight back to that level, while no save starts at the first. Three things go missing most often, since a phone browser clearing its data takes the save with it, a private window can refuse the write while the code counts it as a success, and a changed save format turns an old file into numbers nobody can read. So a save is not finished when it writes; the harder half is deciding what happens when it cannot read.",
+  "summary": "A save holds the smallest set of values that can rebuild the situation and carries a version, and it covers both a failed write and an empty read: unreadable means level one, never a blank page.",
+  "prompts": {
+    "vague": "Add a save feature, storing the score should be enough right?",
+    "precise": "Goal: after the page is closed and reopened, the player is back on the level they left and sees the score they had. Boundaries: store only the few fields needed to restore the progress, not the whole game object; no login and no cloud sync. Acceptance: a normal close and reopen continues where it stopped; a wiped storage starts at level one without an error; an older save does not blank the page after the structure changes."
+  },
+  "points": [
+    {
+      "title": "Small enough to store, complete enough to rebuild",
+      "body": "There is one test: from these fields alone, can the player's situation be rebuilt exactly. Drop the level and they start over, drop the remaining lives and restarting becomes a way to farm lives. Storing the whole game object is the opposite failure, bulky and dead the moment its shape changes."
+    },
+    {
+      "title": "The save needs a version number",
+      "body": "Rules and fields will change. Keep a version inside the save and compare it on read: a match continues as normal, and a mismatch says so and opens a new save. Without one, a single restructure turns every old save into data nobody can parse, and what the player sees is a blank page or a scrambled level."
+    },
+    {
+      "title": "Writes fail and reads come back empty",
+      "body": "Private mode, a full quota, somebody clearing data by hand: none of those three is rare. A failed write has to say that this run may not be kept, and a failed read has to fall back to level one quietly instead of throwing and leaving a blank page. Cover both and the feature is usable."
+    }
+  ],
+  "flow": {
+    "title": "A save that stores little and reads safely",
+    "steps": [
+      {
+        "label": "Pick out the few values needed",
+        "caption": "Level, score and time, which is enough to rebuild"
+      },
+      {
+        "label": "Attach a version",
+        "caption": "So a later restructure can tell which save this one is"
+      },
+      {
+        "label": "Write it and check the result",
+        "caption": "A private window can refuse, and that refusal has to be caught"
+      },
+      {
+        "label": "Leave a way out on read",
+        "caption": "Unreadable opens a new save, it does not produce a blank page"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a save carry a version number?",
+    "options": [
+      "Rules and fields change, and it flags whether an old save still loads",
+      "Because the browser refuses a save without one",
+      "So the save file looks more official to the player"
+    ],
+    "answer": 0,
+    "explain": "The version is the check the code makes on itself before trusting old data: compare on read, continue when it matches, warn and open a new save when it does not, and no old structure gets used to explain new fields. Because the browser refuses a save without one is not true of any storage API involved here. So the save file looks more official to the player is presentation, and presentation is not what stops a changed schema from turning a save into numbers nobody can parse."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "promise-all",
+  "question": "Three requests that do not depend on each other, so why does the page wait for one before sending the next?",
+  "definition": "Promise.all starts several asynchronous tasks at once and waits for all of them together.",
+  "example": "Three requests at 400 ms each: serial awaits gave 1,202 ms, Promise.all gave 403 ms. The 800 ms is not a trick of the library. In the serial version the requests start at 0, 400 and 800 ms, so three separate waits pile up; in the parallel version all three leave in the same millisecond and the total is the slowest one plus scheduling noise. The failure path is the half people forget: when the fastest task rejects at 50 ms, Promise.all rejects right there, and the sibling that needed 302 ms is not cancelled, it runs to completion.",
+  "summary": "The wall clock shows the slowest task, not the sum of all of them, and the first rejection ends the wait without ending the work. Both halves of that sentence show up in production, one as a slow page and the other as a request nobody is listening to.",
+  "prompts": {
+    "vague": "I await three requests one after another and the page takes three times as long. Can they go out at the same time?",
+    "precise": "Goal: turn a serial chain of requests into parallel ones and decide what happens when one fails. Boundaries: this one call site; no API changes; a failed branch still needs a usable state. Acceptance: show the timing difference between serial and parallel; give the parallel version; say what one rejection does to the other two."
+  },
+  "points": [
+    {
+      "title": "Parallelism starts at the call, not at the await",
+      "body": "A promise begins its work when the function is called, not when it is awaited, so three calls made before the first await are already in flight and the awaits collect them afterwards. This is why a loop with await inside is serial even though every line looks asynchronous, and why the fix is to build the array of promises first and await once."
+    },
+    {
+      "title": "All-or-nothing is the default and it is not a cancellation",
+      "body": "Promise.all rejects with the first failure and keeps no reference to the losers, which continue until they settle and then report to nobody. Data from two successful requests is discarded at that point, so a single flaky endpoint can blank a whole screen while the other two responses were fine. Either handle each branch where it is created, or use the settled variant and decide per result."
+    },
+    {
+      "title": "The saving is bounded by the slowest leg",
+      "body": "Wall time is the maximum, not the sum, so parallelising three 400 ms calls buys 800 ms and parallelising a hundred of them buys the same 800 ms. The gain stops the moment one task takes three seconds: the fast ones already finished and the page is waiting on the slow one, which is a signal to fix that endpoint rather than to add more parallelism around it."
+    }
+  ],
+  "flow": {
+    "title": "Three 400 ms requests, two shapes",
+    "steps": [
+      {
+        "label": "Serial awaits",
+        "caption": "Each request starts only after the previous one has returned."
+      },
+      {
+        "label": "All three at once",
+        "caption": "Build the promises in one expression, then await the collection."
+      },
+      {
+        "label": "Total is the slowest",
+        "caption": "403 ms for the parallel run against 1,202 ms for the serial one."
+      },
+      {
+        "label": "One rejection ends the wait",
+        "caption": "The other tasks keep running, so decide who still needs their result."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three 400 ms requests go out with Promise.all and the fastest rejects at 50 ms. What happens next?",
+    "options": [
+      "Everything stops at 50 ms, because the rejection cancels the other two requests",
+      "The call rejects at 50 ms, and the sibling that needs 302 ms finishes anyway",
+      "The call waits until 400 ms, then reports whichever result arrived last"
+    ],
+    "answer": 1,
+    "explain": "Everything stops at 50 ms, because the rejection cancels the other two requests assumes the collection owns the tasks, but a promise has no cancellation to give: the timer and the socket behind it keep running until they settle into a result nobody reads. The call waits until 400 ms, then reports whichever result arrived last inverts the whole point of the failure-fast path, since the rejection is reported as soon as it happens rather than after the slowest sibling lands. The call rejects at 50 ms while the task that needs 302 ms runs to completion, which is why a partially loaded screen stays blank unless each branch handles its own failure."
+  }
+}

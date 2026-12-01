@@ -1,0 +1,56 @@
+{
+  "slug": "rerank",
+  "question": "The five passages came back from search and the one that answers the question is at the bottom. Why would the order be that wrong?",
+  "definition": "Reranking scores the candidates from a first-pass search again and puts the most relevant ones first.",
+  "example": "Two sentences differing by two characters, with opposite meanings: stock gets deducted twice after the lock times out, and stock does not get deducted twice after the lock times out. Measured against the same question, the cosine similarities came out at 0.488094 and 0.481070, a gap of 0.007. Sorted by vector distance the wrong answer sits almost level with the right one, and which of them lands first depends on decimals that have nothing to do with the question.",
+  "summary": "Vector distance cannot see a negation, so cast the first net wide and pay for pairwise scoring on the candidates, with truncation after the rerank rather than before it.",
+  "prompts": {
+    "vague": "Search returns five chunks and the useful one is always last. Can we just show more of them and let the model sort it out?",
+    "precise": "Goal: get the passage that answers the question into the top few, without paying to rerank everything. Boundaries: one retriever and one reranker, no model fine-tuning, and a cap on how many candidates may be scored. Acceptance: the candidate width and the reason for it, the number of pairs sent to the reranker per query, where truncation happens in the chain, and how the order is logged."
+  },
+  "points": [
+    {
+      "title": "The distance cannot see a no",
+      "body": "Take a sentence and flip it: gets deducted twice becomes does not get deducted twice, and the meaning reverses while the text barely moves. Against one question the cosine similarity came out 0.488094 for the original and 0.481070 for the flipped version, a difference of 0.007. The cause is plain. Each sentence is encoded on its own, so at encoding time nothing saw the question and nothing saw the other sentence, and the negation contributes one character of difference. Catching that requires scoring the question and the passage together, one pair at a time."
+    },
+    {
+      "title": "Pairwise scoring costs per candidate",
+      "body": "Reranking is not free precision: it turns n candidates into n pairwise judgements. The ColBERT paper says it directly in the abstract, describing earlier ranking models as ones that must feed each query-document pair through a massive neural network to compute a single relevance score, at a cost orders of magnitude above earlier approaches. So the width of the first pass is a budget decision. Recall twenty to fifty candidates and that is twenty to fifty forward passes; widen it to two hundred and the bill quadruples for passages that were never going to climb into the top few."
+    },
+    {
+      "title": "Truncation before the rerank is unrecoverable",
+      "body": "A live case worth replaying: retrieval handed the first three passages to the model, and the correct passage had been ranked fourth. The reranker did its job and lifted it to second, but the cut had happened one layer earlier, so by the time the reranker saw the list the answer was not on it. The reply cited three passages of background and reached a wrong conclusion. Raising the retrieval count from three to eight fixed it. The number nobody had looked at was the rank of the correct passage inside the recall set."
+    }
+  ],
+  "flow": {
+    "title": "Two passes, two jobs",
+    "steps": [
+      {
+        "label": "Recall wide",
+        "caption": "Twenty to fifty candidates, because a miss at this stage cannot be undone later."
+      },
+      {
+        "label": "Score in pairs",
+        "caption": "Question and passage go in together, one judgement per pair."
+      },
+      {
+        "label": "Cut to the top few",
+        "caption": "Three to five passages reach the context, and the cut happens after the rerank."
+      },
+      {
+        "label": "Answer with numbers",
+        "caption": "Each passage keeps an id, and the final order goes into the log."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a two-pass search, what is each pass aiming at?",
+    "options": [
+      "Recall avoids misses, reranking fixes the order",
+      "Recall aims at precision, reranking at coverage",
+      "Both exist to make the search faster"
+    ],
+    "answer": 0,
+    "explain": "Recall aims at precision, reranking at coverage has the two sides swapped, and the swap is fatal at the first step: a passage dropped by recall is gone, since no later scoring can rank something that is not in the list, while coverage is settled before the reranker runs and it works with whatever it was handed. Both exist to make the search faster inverts the purpose, because the wide first pass is fast precisely so it can be generous, and the second pass is slower on purpose, which is where the accuracy is bought. The split only makes sense as recall for misses and reranking for order."
+  }
+}

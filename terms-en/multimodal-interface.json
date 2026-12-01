@@ -1,0 +1,55 @@
+{
+  "slug": "multimodal-interface",
+  "question": "One box that takes text, images and voice at the same time. How do I keep that from turning into a mess?",
+  "definition": "A multimodal interface takes typed text, images, audio and files in one place and shows what has been attached before anything is sent.",
+  "example": "A pasted image becomes a 64-pixel thumbnail inside the box with its own delete button. Recording shows a waveform and a duration, and once the speech is transcribed the original audio stays one click away. Before sending, the three inputs sit side by side, so the user can check that the picture, the recording and the sentence are all attached.",
+  "summary": "Every attachment stands on its own and can be removed alone, the limits are stated where the input starts, and the voice can be played back before it leaves.",
+  "prompts": {
+    "vague": "The box should accept a dragged image, and the rest can wait for later, right?",
+    "precise": "Goal: let one box take typed text, images and voice together. Boundary: input and preview only, no image editing; at most four images per message. Acceptance: each attachment previews and deletes on its own; going over the count or the size is refused on the spot; a recording can be played back; the whole message can be checked before it is sent."
+  },
+  "points": [
+    {
+      "title": "Each modality is operated on alone",
+      "body": "Three images are pasted and the user wants the middle one gone. If attachments can only be cleared as a batch, the only move is to start over. One tag per attachment with its own delete control is the floor, and it is also what keeps the order visible, so the model receives the pieces in the order the user meant them."
+    },
+    {
+      "title": "State the limit where the input begins",
+      "body": "Being told about the four-image maximum after uploading the fifth wastes every upload before it. The count and the size limit belong next to the entry point, and going over should be refused at once with the reason attached, so nobody spends a minute waiting on a request that was never going to be accepted."
+    },
+    {
+      "title": "Voice has to be replayable",
+      "body": "Speech to text loses proper nouns first. Keeping playback next to the transcript lets the user hear what was actually said before sending, which is the difference between using voice for real work and using it only for messages nobody will quote. It is also how a bad transcript gets caught by the one person who can still recognise it."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Preview separately",
+        "caption": "Image, recording and text each visible on their own."
+      },
+      {
+        "label": "Remove one at a time",
+        "caption": "Deleting the middle image leaves the other two alone."
+      },
+      {
+        "label": "Refuse at the boundary",
+        "caption": "A fifth image is stopped as it is pasted, with the reason."
+      },
+      {
+        "label": "Review before sending",
+        "caption": "Play the audio back and check that nothing is half-finished."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What matters most for each attachment in a multimodal input?",
+    "options": [
+      "Its own preview and its own delete control",
+      "Automatic enhancement applied before sending",
+      "Automatic translation of all the text typed in"
+    ],
+    "answer": 0,
+    "explain": "\"Automatic enhancement applied before sending\" is wrong: it changes the artefact the user chose to attach, so a correction the model makes is no longer visible as a difference and the user approves something they did not send. \"Automatic translation of all the text typed in\" is wrong too: it rewrites the words before anyone has agreed on what they say, and does nothing for the picture or the recording. A separate preview and a separate delete are what let one attachment be fixed while the rest stay as they were."
+  }
+}

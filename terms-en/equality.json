@@ -1,0 +1,55 @@
+{
+  "slug": "equality",
+  "question": "Why is [] == false true? How is that comparison actually computed?",
+  "definition": "Loose equality converts both sides towards a common type before comparing; strict equality requires the same type and the same value.",
+  "example": "Print a few comparisons side by side and the rules stop needing memorising. NaN === NaN is false while Object.is(NaN, NaN) is true; 0 === -0 is true while Object.is(0, -0) is false. In the same batch [] == false is true, '' == 0 is true, [null] == 0 is true and ['1'] == 1 is true. Loose equality pulls both sides towards one type first, and on the way the empty array, the empty string and a null element all become 0, which is where each of those true results comes from.",
+  "summary": "Loose equality converts first, and an empty string or an empty array becomes 0. Write three equals by default and keep loose equality for the one case worth keeping, x == null.",
+  "prompts": {
+    "vague": "I wrote if (x == 0) and an empty string went in. How is that comparison being computed?",
+    "precise": "Goal: explain loose against strict equality and give a default to follow. Boundaries: comparison operators only; no business logic change; do not enumerate the whole conversion table. Acceptance: give three cases that bite; state the default; name the one place loose equality is still right."
+  },
+  "points": [
+    {
+      "title": "=== and Object.is differ in exactly two places",
+      "body": "The whole difference lives in two special cases. === says NaN is not equal to itself, Object.is says it is; === says 0 and -0 are one number, Object.is says they are not. That makes Object.is the operator to reach for when writing a value twice must count as a change and a sign flip must too, which is precisely the comparison a state update needs. React compares state with Object.is, and that is why storing NaN and storing it again does not trigger a re-render while storing -0 over 0 does."
+    },
+    {
+      "title": "The trap is a zero check, not a string",
+      "body": "The damage is rarely in string comparison; it is in code deciding whether a count is zero. A form field left blank reads back as the empty string, so '' == 0 is true; an empty array arrives as [], so [] == false is true; and if (count == 0) or if (!count) then waves every empty value through a validation that was supposed to reject blanks, which surfaces only at insert time. Switching those comparisons to === with an explicit emptiness check closes the hole. The one loose comparison worth keeping is x == null, because it matches null and undefined together and nothing else."
+    },
+    {
+      "title": "Objects need a key-by-key comparison",
+      "body": "String comparison is not object equality, because key order survives serialisation. JSON.stringify({ b: 1, a: 2 }) produces {\"b\":1,\"a\":2} and JSON.stringify({ a: 2, b: 1 }) produces {\"a\":2,\"b\":1}, so comparing the two strings gives false for two objects holding identical values. A real comparison takes the keys from both sides, sorts them, aligns them, and compares each value with ===, stepping into nested objects and matching arrays by element order. One implementation shared across the codebase beats a slightly different version written on every page that needed one."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Look at the types",
+        "caption": "Loose equality starts converting as soon as they differ."
+      },
+      {
+        "label": "Convert to one type",
+        "caption": "Strings become numbers, objects become primitives."
+      },
+      {
+        "label": "Compare the values",
+        "caption": "The result is often not the one anybody expected."
+      },
+      {
+        "label": "Strict equality skips all of it",
+        "caption": "Different types are simply unequal."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which pair is false under === and true under Object.is?",
+    "options": [
+      "null compared with undefined",
+      "NaN compared with NaN",
+      "0 compared with -0"
+    ],
+    "answer": 1,
+    "explain": "NaN compared with NaN is the case in the question, since === refuses to call a value equal to itself while Object.is treats two NaNs as the same bit pattern. 0 compared with -0 runs the other way: === says 0 === -0 is true and Object.is is the one that separates them, which is the opposite of what was asked. null compared with undefined is unequal under both, because === rejects the type mismatch outright and Object.is does not fold null and undefined into one value either."
+  }
+}

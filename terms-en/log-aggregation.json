@@ -1,0 +1,44 @@
+{
+  "slug": "log-aggregation",
+  "question": "Ten machines keep their own logs. Do I really have to log into each one to find out what happened?",
+  "definition": "Log aggregation collects logs from many machines into one place that can be searched by field.",
+  "example": "The price of structure is easy to measure. The same line as plain text, 2026-12-01T09:14:02.118Z INFO order.created order=88213 user=40217 dur=37ms, is 76 bytes. The same content as key-value JSON with six keys, ts, lvl, msg, order, user and dur_ms, is 108 bytes: 32 bytes more per line, 42% up. At a million lines a day that is about 32 MB a day of extra storage and transfer. What the extra buys is a field to query on: with order as its own key you can pull every line about one order from all ten machines, while as plain text you can only match substrings, and a field that moves position stops matching.",
+  "summary": "Aggregation buys a field to search on: a JSON line costs 32 bytes more than the same text and answers one order's question across ten machines in a single query.",
+  "prompts": {
+    "vague": "We have ten machines and finding anything means logging into them one at a time and scrolling. How do we get the logs into one place?",
+    "precise": "Goal: gather logs in one place and search them by request ID. Boundaries: collection and search only, no change to the format the services log in, one service first. Acceptance: the collection method and the fields it requires; one cross-machine search walked through; how the log volume gets controlled."
+  },
+  "points": [
+    {
+      "title": "Structure has a price you can work out",
+      "body": "The same line is 76 bytes as text and 108 bytes as JSON key-value, so 32 bytes more per line, 42% up, which is 32 MB a day at a million lines. The money is well spent on one thing: fixed key names, so order=88213 can be matched exactly and every machine's line about that order comes back in one search. It is badly spent on something else, whole request bodies or entire stack traces packed into a single field, where a line grows to several kilobytes and the number of answerable questions does not move. A field earns its place by having someone who will query it."
+    },
+    {
+      "title": "Without one shared ID nothing lines up",
+      "body": "Two machines drift tens of milliseconds apart, which is enough for the two lines of one request to arrive out of order, or to land in different seconds. The scene repeats: a payment callback times out, the gateway writes timeout, the order service writes retry, the inventory service writes rollback, three timestamps four seconds apart on three machines, and the only thing that puts them back together is order=88213. A trace ID or a business key is therefore not a nice-to-have, because without one a cross-machine search is a full-text grep plus eyeballing timestamps."
+    },
+    {
+      "title": "One query proves aggregation works",
+      "body": "A running collector does not mean the logs can be found, so the check has to be a real search. Take a business log written a minute ago, copy its trace ID or order number, query the platform by field, and see whether the rows come back from every machine; then query an ID that does not exist and confirm the answer is empty rather than a timeout. A self-hosted stack can be checked with one command: curl -sG 'http://<logs-platform>/loki/api/v1/query_range' --data-urlencode 'query={app=\"checkout\"} |= \"88213\"', where streams and values in the response mean writing and indexing are both connected. When it comes back empty, check that the collector reached that host before rewriting the query."
+    }
+  ],
+  "flow": {
+    "title": "Logs from ten machines into one place",
+    "steps": [
+      { "label": "Each instance writes", "caption": "One structured format, every line carrying the trace ID or business key." },
+      { "label": "Collect and ship", "caption": "A sidecar or agent tails the local files and forwards in batches without blocking requests." },
+      { "label": "Store and index", "caption": "Indexes on labels and fields, so an exact ID match is possible." },
+      { "label": "Search by condition", "caption": "One query across all machines returns every line of one request." }
+    ]
+  },
+  "quiz": {
+    "question": "Ten machines now feed one platform. What matters most for tracing a single request?",
+    "options": [
+      "Every line carrying the same trace ID or business key",
+      "Every service logging at INFO level or above",
+      "Log files rotated to the same size on every host"
+    ],
+    "answer": 0,
+    "explain": "The option \"Every service logging at INFO level or above\" decides which lines get written, not how lines find each other: with the level wide open two lines from one request still line up only by timestamp, and a clock that drifts puts them out of order. \"Log files rotated to the same size on every host\" mistakes a storage detail for a search key: rotation changes when data expires and how much it costs to read, while an indexed platform answers an ID query no matter how the files were cut. Only a shared ID turns three lines from three machines into one story, which is why the field list gets fixed when the first service is onboarded."
+  }
+}

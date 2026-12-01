@@ -1,0 +1,56 @@
+{
+  "slug": "tls-cert",
+  "question": "The certificate is fine in Chrome and broken on a phone. How is that possible?",
+  "definition": "HTTPS uses a certificate to prove the server's identity and to encrypt the transfer, and a misconfigured one is the same as none.",
+  "example": "Write the probe as a small script and one run answers three questions at once: whether the handshake came back authorized, how many certificates the chain carries, and how many days notAfter has left. Pointed at www.mozilla.org from a local machine it returns authorized = true, so the chain and the hostname both passed; the only time bomb left is that day count, which changes daily and therefore belongs in an alert rather than in a document.",
+  "summary": "Put the days remaining into an alarm, install the intermediate certificates alongside the leaf, and keep upgradable mixed content apart from the blockable kind.",
+  "prompts": {
+    "vague": "A user says the site is broken and my browser says it is fine. Are they wrong, or are we?",
+    "precise": "Goal: explain what makes a certificate trusted and how to probe the three things that go wrong. Boundaries: one host, one server configuration; no rotation automation yet. Acceptance: the probe that reports authorised state, chain length and days left; the client behaviour that explains device-specific failures; what renewing in time requires."
+  },
+  "points": [
+    {
+      "title": "Expiry is the top source of outages",
+      "body": "Expiry is not that the site breaks one day, it is that the whole site becomes unavailable at one particular hour, and that hour can be computed well in advance. Connect with the tls module, take notAfter out of getPeerCertificate and subtract today, and the difference in days is the buffer you actually have. It changes every day, which is why its home is the alerting path rather than a line in a document nobody rereads. Thirty days is a reasonable place to start the alarm, because issuing, uploading and verifying the chain again all need hands, and leaving it until the last day means there is no room to do any of it twice."
+    },
+    {
+      "title": "Trust needs the whole chain",
+      "body": "Install only the leaf certificate and forget the intermediate, and the server runs perfectly: desktop browsers often complete the chain themselves, so everything looks normal on the machine you test with. Switch to a phone, or to a strict implementation such as Node or curl, and the same address immediately reports UNABLE_TO_GET_ISSUER_CERT_LOCALLY · unable to get local issuer certificate. That error reproduces locally by emptying the ca store, and what it says is exactly what happened, that the client does not hold the certificate of whoever issued this one. The fix is to add the intermediate to the configuration and then verify again with the same client, not with the browser that was hiding the problem."
+    },
+    {
+      "title": "Mixed content is not all treated alike",
+      "body": "An https page that pulls in http resources is not handled uniformly. The MDN page splits mixed content into two kinds: upgradable content, such as an img source, images referenced from CSS, and audio or video sources, is rewritten to https and fetched, and blockable content, which is scripts, stylesheets and anything that can change how the page behaves, plus everything not on the upgradable list, is discarded. That is why a page looking fine after the switch proves nothing, since those images may be arriving because the browser quietly rewrote their addresses for you, and a client that does not upgrade will show them broken."
+    }
+  ],
+  "flow": {
+    "title": "What a handshake has to hold",
+    "steps": [
+      {
+        "label": "Identity and encryption",
+        "caption": "The certificate says who the other side is, and TLS encrypts the bytes that follow."
+      },
+      {
+        "label": "A complete chain",
+        "caption": "Send only the leaf and a strict client refuses with unable to get local issuer certificate."
+      },
+      {
+        "label": "A matching hostname",
+        "caption": "The certificate covers the names in its SAN entry, so a new subdomain needs a new certificate."
+      },
+      {
+        "label": "A date to act on",
+        "caption": "Days remaining go into an alarm with enough buffer to renew and verify again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Desktop browsers load the site and a phone reports a certificate error. What is the most likely cause?",
+    "options": [
+      "The chain is incomplete because the intermediate certificate is missing",
+      "The certificate has already expired for that address",
+      "The server is responding too slowly to complete the handshake"
+    ],
+    "answer": 0,
+    "explain": "\"The certificate has already expired for that address\" would not separate devices, because expiry is a fact about the server and every client reads the same notAfter value, so desktop and phone would fail together. \"The server is responding too slowly to complete the handshake\" describes slowness, which leaves a connection that never finishes rather than a certificate error during the handshake, so the message does not fit. Only some clients failing points at what each client already holds, and desktop browsers often fetch or cache the intermediate on their own while strict implementations do not, which is why emptying the ca store reproduces the same message."
+  }
+}

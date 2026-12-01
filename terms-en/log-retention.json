@@ -1,0 +1,44 @@
+{
+  "slug": "log-retention",
+  "question": "Keeping a whole year of logs costs real money. Could we just keep seven days?",
+  "definition": "Log retention sets how long each class of log is kept, by what it is used for rather than one blanket period.",
+  "example": "Measure a batch shaped like the real thing: 200,000 lines, 20,043,489 bytes. Compressed with gzip at its highest setting those 20,043,489 bytes come to 1,611,436 bytes, which is 8.0% of the original. Split by level, DEBUG takes 44% of the lines, and keeping INFO and above leaves 55% of the bytes. Put both ratios against a day of traffic and the question splits into two: compression can take out about nine tenths, and the level cut can take out about half.",
+  "summary": "Count the piles before choosing a period: compression takes out about nine tenths of the bytes, and cutting DEBUG at the writer takes out about half of the lines.",
+  "prompts": {
+    "vague": "The logging bill is high, but whenever something breaks we still feel short of logs. What should we actually keep, and for how long?",
+    "precise": "Goal: a retention plan that sets a period per class of log. Boundaries: one service, no changes to how logs are collected, measure each class before deciding. Acceptance: which classes have to be kept long; the layered plan with a period for each; the risk of trimming by volume alone."
+  },
+  "points": [
+    {
+      "title": "Sort by type before picking a period",
+      "body": "Split by level and use, then count each pile: in the same 200,000 lines, DEBUG is 88,890 lines at 44%, INFO 66,666 at 33%, WARN 22,222 at 11% and ERROR 22,222 at 11%. Only after the piles exist does a period make sense, and the piles want different ones: access and debugging logs are counted in days, errors in weeks, audit in years, because how often each pile is queried differs by orders of magnitude. Doing it in the other order produces a single period, and a single period is wrong in both directions at once, seven days being too short the night something breaks and a year being too long for DEBUG nobody has ever read."
+    },
+    {
+      "title": "Past the deadline, archive instead of delete",
+      "body": "How large one message can be has a source: RFC 5424 has a transport receiver accept messages of at least 480 octets and asks it to support 2048. At that 2048 upper bound, a hundred million messages a day is 204.8 GB of raw volume, which is too much to keep hot and far too much to throw away: a log that sits in cold storage for a year gets read once, on the day it matters. Moving past the deadline to cheaper storage turns a permanent loss into a few minutes of waiting, which is a trade worth taking before trimming anything."
+    },
+    {
+      "title": "Compression and the level cut do different jobs",
+      "body": "Compare the two moves side by side. Compression keeps everything and makes it smaller: gzip at its highest setting takes 20,043,489 bytes down to 1,611,436, which is 92% saved. Cutting the level keeps only what is worth keeping: dropping DEBUG removes 44% of the lines and leaves 55% of the bytes. They do not compete, and they are not equal either, since compression does not change what it costs to write or index a line while the volume is still there. Blocking DEBUG at the writer lowers storage, indexing and query cost together."
+    }
+  ],
+  "flow": {
+    "title": "Logs sorted by what they are for",
+    "steps": [
+      { "label": "Split into piles", "caption": "Access, errors, audit and debugging counted separately." },
+      { "label": "Set a period per pile", "caption": "Long enough for debugging, short for debug-level chatter." },
+      { "label": "Archive to cold storage", "caption": "Past the deadline the bytes move somewhere cheaper, they do not disappear." },
+      { "label": "Audit stays put", "caption": "Compliance sets its own floor, and that pile is not trimmed." }
+    ]
+  },
+  "quiz": {
+    "question": "When choosing a retention period per class of log, what should be looked at first?",
+    "options": [
+      "The daily write rate, so the fastest writers expire first",
+      "The field format, since uniform lines are easier to manage",
+      "Who queries each class and when, plus any compliance floor"
+    ],
+    "answer": 2,
+    "explain": "The option \"The daily write rate, so the fastest writers expire first\" answers what costs money and skips what the period is for: DEBUG is usually the fastest writer and the first class worth cutting, so ordering by rate would put the least valuable logs in the longest-lived pile. \"The field format, since uniform lines are easier to manage\" has nothing to do with how long a log should live, and changing the format only breaks the queries written against the old one. What decides a period is the reading pattern, audit by year, troubleshooting by week, debug by day, and rate and format both sit behind that."
+  }
+}

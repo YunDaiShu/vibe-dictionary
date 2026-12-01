@@ -1,0 +1,44 @@
+{
+  "slug": "generator",
+  "question": "A function can stop halfway and pick up from the same place later. What makes that work?",
+  "definition": "A generator function produces values one at a time, suspending at each yield and resuming when asked.",
+  "example": "Calling a generator function runs none of its body: nothing prints, no request goes out, no array is built. Running one shows the order plainly. After const it = g() there is no output at all; it.next() is what enters the body, stops at yield 1 and returns {value:1, done:false}; breaking out of for (const x of g()) runs the body's finally block immediately, because leaving a for...of calls return() on the iterator; calling next() once more returns {done:true} with value undefined. Those four moves decide where this fits: asking for one value at a time, not computing the whole thing before the first read.",
+  "summary": "A generator splits computing from taking: the call only builds an iterator and next() enters the body. What it saves is data resident at one moment, not total work.",
+  "prompts": {
+    "vague": "I have a huge list to walk through and computing it all up front freezes the page. Someone said a generator hands values over a bit at a time?",
+    "precise": "Goal: turn one big job into values produced on demand with a generator. Boundaries: change this one traversal, keep the data structure, add no library. Acceptance: show where yield suspends; give the code that takes values one at a time; demonstrate that the page stays responsive while the large input is being processed."
+  },
+  "points": [
+    {
+      "title": "First, find out when the body runs",
+      "body": "Do not read the comments to decide whether code is lazy, put a console.log in it and watch. After function* g(){ console.log('body-enter'); yield 1; }, the call const it = g() prints nothing; it.next() prints body-enter and returns {value:1, done:false}; and breaking inside a for...of runs the finally block at once, since leaving the loop calls return(). Those three outputs answer the question of where the pause is: the body is inert until the first next(), it stops at yield, and return() or throw() from outside can end it early."
+    },
+    {
+      "title": "Lazy does not cut total work",
+      "body": "The common accident is treating it as a performance switch: replace the loop with a generator and then spread it anyway, so [...gen()] holds exactly what the array held, with one more object in between. A real case is exporting a million-row CSV: after switching to yielding row by row the code still wrote [...rows], the array still lived in full, peak memory did not move and an extra iterator was added on top. What a generator saves is the amount of data alive at the same instant, so the consumer has to be streaming too: write inside the for...of, or feed a writable with for await, and never land the whole thing in an array on the way."
+    },
+    {
+      "title": "It sets a rhythm, not an async boundary",
+      "body": "A plain generator resumes when the caller calls next(), and the value from yield arrives synchronously. An async generator can await between yields, and for await waits for each promise, which suits pulling remote pages. Three things get mixed up here: an array computes everything and then iterates, a generator gives a value whenever you ask, an async generator does the same but may wait between values. The deciding question is where the data lives: already in memory, use an array; computed locally, use a generator; fetched a page at a time, use an async generator with for await."
+    }
+  ],
+  "flow": {
+    "title": "One run, taken a piece at a time",
+    "steps": [
+      { "label": "The call does not run anything", "caption": "Calling a generator function only creates an iterator; the body has not started." },
+      { "label": "next() runs to the yield", "caption": "Execution stops at yield and hands back the current value with done set to false." },
+      { "label": "next() again carries on", "caption": "It resumes after the last pause instead of starting over." },
+      { "label": "Exhausted means finished", "caption": "done turns true, value is undefined, and that iterator is spent." }
+    ]
+  },
+  "quiz": {
+    "question": "When does the body of a generator function start running?",
+    "options": [
+      "At the moment the function is called",
+      "At the moment its result is awaited",
+      "On the first next() call or the first value taken"
+    ],
+    "answer": 2,
+    "explain": "The option \"At the moment the function is called\" treats a generator like an ordinary function: the call only builds an iterator object, and the entire body sits behind the first next(), so a console.log on the first line of that body prints nothing when you call it. \"At the moment its result is awaited\" merges generators with async: await applies to a promise and has nothing to do with whether execution pauses, and a plain generator with no await in it still stops at yield perfectly well. Execution starts on the first next(), which is also the first time anything except finally in that body gets to run."
+  }
+}

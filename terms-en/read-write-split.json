@@ -1,0 +1,56 @@
+{
+  "slug": "read-write-split",
+  "question": "Read traffic is close to overwhelming the database. Can I just add machines?",
+  "definition": "Read-write splitting sends writes to the primary and spreads reads over replicas, using copies to carry the query load.",
+  "example": "One primary takes every write and two replicas answer the queries. The primary stops spending its day on lookups and the replicas each carry a share, which is the part that adding a machine is meant to buy in the first place.",
+  "summary": "Writes go to the primary and reads spread over a few replicas, which is how a query load stops landing on one machine. Replication delay is the price, and a read right after a write is where it shows.",
+  "prompts": {
+    "vague": "Our query volume is twenty times the write volume and the database is about to fall over. Would adding replicas help?",
+    "precise": "Goal: route reads to replicas and handle replication lag. Boundaries: the read path only; writes stay on the primary; latency-sensitive queries have to be able to go back. Acceptance: give the typical scale of replication delay; say how a read right after a write is handled; show the query rate before and after the split."
+  },
+  "points": [
+    {
+      "title": "Delay is the price",
+      "body": "Replication is not synchronous, so a read from a replica immediately after a write can return the older row. Nothing is broken and no data is lost, the copy simply has not been told yet. Any design that forgets this produces stale reads on exactly the pages where being wrong is most visible."
+    },
+    {
+      "title": "A read right after a write goes back to the primary",
+      "body": "Look up an order on its confirmation page from a replica and the user is told the order does not exist. Those reads go to the primary, or carry a version, or ride a few seconds of stickiness placed on the user. What they must not do is go to a replica on the assumption that a copy refreshed a moment ago is current."
+    },
+    {
+      "title": "A replica is not a backup",
+      "body": "A delete typed into the primary is replicated everywhere, and replication copies the mistake as faithfully as it copies anything else. The backups have to be separate objects on a separate schedule, because a replica is not a way to undo anything and the very error you most want to recover from is the one it has already received."
+    }
+  ],
+  "flow": {
+    "title": "Which node sees the request",
+    "steps": [
+      {
+        "label": "A write arrives",
+        "caption": "Primary only, and the primary produces the log."
+      },
+      {
+        "label": "The log replays downstream",
+        "caption": "Replicas apply it with a lag of milliseconds to seconds."
+      },
+      {
+        "label": "Reads spread out",
+        "caption": "Queries go to replicas and primary load drops."
+      },
+      {
+        "label": "Read straight after a write",
+        "caption": "Might be the old row, so this one goes back to the primary."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An order was just placed and the order page says it does not exist. What is the likely cause?",
+    "options": [
+      "The cache was never invalidated",
+      "The read went to a replica that has not caught up",
+      "The order was never written successfully"
+    ],
+    "answer": 1,
+    "explain": "\"The cache was never invalidated\" would show an old order rather than a missing one, since a stale cache entry returns a previous value and there is no previous value for an order created a second ago. \"The order was never written successfully\" is worth ruling out first, and the write reporting success rules it out; had the insert failed there would be nothing for the page to look for. Replication lag of tens to hundreds of milliseconds explains the rest, because the read landed on a copy that does not have the row yet, so that lookup has to go to the primary."
+  }
+}

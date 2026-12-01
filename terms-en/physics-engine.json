@@ -1,0 +1,56 @@
+{
+  "slug": "physics-engine",
+  "question": "When the character falls in a curve, should I work gravity out myself or leave it to the engine?",
+  "definition": "A physics engine handles gravity, collisions and how force passes through a body, so all you supply is the properties.",
+  "example": "Give a crate a mass and a friction value, numbers and nothing else, and whether it stays put on a slope or slides down comes out of the engine's arithmetic instead of a formula written by hand. Set the properties and the crate falls, lands on the next crate and rolls off the edge on its own, with none of that behaviour scripted anywhere in the game code.",
+  "summary": "You supply mass and friction, and the engine makes things fall, pile up and roll away. Keep the movement you care about in your own code and borrow the engine for the collisions.",
+  "prompts": {
+    "vague": "I want crates that feel heavy and can stack and roll, do I have to write all the formulas myself?",
+    "precise": "Goal: decide which motion belongs to the physics engine and which stays hand-written. Boundaries: discuss only motion and collision ownership, with no changes to the rules or the numbers; do not turn every object into a rigid body. Acceptance: say which behaviour appears for free once the engine owns it; give the choice for the character and for the scene props separately; explain why handing everything over costs the feel."
+  },
+  "points": [
+    {
+      "title": "Usually do not hand the whole character to the engine",
+      "body": "The feel of a platformer comes from acceleration and jump height being controlled precisely, and a full handover turns both slippery and floaty. The common arrangement is to move the character in your own code and borrow the engine only for collision queries and for the slope it reports."
+    },
+    {
+      "title": "A fixed step is steadier",
+      "body": "Advance physics in small fixed steps and let the frame interval decide how many to run, and stacking and rolling stop speeding up and slowing down. Running physics on a varying delta tends to produce jitter first and tunnelling later, and neither one is easy to trace back to the timestep."
+    },
+    {
+      "title": "Stacking will shake, and it wants tuning",
+      "body": "A few dozen crates piled together keep the solver readjusting, which looks like the pile is breathing while it sits still. Raising the solver iteration count and letting bodies sleep does more than repeatedly editing gravity, which is the first dial everyone reaches for."
+    }
+  ],
+  "flow": {
+    "title": "What the engine does inside one frame",
+    "steps": [
+      {
+        "label": "You set the properties",
+        "caption": "Mass, friction and restitution, all of them just numbers"
+      },
+      {
+        "label": "The engine advances time",
+        "caption": "Gravity and velocity resolve into the next position"
+      },
+      {
+        "label": "It resolves collisions",
+        "caption": "Who is pressing on whom, and who gets pushed out of the way"
+      },
+      {
+        "label": "Results go back to the picture",
+        "caption": "Position and angle sync onto the object that gets drawn"
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a platformer, how should the character's left and right movement and its jump normally be handled?",
+    "options": [
+      "Entirely by the physics engine, jump included",
+      "Not handled at all, and judged by eye from the picture",
+      "Written by hand, with the engine borrowed only for collision queries"
+    ],
+    "answer": 2,
+    "explain": "Jump height, air control and the cushioning on landing are feel details that want precise control, and a general solver's version of them arrives slippery and floaty, so hand-written movement plus the engine's collision result is the usual compromise between feel and stability on the other side. Entirely by the physics engine, jump included is exactly that full handover, and the feel is the thing it spends. Not handled at all, and judged by eye from the picture ends with the character walking through walls."
+  }
+}

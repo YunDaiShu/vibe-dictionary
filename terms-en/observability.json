@@ -1,0 +1,44 @@
+{
+  "slug": "observability",
+  "question": "Users say the site is slow and every dashboard is green. What am I supposed to look at?",
+  "definition": "Observability is answering what the system did from its metrics, logs and traces together.",
+  "example": "A user reports a slow page while the panels stay green, and what is missing is resolution. Take 200 QPS and a 1% trace sampling rate: 172,800 traces a day, so the complaint is very likely inside that set, and walking the call tree shows 1.15 of the 1.2 seconds spent in the database. Keep the same system and push sampling to one in ten thousand and 1,728 traces remain, so the complaint is probably not among them and the only sentence available is that P95 is normal. The first step is not another tool, it is keeping the thread of a single request.",
+  "summary": "Metrics say whether something is wrong, logs say which request, traces say which step, and the sampling rate decides whether the bad request still exists at all.",
+  "prompts": {
+    "vague": "The site is slow now and then and users complain, but we cannot see anything wrong on our side. How are logs, metrics and tracing meant to fit together?",
+    "precise": "Goal: use the three kinds of data to say which step is slow. Boundaries: connect to what already exists, change no business logic, cover one critical path first. Acceptance: which question each kind of data answers; a slow request traced end to end; which of the three is currently missing."
+  },
+  "points": [
+    {
+      "title": "Three kinds of data, three questions",
+      "body": "Ask the same failure three times and the answers differ. Metrics answer how many requests are affected, being aggregates in which the individual has been averaged away. Logs answer which request it was, provided they carry the same identifier. Traces answer which step inside that request was slow. OpenTelemetry calls all three signals (opentelemetry.io/docs/concepts returned HTTP 200 when checked), and the word is doing work: they are three projections of one request rather than three separate monitoring products. With metrics alone you know something got slower and nothing about where."
+    },
+    {
+      "title": "The request ID is what holds it together",
+      "body": "The test can be made very concrete: pick any moment a user complained and try, using logs alone, to find that one request within three minutes. Failing it means the identifier is missing rather than the tool. The fix is one trace_id generated at the gateway, written into every hop's log and put into the body of the alert, so an ID copied out of an alert joins the three sources in one move. Without it the only remaining method is to guess by timestamp, and two requests arriving in the same millisecond are then impossible to tell apart."
+    },
+    {
+      "title": "The sampling rate decides what can be caught",
+      "body": "A real search that failed: sampling was cut to one in ten thousand to save storage, 1,728 traces a day remained, the complained-of request was not among them, and the platform offered only normal requests tens of milliseconds either side. It was located by adding logs and shipping a release. Sampling has a cost and the cost lands on the tail, which is where the failures are, because the requests that go wrong are the few. Either keep the rate high enough to catch single cases, or force full sampling for errors and slow requests, but do not trade the only evidence away for storage."
+    }
+  ],
+  "flow": {
+    "title": "Three views, three questions",
+    "steps": [
+      { "label": "Metrics spot it", "caption": "P95 sits at 200 ms and every panel is green." },
+      { "label": "Logs find the sample", "caption": "Search by trace_id and one slow request comes back." },
+      { "label": "The trace locates the step", "caption": "The call tree shows the database taking 1.15 s." },
+      { "label": "Metrics confirm the fix", "caption": "Once P99 at the tail comes back down it counts as solved." }
+    ]
+  },
+  "quiz": {
+    "question": "P95 looks normal and users still complain. What is worth adding first?",
+    "options": [
+      "More logs from the same endpoints",
+      "Tracing that pins one request to its steps",
+      "A larger instance for the same service"
+    ],
+    "answer": 1,
+    "explain": "The option \"More logs from the same endpoints\" adds volume at the same resolution: another million lines still says someone was slow, and without a call tree per request it cannot answer where the 1.2 seconds went, while the search cost rises and the one line that matters gets buried deeper. \"A larger instance for the same service\" scales before locating: P95 being normal means most requests are fine, so the slow few are probably stuck on a downstream call or a single slow query, and more capacity only spreads the same wait across more machines. What turns one complaint into a located step is a trace of that request."
+  }
+}

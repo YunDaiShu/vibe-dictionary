@@ -1,0 +1,56 @@
+{
+  "slug": "prompt-template",
+  "question": "The same task runs in ten different places and I keep copying the prompt and editing it by hand. How do people keep that under control?",
+  "definition": "A prompt template separates the fixed structure from the changeable slots and fills the slots from parameters.",
+  "example": "One prompt split in two halves. The fixed half carries the role, the output format and the lines that must not be crossed. The changeable half is two slots, one for the document and one for the task. Ten scenarios fill those two slots and nothing else, so the format constraint cannot be edited away by accident in scenario seven. The other half of the design is what happens when a slot arrives empty: it should stop the call, not go out as a blank.",
+  "summary": "Fixed structure stays in the template, content arrives only through slots, and a missing slot stops the call instead of quietly becoming empty text.",
+  "prompts": {
+    "vague": "Every team has copied the prompt into their own file and they all drift a little. Can we make one shared version without people having to fight it?",
+    "precise": "Goal: one template shared by ten call sites, with the variable parts explicit. Boundaries: the role, the output format and the prohibitions live in the template and are not parameters; only the document and the task are slots. Acceptance: a diff after changing one slot that touches one line, the behaviour when a slot is missing, and the count of call sites that made the template worth having."
+  },
+  "points": [
+    {
+      "title": "The diff is the test",
+      "body": "Whether the split worked has a hard check: change the content of one slot and the diff should show one line. While slots and rules sit in the same paragraph, rewording a placeholder tends to move the sentences about the output format along with it, the shape of the answer changes, and all ten scenarios go back through review. Once they are separated the template barely moves, the edits land in the call arguments, and the regression surface shrinks from a whole prompt to a single filled value."
+    },
+    {
+      "title": "A missing slot has to raise",
+      "body": "Filling a missing slot with an empty string is the expensive kind of quiet. The model has to guess what belonged there, the output drifts from scenario to scenario, and the drift follows no pattern you can reproduce. The tooling already has an answer: the Jinja documentation describes StrictUndefined as the class that disallows all operations beside testing whether the value is undefined, so printing, iterating or comparing raises instead of rendering. That failure is the one you want, early and at a named line, rather than a prompt with a hole in it reaching a model."
+    },
+    {
+      "title": "Do not build one for a single caller",
+      "body": "A template with one call site is a layer of indirection bought for nothing: the next reader has to open the template, match the placeholders to the arguments, and reconstruct what the model actually receives. Counting settles it. A template name that appears once in the code is over-abstraction; five or more call sites with the same slot structure is worth extracting. Slot count is the second clue. A template with a dozen required slots is usually two different tasks wearing one coat, and splitting it is the fix."
+    }
+  ],
+  "flow": {
+    "title": "How one template turns into one prompt",
+    "steps": [
+      {
+        "label": "Fix the structure",
+        "caption": "Role, output format and the lines that must not be crossed stay in the template."
+      },
+      {
+        "label": "Leave the slots",
+        "caption": "The document and the task are placeholders, not sentences someone edits."
+      },
+      {
+        "label": "Fill at call time",
+        "caption": "A missing slot raises there; it never renders as empty text."
+      },
+      {
+        "label": "Version the template",
+        "caption": "A change to the template has to be traceable from the output it produced."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A slot arrives without content in the middle of a run. What should the template do?",
+    "options": [
+      "Leave it blank and let the model fill the gap",
+      "Reuse the content from the previous call",
+      "Raise an error at render time and stop"
+    ],
+    "answer": 2,
+    "explain": "Leave it blank and let the model fill the gap hands an empty position to something that guesses, and it guesses from whatever context is nearby, so the same prompt can produce different content on two calls and neither is reproducible. Reuse the content from the previous call spreads the mistake instead of stopping it: the previous document belongs to the previous scenario, the mixed output looks entirely normal, and a wrong answer that looks normal is harder to find than a crash. The point of a template is determinism, so the slot being empty is exactly the case that has to fail loudly."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "game-perf",
+  "question": "The game stutters. Where do I start, short of rewriting all of it?",
+  "definition": "Game profiling cuts one frame into its parts to find the part that is slowing the picture down.",
+  "example": "When the picture stutters the first instinct is that the code is bad and wants rewriting. Measuring is cheaper: put a timer around the parts of a frame, run it for thirty seconds and take the average, and the part eating most of it is on the screen. The answers cluster more than people expect, one frame allocating a pile of objects every time, too many particles, path finding for the whole map running every frame, and once the part is known the fix is often a few lines. The same numbers serve as the acceptance, milliseconds per frame before and after instead of a claim that it feels faster.",
+  "summary": "Profile before changing anything: time the parts of a frame, look at the longest frame rather than the average, change only the part eating most of it, measure again to accept the result, and always measure on a phone.",
+  "prompts": {
+    "vague": "The game runs badly. Please optimise it for me.",
+    "precise": "Goal: find the part of the frame that costs the most time and bring it down until the stutter is gone. Boundaries: only the part that was measured; no other logic or visuals touched; no new dependency. Acceptance: the average cost per frame before and after, both recorded on the same device; two minutes of continuous play on a phone without an obvious hitch; gameplay and feel unchanged by the work."
+  },
+  "points": [
+    {
+      "title": "Measure, do not guess",
+      "body": "The cause usually sits somewhere unexpected, since the drawing gets blamed when the real cost is an object allocated every frame, or the algorithm gets blamed when the particle count is the problem. A timer around a few sections costs a minute and saves half a day of guessing, and without one a change cannot be shown to have helped at all. In one run on one phone, the same build measured 22 milliseconds per frame, 12 after the particle objects were reused instead of rebuilt, and 8 after the particle count came down from two hundred to eighty, with the picture looking much the same."
+    },
+    {
+      "title": "Look at the longest frame",
+      "body": "An average of 8 milliseconds per frame reads beautifully and hides the case that matters, because one frame every two seconds taking 60 milliseconds is felt as a regular hitch rather than as an average. So besides the mean, look at when the longest frames happen, which usually lines up with something being triggered at that moment, a level starting, a sound bank loading, a wave of enemies appearing."
+    },
+    {
+      "title": "Measure on a phone",
+      "body": "An effect that runs smoothly on a desktop can stutter on a phone, where both compute and cooling are a long way behind. Before release, two minutes of play on one mid-range phone is the cheapest acceptance there is, and shipping on desktop measurements alone hands the problem to players to find for you."
+    }
+  ],
+  "flow": {
+    "title": "Measure, change, measure again",
+    "steps": [
+      {
+        "label": "Time each part",
+        "caption": "Input read, state updated, picture drawn, one number each."
+      },
+      {
+        "label": "Look at the frames, not the mean",
+        "caption": "The average can look fine while one long frame hitches."
+      },
+      {
+        "label": "Change only the biggest part",
+        "caption": "No refactoring on the way past, one thing at a time."
+      },
+      {
+        "label": "Measure again and compare",
+        "caption": "If the number did not move, the change earned nothing and comes out."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should be done first about the stutter?",
+    "options": [
+      "Turn the graphics settings down as far as they go",
+      "Time the parts of a frame and find the one eating the most",
+      "Rewrite all of the code from the beginning"
+    ],
+    "answer": 1,
+    "explain": "\"Turn the graphics settings down as far as they go\" trades looks for frame rate in a way that may never touch the real bottleneck, and afterwards it still would not say what the bottleneck was. \"Rewrite all of the code from the beginning\" swaps one unknown for a month of unknowns and leaves no way to show the new version is faster than the old one. Timing the parts of a frame answers where the time actually goes, and the same numbers then accept the fix."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "prototype-chain",
+  "question": "The method is not on the object, yet calling it works. Where is it coming from?",
+  "definition": "The prototype chain is the lookup an object performs upward until it finds a property or runs out of prototypes.",
+  "example": "Write class A with a hello method, let class B extend A, and inspect an instance. Object.keys on the new B() returns an empty array and Object.hasOwn(instance, 'hello') is false, so the method is nowhere on the object itself. Then walk the links: Object.getPrototypeOf(instance) is B.prototype, Object.getPrototypeOf(B.prototype) is A.prototype, Object.getPrototypeOf(A.prototype) is Object.prototype, and Object.getPrototypeOf(Object.prototype) is null. Four links, and that null is where an unsuccessful lookup ends.",
+  "summary": "Lookup goes up one link at a time, stops at the first hit, and finishes at null. The same mechanism that makes methods work for every instance at once is what makes a stray write to a prototype visible everywhere, which is why the chain matters as much when debugging as when designing.",
+  "prompts": {
+    "vague": "Where are these methods actually kept? The object looks empty when I print it.",
+    "precise": "Goal: explain property lookup along the prototype chain and where it stops. Boundaries: the lookup rules only; no inheritance implementation detail; no framework involved. Acceptance: trace one lookup path link by link; explain why editing a prototype changes every instance; name a pattern that pollutes the prototype without meaning to."
+  },
+  "points": [
+    {
+      "title": "An own property shadows an inherited one",
+      "body": "The empty key list and the false own-property check are correct answers, not a bug: the instance owns nothing and borrows everything. Assigning hello on that instance creates an own property that wins for that object only, and deleting it later restores the inherited method. Confusing the two layers is how code ends up editing a class when the intent was to fix one object."
+    },
+    {
+      "title": "One prototype, every instance",
+      "body": "Methods live on the shared prototype, so a change there reaches instances that already exist, including the ones already on screen. That is the feature, and it is also the incident: a polyfill or a helper library that writes onto a built-in prototype changes how every object in the process answers, and the symptom appears in code that was never edited."
+    },
+    {
+      "title": "Walking the chain is the diagnostic",
+      "body": "When a method appears from nowhere, comparing Object.getPrototypeOf step by step against the classes you wrote identifies the link that introduced it in about four lines, and it distinguishes a subclass method from a built-in one from a polluted root. The chain ends at null, so the walk always terminates and always gives an answer."
+    }
+  ],
+  "flow": {
+    "title": "One lookup, four links",
+    "steps": [
+      {
+        "label": "Ask the instance",
+        "caption": "Own properties are checked first, and here there are none."
+      },
+      {
+        "label": "Step to the class prototype",
+        "caption": "The first getPrototypeOf hop reaches B.prototype."
+      },
+      {
+        "label": "Step to the parent prototype",
+        "caption": "The second hop reaches A.prototype, where hello is found."
+      },
+      {
+        "label": "Stop at null",
+        "caption": "A miss keeps walking to Object.prototype and then to null."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When a property is missing everywhere, where does the lookup end?",
+    "options": [
+      "At the last prototype it checked, which returns undefined for the key",
+      "At the instance's own keys, which are scanned a second time on the way back",
+      "At null, one link past Object.prototype, where the chain has no more links"
+    ],
+    "answer": 2,
+    "explain": "At the last prototype it checked, which returns undefined for the key stops one link too early: Object.prototype is itself a link that gets checked, and its prototype is what terminates the search, so the value comes from a place past the last prototype that holds anything. At the instance's own keys, which are scanned a second time on the way back describes a return trip that does not exist, since lookup only travels upward and an own property would have been found on the first check. The walk ends at null, the prototype of Object.prototype, and that is what makes the chain finite."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "passkey",
+  "question": "I sign in with a glance instead of typing a password. How is that safer?",
+  "definition": "A passkey is a sign-in credential built on a key pair: the private key stays on the device and the server keeps only the public key.",
+  "example": "Registration generates a key pair on the phone. The private key stays in the secure chip and the public key goes to the server. The next sign-in unlocks the private key with a fingerprint, signs a challenge, and the server accepts the signature. A phishing site collects a signature that verifies against nothing, because it holds no matching private key.",
+  "summary": "Passkeys sign in with a key pair: the private key never leaves the device, the challenge is single-use and short-lived, and a lost device still needs a password path back.",
+  "prompts": {
+    "vague": "A passkey is basically fingerprint login, right? Same thing as the face unlock we already had?",
+    "precise": "Goal: add passkey sign-in to the login page. Boundaries: one more sign-in method only; the password and the recovery path stay; no cross-device migration flow. Acceptance: after registration the platform biometric signs in; the server stores only public keys; the challenge is single-use and expires; environments that do not support it hide the option."
+  },
+  "points": [
+    {
+      "title": "The private key never leaves the device",
+      "body": "Across a whole sign-in only the public key, the challenge and the signature travel. Dump the user table and the public keys in it cannot be turned into a sign-in, so credential stuffing against this endpoint has nothing to stuff. The attack that made password reuse expensive simply has no material to work with."
+    },
+    {
+      "title": "The challenge has to be single-use",
+      "body": "Each attempt gets a fresh random challenge with an expiry, and it is spent when used. A fixed or reusable challenge can be recorded and replayed, and one intercepted signature then signs in forever, which removes the property that made the scheme worth building in the first place."
+    },
+    {
+      "title": "Keep a way back in",
+      "body": "A lost device, a new phone, a system reset: all three make a passkey unusable. Keep a password or a recovery code as the fallback and say so at registration. Otherwise one phone replacement costs someone the account permanently, and the support desk has no path that ends in the user getting their data back."
+    }
+  ],
+  "flow": {
+    "title": "One passkey sign-in",
+    "steps": [
+      {
+        "label": "Register a key pair",
+        "caption": "The private key is generated on the device and stays there."
+      },
+      {
+        "label": "Upload the public key",
+        "caption": "The server stores only the public half."
+      },
+      {
+        "label": "Sign the challenge",
+        "caption": "A single-use random string, answered with a signature."
+      },
+      {
+        "label": "Verify and sign in",
+        "caption": "The public key checks the signature; nothing else is needed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a passkey resist a phishing site?",
+    "options": [
+      "The signature is bound to the real site origin, so a copy is useless",
+      "Because the password it replaces is much longer",
+      "Because a code has to be typed in every time"
+    ],
+    "answer": 0,
+    "explain": "The signature is scoped to the origin, and a browser only signs a challenge for the domain it is actually on, so what a phishing page collects verifies nowhere. \"Because the password it replaces is much longer\" argues from length, which is not the mechanism in play: there is no password to be long, and a long one still gets typed into whichever site asks for it. \"Because a code has to be typed in every time\" describes one-time codes, which a real-time phishing proxy relays as easily as it relays anything else, while the passkey never produces a value that can be passed on."
+  }
+}

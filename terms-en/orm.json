@@ -1,0 +1,56 @@
+{
+  "slug": "orm",
+  "question": "The assistant told me to use an ORM and stop writing SQL. Is that good advice?",
+  "definition": "An ORM maps database tables onto objects in code, so method calls stand in for hand-written SQL.",
+  "example": "User.findAll({where:{active:true}}) stands in for a SELECT that spells out the same condition. What the call does not show is the statement it produces, which is the part worth reading before you trust it on a table that has grown.",
+  "summary": "Objects and methods replace hand-written SQL, one call for one query. What the call hides is the query it generates, so read that before deciding the call is cheap.",
+  "prompts": {
+    "vague": "We use an ORM, and my queries come back with columns I never asked for, and some of them are slow. Should we stop using it, and when do I write raw SQL?",
+    "precise": "Goal: state where an ORM helps and give both versions of this one query. Boundaries: no new dependencies; no schema change; only this list query gets optimised. Acceptance: show the ORM version and the raw SQL version; explain how column selection avoids fetching too much; attach a plan or a timing comparison; explain how N+1 arises."
+  },
+  "points": [
+    {
+      "title": "What it saves is boilerplate",
+      "body": "The repeated create, read, update and delete work disappears, and simple CRUD gets meaningfully shorter. That is the actual offer. It is not a claim that the statement underneath is better than the one you would have written, and treating it as one is where the arguments about ORMs usually go wrong."
+    },
+    {
+      "title": "What it hides is the real cost",
+      "body": "One method call can turn into dozens of queries. Without reading the generated SQL you do not know what you are paying: a list page that looked like one query shows up in the slow log as a hundred, and the method name gave no hint that it would."
+    },
+    {
+      "title": "Complex queries should not be forced through it",
+      "body": "Multi-table aggregates and window functions written through an ORM tend to be harder to read than the SQL and easier to make slow. Reaching for raw SQL on those is a professional call, not laziness. Migrations belong in the repository too: a schema change that only exists as clicks in a client cannot be replayed, so a new environment, a rollback and a second developer all run into it eventually."
+    }
+  ],
+  "flow": {
+    "title": "Where the queries come from",
+    "steps": [
+      {
+        "label": "Read the parent rows",
+        "caption": "One query returns 100 users."
+      },
+      {
+        "label": "Fetch each relation",
+        "caption": "One more query per user, 101 in total."
+      },
+      {
+        "label": "Switch to eager loading",
+        "caption": "A single join brings the relations back with them."
+      },
+      {
+        "label": "Cost moves to writes",
+        "caption": "For complex reads, raw SQL is often clearer and faster."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most common performance trap in an ORM?",
+    "options": [
+      "It does not support transactions",
+      "It cannot paginate results",
+      "N+1 queries: one extra request per row in a loop"
+    ],
+    "answer": 2,
+    "explain": "\"It does not support transactions\" is not true of the ORMs in use, which wrap statements in transactions and some of which add a transaction callback on top. \"It cannot paginate results\" is wrong as a rule too, since pagination is a limit and an offset and every one of them exposes it. The trap is N+1: load a list, then touch a relation on each row, and one query becomes one plus N, which collapses as the list grows. The fix is eager loading or a single join, and the way to see it is to switch query logging on and read the SQL instead of trusting the method name."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "workspace",
+  "question": "Four packages in one repository, each with its own copy of the same library. How do we stop that?",
+  "definition": "A workspace is one managed space for several packages, sharing dependencies and configuration.",
+  "example": "Four packages, one dependency version, one set of scripts, and cross-package references resolved to local links rather than to the registry. Shared scripts live at the root and each package calls them, so the build script exists once instead of four times with three different flags. Past ten packages, group them into directories, because a flat list of members gets too long to navigate and the package a person wants stops being findable. Scripts and docs behind one root entry point, and a new contributor is productive on the first day.",
+  "summary": "The workspace is a claim that these packages are released together and developed together. Every benefit, from one dependency version to atomic refactors, comes from that claim being true, and the costs appear the moment somebody wants one package to move on its own.",
+  "prompts": {
+    "vague": "We have four packages in one repo and the versions keep drifting. Should we use a workspace?",
+    "precise": "Goal: design the workspace layout for several packages. Boundaries: multi-package management only; no framework introduced. Acceptance: packages reference each other locally; dependency versions are unified; scripts run from one entry point; package boundaries are explicit; build order is correct; publishing stays independent."
+  },
+  "points": [
+    {
+      "title": "One version of a dependency is the product",
+      "body": "Duplicated copies are the failure the workspace removes: two packages resolving two versions of the same library produce two copies of its state, two instanceof checks that disagree, and a bug report that cannot be reproduced in the other package. A single resolved version at the root makes the runtime behave the same way everywhere, which is the reason the setup exists."
+    },
+    {
+      "title": "Local links make refactors atomic",
+      "body": "When package B imports package A through a link instead of a published version, a change to A's signature and the corresponding change in B land in one commit and one review. Without the link, the same change is a release, a version bump, and a window in which the published packages disagree, which is exactly the window where the bug appears."
+    },
+    {
+      "title": "Publishing stays independent",
+      "body": "Sharing a repository does not mean shipping as one artefact, and a workspace that flattens publishing into a single release gives up the ability to fix one package for one consumer. Version numbers, changelogs and release timing stay per-package, while dependency resolution and scripts are shared, and keeping that line clear is what stops the workspace from becoming a monolith with extra steps."
+    }
+  ],
+  "flow": {
+    "title": "What the shared space actually shares",
+    "steps": [
+      {
+        "label": "Members are listed",
+        "caption": "The root declares which directories are packages."
+      },
+      {
+        "label": "Dependencies resolve once",
+        "caption": "One version of each library for every member that asks for it."
+      },
+      {
+        "label": "Scripts run from the root",
+        "caption": "Build, test and lint defined once and invoked per package."
+      },
+      {
+        "label": "Packages link locally",
+        "caption": "An internal import resolves to the working copy, not the registry."
+      },
+      {
+        "label": "Releases stay per package",
+        "caption": "Version numbers and publish timing are not merged."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a workspace give four packages in one repository?",
+    "options": [
+      "One dependency version, one script entry point, and local links between packages",
+      "One published artefact, since a workspace bundles every member into a single release",
+      "One branch per package, so a shared package can be reverted without touching the others"
+    ],
+    "answer": 0,
+    "explain": "One published artefact, since a workspace bundles every member into a single release confuses sharing a repository with shipping one package, and giving up per-package releases means a fix for one consumer has to wait for everything else. One branch per package, so a shared package can be reverted without touching the others describes a branching habit rather than a workspace, and reverting a shared package alone is precisely what the local link makes hard to do safely. What the space really shares is resolution and tooling, along with the local links that make a cross-package change a single commit."
+  }
+}

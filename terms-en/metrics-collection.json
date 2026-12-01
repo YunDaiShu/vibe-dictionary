@@ -1,0 +1,44 @@
+{
+  "slug": "metrics-collection",
+  "question": "Where does the line on that dashboard actually come from, and how would it catch a failure before I notice?",
+  "definition": "Metrics collection records numbers at a fixed interval so trends and thresholds can show trouble early.",
+  "example": "The cost of one curve is arithmetic. 200 pods exposing 40 paths each, expanded by the pod and path labels, is 8,000 time series; scraped every 15 seconds that is 5,760 points per series per day, so 46,080,000 samples land in storage each day. Add a user_id label and a day of traffic from ten thousand active users multiplies the series count by ten thousand, at which point the scraper falls over before any alert fires. So the order is: count the label combinations first, then decide whether the extra dimension is worth it.",
+  "summary": "The series count is arithmetic, 8,000 series at 5,760 points a day is 46,080,000 samples, so estimate label combinations before adding a dimension and read p99 next to the mean.",
+  "prompts": {
+    "vague": "We only look at logs after something breaks. Is there a way to see a problem coming before users tell us?",
+    "precise": "Goal: define a small set of key metrics and put thresholds on them. Boundaries: one service, no business logic changes, get the graph readable before talking about alerting. Acceptance: the four golden signals named; the scrape interval and the reasoning behind each threshold; a demonstration that the graph shows the fault before the complaints arrive."
+  },
+  "points": [
+    {
+      "title": "The series count can be worked out",
+      "body": "One metric is a name plus a set of labels, and each distinct combination of label values is its own series; a histogram adds three more names to the same metric, _bucket, _sum and _count. Do the multiplication: 200 pods times 40 paths is 8,000 series, a scrape every 15 seconds is 5,760 points a day, and the product is 46,080,000 samples a day. A high-cardinality label such as user_id, order_id or a raw URL with its query string multiplies the combinations by the number of distinct values, and at the millions the scrape timeouts and the memory pressure arrive before the alerts do. Estimate the combinations before adding the label, and skip the label you cannot estimate."
+    },
+    {
+      "title": "One query shows whether cardinality ran away",
+      "body": "Whether a metric has started to swell is one query away, without waiting for an alert. In Prometheus, count the series per metric name with count by (__name__) ({job=\"checkout\"}); the output lists how many series each name has, and the ones at the top are usually the ones that picked up a high-cardinality label. Wrap it in topk(10, ...) to look at ten and no more. A second check sits in the collector itself: scrape_duration_seconds rising while the number of samples stays flat means the label combinations are growing. Both read data that already exists and change nothing."
+    },
+    {
+      "title": "The mean eats the tail",
+      "body": "In one hour, 990 requests take 40 ms and 10 requests take 4,000 ms. The average is (990 * 40 + 10 * 4000) / 1000 = 79.6 ms, which looks healthy; P95 is still 40 ms and clears the same threshold; P99 lands at 4,000 ms, which is exactly the worst 1%. That is why latency needs two numbers read together: P50 describes what most people get, P99 describes what the unlucky ones get. A mean used as the threshold spreads 4,000 ms across 990 fast requests, and the predictable result is the complaint arriving before the alert."
+    }
+  ],
+  "flow": {
+    "title": "How a metric becomes a line worth reading",
+    "steps": [
+      { "label": "Define the metric", "caption": "Requests, errors, latency and saturation, with names and labels fixed first." },
+      { "label": "Scrape on an interval", "caption": "One sample per interval, collected into a time series." },
+      { "label": "Aggregate for display", "caption": "Quantiles or ratios over a window, not the mean alone." },
+      { "label": "Alert on a threshold", "caption": "Notify on a breach, on the line that matches what people feel." }
+    ]
+  },
+  "quiz": {
+    "question": "Why is the mean a poor threshold for latency?",
+    "options": [
+      "Fast requests dilute it, so a slow tail stays invisible",
+      "It is slower to compute, while p99 arrives sooner",
+      "It only counts the requests that succeeded"
+    ],
+    "answer": 0,
+    "explain": "The option \"It is slower to compute, while p99 arrives sooner\" mixes up the statistic with its cost: a quantile needs sorting or an approximation over the window and is not cheaper than a mean, while a ratio of two counters is the cheapest thing on the page. \"It only counts the requests that succeeded\" gets the cause wrong: a mean includes the duration of failed requests by default, and the problem is not who was left out but that 10 requests at 4,000 ms disappear into 990 at 40 ms and the reported figure is a healthy-looking 79.6 ms. What the mean hides is the shape of the distribution, not the range of the sample."
+  }
+}

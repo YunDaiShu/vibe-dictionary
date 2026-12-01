@@ -1,0 +1,55 @@
+{
+  "slug": "fine-tune",
+  "question": "It keeps getting our industry terms wrong. Do I have to train it on our own documents?",
+  "definition": "Fine-tuning keeps training a model on your own examples, so its weights and with them its phrasing habits change.",
+  "example": "A few hundred approved compliance replies, each paired with the question it answers, pull the model toward the wording the team actually uses: the same field names, the same tone, the same refusal to promise something nobody can keep.",
+  "summary": "It is training rather than configuration. The weights move, so the hours go into clean examples and version handling instead of into a longer prompt.",
+  "prompts": {
+    "vague": "I want it to sound more like people in our trade. Do I hand it our documents first, or train it first, and what is the difference?",
+    "precise": "Goal: decide whether this problem needs a prompt, retrieval or fine-tuning. Boundary: no training for now; only judge how far the cheaper options reach; do not bring in a new platform. Acceptance: say what each of the three changes; give one case that genuinely needs fine-tuning; estimate the labelled examples and the maintenance a tuning run would cost."
+  },
+  "points": [
+    {
+      "title": "It changes habits, not facts",
+      "body": "Fine-tuning teaches a model how to say things, and it does not put this morning's policy update inside the weights. Ask a tuned model for a rate that changed last week and it will produce the old number in the new voice, which is more convincing and just as wrong. Anything that moves by the week belongs in retrieval, where a correction is one document edit rather than another training run."
+    },
+    {
+      "title": "Clean examples set the ceiling",
+      "body": "A few hundred examples that a domain expert has signed off beat tens of thousands gathered by a script. The model learns whatever is in the set, noise included, so a mistake that appears in one percent of the samples becomes a habit it repeats confidently. Read the training set before the run, because reading it afterwards only tells you why the run failed."
+    },
+    {
+      "title": "Keep the old model addressable",
+      "body": "A tuned model is a new artefact with its own failure modes, and the only way back is the old one. Keep the previous version reachable, keep the evaluation set fixed, and ship the tuning only when the tuned version wins on that set. A model that replaced its predecessor and cannot be swapped out is a rollback that is already waiting to be needed."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Prompt",
+        "caption": "Change the input and leave the model alone; it is the fastest thing to try."
+      },
+      {
+        "label": "Retrieval",
+        "caption": "Hand it the documents at question time; the weights still do not move."
+      },
+      {
+        "label": "Fine-tune",
+        "caption": "Train on your own examples so the wording is baked into the model."
+      },
+      {
+        "label": "The expensive one",
+        "caption": "Labelled data up front and a version to maintain afterwards."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Support replies have to use the company's fixed wording, the same phrases and the same banned claims. What first?",
+    "options": [
+      "Collect a few hundred approved examples and run a fine-tune this week",
+      "Put the phrases and the banned words into the prompt as worked examples",
+      "Move to a larger model and trust the wording to settle on its own"
+    ],
+    "answer": 1,
+    "explain": "\"Collect a few hundred approved examples and run a fine-tune this week\" is wrong: it spends weeks and a labelled dataset on a job a prompt settles in minutes, and it fixes the wording in weights that then need a version to maintain. \"Move to a larger model and trust the wording to settle on its own\" is wrong too: it changes the model without saying anything about the words, so the banned claim comes back in better prose. Fixed phrasing is a constraint on the input, which is exactly where the prompt already sits."
+  }
+}

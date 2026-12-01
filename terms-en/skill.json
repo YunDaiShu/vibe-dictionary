@@ -1,0 +1,56 @@
+{
+  "slug": "skill",
+  "question": "A colleague asks the assistant for a weekly report with one word and gets a format they like every time. I get a different answer each time. What are they using?",
+  "definition": "A skill is a reusable package of steps and prompts for one job, invoked by name.",
+  "example": "The weekly report skill contains a template, the order of the steps and a pair of examples. Someone types its name, the assistant follows the packaged flow, and the output arrives in the same shape as last week. The package carries a version and a short changelog, so a downstream script that reads the output knows which version produced it, and two skills can be chained without either one guessing what the other emits.",
+  "summary": "A name that says what the job is, steps with a paired good and bad example, and an output format that does not move between runs.",
+  "prompts": {
+    "vague": "Every week I paste the same long instruction to get a status update, and the layout comes out different every time. Can that be made into something I just call?",
+    "precise": "Goal: one named skill that produces a status update in a fixed shape. Boundaries: it covers one job only, the output fields are fixed, and it stays callable from other skills. Acceptance: the trigger name and what it promises, one good and one bad example, the exact output fields with their order, and how a change to the skill is versioned."
+  },
+  "points": [
+    {
+      "title": "The name is the label",
+      "body": "A trigger phrase people can guess is most of the work. Weekly report tells a reader what will happen; skill one tells them nothing and they will not call it. The same rule applies inside the description, since the first line a person sees when the list opens decides whether they pick this one or that one. Names become load-bearing once skills are chained, because at that point another package is choosing by name too, and an ambiguous name is a wrong call waiting for a busy day."
+    },
+    {
+      "title": "One good example and one bad one",
+      "body": "A good example sets the standard: this is what a finished output looks like, down to the heading order and the amount of detail per item. A bad example draws the floor: this one is too vague, this one invents a metric, this one buries the decision in paragraph four. Good examples alone tend to be over-fitted, with the shape copied and the judgement missing, so the pair is the cheapest quality check available. Write the bad example from something that actually went wrong; invented failure modes teach less."
+    },
+    {
+      "title": "The output format is a contract",
+      "body": "Anyone who consumes a skill's output is relying on its shape, so the shape belongs in the description rather than in the caller's hopes. Fixed field names, a fixed order, and a version marker the consumer can read. When the format has to change, the version changes with it and the changelog says what moved, so the script downstream can be updated in the same week. Skills drift out of usefulness mostly through small unannounced format edits, not through bad reasoning."
+    }
+  ],
+  "flow": {
+    "title": "What one call to a skill involves",
+    "steps": [
+      {
+        "label": "Name it",
+        "caption": "The trigger says what job it does, in words a person would use."
+      },
+      {
+        "label": "Package it",
+        "caption": "Template, step order and a paired good and bad example travel together."
+      },
+      {
+        "label": "Call it",
+        "caption": "One phrase from the user, no re-explaining the requirements."
+      },
+      {
+        "label": "Run the flow",
+        "caption": "Output arrives in the agreed fields, with a version on it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What matters most in the contents of a skill package?",
+    "options": [
+      "Executable steps paired with good and bad examples",
+      "A memorable name and a long trigger phrase",
+      "As many rules as the description can hold"
+    ],
+    "answer": 0,
+    "explain": "A memorable name and a long trigger phrase gets the package called and then has nothing to run, so the model falls back on improvisation and the output is exactly as variable as it was before the skill existed. As many rules as the description can hold trades judgement for volume: a long list of prohibitions leaves no positive picture of a finished output, and rules that contradict each other are discovered in production. What decides quality is the pair of things this entry keeps returning to, the ordered steps that give execution a path and the two examples that pin the standard and the floor."
+  }
+}

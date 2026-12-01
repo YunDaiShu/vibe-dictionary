@@ -1,0 +1,56 @@
+{
+  "slug": "timeout",
+  "question": "One slow downstream and the whole service stops answering. Where does that start?",
+  "definition": "A timeout is the longest you will wait for a response, after which you give up and take the fallback.",
+  "example": "Call the downstream with a three second timeout and fail fast to the cache when it expires. With no timeout the call waits indefinitely while holding a thread and a connection for the whole wait, so a downstream that got slow enough accumulates them until the pool is empty and unrelated requests start queuing behind them. With one, the request gives up on a schedule and the fallback answers in a bounded time.",
+  "summary": "Every layer needs a timeout matched to what it promised, each one needs somewhere to go when it fires, and a call with no timeout is the fuse on the avalanche.",
+  "prompts": {
+    "vague": "Whenever a downstream gets slow, our service stops responding entirely. Is that a timeout problem?",
+    "precise": "Goal: put a timeout and a fallback on the call path from the edge down to the database. Boundaries: call paths only; no change to the downstream service. Acceptance: the value chosen for each hop and what it is based on; what the caller gets when it fires; how often it fires, visible as a metric per downstream."
+  },
+  "points": [
+    {
+      "title": "Every layer gets one",
+      "body": "HTTP calls, database queries and queue operations all need a limit, because any one of them that waits forever will hold a thread or a connection while it waits. Those resources are finite and shared, so the failure spreads: requests pile up behind the ones that are stuck, the pool empties, and requests that never touched the slow dependency start timing out too. This is why a missing timeout on a call nobody thinks about can take down endpoints that do not use it, and why the limit belongs to every hop rather than to the one that appears in the incident report."
+    },
+    {
+      "title": "Match the promise, not your patience",
+      "body": "The value comes from what the downstream committed to, set slightly above its promised response time with a little room for jitter. Too high and the timeout protects nothing, since by the time it fires the caller has already exhausted its own budget and the user left; too low and normal requests get cut off during ordinary variation, which reads as flakiness and teaches everyone to retry. Since the promise is a distribution rather than a single number, the sensible pairing is a limit close to the tail the downstream actually publishes, plus a metric that shows how often you hit it, because a timeout that fires regularly is telling you the promise is no longer true."
+    },
+    {
+      "title": "A timeout needs somewhere to go",
+      "body": "Firing is only half of it, and the other half is what the caller receives. Fail fast into a cache, a default or a degraded response, so the user gets something within the time budget instead of waiting for the fallback to also time out. Retrying immediately is the move that makes things worse, because the downstream is already struggling and the retry adds load at exactly the wrong moment; a retry with backoff and jitter, on a budget that is smaller than the caller's remaining time, is the version that can help. The question to answer before shipping is simply what the user sees when the dependency is gone, and if the answer is a spinner, the timeout has not been finished."
+    }
+  ],
+  "flow": {
+    "title": "One call with a limit",
+    "steps": [
+      {
+        "label": "Send with a limit",
+        "caption": "The call goes out carrying the longest wait this hop is allowed to spend."
+      },
+      {
+        "label": "Wait up to the limit",
+        "caption": "The request occupies a thread and a connection for exactly that long, no longer."
+      },
+      {
+        "label": "Give up and degrade",
+        "caption": "At the limit the call is abandoned and the fallback path answers instead."
+      },
+      {
+        "label": "Count the failures",
+        "caption": "The rate per downstream goes into metrics, where a rising line is the early warning."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should the timeout value be based on?",
+    "options": [
+      "A round number that is easy to remember and to type",
+      "The slowest response anyone on the team can remember seeing",
+      "The downstream's SLA plus a margin for jitter"
+    ],
+    "answer": 2,
+    "explain": "\"A round number that is easy to remember and to type\" produces a value whose only virtue is legibility, and it lands either far above the promise, where it protects nothing, or far below it, where ordinary requests get cut off and the team learns to retry. \"The slowest response anyone on the team can remember seeing\" turns a single observation into a distribution, since the slowest response anyone remembers is usually an outlier from a bad afternoon, and building the limit around it makes the wait as long as the worst day. The promise is what the downstream committed to, so the limit sits just above it with room for ordinary variation."
+  }
+}

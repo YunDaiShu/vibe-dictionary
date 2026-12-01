@@ -1,0 +1,56 @@
+{
+  "slug": "rag",
+  "question": "The assistant knows nothing about our internal documents. Can it look something up first and answer from that?",
+  "definition": "Retrieval augmentation looks up relevant passages first, then has the model answer from those passages.",
+  "example": "Splitting is the first step in the chain and the one most often skipped, and the cost of skipping it shows up in two numbers. A Chinese document from this repository, split at a fixed 400 characters, produced 16 pieces with 15 of them ending mid-sentence. Split on paragraph breaks instead, the same document produced 50 pieces, a median of 51 characters and a longest of 656. The first result says answers will be cut in half; the second says the prompt will either truncate the long piece or overflow on it. Both splits are wrong, in different places.",
+  "summary": "Split the corpus and measure it before indexing, retrieve the hit passage together with its neighbours, and say you could not find it when you could not.",
+  "prompts": {
+    "vague": "All our docs are in the internal wiki and the model plainly has never seen them. It answers in vague generalities every time. Can we feed it the right pages?",
+    "precise": "Goal: answers drawn only from retrieved passages, with the passage number attached. Boundaries: do not touch the weights, one corpus only, and an honest no when the search comes back empty. Acceptance: the three numbers measured after splitting, what happens to an answer that straddles two passages, and a demonstration of the reply when nothing is found."
+  },
+  "points": [
+    {
+      "title": "Measure the split before indexing",
+      "body": "Do not build the index the moment the splitter runs. Print three numbers first: how many pieces came out, how long the longest one is, and how many of them do not end on a full stop, question mark or exclamation mark. On a document from this repository the fixed 400-character split gave 16 pieces, the longest 400 characters, and 15 of them stopping mid-sentence; splitting on paragraph breaks gave 50 pieces, the longest 656 characters, the median 51. The first number says whether answers get cut, the second whether the prompt gets truncated, and both come out of the terminal without a model."
+    },
+    {
+      "title": "Answers land on the cut",
+      "body": "Someone asked how to retry a failed export. The passage that answered it sat across a boundary: one piece ended with check the task state before retrying, the next began with a task stuck mid-state needs clearing by hand. Similarity search returned the first piece only, the model read the first half and filled in the rest as click retry again, and the user did exactly that and doubled the queue. The model was not being careless. The cut had already removed the second half of the instruction, and pulling the neighbouring pieces alongside the hit removes this class of error on the spot."
+    },
+    {
+      "title": "It changes the input, not the weights",
+      "body": "The two approaches edit different things. Fine-tuning writes knowledge into the parameters, so a document change means training again, and a wrong answer cannot name which document was wrong. Retrieval edits the input: not one byte of the weights moves, a document change means rebuilding the index, the next answer follows the new text, and the answer can point at the passage number it used. The paper that introduced the approach argued along these lines, noting in its abstract that providing provenance for decisions and updating world knowledge both remain open research problems, which is what putting the text in the context works around."
+    }
+  ],
+  "flow": {
+    "title": "Look up first, then answer",
+    "steps": [
+      {
+        "label": "Split the corpus",
+        "caption": "Count pieces, longest piece and half-sentence endings before anything is indexed."
+      },
+      {
+        "label": "Retrieve the passages",
+        "caption": "A hit brings its neighbouring pieces back with it."
+      },
+      {
+        "label": "Pack the prompt",
+        "caption": "Numbered passages first, question after, and never mixed into one paragraph."
+      },
+      {
+        "label": "Answer with sources",
+        "caption": "Nothing in the passages means saying so; a number is never invented."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Internal documents change every week. Why start with retrieval rather than fine-tuning?",
+    "options": [
+      "A document change rebuilds the index and leaves the weights alone",
+      "Fine-tuning needs no prepared training pairs at all",
+      "Retrieval is more accurate than fine-tuning in every case"
+    ],
+    "answer": 0,
+    "explain": "Fine-tuning needs no prepared training pairs at all has the premise backwards, since fine-tuning is exactly the method that wants pairs of input and desired output, and wants them rebuilt every time the documents move. Retrieval is more accurate than fine-tuning in every case turns a fit between methods into a ranking: what retrieval can reach is capped by the passages it found, so when the search misses it answers badly too, while a fixed tone or a rigid output format is still the job for fine-tuning. Under weekly document changes the difference narrows to one thing, rebuilding an index against retraining a model."
+  }
+}

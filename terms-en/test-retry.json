@@ -1,0 +1,56 @@
+{
+  "slug": "test-retry",
+  "question": "A shaky test goes green the moment you retry it. Does that count as fixed?",
+  "definition": "A test retry runs a failed test again automatically, to separate a random wobble from a real failure.",
+  "example": "A test that depends on the network passes on the second run, and the one that fails every single time is a real bug. Two failures in one pipeline, and the retry is what tells them apart: checkout.spec failed with timeout 3000ms and came back passed on retry in 4s, while pay.spec failed on an assertion and failed again on retry, which makes it a real bug rather than a wobble.",
+  "summary": "A retry is an exception kept open for random wobble, not cover for a real bug.",
+  "prompts": {
+    "vague": "Our tests go red now and then. Turning on automatic retries turns them green. Is that the right way to handle it?",
+    "precise": "Goal: use retries to separate the occasional failure from the real one instead of hiding either. Boundaries: retries only on tests already known to wobble; no three-retry default across the whole repository. Acceptance: which information a retry hides; one rule for deciding between retrying and fixing; what a repository-wide retry does to pipeline time."
+  },
+  "points": [
+    {
+      "title": "Cap the count and whitelist the tests",
+      "body": "Turn retries on for the tests seen wobbling, one or two attempts at most. A repository-wide default treats every failure as random first, which pushes the discovery of a real bug to tomorrow, and it means every failed test costs two more runs before anyone believes it. The exception is meant to be small enough that someone still reads it."
+    },
+    {
+      "title": "Retry counts have to be visible",
+      "body": "A test that passes on retry usually shows up as passed, so nobody learns it wobbles. Report the retry rate on its own: a slide in stability then shows up as a number climbing, weeks before it shows up as an outage. The list of wobbling tests is also what gets cleaned each week, which is the only thing that stops it growing."
+    },
+    {
+      "title": "The real fix removes the source of the wobble",
+      "body": "Waiting a fixed duration, depending on the real network, and sharing one dataset with other tests cover most of the ground. Replacing those three lasts longer than adding retries to the pipeline, because waiting for a condition to happen rather than a fixed number of milliseconds removes the wobble instead of absorbing it until the next one arrives."
+    }
+  ],
+  "flow": {
+    "title": "Whether to run it again after it fails",
+    "steps": [
+      {
+        "label": "First failure",
+        "caption": "Read the reason first, and do not file it as random yet."
+      },
+      {
+        "label": "One automatic retry",
+        "caption": "It applies only to the tests marked for it."
+      },
+      {
+        "label": "Both runs failing means real",
+        "caption": "A pass on retry gets recorded as well."
+      },
+      {
+        "label": "Watch the retry rate",
+        "caption": "A rate climbing means the ground underneath is moving."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most direct cost of switching on three retries for every test in the repository?",
+    "options": [
+      "Real bugs surface later and the pipeline takes several times longer",
+      "The tests become more accurate than they are now",
+      "Coverage climbs as the extra runs execute more code"
+    ],
+    "answer": 0,
+    "explain": "A retry changes how long it takes to see red and never whether the code is right. \"The tests become more accurate than they are now\" is the assumption worth testing and it fails, since the same assertion runs again against the same code and a test failing for a real reason fails it again. \"Coverage climbs as the extra runs execute more code\" mistakes repetition for reach: the same lines run a second time and no new branch gets touched."
+  }
+}

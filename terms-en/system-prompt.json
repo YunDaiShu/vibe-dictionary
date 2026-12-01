@@ -1,0 +1,56 @@
+{
+  "slug": "system-prompt",
+  "question": "Same model, same question, and someone else gets a sharper answer than I do. What are they setting that I am not?",
+  "definition": "A system prompt is the role and the rules set once at the start of a conversation, and it outranks what the user types later.",
+  "example": "Three lines at the top: you return code and nothing else, you never invent a function name that does not exist, you keep the answer under twenty lines. Then each turn carries the task and nothing more, turn this into an arrow function, and the rules never have to be repeated. Typing the same three rules into every message also works, until the day one gets dropped and the answer quietly changes shape.",
+  "summary": "Stable rules go at the top, the task goes in the message, and nothing that matters for safety belongs in either place.",
+  "prompts": {
+    "vague": "I keep typing the same instruction every single turn, do not explain, just give me the code. Is there a place to say it once?",
+    "precise": "Goal: move the repeated constraints into the system prompt so a normal turn only carries the task. Boundaries: no change to business logic; touch this one setting only; keep the rule list under ten lines. Acceptance: give the structure of the system prompt as role, output format and prohibitions; show how short a single turn becomes once it is set; name the content that must not go in it."
+  },
+  "points": [
+    {
+      "title": "Only the rules that never change",
+      "body": "Role, output format, prohibitions: three kinds of content that hold for every turn, and that is the whole list. The task itself changes with each message, so it belongs in the message. Mixing the two is what makes a system prompt grow into a wall of text where the actual constraint sits in the middle of a paragraph about the project's history, and a model reading a wall of text has no way to tell which line was the promise. One test sorts a line correctly every time: would this sentence still be true on a completely different task? If yes it goes at the top, if no it goes in the message."
+    },
+    {
+      "title": "Short works better than complete",
+      "body": "A dozen rules dilute each other, and the model ends up honouring the ones that happen to be easiest to check rather than the ones you cared about. Three constraints stated plainly hold better than twelve stated in a numbered list, because each extra line competes for the same attention and none of them announces its own priority. If a rule has never been violated, it is not a rule yet, it is a worry, and the place for a worry is a test rather than a prompt."
+    },
+    {
+      "title": "It is not a security boundary",
+      "body": "Text inside the system prompt can be talked around, and text inside a document the model reads can carry an instruction of its own. The instruction hierarchy work describes the ordering models are trained to respect, system over user over tool output, and trained behaviour is a strong tendency rather than a guarantee. So anything that must not happen, a payment, a delete, a message sent to someone outside, gets enforced in code with a permission check on the action itself. Reading a prompt back to confirm compliance is not a control, since the thing being checked is the same thing doing the checking."
+    }
+  ],
+  "flow": {
+    "title": "What belongs where",
+    "steps": [
+      {
+        "label": "State the role",
+        "caption": "You return code, no commentary."
+      },
+      {
+        "label": "Fix the output format",
+        "caption": "One block, no preamble, no apology at the end."
+      },
+      {
+        "label": "List the prohibitions",
+        "caption": "Never invent a function name, never guess a version."
+      },
+      {
+        "label": "Leave the task in the message",
+        "caption": "Each turn carries only what changes."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which line belongs in the system prompt rather than in the message?",
+    "options": [
+      "Turn this function into an async one",
+      "The order number for this request",
+      "Answer with code only, never with an explanation"
+    ],
+    "answer": 2,
+    "explain": "Turn this function into an async one is the task itself, true for one turn and irrelevant on the next, so repeating it at the top fills the setting with lines that expire. The order number for this request is per-request data, and putting data in the system prompt means every request rewrites the setting, which also breaks any caching that would have made the identical prefix cheap. Answer with code only, never with an explanation is a rule that holds on every turn regardless of the task, which is the only category that earns a place above the conversation."
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "slug": "model-eval",
+  "question": "The new model feels better. How do I show that it is not just a feeling?",
+  "definition": "Model evaluation scores two models on one frozen set of questions with one frozen scoring rule, so a feeling becomes a comparable number.",
+  "example": "Sixty questions, thirty-two extraction and twenty-eight multi-step reasoning, one prompt and one temperature for both. Model A answers 52 correctly (87%) and model B answers 51 (85%), so the totals make the swap look like a coin flip. Split by type and it stops being one: on extraction A is 30 of 32 and B is 32 of 32, on reasoning A is 22 of 28 and B is 19 of 28. B is perfect on the easy half and three questions behind on the hard half, and whether that is a win depends on which half of the traffic the product actually serves.",
+  "summary": "The question set and the scoring rule are frozen first. The total says who is ahead, and the split by question type plus the noise floor say whether being ahead counts.",
+  "prompts": {
+    "vague": "We swapped the model and the answers read much better. Shall we just ship it?",
+    "precise": "Goal: turn the difference between two models into numbers using one question set and one scoring rule. Boundary: compare only under this prompt; change no product code; freeze the set and the scoring before the first run. Acceptance: a total score and a per-type score; the same model run twice against itself, so its own spread states how large the noise is; a conclusion that lands on question type rather than on the total."
+  },
+  "points": [
+    {
+      "title": "Freeze the questions and the scoring",
+      "body": "Change a question between runs and the two scores stop being comparable, because the thing being measured moved. Scoring repeats the problem: a person, a rule and a second model all grade with different strictness, so mixing them gives one answer two verdicts. Put a version on the question file and on the scoring function, and copy both versions next to the score in the report."
+    },
+    {
+      "title": "A total hides the structure",
+      "body": "In sixty questions one question is worth about 1.7 percentage points, so a gap of one answer sounds like a tie. Split the same set in two and B is perfect on extraction while three questions behind on reasoning: the halves cancel inside the total, and the half that cancels is often the half that carries the traffic. Group by the way requests actually arrive, report each group, and when a group is too small to say anything, add questions instead of a conclusion."
+    },
+    {
+      "title": "Measure the noise before the difference",
+      "body": "Run the same model on the same questions at the same temperature twice and the scores will not match, because with sampling on a question can be right once and wrong the next time. That gap is the noise floor, and if the distance between two models is smaller than it, there is no result yet. Writing the floor into the report is also what stops the next review from re-arguing whether one question counts as a win."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Freeze the set and the scoring",
+        "caption": "Questions, prompt, temperature and grading rule fixed before the first run."
+      },
+      {
+        "label": "Run both under one condition",
+        "caption": "Same script and same questions; only the model name changes."
+      },
+      {
+        "label": "Read the total, then split",
+        "caption": "The total says who is ahead, the split says where."
+      },
+      {
+        "label": "Compare against the floor",
+        "caption": "A gap smaller than the same model run twice is not a gap."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Two models finish level on the total. What is the useful next move?",
+    "options": [
+      "Ship the cheaper of the two, since the totals agree",
+      "Drop the temperature to zero and score the whole set again",
+      "Split the results by question type and read the shape"
+    ],
+    "answer": 2,
+    "explain": "\"Ship the cheaper of the two, since the totals agree\" is wrong: it treats a cancelled-out total as a decision, when one half went up, the other went down, and the half that went down may be the half the product serves most. \"Drop the temperature to zero and score the whole set again\" is wrong too: it makes sampling repeatable and leaves the structural question untouched, since a question type that is harder stays harder at any temperature. Splitting by type is the step that turns a tie into two facts a reader can act on."
+  }
+}

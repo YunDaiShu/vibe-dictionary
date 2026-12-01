@@ -1,0 +1,56 @@
+{
+  "slug": "hit-box",
+  "question": "The hit clearly missed and the health bar dropped anyway. Where is the detection going wrong?",
+  "definition": "A hit box is the shape that takes part in hit detection, usually a little smaller or larger than the sprite so that the feel comes out right.",
+  "example": "A character sprite trails a ribbon, and the hurt box takes only the body, so brushing the ribbon costs no health. That is the whole idea in one line: the shape that decides is not the shape you see, and the two are deliberately set apart so the result matches what the player expects rather than what the artwork drew.",
+  "summary": "Be generous about landing a hit and strict about taking one, and the feel comes out right.",
+  "prompts": {
+    "vague": "When I fight enemies I take damage while standing well away from them. Is the detection range set wrong?",
+    "precise": "Goal: make the detection shape match what the player sees, while keeping the feel comfortable. Boundaries: shapes and sizes only, no damage numbers touched; the sprite is not redrawn to hide the problem. Acceptance: why the hit box and the sprite are usually different sizes; whether the attack box and the hurt box each grow or shrink; what an oversized hit box does to the experience."
+  },
+  "points": [
+    {
+      "title": "The hurt box can be smaller than the picture",
+      "body": "A player expects that what looks untouched should not cost health. Shrinking the hurt box makes a near miss miss, and the complaints about a hit that should have landed come round far less often than the complaints about taking damage from nothing, so the trade is worth making on purpose."
+    },
+    {
+      "title": "The attack box can be a little larger",
+      "body": "A player pressing attack wants the strike to have landed, so loosening the attack check buys a good deal of satisfaction for very little. The two directions run opposite on purpose, generous about dealing damage and strict about taking it, and swapping them is what turns a game from fair to infuriating."
+    },
+    {
+      "title": "The check only lives for a few frames",
+      "body": "A swing has a wind-up, a contact and a recovery, and only the middle of it should decide anything. Leaving the check on for the whole animation produces the odd result of a hit landing the moment the arm starts moving, so a window such as frames 6 to 9 is where the check turns on, and everything outside that window turns it off."
+    }
+  ],
+  "flow": {
+    "title": "What you see is not what counts",
+    "steps": [
+      {
+        "label": "Draw the sprite",
+        "caption": "The artwork carries a ribbon, a weapon, edges that wander."
+      },
+      {
+        "label": "Lay a shape over it",
+        "caption": "Usually a rectangle or a circle, hugging the body."
+      },
+      {
+        "label": "Let it count for a few frames",
+        "caption": "The middle of the swing, not the wind-up before it."
+      },
+      {
+        "label": "Decide what counts as a graze",
+        "caption": "Whether the very edge counts has to be settled in advance."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Players report that a graze is taking health away. What should change first?",
+    "options": [
+      "Make the hurt box a little smaller",
+      "Raise the damage numbers for the weapon",
+      "Swap in a better-looking sprite for the character"
+    ],
+    "answer": 0,
+    "explain": "\"Raise the damage numbers for the weapon\" makes the same unfair hit hurt more, since a damage number changes what a hit costs and never where the boundary sits. \"Swap in a better-looking sprite for the character\" leaves hit detection untouched, so new art still draws a ribbon the check knows nothing about and the graze still lands. A graze landing means the hurt box reaches past the body the player sees, and pulling it in to the body is what answers the report."
+  }
+}

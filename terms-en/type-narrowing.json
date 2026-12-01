@@ -1,0 +1,56 @@
+{
+  "slug": "type-narrowing",
+  "question": "I checked the type, so why can the value still be NaN inside that branch?",
+  "definition": "Type narrowing uses runtime checks to reduce a wide type, so later access type-checks.",
+  "example": "Two expressions show the gap between what the compiler can see and what a check actually guarantees: typeof NaN is number and typeof null is object. So inside a branch guarded by typeof v === 'number' the value can still be NaN, and inside a branch guarded by typeof v === 'object' it can still be null, and both need one more condition, a Number.isFinite check in the first case and an explicit null comparison in the second. That is narrowing's boundary in both directions: the compiler narrows only on the checks it recognises, written in the same scope, and the runtime keeps producing values the type never mentioned.",
+  "summary": "Narrowing is a compiler feature that reads your control flow, not a runtime guard. It shrinks the type on the evidence of a check, and it shrinks nothing at all once the check moves into a callback, so the useful habit is to keep the check and the use close together.",
+  "prompts": {
+    "vague": "I keep getting errors on possibly undefined values. Should I just assert the type?",
+    "precise": "Goal: replace an assertion with a narrowing check and say when narrowing stops working. Boundaries: this one branch; no data structure changes; no suppression comments. Acceptance: name the check forms the compiler understands; give an example where the narrowing is lost; state how narrowing differs from an assertion."
+  },
+  "points": [
+    {
+      "title": "The compiler narrows on its own vocabulary",
+      "body": "A typeof comparison, an in check, an instanceof, a null or undefined guard and a literal comparison all produce narrowing, and each of them is understood structurally rather than semantically. Anything else is invisible: a hand-written validator that throws on bad input narrows nothing, which is why the same check gets written twice, once as a function and once as an inline condition the compiler can read."
+    },
+    {
+      "title": "Same scope or nothing",
+      "body": "The narrowing holds for the narrowed variable in the block it was established in, so moving the use into a callback, a closure created earlier, or a separate function discards it. This is the single most common surprise: the check ran, the code is correct, and the compiler still complains, because the evidence sits in a different flow that the analysis does not carry across."
+    },
+    {
+      "title": "Narrowing narrows the type, not the value",
+      "body": "The check removes possibilities the type system models, and the runtime keeps whatever it has: NaN is a number, null is an object, and an array is an object as well. So a branch that compiles is not a branch that is safe, and the values that break code most often are exactly the ones the type is technically right about."
+    }
+  ],
+  "flow": {
+    "title": "From a wide type to a usable value",
+    "steps": [
+      {
+        "label": "Start wide",
+        "caption": "The parameter is string, number or null as far as the type says."
+      },
+      {
+        "label": "Check in the same scope",
+        "caption": "typeof, in, instanceof or a null comparison, inline."
+      },
+      {
+        "label": "The branch is narrowed",
+        "caption": "Inside it the type loses the other members, and access is legal."
+      },
+      {
+        "label": "Guard the runtime edges",
+        "caption": "NaN and null pass the type check, so test for them too."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Inside a branch guarded by typeof v === 'number', which value still arrives?",
+    "options": [
+      "NaN, since typeof reports number for it and the type has no separate member",
+      "null, since typeof reports object for it and it satisfies every narrow check",
+      "undefined, since typeof reports number for it and it is treated as a number"
+    ],
+    "answer": 0,
+    "explain": "null, since typeof reports object for it and it satisfies every narrow check gets the reported type right and the conclusion wrong: object is precisely why a null check is needed, and it never passes a number check. undefined, since typeof reports number for it and it is treated as a number states something untrue about the operator, which reports undefined for that value, so it cannot enter a number branch at all. NaN can, because typeof NaN is number, which means the type is accurate and the value is still unusable for arithmetic."
+  }
+}

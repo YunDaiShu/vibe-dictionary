@@ -1,0 +1,55 @@
+{
+  "slug": "model-distillation",
+  "question": "The big model answers well and costs too much. Can I teach a small one to answer the way it does?",
+  "definition": "Model distillation trains a small student model on the probability output of a large teacher instead of on bare answer labels.",
+  "example": "The teacher scores a batch of real questions and returns a distribution for each: cat 0.9, dog 0.08, car 0.02. The student is trained toward those numbers rather than toward the single word cat. The 0.08 is the part that carries information, because it says the teacher finds cat and dog close, so the student learns which answers are easy to mix up instead of only which one won.",
+  "summary": "What gets handed down is a distribution rather than an answer: the teacher shows which classes blur together, and the spread of the student's mistakes is what gets checked at the end.",
+  "prompts": {
+    "vague": "We want to hand this work to a small model. Is it enough to use the big model's answers as training data?",
+    "precise": "Goal: train a student on the teacher's distribution and state what the student will not learn. Boundary: one task type such as support triage; do not touch the production prompt; keep the distillation set separate from the evaluation set. Acceptance: the training data keeps probabilities rather than only answers; student and teacher are compared by where the errors land, per question type; the questions the student will keep getting wrong are named."
+  },
+  "points": [
+    {
+      "title": "The soft labels are the teaching material",
+      "body": "Pull out the teacher's final answers and the distribution is gone. On one question the teacher returns cat 0.62 and dog 0.31, elsewhere cat 0.99 and dog 0.001: the first is hesitating and the second is not, and a set of answer strings makes the two identical. The check takes a minute: open a sample of the distillation set and look for a probability or log-probability field, because answers on their own are labelled data, not distillation data."
+    },
+    {
+      "title": "Temperature decides what gets learned",
+      "body": "A temperature flattens or sharpens the teacher's distribution. Low, and the soft labels sit close to the teacher's raw output; high, and the relative sizes of the minor classes are stretched until the student can see that two of them are easy to mix. Flattened far enough, everything looks alike and no boundary is learned, so the choice is empirical: train at 2, 4 and 8, score the three on one fixed evaluation set, keep the number that makes the fewest mistakes, and record that number next to the dataset version."
+    },
+    {
+      "title": "Distillation does not close a knowledge gap",
+      "body": "The student copies the teacher's behaviour on the inputs it was given, mistakes included, and repeats them more confidently, because a small model has less capacity to notice the contradiction. A single accuracy figure hides this. Compare where the errors land instead: take the questions both models got wrong, drop the ones the teacher got wrong too, and what is left is the student's own gap, which usually points at input quality rather than at the training run."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Collect real inputs",
+        "caption": "Questions from production, not examples written for the training set."
+      },
+      {
+        "label": "Teacher labels",
+        "caption": "Store the whole distribution, not just the winning answer."
+      },
+      {
+        "label": "Student fits the distribution",
+        "caption": "The loss compares probabilities instead of right and wrong."
+      },
+      {
+        "label": "Compare by question type",
+        "caption": "Same questions and same scoring as the teacher, looking at where errors land."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The distillation set keeps only the teacher's final answers. What is lost with them?",
+    "options": [
+      "How fast the teacher ran while it was labelling",
+      "The relative probability between classes, so which answers are easy to mix",
+      "The context window the teacher was given for each input"
+    ],
+    "answer": 1,
+    "explain": "\"How fast the teacher ran while it was labelling\" is wrong: it confuses the production line with the product, because the shape of the training data says nothing about how fast the student runs after release, which depends on its own size and decoding setup. \"The context window the teacher was given for each input\" is wrong too: it is already inside the data, and distillation neither widens nor narrows it. What disappears is the probability, since cat at 0.9 with dog at 0.08 and cat at 0.9 with dog at 0.001 look identical once only the answer is kept, and that 0.08 is the relationship the student was meant to learn."
+  }
+}

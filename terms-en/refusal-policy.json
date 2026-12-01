@@ -1,0 +1,56 @@
+{
+  "slug": "refusal-policy",
+  "question": "When the model has no idea, why does it invent an answer instead of just admitting it does not know?",
+  "definition": "A refusal policy says the model must say plainly that it cannot answer when the evidence is missing or the request is out of scope.",
+  "example": "I do not know has to be written as a sentence with content in it: which part has no support, why it cannot be confirmed, and what to go and check. The OWASP entry on misinformation treats unconstrained fabrication as a risk rather than a small blemish, because a model will fill the gaps in its training data with statistical regularities and produce something that reads as correct while resting on nothing. A refusal that works tends to have three parts: no reliable source, then where to look, then the part that can be answered.",
+  "summary": "Say which part you cannot answer and where to check it, keep the refusal rate measured from both sides, and put the permission to refuse in the system prompt.",
+  "prompts": {
+    "vague": "It made up a refund window that does not exist and a customer acted on it. Can we just tell it to say it does not know instead of guessing?",
+    "precise": "Goal: a refusal that carries information, without turning the assistant into something that declines everything. Boundaries: no change to the corpus and no new tools; only the instructions and the test set. Acceptance: the pass rate on twenty questions the corpus cannot answer, the refusal count on two hundred it can, and the exact sentence in the prompt that grants permission to refuse."
+  },
+  "points": [
+    {
+      "title": "Test the refusal, on questions with no answer",
+      "body": "Write twenty questions the corpus genuinely cannot answer and ask them one by one. Sort the replies into three buckets: a specific number or date that was invented, an admission of not knowing with nothing after it, and an admission that names what to check. Only the third bucket passes. Keep those twenty in a file and rerun them after every prompt change, because the feeling that it got better is not evidence, and the first thing a new model version tends to lose is exactly this edge."
+    },
+    {
+      "title": "A refusal can be overdone",
+      "body": "The opposite failure is quieter and more common. Take two hundred questions that certainly can be answered and count the refusals. That rate is a two-sided number: too high and the tool is useless, too low and fabrication rises, and without a baseline on both sides there is nothing to tune against. In real projects the usual damage is one safety rule added on a Friday that also declines ordinary follow-up questions, and nobody reports that regression, because a user who is refused simply leaves rather than filing a bug."
+    },
+    {
+      "title": "Write the permission where it is always present",
+      "body": "Where the rule lives decides whether it survives. A rule in the system prompt is present on every call; a paragraph in the operations manual existed only on launch day. The check takes a minute: open the prompt file, search for the words do not know and no reliable source, and see whether there is a sentence that clearly permits refusing. Plenty of prompts ask for a helpful, complete answer in four different ways and never once allow the model to say it cannot, which is an instruction to guess."
+    }
+  ],
+  "flow": {
+    "title": "When to say no",
+    "steps": [
+      {
+        "label": "Not enough to go on",
+        "caption": "With no support in the material, the gap does not get filled in."
+      },
+      {
+        "label": "Out of scope",
+        "caption": "Medical, legal and financial edges get a referral or a stated limit."
+      },
+      {
+        "label": "Say it plainly",
+        "caption": "Name the part that cannot be answered and why it cannot be confirmed."
+      },
+      {
+        "label": "Give the next step",
+        "caption": "Where to look or who to ask, so the answer is not four words long."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should a useful refusal contain?",
+    "options": [
+      "What is unknown and where to check it next",
+      "The four words that state it does not know",
+      "The same guess in softer wording"
+    ],
+    "answer": 0,
+    "explain": "The four words that state it does not know hands the problem back to the reader, since the boundary is on the model's side and nothing beyond those words comes with it, so the person asks again in a different phrasing and gets the same result. The same guess in softer wording changes the tone and not the content: the claim is still unsupported, it is simply harder to spot as unsupported. A refusal worth reading names the part it cannot answer and says what to check or who to ask, which is information the reader can act on."
+  }
+}

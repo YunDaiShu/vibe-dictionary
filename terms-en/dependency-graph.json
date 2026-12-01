@@ -1,0 +1,55 @@
+{
+  "slug": "dependency-graph",
+  "question": "I am about to change a low-level module. How do I find out what else moves with it?",
+  "definition": "A dependency graph maps which modules depend on which, so the reach of a change can be read instead of guessed.",
+  "example": "The build produces the graph rather than a person drawing it. A utility module that half the codebase imports shows its fan-in before you open the file, a cycle shows up as an edge running back towards its own source, and a package with no inbound edge from the application is a dependency nobody uses. On a refactor the graph is what turns the sentence this might break something into a list of files to open, and it is what makes the review of that refactor argue about structure instead of about feelings.",
+  "summary": "Ask the graph before editing: fan-in gives the impact, a back edge gives the cycle, and no inbound edge gives the dead dependency. A graph drawn by hand is stale within days.",
+  "prompts": {
+    "vague": "Show me what this module change is going to affect.",
+    "precise": "Goal: establish dependency graph analysis for one project. Boundaries: no tool to install. Acceptance: relationships visualised; cycles detectable; impact queryable; the graph follows the code; unused dependencies surfaced."
+  },
+  "points": [
+    {
+      "title": "Query the impact before the edit",
+      "body": "Who imports this module is a question with an exact answer, and it is cheaper to ask than to discover. Changing a low-level helper without asking means the first evidence of the blast radius is a wall of red tests, which tells you the size of the problem only after it exists. The query is also what makes the estimate honest at planning time: a module with a wide fan-in needs its change split, its deprecation staged and its callers migrated, and that work is visible before anybody commits to a date."
+    },
+    {
+      "title": "Cycles at zero",
+      "body": "Two modules that import each other cannot be understood one at a time, cannot be tested one at a time, and cannot be replaced one at a time, because each one's behaviour depends on the other being loaded first. That is what makes a cycle a structural defect rather than a style preference, and why the count belongs at zero instead of at whatever number the team has learned to live with. The fix is usually a third module holding what both of them need, or a call moved up to whichever of the two already owns the decision."
+    },
+    {
+      "title": "The graph has to come from the build",
+      "body": "A diagram maintained by hand is accurate on the day it is drawn and misleading a week later, which is worse than no diagram because people trust it. Generated from the source on every build, the graph can be checked in next to the code, diffed in review, and read as a record of how the structure changed between two releases. The output does not need to be pretty to be useful; the edge list answers the questions, and a rendering is what turns the answer into something a reviewer can see at a glance."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Generate it",
+        "caption": "The build reads imports and writes the edges out."
+      },
+      {
+        "label": "Query it",
+        "caption": "Ask which modules import the one you are about to change."
+      },
+      {
+        "label": "Detect the cycles",
+        "caption": "Any edge that closes a loop is queued for refactoring."
+      },
+      {
+        "label": "Regenerate on every build",
+        "caption": "The graph ships with the code so it cannot drift."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the dependency graph actually for?",
+    "options": [
+      "Producing a diagram for a review slide",
+      "Counting how many files the repository holds",
+      "Sizing the impact of a change before it lands"
+    ],
+    "answer": 2,
+    "explain": "Sizing the impact of a change before it lands is the question the graph answers exactly, and it is the one that shows up before every refactor of a shared module. Producing a diagram for a review slide is a by-product that costs an afternoon and changes no decision, since a picture nobody queries is decoration. Counting how many files the repository holds is a number the file system will give you, and it says nothing about who depends on whom, which is the whole reason for building the graph."
+  }
+}

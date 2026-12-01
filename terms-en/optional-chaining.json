@@ -1,0 +1,44 @@
+{
+  "slug": "optional-chaining",
+  "question": "Reading a nested property keeps throwing about null. Is there a shorter way to write all these checks?",
+  "definition": "Optional chaining short-circuits to undefined when a link in the chain is null instead of throwing.",
+  "example": "Run the two shapes side by side. With const user = { profile: null }, user?.profile.name still throws TypeError: Cannot read properties of null (reading 'name'), because ?. guards the profile link only and .name runs as usual; user?.profile?.name returns undefined instead, and a following ?? turns that into a readable default. Numbers hold their own trap in the same syntax: with const cfg = { retries: 0 }, cfg?.retries || 3 gives 3 while cfg?.retries ?? 3 gives 0.",
+  "summary": "Put one question mark on every link that can be empty and use ?? for the default; a single question mark at the head leaves the next link free to crash.",
+  "prompts": {
+    "vague": "There are three nested ifs just to read one deep field. Is there a cleaner way to write that?",
+    "precise": "Goal: simplify the empty checks on one property read and state where it stops helping. Boundaries: change this one read, keep the data structure, hide no real error. Acceptance: before and after side by side; how it differs from ??; which problems heavy use would hide."
+  },
+  "points": [
+    {
+      "title": "It guards only the link it sits on",
+      "body": "user?.profile.name throws Cannot read properties of null (reading 'name'), and the failing hop is .name, not user. The common mistake is to read ?. as returning undefined whenever a value cannot be found, then put a single question mark at the head of the chain while a null sits in the middle, where it crashes exactly as before. The rule is mechanical: one ?. on every link that may be empty, since any link left bare is the next place the error appears."
+    },
+    {
+      "title": "|| swallows 0 and the empty string",
+      "body": "The two operators test different things. || tests falsiness, so 0, an empty string, false and NaN all count as unfilled. ?? tests only null and undefined. The config object above is the demonstration: a retry count of 0 is a legal setting and || rewrites it to 3, which is a bug that only shows up on the machine where someone configured zero retries. Use ?? for defaults, reach for || only where the business rule genuinely treats an empty string as unfilled, and write down why in that case."
+    },
+    {
+      "title": "A missing key is not an undefined value",
+      "body": "Whether a field exists cannot be decided by reading it. Object.hasOwn({ a: 1 }, 'b') is false, Object.hasOwn({ a: undefined }, 'a') is true, and 'a' in {} is false. So presence needs hasOwn or in, and defaults need ??. Mixing them produces the mismatch where a value was deliberately set to undefined and the screen says it was never filled in, which is true of the screen and false of the data."
+    }
+  ],
+  "flow": {
+    "title": "Which link the short-circuit happens on",
+    "steps": [
+      { "label": "Check each level", "caption": "Every hop may be empty, so the code nests a level per hop." },
+      { "label": "Optional chaining short-circuits", "caption": "A null or undefined link returns undefined at once." },
+      { "label": "Supply a default", "caption": "Use ?? rather than || to fill the gap." },
+      { "label": "Do not hide real errors", "caption": "Where something should fail, ?. makes it fail silently." }
+    ]
+  },
+  "quiz": {
+    "question": "You want the short-circuit and must keep 0 and the empty string. Which operator fits?",
+    "options": [
+      "The || operator",
+      "The && operator",
+      "The ?? operator"
+    ],
+    "answer": 2,
+    "explain": "The option \"The || operator\" treats falsiness as unfilled: 0 and the empty string are legal values, and || replaces both with the right-hand default, which is how cfg?.retries || 3 turned a retry count of 0 into 3. \"The && operator\" runs the wrong way round, returning the right side when the left is truthy, so it never was a default mechanism at all. ?? responds to null and undefined only, and hands back 0, an empty string or false exactly as they arrived."
+  }
+}

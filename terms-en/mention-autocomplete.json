@@ -1,0 +1,55 @@
+{
+  "slug": "mention-autocomplete",
+  "question": "Typing an at sign pulls up a list of names. How do I tell three people with the same name apart?",
+  "definition": "Mention autocomplete filters a list of people as you type after the at sign and inserts the one you pick as a single tag.",
+  "example": "Type the at sign and three people called Wei Zhang come up, each row carrying an avatar, a department and how recently the person was active. Arrow keys move, Enter picks, and the inserted mention behaves as one unit, so a single backspace removes the whole name instead of leaving a half-typed fragment of one behind.",
+  "summary": "Filter as the user types, separate lookalike names with context, insert one indivisible tag, and say so before sending when the person mentioned has already left.",
+  "prompts": {
+    "vague": "An at sign should pop a list of names, and people can work out who is who from the names, right?",
+    "precise": "Goal: implement mention autocomplete for a comment box. Boundary: people only, no groups; at most eight candidates on screen. Acceptance: candidates appear within 200 milliseconds of typing; lookalike names are separated by avatar and department; a pick inserts one tag; one backspace removes the whole mention."
+  },
+  "points": [
+    {
+      "title": "The same name needs context",
+      "body": "Three people with one name is ordinary in a large team, and a list of bare names turns the choice into a guess. An avatar, a department and a last-active time answer the question in about a second, and they also stop the notification from landing on a namesake in a department that has nothing to do with the thread."
+    },
+    {
+      "title": "Insert the mention as one object",
+      "body": "A mention should be a single tag that one backspace removes. Built character by character, it deletes into a fragment that mentions nobody and is not a name either, and the user is left cleaning up punctuation by hand. The tag also gives the application something to attach a stable user id to, which is what the send step needs."
+    },
+    {
+      "title": "Say when the account is gone",
+      "body": "A mention of someone who has left, or who cannot see the thread, produces a message that nobody receives. Check the target before sending and mark the bad mention where it stands, which is a small warning at the right moment instead of a support ticket about a notification that never arrived."
+    }
+  ],
+  "flow": {
+    "steps": [
+      {
+        "label": "Type and filter",
+        "caption": "Each character after the at sign narrows the list."
+      },
+      {
+        "label": "Separate lookalikes",
+        "caption": "Avatar, department and last-active time on every row."
+      },
+      {
+        "label": "Insert one tag",
+        "caption": "One backspace removes the mention whole."
+      },
+      {
+        "label": "Warn before sending",
+        "caption": "A mention of a departed account is flagged in place."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The list offers three people with the same name. What does it most need to add?",
+    "options": [
+      "A larger avatar at the start of each row",
+      "A department and a last-active time on each row",
+      "Sorting the rows by how long each full name is"
+    ],
+    "answer": 1,
+    "explain": "\"A larger avatar at the start of each row\" is wrong: it makes the row easier to look at and adds no information, because three unfamiliar faces shown bigger are still three unfamiliar faces. \"Sorting the rows by how long each full name is\" is wrong too: it cannot reorder three identical names at all, so the user keeps three equal candidates and makes an arbitrary pick. A department and a last-active time are details that point at an identity rather than at a name."
+  }
+}

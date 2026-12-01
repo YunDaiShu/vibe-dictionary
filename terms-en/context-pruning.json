@@ -1,0 +1,56 @@
+{
+  "slug": "context-pruning",
+  "question": "The conversation has been going for an hour. Does all of it have to stay in front of the model?",
+  "definition": "Context pruning keeps the history and material the current task needs, and drops the rest.",
+  "example": "A detail about typography from ten turns ago has no bearing on this copy edit, so carrying it forward spends room on a decision that is already settled. What has to survive is the current goal, the constraints that were fixed early and every decision already confirmed; what can go is the exploration that produced those decisions, along with the raw material whose conclusion is now written down somewhere better.",
+  "summary": "Pruning is a choice about what must survive, and the two failures are not symmetric: dropping a settled constraint costs a decision that gets re-argued from the start, while keeping noise costs a little room. So the rule is written around the few things that must never be lost.",
+  "prompts": {
+    "vague": "This chat is getting long and the model is forgetting things. Can we cut some of it?",
+    "precise": "Goal: settle a keep-or-drop rule so a long conversation still works. Boundaries: history and reference material only; no changes to the system prompt; nothing is wiped in one move. Acceptance: say what must be kept, the current goal, the hard constraints and the confirmed decisions; state when a summary is right and when deletion is; name the symptom that shows something necessary was cut."
+  },
+  "points": [
+    {
+      "title": "Three things survive any pruning",
+      "body": "The current goal, the constraints that were fixed early, and the decisions already confirmed. Each of them, once lost, is expensive to rebuild: the goal drifts toward whatever the last message mentioned, a constraint gets violated by a confident suggestion, and a settled decision is re-opened and argued again without the evidence that settled it."
+    },
+    {
+      "title": "Summary for the reasoning, deletion for the rest",
+      "body": "A summary keeps a conclusion and throws away the path, which is right for exploration that has already produced a decision and wrong for anything the reason for the decision still depends on. Deletion is correct when the material cannot matter again, such as a draft whose final version is already written, or an error that has been fixed and recorded."
+    },
+    {
+      "title": "Over-pruning has a signature",
+      "body": "The symptoms show up as behaviour rather than as errors: an option that was rejected comes back as a fresh suggestion, a constraint that was stated once gets broken two turns later, a decision is challenged with the argument that already lost. When that pattern appears, the fix is to restore the constraint in plain words rather than to add more history back."
+    }
+  ],
+  "flow": {
+    "title": "Deciding what a long context keeps",
+    "steps": [
+      {
+        "label": "Name the current goal",
+        "caption": "One sentence that the next reply has to serve."
+      },
+      {
+        "label": "Pin the fixed constraints",
+        "caption": "The rules set early, kept word for word."
+      },
+      {
+        "label": "Keep confirmed decisions",
+        "caption": "Each with the reason that settled it, so it stays settled."
+      },
+      {
+        "label": "Summarise or drop the rest",
+        "caption": "Summarise the path to a decision, drop material that cannot matter again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these has to survive pruning even when a summary replaces the earlier turns?",
+    "options": [
+      "The exact wording of every message that came before the current goal",
+      "The full exploration behind a decision, including the options that lost",
+      "The goal, the constraints fixed early, and the decisions already confirmed"
+    ],
+    "answer": 2,
+    "explain": "The exact wording of every message that came before the current goal is the thing pruning exists to remove, and keeping it is the state that fills the window with material nobody will read again. The full exploration behind a decision, including the options that lost is worth a summary rather than preservation, since the conclusion and its reason are what a later turn needs, not the argument that produced them. What must survive is the goal, the early constraints and the confirmed decisions, because losing any of those three is the failure that makes a long conversation start contradicting itself."
+  }
+}
