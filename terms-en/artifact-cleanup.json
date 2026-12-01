@@ -46,11 +46,11 @@
   "quiz": {
     "question": "What must an automatic cleanup always exclude?",
     "options": [
-      "The build production is currently serving",
-      "The largest artifacts",
-      "The oldest artifacts"
+      "The build that production is serving right now",
+      "The largest artifact files, by size",
+      "The artifacts generated earliest, by date"
     ],
     "answer": 0,
-    "explain": "Cleanup exists to remove expired copies, and the one in use is by definition not expired: delete it and both the rollback and any hot update fail at the worst possible moment. The largest ones are not special, since a huge file from last night may still be the rollback target and size says nothing about whether it is needed. The oldest ones are exactly what a policy based on age is meant to remove, and excluding them leaves nothing for the job to do."
+    "explain": "The largest artifact files, by size are not a special class: a huge file may be the build from last night and may be exactly the rollback target, size says nothing about whether it is still needed, and excluding it only makes the job skip something it should remove. The artifacts generated earliest, by date are precisely what an age-based rule exists to delete, so excluding them leaves the job with nothing to do. What has to be excluded explicitly is the build production is serving, since it is by definition not expired, and deleting it makes both the rollback and any hot update fail at the worst possible moment."
   }
 }

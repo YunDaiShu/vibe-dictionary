@@ -15,7 +15,6 @@
   "definition": "绘制把布局结果画成像素，合成再把多层按顺序叠起来显示。",
   "example": "同一个按钮做入场动画。写 left: 0 到 120px，Performance 面板里每帧都拖着一条紫色 Layout 和一条绿色 Paint；换成 transform: translateX(120px)，只剩一条很短的合成条。改 opacity 的结论取决于它有没有独立成层：元素还跟父级挤在同一层时，每一帧的透明度都要在主线程重画一遍，而 opacity 一改就会新建堆叠上下文，重画范围从按钮本身扩到整块区域——这就是「只改了一个透明度、整片都要重画」的来源；先把它提升为独立图层（will-change: opacity，或者干脆用 transform 做动画），每帧就退化成合成器改一个图层属性，不再重绘。帧预算仍是 1000 ÷ 60 ≈ 16.7 毫秒，一次布局加一次重绘就吃光了。Rendering 面板开 Paint flashing 对比：改 left、改没成层的 opacity 都会闪，改已成层的 opacity 不闪。",
   "prerequisites": [
-    "layout-thrash",
     "compositing-layer"
   ],
   "prompts": {

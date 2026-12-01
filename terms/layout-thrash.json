@@ -9,11 +9,11 @@
     "强制同步布局"
   ],
   "aliasNotes": {},
-  "canonical": "reflow",
+  "canonical": "reflow-repaint",
   "updated": "2026-12-01",
   "question": "列表滚起来黏手，代码看着没毛病，问题在哪？",
   "definition": "布局抖动指读写样式交替，逼迫浏览器反复重算布局。",
-  "example": "商品列表渲染 200 张卡片，循环体里读一次 `offsetWidth`、写一次 `style.width`。桌面上看不出问题，中端安卓上首屏要三秒多才稳，Performance 里那条 Recalculate Style 被切成了几百段——一次布局被拆成了两百次。",
+  "example": "商品列表渲染 200 张卡片，循环体里读一次 offsetWidth、写一次 style.width。桌面上看不出问题，中端安卓上首屏要三秒多才稳，Performance 里那条 Recalculate Style 被切成了几百段——一次布局被拆成了两百次。",
   "prerequisites": [
     "compositing-layer",
     "paint"
@@ -99,7 +99,7 @@
   "points": [
     {
       "title": "读尺寸会强制结算",
-      "body": "定位不必靠猜：DevTools 的 Performance 录一段首屏或滚动，主线程上那段 Recalculate Style 就是结算布局的开销——它是被切成几段，你就在那个循环里读了几次布局属性。想更快看到结论，给整段循环夹一对 `performance.now()`，前后差到几十毫秒，基本可以认定就是它；把循环改成先读后写再测一遍，两个数放在一起就是这次改动的收益。",
+      "body": "定位不必靠猜：DevTools 的 Performance 录一段首屏或滚动，主线程上那段 Recalculate Style 就是结算布局的开销——它是被切成几段，你就在那个循环里读了几次布局属性。想更快看到结论，给整段循环夹一对 performance.now()，前后差到几十毫秒，基本可以认定就是它；把循环改成先读后写再测一遍，两个数放在一起就是这次改动的收益。",
       "demo": {
         "kind": "code",
         "text": "const w = el.offsetWidth  // 触发同步布局"
@@ -119,7 +119,7 @@
     },
     {
       "title": "不是所有属性都触发",
-      "body": "改 `color`、`opacity`、`transform` 只影响绘制或合成，改 `width`、`top`、`font-size` 会把布局标记为失效，下一次读尺寸时才开始算。渲染顺序是布局、绘制、合成，越往后越便宜，所以把要动的属性从前者换到后者，代价差一个数量级——比如动画用 `transform: translateX` 代替改 `left`，同样的位移不会再牵动整页重排。",
+      "body": "改 color、opacity、transform 只影响绘制或合成，改 width、top、font-size 会把布局标记为失效，下一次读尺寸时才开始算。渲染顺序是布局、绘制、合成，越往后越便宜，所以把要动的属性从前者换到后者，代价差一个数量级——比如动画用 transform: translateX 代替改 left，同样的位移不会再牵动整页重排。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -145,7 +145,7 @@
       "读取属性会分配大量内存"
     ],
     "answer": 0,
-    "explain": "「循环本身慢」站不住：同样两百次的空循环可以忽略不计，把它拖垮的是循环体里那次强制结算。「读取属性会分配大量内存」也不是主因——`offsetWidth` 返回的是一个数字，没有对象可分配，时间花在它背后的同步布局计算上。写样式只是把布局标记为失效，读尺寸才逼着浏览器现在就给出答案，一写一读就把一次布局拆成了两百次。"
+    "explain": "「循环本身慢」站不住：同样两百次的空循环可以忽略不计，把它拖垮的是循环体里那次强制结算。「读取属性会分配大量内存」也不是主因——offsetWidth 返回的是一个数字，没有对象可分配，时间花在它背后的同步布局计算上。写样式只是把布局标记为失效，读尺寸才逼着浏览器现在就给出答案，一写一读就把一次布局拆成了两百次。"
   },
   "further": [
     {

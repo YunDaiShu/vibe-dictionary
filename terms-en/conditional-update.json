@@ -46,11 +46,11 @@
   "quiz": {
     "question": "How does a conditional update prevent overselling?",
     "options": [
-      "The test and the write happen inside one statement, so under concurrency only one can affect the row",
-      "It runs faster",
-      "It takes a table lock"
+      "It runs the test and the write inside one statement, so under concurrency only one can affect the row",
+      "It takes a distributed lock around the statement, so concurrent requests queue up",
+      "It locks the whole product table for writing, so concurrent requests are turned away"
     ],
     "answer": 0,
-    "explain": "It runs faster swaps the mechanism for performance: a conditional update does not make any statement quicker, it changes where the test happens, moving it out of application memory and into the same database execution, and a slower version would still prevent overselling while a faster one would not. It takes a table lock names the wrong granularity, because InnoDB takes a row lock for this UPDATE rather than a table lock, and blocking every shopper for the product is a different approach at a much higher price. What does the work is that the test and the write cannot be separated, and that the affected count decides."
+    "explain": "It takes a distributed lock around the statement, so concurrent requests queue up moves the mechanism somewhere else: a conditional update carries no outside lock, the test and the write already share one database execution, and a lock only adds a service that can time out. It locks the whole product table for writing, so concurrent requests are turned away names the wrong granularity, since InnoDB takes a row lock for this UPDATE and a table lock would block every other product in the same table. What does the work is that the test cannot be pulled apart from the write, and that the affected row count decides."
   }
 }

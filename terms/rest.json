@@ -117,11 +117,11 @@
   "quiz": {
     "question": "按 REST 风格，删除 id 为 7 的商品应该写成？",
     "options": [
+      "GET /products/delete/7",
       "DELETE /products/7",
-      "POST /deleteProduct?id=7",
-      "GET /products/delete/7"
+      "POST /deleteProduct?id=7"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "资源是名词，动作交给方法，删一条就是 DELETE /products/7。「POST /deleteProduct?id=7」错在把动作写进了路径：方法退化成 POST 之后，网关和重试中间件失去了唯一的判断依据，连接超时自动重发一次，服务端就会收到两条删除请求，而 POST 并不承诺幂等。「GET /products/delete/7」错得更重，它把一次写操作挂在了安全方法上——浏览器预取、爬虫、链接预览都可能替用户执行，而 RFC 9110 §9.2.1 里安全方法的定义，正是「客户端不请求也不预期任何状态改变」。"
   },
   "further": [

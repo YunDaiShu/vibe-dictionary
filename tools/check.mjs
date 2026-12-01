@@ -169,6 +169,71 @@ for (const t of terms) {
 }
 say('拼接痕迹（summary/definition/example）', spliceBad === 0 ? '无重复片段与错位标点' : spliceBad + ' 处问题');
 
+// 关系完整性：canonical / prerequisites 指向的 slug 必须存在；prerequisites 不得成环；
+// 自测题三个选项长度不得差一个数量级（否则答案被长度暴露）。
+const slugSet = new Set(terms.map(t => t.slug));
+let relBad = 0, quizShapeBad = 0, aliasGap = 0, quizLoose = 0;
+const edges = new Map();
+for (const t of terms) {
+  if (t.canonical && !slugSet.has(t.canonical) && t.canonical !== '') {
+    relBad++; problems.push('canonical 指向不存在的词条：' + t.slug + ' → ' + t.canonical);
+  }
+  const pre = Array.isArray(t.prerequisites) ? t.prerequisites.filter(s => s !== '') : [];
+  for (const p of pre) {
+    if (!slugSet.has(p)) { relBad++; problems.push('prerequisites 指向不存在的词条：' + t.slug + ' → ' + p); }
+  }
+  edges.set(t.slug, pre.filter(p => slugSet.has(p)));
+
+  if (Array.isArray(t.aliases) && t.aliases.length && t.quiz && Array.isArray(t.quiz.options)) {
+    const notes = (t.aliasNotes && typeof t.aliasNotes === 'object') ? t.aliasNotes : {};
+    const missing = t.aliases.filter(a => !notes[a]);
+    if (missing.length) aliasGap++;
+  }
+  if (t.quiz && Array.isArray(t.quiz.options) && t.quiz.options.length === 3) {
+    const lens = t.quiz.options.map(o => String(o).length).sort((a, b) => a - b);
+    if (lens[0] > 0 && lens[2] / lens[0] > 4) { quizLoose++; }
+    for (const o of t.quiz.options) {
+      if (/看心情|无所谓|以上都对|以上都不对|^都行$|随便吧/i.test(String(o))) { quizShapeBad++; problems.push('自测题含非干扰项：' + t.slug + ' → ' + o); break; }
+    }
+  }
+}
+// 环检测（问题 A→B 表示 A 需要先知道 B）
+const state = new Map();
+const cycles = [];
+const walk = (node, path) => {
+  if (state.get(node) === 2) return;
+  if (state.get(node) === 1) { cycles.push(path.slice(path.indexOf(node)).concat(node).join(' → ')); return; }
+  state.set(node, 1);
+  for (const nx of (edges.get(node) || [])) walk(nx, path.concat(node));
+  state.set(node, 2);
+};
+for (const s of slugSet) walk(s, []);
+relBad += cycles.length;
+for (const c of cycles) problems.push('前置关系成环：' + c);
+say('关系完整性（canonical / prerequisites）', relBad === 0 ? '指向有效、无环' : relBad + ' 处问题');
+say('自测题形状（非干扰项）', quizShapeBad === 0 ? '合规' : quizShapeBad + ' 处问题');
+say('自测题选项长度差 >4 倍（仅报数）', quizLoose + ' 条');
+
+// 答案位置偏斜：曾出现 732/742 条 answer=0（98.6%），读者永远选第一项就能命中九成。
+const ansDist = { 0: 0, 1: 0, 2: 0 };
+for (const t of terms) if (t.quiz && ansDist[t.quiz.answer] !== undefined) ansDist[t.quiz.answer]++;
+const ansMax = Math.max(ansDist[0], ansDist[1], ansDist[2]);
+const ansShare = terms.length ? ansMax / terms.length : 0;
+if (ansShare > 0.6) problems.push('answer 位置偏斜：某个下标占 ' + (ansShare * 100).toFixed(1) + '%，三档应接近均分');
+say('自测题答案位置分布', '0:' + ansDist[0] + ' 1:' + ansDist[1] + ' 2:' + ansDist[2] + '（最高占 ' + (ansShare * 100).toFixed(1) + '%）');
+
+// 解析是否逐字点名另外两个错项。全站当前有数百条未做到，故只报数。
+let explainThin = 0;
+for (const t of terms) {
+  if (!t.quiz || !Array.isArray(t.quiz.options) || t.quiz.options.length !== 3) continue;
+  const ex = t.quiz.explain || '';
+  const wrong = t.quiz.options.filter((o, i) => i !== t.quiz.answer);
+  if (!wrong.every(o => ex.includes(o))) explainThin++;
+}
+say('解析未逐字点名两个错项（仅报数）', explainThin + ' 条');
+// aliasNotes 目前不被 build.mjs 读取（死数据），故只报数、不判失败。
+say('别名说明覆盖率（字段未渲染，仅报数）', aliasGap === 0 ? '每个别名都有说明' : aliasGap + ' 条缺说明');
+
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
 const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));

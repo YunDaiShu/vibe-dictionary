@@ -46,11 +46,11 @@
   "quiz": {
     "question": "Where does an API key belong?",
     "options": [
-      "In a server-side environment variable",
-      "In the file the front-end build bundles",
-      "In a code comment, so it is easy to find"
+      "In the front-end bundle, injected by the build tool at pack time",
+      "In a code comment, where a colleague or the editor can find it",
+      "In a server-side environment variable, read at process start"
     ],
-    "answer": 0,
-    "explain": "The server-side environment variable is the only one of the three that keeps the value away from whoever receives the page, and it also gives each environment its own copy so a staging key cannot spend production quota. Anything that goes into the front-end bundle is handed to every visitor in readable form, which makes it a public key no matter how it is named or how the build is configured. A comment is worse than either, because it sits in the repository where the whole team, every fork and every future export of the history can reach it, and code review is not a control that reliably catches a string that looks like configuration."
+    "answer": 2,
+    "explain": "In the front-end bundle, injected by the build tool at pack time injects it into the wrong place: the bundle is handed to every visitor, so injection only writes the key into a file anyone who opens the page can read, and it then travels with the bundle into every cache and every copy. In a code comment, where a colleague or the editor can find it is worse, since a comment sits in the repository where the whole team, every fork and every export of the history can reach it, and code review is not a control that reliably catches it. The key is the bill, and only a server-side environment variable keeps it away from the browser while giving each environment its own value."
   }
 }

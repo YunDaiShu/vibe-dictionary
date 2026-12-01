@@ -118,11 +118,11 @@
   "quiz": {
     "question": "上传接口一上线就报跨域错，Network 里那个 OPTIONS 返回了 204，缺的是什么？",
     "options": [
+      "OPTIONS 请求应该带上用户的 Cookie",
       "响应头里没有 Access-Control-Allow-Headers 提到请求里的自定义头",
-      "状态码该是 200 而不是 204",
-      "OPTIONS 请求应该带上用户的 Cookie"
+      "状态码该是 200 而不是 204"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "「状态码该是 200 而不是 204」错在把预检当普通接口看：它只回答头允不允许，204 空响应体是正常结果，浏览器不按状态码判成败。「OPTIONS 请求应该带上 Cookie」方向反了：预检本身不带凭据，带凭据的是它后面那个真请求，而凭据能不能带由 Access-Control-Allow-Credentials 决定，与预检无关。预检失败几乎总是「请求要的东西」和「响应答应的东西」对不上，Allow-Headers 漏了请求里的自定义头是其中最常见的一处。"
   },
   "further": [

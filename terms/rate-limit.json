@@ -137,11 +137,11 @@
   "quiz": {
     "question": "被限流时应返回哪个状态码？",
     "options": [
+      "200 并在 body 里写失败",
       "429 Too Many Requests",
-      "500 Internal Server Error",
-      "200 并在 body 里写失败"
+      "500 Internal Server Error"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "「500 Internal Server Error」错在它说的是服务端自己坏了：客户端拿到 5xx 通常立刻重试或者报错给用户，正好把压力再加一轮，而且 5xx 会混进监控告警，把限流噪音当成故障信号。「200 并在 body 里写失败」错在状态码是给中间层看的——CDN、网关、客户端库、监控都先读状态码，body 里自造的字段只有你自己的代码认得，重试、缓存、告警会全部判错。429 是专门为限流开的码，配 Retry-After 才能让对方知道等多久。"
   },
   "further": [

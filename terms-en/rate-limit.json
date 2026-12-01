@@ -46,11 +46,11 @@
   "quiz": {
     "question": "Which status code belongs on a rate-limited response?",
     "options": [
+      "200 with a failure field in the body",
       "429 Too Many Requests",
-      "500 Internal Server Error",
-      "200 with a failure field in the body"
+      "500 Internal Server Error"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "500 says the server itself broke, and a client that sees a 5xx normally retries at once or shows an error, which adds another round of pressure to a system already under load, while the 5xx lands in monitoring as a fault signal and turns rate-limit noise into an outage alert. A 200 with a failure field ignores the audience: status codes are read by everything in the middle, CDNs, gateways, client libraries and dashboards, and a field you invented in the body is only understood by your own code, so retry, caching and alerting all get it wrong. 429 exists for exactly this case, and pairing it with Retry-After is what tells the caller how long to wait."
   }
 }

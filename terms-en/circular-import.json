@@ -46,11 +46,11 @@
   "quiz": {
     "question": "What actually causes the undefined in a circular import?",
     "options": [
+      "The bundler takes the modules out of order and loses the export",
       "The exporting module has not finished, so the value is not assigned yet",
-      "A misspelled variable name",
-      "A bug in the bundler"
+      "The exported name is spelled differently from the reference, so the engine cannot find it"
     ],
-    "answer": 0,
-    "explain": "A misspelling reports differently, as ReferenceError: x is not defined, while this one says Cannot access 'a' before initialization, and the two are told apart at a glance: the second means the name resolved and only the value is missing. A bundler bug is ruled out because the semantics are in the spec, since ES modules create bindings before evaluating, a const stays in the temporal dead zone until assignment, and every bundler has to follow that. The root cause is load order, with B reading A's export before A has finished running."
+    "answer": 1,
+    "explain": "The exported name is spelled differently from the reference, so the engine cannot find it reports differently: a misspelling is a ReferenceError saying the identifier was not found, while this one says Cannot access before initialization, and the two are told apart at a glance, the second meaning the name resolved and only the value is missing. The bundler takes the modules out of order and loses the export is ruled out because the behaviour is in the spec, since ES modules create bindings before evaluating, a const stays in the temporal dead zone until assignment, and every bundler has to follow that. The root cause is load order, with B reading the export of A before A has finished running."
   }
 }

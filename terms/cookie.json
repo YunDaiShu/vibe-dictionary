@@ -114,11 +114,11 @@
   "quiz": {
     "question": "用户从邮件里的活动页跨站 POST 到结算接口，登录态丢了，最先该怀疑什么？",
     "options": [
-      "Cookie 的 SameSite 取值，跨站 POST 默认不带 Lax Cookie",
       "服务端把会话过期时间设得太短",
-      "浏览器把 Cookie 的内容截断了"
+      "浏览器把 Cookie 的内容截断了",
+      "Cookie 的 SameSite 取值，跨站 POST 默认不带 Lax Cookie"
     ],
-    "answer": 0,
+    "answer": 2,
     "explain": "「服务端把会话过期时间设得太短」解释不了「站内一切正常、只有从别的站点点进来才丢」：过期时间是绝对的，站内跳转同样会过期，不会挑来源。「浏览器把 Cookie 的内容截断了」需要 Cookie 超过 RFC 6265 保证的 4096 字节才会发生，而截断会让 document.cookie 和请求头同时缺一块，站内也会掉登录，不会只在跨站时出现。跨站 POST 丢会话正是 SameSite 默认值的边界，这条路径要么改成顶层跳转的 GET，要么在服务端为同站 POST 显式放行。"
   },
   "further": [

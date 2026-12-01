@@ -46,11 +46,11 @@
   "quiz": {
     "question": "What is the precondition of blue-green deployment that gets skipped most often?",
     "options": [
-      "Database changes have to work with both versions at the same time",
-      "Both environments need identical server models",
-      "The domain has to be registered in advance"
+      "The domain has to be registered first, or traffic cannot be pointed at it",
+      "Database changes have to work with both versions reading and writing at once",
+      "Both environments need the same server model and matching configuration"
     ],
-    "answer": 0,
-    "explain": "Two versions of the code live in production at once, so a release that drops a column or changes a type breaks the old version the moment the new one starts writing, and the rollback that everything depends on stops being available. The server model answer confuses an operational preference with a requirement: the two environments can differ in hardware as long as each one can carry the traffic it is given, and many teams run the second version on the same box on another port. The domain answer is a prerequisite of running a site at all rather than of this technique, and no amount of registration keeps the old version readable against a schema the new version already changed."
+    "answer": 1,
+    "explain": "Both environments need the same server model and matching configuration turns an operational convenience into a requirement: the machines may differ as long as each can carry the traffic it is given, and many teams run the second version on the same box on another port and switch anyway, the difference being capacity and isolation rather than hardware. The domain has to be registered first, or traffic cannot be pointed at it is a prerequisite of running a site at all: the domain is registered and already pointed at production, and a switch only changes where that pointer lands. The real trap is the data, since both versions read and write the same schema and dropping a column breaks the old one the moment the new version starts writing."
   }
 }

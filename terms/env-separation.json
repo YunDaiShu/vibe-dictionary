@@ -105,7 +105,7 @@
     },
     {
       "title": "缺配置就启动失败",
-      "body": "一条命令就能验收这条规矩：把关键变量清空启动一次，看退出码。写对的样子至少三件事——进程不进入服务状态、stderr 有一句说清缺哪个变量、退出码非 0（Node 里 process.exit(1) 就是 1）。写错的样子特征是「能起来」：默认值兜底之后连上了它以为正确的库，日志里全是正常请求，直到某天发现数据写进了别人的库。检查动作本身就该进流水线，每次部署故意跑一次不给变量的启动。",
+      "body": "一条命令就能验收这条规矩：把关键变量清空启动一次，看退出码；下面那条是 POSIX shell 的写法（Linux、macOS、Git Bash），Windows 的 cmd 要先 set DB_URL= 清空、再跑 node app.mjs、读 %ERRORLEVEL%，PowerShell 里则写 $env:DB_URL=''; node app.mjs; $LASTEXITCODE。写对的样子至少三件事——进程不进入服务状态、stderr 有一句说清缺哪个变量、退出码非 0（Node 里 process.exit(1) 就是 1）。写错的样子特征是「能起来」：默认值兜底之后连上了它以为正确的库，日志里全是正常请求，直到某天发现数据写进了别人的库。检查动作本身就该进流水线，每次部署故意跑一次不给变量的启动。",
       "demo": {
         "kind": "code",
         "text": "DB_URL= node app.mjs; echo $?   # 期望 1，且 stderr 写明缺 DB_URL"

@@ -19,7 +19,7 @@
     },
     {
       "title": "Make every attempt expensive",
-      "body": "Beyond rate limits there is a layer that is usually forgotten, which is the cost of a single check. Measure it locally: node -e \"const c=require('node:crypto');const t=Date.now();c.scryptSync('pw','salt',64,{N:16384,r:8,p:1});console.log(Date.now()-t,'ms')\" came back at about 28 ms on this machine, five runs landed between 26 and 31, so one core manages roughly thirty checks a second. A cheap string comparison runs hundreds of thousands. At that ceiling a few thousand attempts per second from outside hit your own CPU before they hit the password."
+      "body": "Beyond rate limits there is a layer that is usually forgotten, which is the cost of a single check. Measure it locally: node -e \"const c=require('node:crypto');const t=Date.now();c.scryptSync('pw','salt',64,{N:16384,r:8,p:1});console.log(Date.now()-t,'ms')\" came back at about 27 ms on this machine, ten runs landed between 25 and 35 with most of them around 26 to 28, so one core manages roughly thirty checks a second. A cheap string comparison runs hundreds of thousands. At that ceiling a few thousand attempts per second from outside hit your own CPU before they hit the password."
     }
   ],
   "flow": {
@@ -46,11 +46,11 @@
   "quiz": {
     "question": "What is the hole in protecting a login endpoint with address-based rate limits only?",
     "options": [
+      "Rate limits cannot be written to a log",
       "An attacker with a pool of addresses keeps going and the account counter never moves",
-      "Rate limits make ordinary logins slower",
-      "Rate limits cannot be written to a log"
+      "Rate limits make ordinary logins slower"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "Slower ordinary logins are a side effect rather than the hole, and it is solved by placing the threshold where a mistyped password cannot reach it. Logging is where the limits are easiest, since they run at the gateway, so the record is never the problem. The dimension is: a proxy pool is priced per address, the attacker's cost grows linearly with the pool, and not one rule fires, while an account counter converts the same budget into a hard limit per account per hour."
   }
 }

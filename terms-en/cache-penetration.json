@@ -46,11 +46,11 @@
   "quiz": {
     "question": "A flood of requests for IDs that do not exist drives database load up. Which problem is that?",
     "options": [
-      "Cache penetration",
       "Cache breakdown",
-      "Cache avalanche"
+      "Cache avalanche",
+      "Cache penetration"
     ],
-    "answer": 0,
+    "answer": 2,
     "explain": "Breakdown assumes the key was there to begin with: a hot record sits in the cache, it expires at the wrong moment, and a burst of requests rebuilds it, which shows up as a normal hit rate with one spike at the rebuild. The IDs here never existed from the first second, so nothing was ever broken through. Avalanche is wrong on both scale and cause, since it needs a large batch of keys failing together or the cache service itself being unavailable, and its signature is a hit rate falling off a cliff rather than staying flat. Penetration is recognisable in the opposite way: the database finds nothing, the cache finds nothing, every request runs the whole way down, and caching the miss for a few seconds takes the pressure off immediately."
   }
 }

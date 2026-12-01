@@ -46,11 +46,11 @@
   "quiz": {
     "question": "What is the most likely result of setting the pool very large?",
     "options": [
+      "Memory use goes down",
       "The database runs out of connections and everything gets slower",
-      "Queries speed up on their own",
-      "Memory use goes down"
+      "Queries speed up on their own"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "Queries speed up on their own gets the causation backwards: pool size decides how many requests can reach the database at once, while how fast one query runs comes from its plan and its indexes, and extra connections will not make any statement scan a row less. Memory use goes down points the wrong way, since every connection is a backend process and a slice of session memory on the server, so more connections mean more memory used on the database side. Raising the pool buys concurrency you cannot serve, and past max_connections the server refuses the surplus outright."
   }
 }

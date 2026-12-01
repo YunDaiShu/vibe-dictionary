@@ -46,11 +46,11 @@
   "quiz": {
     "question": "After a config rollback, what counts as proof that it really recovered?",
     "options": [
+      "Restarting every instance once",
       "Reading the running value off every instance and finding them all at the target value",
-      "The config centre page showing the rollback succeeded",
-      "Restarting every instance once"
+      "The config centre page showing the rollback succeeded"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "The stored value and the running value are two different facts, and only the second one decides whether users are affected, so the check has to be taken from the processes. The config centre page reports the row it holds, and a wedged client or a failed cache write can leave that row and a running process disagreeing for hours, which is precisely the state that hides a half-finished rollback. Restarting everything is the opposite error: it does clear the stale copies, but it also drops connection pools and warm caches, turning a problem on one instance into a problem on all of them, when the usual truth is that one or two instances never picked the value up and only they need a restart."
   }
 }

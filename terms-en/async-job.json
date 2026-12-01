@@ -46,11 +46,11 @@
   "quiz": {
     "question": "Why does a long operation not belong in a synchronous request?",
     "options": [
+      "The response body gets too large",
       "It triggers timeouts and duplicate retries, which makes the load worse",
-      "The code is harder to write that way",
-      "The response body gets too large"
+      "The code is harder to write that way"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "The response body is not the issue, because the export returns a task id and a link either way; what grows is the time the connection is held, and no response size explains a gateway cutting it off. Difficulty of writing is a real cost and not the reason the design is wrong, since the same code can run in a worker unchanged once the request stops waiting for it. Timeouts and duplicate retries are the actual mechanism: the connection is held until something cuts it, the client reads that as failure and resends, and the same work runs several times while the queue grows. Accepting first and executing separately breaks that cycle, because nothing is waiting on a connection while the work happens."
   }
 }

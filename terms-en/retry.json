@@ -46,11 +46,11 @@
   "quiz": {
     "question": "Which failure should not be retried?",
     "options": [
+      "503 Service Unavailable",
       "401 Unauthorized",
-      "A request timeout",
-      "503 Service Unavailable"
+      "A request timeout"
     ],
-    "answer": 0,
+    "answer": 1,
     "explain": "Retrying a timeout treats an unknown result as a certain failure: a timeout only means no response arrived, and the server may well have finished the work — which is precisely why you confirm idempotency before retrying, not why you skip the retry. Retrying a 503 mistakes a transient fault for a permanent one: the service is saying it cannot take the request right now, and coming back a few hundred milliseconds later with backoff and jitter is the standard move. A 401 is different, because the credential is wrong, the next attempt fails the same way, and a run of failures may trip a risk control."
   }
 }

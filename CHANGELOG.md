@@ -1,5 +1,46 @@
 # 更新记录
 
+## 0.22.0 — 清遗留：关系 38 处、自测题 21 条、事实漂移 9 条、外链 9 条、答案位置 687 条
+
+### 新增 5 条守卫（先量化，再修）
+
+这一轮先把缺陷变成可数的输出，再派人修——否则「修完了吗」只能靠感觉。
+
+| 守卫 | 级别 | 当前值 |
+|---|---|---|
+| 关系完整性（`canonical` / `prerequisites` 指向必须存在、不得成环） | **判失败** | 指向有效、无环 |
+| 自测题含非干扰项（「看心情」这类） | **判失败** | 合规 |
+| `answer` 位置分布（某个下标超过 60% 即失败） | **判失败** | 0:246 1:246 2:250（最高 33.7%） |
+| 自测题选项长度差 >4 倍 | 报数 | 40 条 |
+| 解析未逐字点名两个错项 | 报数 | 481 条 |
+| 别名说明覆盖率 | 报数 | 455 条（该字段**从未被 `build.mjs` 读取**，是死数据） |
+
+### 修掉的
+
+- **关系 38 处**：5 条 `canonical` 指向不存在的 slug（3 条改指真实上位词、2 条删除——站内确实没有那个上位概念）、11 处 `prerequisites` 成环（`dev-server↔hmr`、`permission-mode↔sandbox`、`retention↔activation`、`miniprogram↔wxml/wxss` 等）、1 处 `drill` 自环、1 条玩笑选项（`ci-cd` 的「看心情」）、36 步缺 `target`/`highlight`（9 条词条各 4 步）、4 个文件键序。
+- **自测题 21 条**：14 条「答案被长度暴露」（最高 `skip-link` 15.5 倍 → 1.45 倍），7 条 `explain` 只反驳一半（`animation` 43 字 → 235 字）。
+- **事实漂移 9 条**：`regression-scope` 的页面计数（写 725/306，实测 717/302）、`regression-test` 的「0.97 秒」（实测 1.05 秒）、`bento-grid` 错别字、`event-tracking` 重复句、`env-var` 的环境矛盾、`image-crop` 过薄（1288 → 1440 汉字）、`backpressure` 的可算算术、`validation-timing` 的精确计数、`env-separation` 的 POSIX 限定。
+- **外链 9 条**：`pricing`（NN/g 404）、`breadcrumb`（zh-CN 404 → en-US）、`base-url`（openai 403）、`chain-of-thought`、`font-fallback` 把推荐值当规范值、`brute-force` 的 scrypt 区间（按十次实测改成 25–35）、`color-palette` 换成站内令牌色号并复算 2.55:1、`e2e` 去掉无法验证的署名、`css-container-query` 的 prompt 与要点对齐。
+
+### 顺手清掉的两类系统性问题（脚本化）
+
+1. **`answer` 位置严重偏斜**：中文 **732/742（98.6%）** 的正确答案都在第一项，英文 275/281。读者永远选第一项就能命中九成以上——这比「选项长度暴露」省事得多。已按 slug 哈希做确定性旋转（687 条），分布变为 246/246/250。
+2. **16 条词条的读者可见文本里有字面反引号**：渲染器不解析行内代码，页面上原样显示成 `` ` ``。已全部清除。
+
+### 三次合并事故（记下来避免重犯）
+
+1. **未提交的守卫改动到不了 worktree**：我先在主树改 `check.mjs` 再建 worktree，agent 拿到的是没有守卫的旧版，`fix-ga` 因此报告"任务书前提不成立"。工具改动应先提交再开工。
+2. **`ls | xargs basename` 在含空格的路径上会静默失败**：`E:/AAA DeepWork` 有空格，拆开后 `cp` 什么也没拷，且不报错。
+3. **整目录复制会让最后一批覆盖前面的**：每个 worktree 里都有全部 742 个文件，按 worktree 顺序整拷会让后一批把前一批的修复盖回去。正确做法是 `git diff --name-only` 只取各自实际改动的文件。
+
+### 已知遗留
+
+- 69 条 `further` 指向黑名单主机（`docs.anthropic.com` 28 条等）；且 `docs.anthropic.com` 对任意路径都 302 到区域封锁页并返回 **200**——**只看状态码的可达性检查不可靠**，要比对 `url_effective` 与 `<title>`。
+- 站点 CSS 自身有令牌漂移：`tokens.css` 是 `--n-2: #f0ece1` / `--n-3: #e5dfd1`，而 `components*.css` 里用了 `#f0ecdf` 六次、`#e5dfd3` 六次——正是 `color-palette` 词条批评的「差 2/255」模式。
+- `step.highlight` 是全站死数据：2812 步携带，0 步生效。
+- 8 对 `canonical` 互指，其中 5 对与刚修的 `prerequisites` 环同构，怀疑当初是从 `prerequisites` 抄过来的。
+- 40 条自测题选项长度差仍 >4 倍；481 条解析未逐字点名两个错项。
+
 ## 0.21.0 — 英文 5×15（206 → 281）、修复批 34 条
 
 ### 英文

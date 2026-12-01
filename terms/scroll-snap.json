@@ -9,7 +9,6 @@
     "scroll snap"
   ],
   "aliasNotes": {},
-  "canonical": "overflow",
   "updated": "2026-12-01",
   "question": "横向卡片滑到一半停住，怎么让它每次停在一张卡上？",
   "definition": "滚动吸附让滚动停止时自动对齐到指定位置，实现整页翻页感。",
@@ -131,11 +130,11 @@
     "question": "滚动吸附需要容器与子项各自设置什么？",
     "options": [
       "容器设 scroll-snap-type，子项设 scroll-snap-align",
-      "两者都设 scroll-snap-type",
-      "只需子项设置"
+      "容器和子项都设 scroll-snap-type，轴要在两边各写一遍",
+      "容器设 scroll-snap-align，子项设 scroll-snap-type"
     ],
     "answer": 0,
-    "explain": "「两者都设 scroll-snap-type」错在属性归属：scroll-snap-type 只认滚动容器，写到卡片上是无效声明，浏览器既不报错也不生效，表现就像「设了没用」。「只需子项设置」错在反方向：子项的 scroll-snap-align 只声明自己对到哪儿，没有容器给出轴与严格程度，浏览器根本不知道要不要吸附，行为与一个字都没写完全一致。吸附点是两层合起来才成立的，容器定轴与严格程度，子项定对齐位置。"
+    "explain": "「容器和子项都设 scroll-snap-type，轴要在两边各写一遍」错在属性归属：scroll-snap-type 只在滚动容器上被读取，写到卡片上是一条无效声明，浏览器既不报错也不生效，表现就像「设了没用」。「容器设 scroll-snap-align，子项设 scroll-snap-type」把两个属性装反了：align 描述的是子项希望对齐到哪，写在容器上没有人去读它；type 描述的是容器用哪条轴、严格到什么程度，写在子项上同样无效。吸附点是这两层合起来才成立的。"
   },
   "further": [
     {

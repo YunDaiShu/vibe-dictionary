@@ -13,7 +13,7 @@
   "updated": "2026-12-01",
   "question": "从列表点进详情，参数该跟着谁走？",
   "definition": "页面传参通过地址把参数交给目标页面，目标页在加载时读取。",
-  "example": "列表页跳详情时把 id 拼在地址上：`/pages/detail/detail?id=7`。同一批代码里还有个推荐位入口，把整个商品对象塞进全局变量再跳页——那天用户从聊天里点开分享卡片，详情页一片空白：冷启动时全局变量是空的，地址上也没有 id。",
+  "example": "列表页跳详情时把 id 拼在地址上：/pages/detail/detail?id=7。同一批代码里还有个推荐位入口，把整个商品对象塞进全局变量再跳页——那天用户从聊天里点开分享卡片，详情页一片空白：冷启动时全局变量是空的，地址上也没有 id。",
   "prerequisites": [
     "page-lifecycle"
   ],
@@ -96,7 +96,7 @@
     },
     {
       "title": "特殊字符要编码",
-      "body": "编码这件事本地一行命令就能验：`node -e \"console.log(encodeURIComponent('张三/详情?x=1'))\"` 打出 `%E5%BC%A0%E4%B8%89%2F%E8%AF%A6%E6%83%85%3Fx%3D1`，斜杠与问号都成了百分号转义。不编码就直接拼进地址，斜杠会被当成路径分隔、问号会被当成查询的起点，结果要么页面打不开，要么参数只剩前半截。解码只在读的地方做一次，两边都解会把本来就含 `%` 的内容解坏，甚至抛出 URIError。",
+      "body": "编码这件事本地一行命令就能验：node -e \"console.log(encodeURIComponent('张三/详情?x=1'))\" 打出 %E5%BC%A0%E4%B8%89%2F%E8%AF%A6%E6%83%85%3Fx%3D1，斜杠与问号都成了百分号转义。不编码就直接拼进地址，斜杠会被当成路径分隔、问号会被当成查询的起点，结果要么页面打不开，要么参数只剩前半截。解码只在读的地方做一次，两边都解会把本来就含 % 的内容解坏，甚至抛出 URIError。",
       "demo": {
         "kind": "code",
         "text": "encodeURIComponent(title)  →  decodeURIComponent(options.title)"
@@ -125,11 +125,11 @@
   "quiz": {
     "question": "详情页应该在哪读取地址参数？",
     "options": [
-      "onLoad",
       "onShow",
-      "onUnload"
+      "onUnload",
+      "onLoad"
     ],
-    "answer": 0,
+    "answer": 2,
     "explain": "「onShow」每次切回前台都会触发，但它拿不到这次跳转的参数——参数只随页面创建出现一次，之后不再变。「onUnload」是页面销毁时触发，等到那时再读，页面已经要关了，读了也没地方用。onLoad 之所以是对的地方，不只是习惯：它是唯一带 options 的生命周期，页面冷启动重建时同样会触发一次。"
   },
   "further": [
