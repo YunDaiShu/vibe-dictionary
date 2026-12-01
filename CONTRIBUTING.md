@@ -50,7 +50,7 @@ cp terms/accent-color.json terms/your-slug.json
 | `further` | 官方外链数组，每项 `label` + `url`，优先 MDN / web.dev / 规范原文 |
 | `summary` | 一句话收尾 |
 
-可选字段：`aliases`（别名）、`aliasNotes`（别名说明）、`canonical`、`updated`（改成你提交的日期）。
+可选字段：`aliases`（别名）、`aliasNotes`（叫法说明，会渲染成词条页的「叫法与区别」区块；可以写同义叫法，也可以写「不是别名但读者会问到」的边界，比如「部分应用」之于柯里化）、`canonical`、`updated`（改成你提交的日期）。
 
 ### 3. `flow.mock.kind` 只能取 CUSTOM_KINDS
 

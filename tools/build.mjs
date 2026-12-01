@@ -1083,9 +1083,17 @@ function termPageMeta(t, all, base) {
     return '<a class="c-ref c-link" href="' + base + 't/' + slug + '.html">' + esc(found ? found.zh : slug) + ' <b>' + esc(found ? found.en : '') + '</b></a>';
   }).join('');
   const aliasChips = (t.aliases || []).map((alias) => '<em>' + esc(alias) + '</em>').join('');
+  // 叫法说明：以 aliasNotes 的键为准，而不是以 aliases 为准。
+  // 理由是这里的说明有两种价值：同义的叫法（「变基」之于 rebase），
+  // 以及「根本不是别名、但读者会问到它」的边界（「部分应用」之于柯里化、「关系数据库」之于 PostgreSQL）。
+  // 后者恰恰是词典最该回答的，过滤掉就没了。
+  const aliasNotesHtml = Object.keys(t.aliasNotes || {})
+    .filter((name) => typeof t.aliasNotes[name] === 'string' && t.aliasNotes[name].trim())
+    .map((name) => '<div class="alias-notes__row"><dt>' + esc(name) + '</dt><dd>' + esc(t.aliasNotes[name]) + '</dd></div>')
+    .join('');
   // 模糊版要点列表：取既有三条要点中的前两条戒条（不新造内容）
   const avoidItems = (t.points || []).slice(0, 2).map((p) => '<li>' + esc(p.body) + '</li>').join('');
-  return { prev, next, catName, title, desc, ld, preLinks, aliasChips, avoidItems };
+  return { prev, next, catName, title, desc, ld, preLinks, aliasChips, aliasNotesHtml, avoidItems };
 }
 
 function termPageFlow(t, base) {
@@ -1314,6 +1322,7 @@ function termSecPart2(t, base, d) {
     + (d.preLinks ? '<div class="prerequisite-row" aria-label="先知道"><span class="prerequisite-label">先知道</span><div class="prerequisite-links">' + d.preLinks + '</div></div>' : '')
     + '</div>'
     + (d.aliasChips ? '<div class="alias-row" aria-label="也常被叫作"><span>也常被叫作</span>' + d.aliasChips + '</div>' : '')
+    + (d.aliasNotesHtml ? '<dl class="alias-notes" aria-label="叫法与区别">' + d.aliasNotesHtml + '</dl>' : '')
     + '</section>';
 }
 

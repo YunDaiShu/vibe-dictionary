@@ -91,7 +91,7 @@ node tools/build.mjs
 | `further` | 官方外链数组，每项有 `label` 和 `url` |
 | `summary` | 一句话收尾 |
 
-还有几个可选字段，`aliases` 是别名，`aliasNotes` 是别名说明，`canonical` 让 C 层对照词条指回主词条，`updated` 是最后更新日期。
+还有几个可选字段，`aliases` 是别名，`aliasNotes` 是叫法说明（**会渲染**成词条页上的「叫法与区别」区块，既写同义叫法，也写「不是别名、但读者会问到它」的边界，例如「部分应用」之于柯里化）、`canonical` 让 C 层对照词条指回主词条、`updated` 是最后更新日期。
 
 ## 五条校验
 
@@ -100,7 +100,7 @@ node tools/build.mjs
 | 命令 | 作用 |
 | --- | --- |
 | `node tools/build.mjs` | 生成全部页面、`sitemap.xml`、`index.json`、`rss.xml` |
-| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、404 兜底页（单 h1 / 站点前缀 / 不进 sitemap）、别名说明 aliasNotes 的形状与内容、summary 等字段的拼接痕迹、CSS 与首屏 JS 的 gzip 体积 |
+| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、404 兜底页（单 h1 / 站点前缀 / 不进 sitemap）、叫法说明 aliasNotes 的形状与内容、summary 等字段的拼接痕迹（句号后紧跟逗号 / 连续句号 / 句号后跟空格 / 相邻两句重复）、关系完整性（canonical 与 prerequisites 指向必须存在且不得成环）、自测题答案位置分布、CSS 与首屏 JS 的 gzip 体积 |
 | `node tools/audit.mjs` | 用真实浏览器复查全局规则与无障碍，包括重复 id、按钮可读名称、圆角形状、`[hidden]` 是否真的隐藏、暗色对比度、减少动效下内容是否可见、外部请求数、控制台报错 |
 | `node tools/test-viewport.mjs` | 1920×1080 基准视口逐条实测（词条页 980px、列表页 ≤1840px、叙事页正文列 1080px），再测 1440×900、1366×768、768×1024、375×812 四档回归视口 |
 | `node tools/test-ui.mjs` | 交互实测，覆盖复制按钮、分步演示、自测、键盘聚焦 |

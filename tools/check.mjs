@@ -235,7 +235,16 @@ for (const t of terms) {
 }
 say('解析未逐字点名两个错项（仅报数）', explainThin + ' 条');
 // aliasNotes 目前不被 build.mjs 读取（死数据），故只报数、不判失败。
-say('别名说明覆盖率（字段未渲染，仅报数）', aliasGap === 0 ? '每个别名都有说明' : aliasGap + ' 条缺说明');
+// 叫法说明的键不在 aliases 里属正常：那类是「不是别名、但读者会问到」的边界说明
+// （部分应用之于柯里化、关系数据库之于 PostgreSQL）。这里只报数，便于掌握比例。
+let aliasBeyond = 0;
+for (const t of terms) {
+  if (!t.aliasNotes || typeof t.aliasNotes !== 'object') continue;
+  const own = new Set(t.aliases || []);
+  for (const k of Object.keys(t.aliasNotes)) if (!own.has(k)) aliasBeyond++;
+}
+say('叫法说明超出别名的条数（仅报数）', aliasBeyond + ' 条');
+say('别名说明覆盖率（仅报数）', aliasGap === 0 ? '每个别名都有说明' : aliasGap + ' 条缺说明');
 
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
