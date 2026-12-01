@@ -1,0 +1,56 @@
+{
+  "slug": "drawer",
+  "question": "A panel slides in from the right edge. When is that a better choice than a modal?",
+  "definition": "A drawer slides in from an edge of the screen and holds content that would not fit comfortably in a dialog.",
+  "example": "A cart icon in the header. Tapping it slides the cart in from the right and dims the page behind it. Escape closes it, and so does a tap on the backdrop. While it is open the page behind does not scroll and the list inside scrolls on its own. On close the page is exactly where it was before it opened, at the same scroll offset, with focus back on the cart icon. The scroll position surviving the round trip is the part users notice when it is missing, because a drawer that dumps them at the top of the page loses the item they were comparing.",
+  "summary": "Long content belongs in a drawer and a short confirmation belongs in a dialog. Focus comes back, the background stops scrolling, and the position survives the trip.",
+  "prompts": {
+    "vague": "We have a side panel for the shopping cart and a dialog for everything else. I cannot explain to the designer when to use which.",
+    "precise": "Goal: settle when a drawer is the right container. Boundaries: cover the choice against a modal, focus handling and background scrolling; do not restyle the panel. Acceptance: give the rule that separates the two containers; state where focus goes on open and on close; explain what happens to the page scroll while the drawer is open and after it closes."
+  },
+  "points": [
+    {
+      "title": "Length is what picks the drawer",
+      "body": "A drawer earns its place when the content needs a column: a form with many fields, a list of items, anything the user will read or edit at some length. A dialog squeezes the same content into a narrow box and adds its own scrolling inside a box that is already short. The reverse holds too, so a confirmation that fits in one sentence does not need a drawer, and putting it in one adds a slide, a backdrop and an area of empty space that the content does not use. Choose by what the content needs, not by a preference for making the styles match across screens."
+    },
+    {
+      "title": "Focus has to come back out",
+      "body": "The focus rules are the same as a dialog's, and they fail in the same way. On open, focus moves into the drawer so Tab stays within it. On close, focus returns to the control that opened it. Leave focus on the page behind and a keyboard user is shut outside the panel they can see, pressing Tab and arrow keys into a background that is dimmed and unavailable, with the visible list unreachable. Escape has to close it, because the close control is one small target inside the panel and reaching it by tabbing is a long walk for a user who only wants out."
+    },
+    {
+      "title": "Lock the background, not the panel",
+      "body": "Two scroll areas must not run at once. If the page behind keeps scrolling while the drawer is open, a wheel gesture over the panel scrolls the wrong thing and the two layers separate as the page slides under a panel that stays fixed. Lock the page, and let the list inside the drawer scroll independently, which is the arrangement the user expects from a panel that behaves like a separate layer. Then restore the exact scroll offset on close. Resetting to the top is the same class of defect as not locking at all, because it also loses the user's position, just on the way out rather than on the way in."
+    }
+  ],
+  "flow": {
+    "title": "Opening and closing one drawer",
+    "steps": [
+      {
+        "label": "The icon is tapped",
+        "caption": "A control in the header asks for the cart to be shown."
+      },
+      {
+        "label": "The panel slides in",
+        "caption": "It comes from the right and the page behind it dims."
+      },
+      {
+        "label": "The user browses",
+        "caption": "Focus sits inside the panel and the list scrolls on its own."
+      },
+      {
+        "label": "It closes",
+        "caption": "Escape or the backdrop ends it, focus goes back and the page holds its place."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What decides between a drawer and a modal?",
+    "options": [
+      "How long the content is and how much work it carries",
+      "Which direction the panel animates in",
+      "The brand's main colour"
+    ],
+    "answer": 0,
+    "explain": "The container follows the content. A drawer suits a long form or a list that needs a column to breathe in, and a dialog suits a single decision that takes one sentence, so the deciding input is how much content there is and what the user has to do with it. The animation direction is an implementation detail that follows the container rather than choosing it, and a drawer from the bottom does not become suitable for a short confirmation by moving. Colour has no bearing on any of this, apart from the warning styles inside a destructive confirmation. Picking the container by how it looks rather than by what it must hold is how an interface ends up with a drawer around a single sentence."
+  }
+}

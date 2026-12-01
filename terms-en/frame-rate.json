@@ -1,0 +1,56 @@
+{
+  "slug": "frame-rate",
+  "question": "The animation looks choppy. Is that a design problem or a performance problem?",
+  "definition": "Frame rate is how many frames are drawn per second; at 60 each frame has about 16.7 milliseconds of budget.",
+  "example": "A card expand animation changes width, height and shadow at once, costs 24 milliseconds a frame and settles at 42 fps. Rewritten to animate only transform and opacity it costs 6 milliseconds a frame and holds 60, and the difference is visible immediately.",
+  "summary": "Frame rate is a 16.7 millisecond budget: animate transform and opacity, limit how many things move at once, and leave room for slow devices.",
+  "prompts": {
+    "vague": "If the animation stutters, should I just do less of it, or make it shorter?",
+    "precise": "Goal: hold the card expand animation at 60 fps. Boundaries: change animation properties only, leave the layout alone; keep the duration under 240 milliseconds. Acceptance: each frame costs under 16 milliseconds; only transform and opacity animate; the end state still appears under reduced motion; no worse than 45 fps on low-end hardware."
+  },
+  "points": [
+    {
+      "title": "16.7 milliseconds is the whole budget",
+      "body": "Sixty frames a second leaves 16.7 milliseconds per frame, and once script and compositing are paid for, the style work often gets under 10. Any frame that overruns is a hitch the user sees, and three in a row read as this site is slow. The cost difference between properties is large enough to measure on one screen: transform alone comes in at 6 milliseconds a frame and holds 60, width with height lands at 24 and about 42, and box-shadow reaches 38 and about 26. Same animation, same duration, three very different experiences, and only the first one fits the budget."
+    },
+    {
+      "title": "Animate transform and opacity",
+      "body": "Changing width, height or margins forces the layout to be recomputed, and changing a shadow or a background forces a repaint; both are expensive per frame, which is why the cheap properties are the ones the compositor can move without asking the rest of the pipeline. Translate for movement, opacity for fade, and the work becomes a layer being shifted instead of a document being re-measured. When a design seems to require animating a size, the usual answer is a transform scale on a wrapper rather than the size itself."
+    },
+    {
+      "title": "Leave room for low-end devices",
+      "body": "The mockup runs at 60 on a flagship and may run at 40 on a cheap phone, so tuning against the fast device optimizes the case that was never going to fail. Keep the duration around 200 milliseconds, cut how many elements move simultaneously, and the slowest hardware lands near smooth instead of near usable. Three moving elements and a 240 millisecond ceiling is a rule that survives review, because it is checkable in the code rather than in an opinion about how it felt on somebody's laptop."
+    }
+  ],
+  "flow": {
+    "title": "How the frame budget gets spent",
+    "steps": [
+      {
+        "label": "Count the budget",
+        "caption": "16.7 milliseconds per frame at 60."
+      },
+      {
+        "label": "Choose the properties",
+        "caption": "Transform and opacity are the cheapest."
+      },
+      {
+        "label": "Look at the cost",
+        "caption": "Layout and repaint are where it goes."
+      },
+      {
+        "label": "Cover slow devices",
+        "caption": "The low-end case is not allowed to break."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What usually makes an animation run smoother?",
+    "options": [
+      "Animating only transform and opacity",
+      "Shortening the animation to 100 milliseconds",
+      "Adding more layers of animation"
+    ],
+    "answer": 0,
+    "explain": "Smoothness follows per-frame cost, and transform with opacity skip layout and repaint, so they cost the least per frame. Shortening the duration only ends the stutter sooner while every frame still overruns its budget, which is why a fast choppy animation is still a choppy animation. More layers push the other way, adding work to the frame without adding anything the user asked to see."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "easing",
+  "question": "My animation says linear and it looks stiff, like a machine moving. Why?",
+  "definition": "An easing curve decides how speed changes during an animation, and linear means it does not change at all.",
+  "example": "A button scales to 1 over 300 ms. With linear the speed is constant, so the first 150 ms and the last 150 ms cover exactly the same distance, and the eye reads the abrupt stop as mechanical. The initial value is not linear: transition-timing-function and animation-timing-function both start at ease, which is cubic-bezier(0.25, 0.1, 0.25, 1), quick off the mark and slow at the end, so the last few dozen milliseconds move almost nothing and the stop looks like something decelerating on its own. That is why a stiff animation usually means a curve was overwritten rather than that nobody set one.",
+  "summary": "Most stiffness is a constant-speed curve that nobody chose. Confirm which curve is actually in effect before touching the duration, and leave linear to the loops.",
+  "prompts": {
+    "vague": "Our button transitions feel mechanical and I am fairly sure we set the timing function. What would you check first?",
+    "precise": "Goal: make an interface transition read as movement rather than machinery. Boundaries: cover curve choice, which declaration wins and how to verify it; do not change the interaction design. Acceptance: give the test for when linear is correct; explain why an unset property can still look smooth; show how to read the curve actually applied to an element."
+  },
+  "points": [
+    {
+      "title": "linear belongs to constant motion",
+      "body": "The test is whether the movement has a visible beginning and end. A progress bar filling, a skeleton shimmering back and forth, a spinner turning: their start and finish are off screen or irrelevant, so constant speed reads as correct and a curve would make them look hesitant. A button scaling from 0 to 1, a card sliding up into view, an element the user is watching from first frame to last, reads as machinery under constant speed, because nothing in the physical world starts and stops at full velocity. There is a cheap check for which one you have: slow the animation to ten percent playback and count the frames that decelerate at each end. Zero frames means linear is running, whatever the source says."
+    },
+    {
+      "title": "The default is not linear",
+      "body": "The initial value of transition-timing-function is ease, which is why an element with no timing function written anywhere still looks smooth, and it is the same reason a global reset can ruin everything at once. Set timing-function to linear in a reset or a component library and every transition in the product hardens together, while no application code has changed and no diff points at the cause. One line in the console settles which rule is winning: read getComputedStyle(el).transitionTimingFunction and look at what comes back. If it is neither ease nor the curve you intended, something else in the cascade is supplying the value."
+    },
+    {
+      "title": "Overridden is more common than miswritten",
+      "body": "transition is a shorthand, and any sub-property left out of it is reset to its initial value. So a rule that sets the curve first and then the shorthand afterwards silently throws the carefully chosen curve away: both declarations sit in the stylesheet, the later one wins, and the one that survives carries the default. That also explains why the crossed-out line in the inspector is often not the line anyone suspected. Verify it in two places rather than one. In the styles panel, find which declaration is not struck through, then read the final value in the computed panel, and if the two disagree the shorthand is the one further down the file."
+    }
+  ],
+  "flow": {
+    "title": "From writing a curve to confirming it runs",
+    "steps": [
+      {
+        "label": "Set the duration",
+        "caption": "300 ms is the usual setting for a transition, and the curve only decides how that time is spent."
+      },
+      {
+        "label": "Pick a curve",
+        "caption": "Use ease where the motion starts and ends on screen, and consider linear only for loops."
+      },
+      {
+        "label": "Find which rule wins",
+        "caption": "A shorthand written later resets a curve written earlier back to its initial value."
+      },
+      {
+        "label": "Play it slowly",
+        "caption": "At ten percent speed the acceleration at each end is easy to see or to miss."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A button transition looks stiff. What is the most likely cause?",
+    "options": [
+      "The curve actually in effect was overridden to linear",
+      "The transition duration is too short",
+      "The animation changes transform instead of left"
+    ],
+    "answer": 0,
+    "explain": "The duration option changes how fast the movement is and not how its speed is distributed, so stretching 300 ms into 800 ms leaves constant speed constant and merely makes it a slower constant, with the mechanical feel intact. The transform option has the wrong culprit entirely, since moving an element with transform goes through the compositor and is generally smoother than animating left, which forces layout on every frame and would make the motion worse. Stiffness is a property of the speed curve, where both ends arrive at full velocity. Only replacing the curve that is really applied with one that accelerates and decelerates changes how it feels."
+  }
+}

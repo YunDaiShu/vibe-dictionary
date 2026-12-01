@@ -1,0 +1,56 @@
+{
+  "slug": "backpressure",
+  "question": "The producer keeps firing and the consumer keeps falling behind. How does a system end up crushing itself?",
+  "definition": "Backpressure is the signal a slower consumer sends upstream so the producer slows down to match.",
+  "example": "A queue takes in 2,000 messages a second and the worker drains 1,200, so the backlog grows by 800 every second. With no cap the queue absorbs 48,000 messages a minute and looks healthy right up to the moment the process runs out of memory, which takes the worker down with it and loses everything still buffered. Put a cap of 100,000 on the queue and the same 800 a second fills it in 125 seconds, at which point the producer is refused or blocked. Both runs hold the same 800-message deficit. The first turns the gap into a crash nobody can time, the second turns it into a decision that arrives while the process is still alive to act on it.",
+  "summary": "A buffer with no ceiling does not remove the overload, it postpones it and hides the date. The cap is what converts an out-of-memory kill into an answer you chose in advance.",
+  "prompts": {
+    "vague": "Our queue grew for forty minutes during the incident and nobody noticed until the pod was killed. What should we have built?",
+    "precise": "Goal: describe how a system slows its producers when consumers fall behind. Boundaries: cover buffering, the overflow policy and recovery; do not redesign the message broker or the consumer's work. Acceptance: state what capping the buffer changes and why an unbounded one does not; give the three overflow policies and the case each one fits; show what makes recovery automatic."
+  },
+  "points": [
+    {
+      "title": "An unbounded buffer only moves the crash",
+      "body": "The arithmetic is the whole argument. A producer at 2,000 a second and a consumer at 1,200 a second leaves a deficit of 800 a second, and no amount of memory changes that number. An unbounded queue converts the deficit into memory growth, so the failure arrives as an out-of-memory kill that also destroys everything still waiting in the buffer. A cap of 100,000 fills in 125 seconds and then refuses work at a moment you can predict. Same deficit, different failure: one is a crash you cannot time, the other is a limit you can measure against capacity and plan around."
+    },
+    {
+      "title": "Choose the overflow policy before it fires",
+      "body": "Once the buffer is full something has to give, and there are only three answers. Dropping keeps the newest work flowing and loses the oldest, which suits sensor readings where the latest point is the one that matters. Blocking makes the producer wait, which is honest backpressure, and it fits when no message may be lost and the producer can afford to stall. Rejecting returns an error to the caller, which is right when the alternative is a timeout that hides the cause. Pick one per queue and write it down while things are calm; choosing at three in the morning with the backlog climbing is how a queue ends up dropping the audit trail."
+    },
+    {
+      "title": "Recovery must not need a human",
+      "body": "Throttling down is only half the loop. Once the backlog drains the producer has to be allowed back up, and if that step is a person running a command, the system stays at reduced capacity until somebody notices. Tie the limit to the measurement rather than to a switch: raise the permitted rate in steps as the backlog falls below a threshold, and cut it again the moment the backlog crosses back. Ramp slowly and deliberately, because a producer that jumps straight back to full rate refills the buffer and the whole cycle starts over."
+    }
+  ],
+  "flow": {
+    "title": "How pressure travels upstream",
+    "steps": [
+      {
+        "label": "The consumer falls behind",
+        "caption": "The drain rate sits below the arrival rate, so the backlog starts to grow."
+      },
+      {
+        "label": "The cap is reached",
+        "caption": "A bounded buffer turns that growth into a signal instead of a memory leak."
+      },
+      {
+        "label": "The producer is slowed",
+        "caption": "It waits, drops, or is refused, according to the policy chosen in advance."
+      },
+      {
+        "label": "The rate climbs back",
+        "caption": "As the backlog clears, throughput is restored in steps rather than in one jump."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does backpressure actually solve?",
+    "options": [
+      "The producer lowers its output when the consumer cannot keep up",
+      "The consumer is made faster",
+      "More buffers are added so that nothing is lost"
+    ],
+    "answer": 0,
+    "explain": "The Reactive Streams specification states the rule directly: a publisher may not signal more elements than the subscriber has requested, which makes the consumer's capacity the thing that governs the rate. Speeding up the consumer is separate work and does not change the shape of the problem, because any finite consumer has some rate it cannot exceed. Adding buffers shifts the same deficit into memory and delays the failure without removing it. Backpressure is the only one of the three that keeps supply matched to demand while the process is still running."
+  }
+}

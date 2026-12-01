@@ -1,0 +1,56 @@
+{
+  "slug": "fps-counter",
+  "question": "People say my game stutters, but it looks fine to me. How do I prove whether it does or not?",
+  "definition": "An FPS counter prints the frames actually drawn each second on screen, so smoothness stops being a matter of opinion.",
+  "example": "The counter in the corner reads 60, and the seconds where it drops to 40 line up exactly with the explosion effect.",
+  "summary": "Put the real frames per second on screen and whether it stutters stops depending on who is talking.",
+  "prompts": {
+    "vague": "Some people say it stutters and some say it is smooth. What am I supposed to judge by?",
+    "precise": "Goal: replace the feeling of smoothness with a readable number. Boundaries: add the display only, leave rendering alone; do not look at the average alone. Acceptance: explain why the average hides hitches; give a display that shows instantaneous drops; say what to measure when the frame rate is stable but input feels late."
+  },
+  "points": [
+    {
+      "title": "The average hides the hitch",
+      "body": "Three seconds can hold one hundred and eighty frames and still average sixty a second, if one of those seconds drew only three frames. The average cannot see that second, and that second is the one players remember. The same arithmetic hides a single hundred-millisecond stall in a ten-second capture: it costs one percent of the average and all of the felt experience. Any metric that summarizes the whole window before you look at the worst part of it will pass a build that players complain about."
+    },
+    {
+      "title": "Watch the minimum and the longest frame",
+      "body": "A three-second window that shows the average at 60 against a reference of 55, the minimum at 38 against 45 and the longest single frame at 120 ms against 33 ms tells the story on one screen: the average passed and the other two failed. The minimum names the worst instant and the longest frame names how long that instant lasted, which is the difference between a player noticing a hitch and a player dropping an input. Both numbers have to beat yesterday before you claim an optimization worked; otherwise the stutter moved somewhere else."
+    },
+    {
+      "title": "Frame rate is not the same as feel",
+      "body": "A build pinned at 60 can still feel sluggish, because what changed is the delay between pressing a key and seeing the result. Measure that gap directly: stamp the press, then stamp the next drawn frame, and compare the two. If the frame rate curve is flat while that gap grows, the work you need is in input handling or in the queue in front of the renderer, and no amount of frame-rate tuning will touch it."
+    }
+  ],
+  "flow": {
+    "title": "From per-frame cost to a number on screen",
+    "steps": [
+      {
+        "label": "Time each frame",
+        "caption": "How long one frame took to draw, in milliseconds."
+      },
+      {
+        "label": "Convert to a rate",
+        "caption": "One thousand milliseconds divided by that cost."
+      },
+      {
+        "label": "Show the minimum too",
+        "caption": "The average flatters; the minimum is the answer."
+      },
+      {
+        "label": "Mark the longest frame",
+        "caption": "That single frame is the jolt the player felt."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The average reads 60 and players still say it stutters. Which numbers should you look at next?",
+    "options": [
+      "The longest single frame and the lowest frame rate",
+      "The screen resolution",
+      "More decimal places on the average"
+    ],
+    "answer": 0,
+    "explain": "The average spreads one long hitch thin enough to vanish, which is exactly how three seconds and one hundred and eighty frames still compute to sixty. What a player perceives is the pause inside one moment, and only the longest single frame and the lowest frame rate describe that moment. Start from those two, then walk back along the timeline to find which effect or load produced them. Resolution and decimal places are both measured in a place the player never feels."
+  }
+}

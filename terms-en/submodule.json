@@ -1,0 +1,56 @@
+{
+  "slug": "submodule",
+  "question": "A colleague cloned my repository and says one directory is empty, while mine is fine. What is going on?",
+  "definition": "A submodule points a directory at one commit of another repository, and it has to be initialised separately.",
+  "example": "In a scratch repository where a library was added at vendor/lib, the command git ls-tree HEAD vendor/lib prints a single line: 160000 commit b2850f136a360e996edb43c7b30d21a2e086e4fd and then the path. The ordinary file beside it, .gitmodules, prints 100644 blob. Mode 160000 is the whole story, because that entry is not a file but a commit inside another repository. Clone the parent and vendor/lib exists with nothing in it, and git status reports a clean tree, since from git's point of view nothing is missing. Only git submodule update --init fills it, after which the same directory holds the library's files and its own .git entry.",
+  "summary": "The parent stores one pointer per submodule rather than the contents. A clone leaves an empty directory and a clean status, so the fix is an explicit init rather than a re-clone.",
+  "prompts": {
+    "vague": "A new hire cloned the repo and asked why a folder is empty. On my machine it has files. What do I tell them?",
+    "precise": "Goal: explain why the directory is empty and how to fill it. Boundaries: cover the pointer, the clone behaviour and the update step; do not restructure the repository or replace the submodule with a copy. Acceptance: show what the parent actually records; give the command that initialises after a clone; show how to prove the state before and after."
+  },
+  "points": [
+    {
+      "title": "It stores a pointer",
+      "body": "Run git ls-tree HEAD vendor/lib in the parent repository and read the mode. It comes back as 160000 with the type commit, followed by the full hash of one commit in the child repository. That single number separates a submodule from an ordinary directory beyond argument, because a normal file is mode 100644 and a normal directory is 040000. Mode 160000 means the entry is not content at all, it is a reference to a commit that lives somewhere else. Whenever submodules are confusing, run that one command and look at what the parent actually recorded before reading any explanation of it."
+    },
+    {
+      "title": "Updating is explicit as well",
+      "body": "A colleague fixes a bug inside the submodule and pushes it, and the parent repository moves its pointer forward. You run git pull, git status comes back clean, and the code in the subdirectory is still the old version, because the pull updated the record of the pointer and nothing moved the working copy underneath it. The symptom people report is that they pulled the latest code and the bug is still there, and the diagnostic is that the log inside the subdirectory shows the old commit while the parent shows the new pointer. The fix is another command, git submodule update, and it has to be run rather than assumed."
+    },
+    {
+      "title": "It is often not the right tool",
+      "body": "Bringing shared code into a repository has two common answers, and they differ in who is responsible for moving it forward. A package manager keys on a version number, pins it at install time, and a bump is an ordinary commit that shows up in review like any other. A submodule keys on a pointer in the parent, and whoever forgets to update stays on an old commit without any error to tell them. The one strong reason to pick a submodule is that the shared code has to change and ship at the same time as the parent. Outside that case a package manager is less to explain, and it does not require teaching every new joiner why a directory is empty."
+    }
+  ],
+  "flow": {
+    "title": "Why the directory is empty after a clone",
+    "steps": [
+      {
+        "label": "The parent stores a pointer",
+        "caption": "It records one commit in the child repository, not the files themselves."
+      },
+      {
+        "label": "The clone does not fetch it",
+        "caption": "The directory is created empty and the status still reports a clean tree."
+      },
+      {
+        "label": "Initialise it by hand",
+        "caption": "git submodule update --init is what pulls the content in."
+      },
+      {
+        "label": "Updates stay explicit",
+        "caption": "A pull moves the pointer only, so the working copy needs its own update."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After cloning a repository that contains a submodule, why is the subdirectory empty?",
+    "options": [
+      "The submodule needs its own init and fetch before it has content",
+      "The files were deleted from that directory",
+      "The account lacks permission to read them"
+    ],
+    "answer": 0,
+    "explain": "The deleted-files option gets the state wrong. If files had been removed, git status would list a set of deletions, whereas here the status is clean and the parent considers everything in order. The permission option gets the location of the failure wrong. A permission problem stops the clone itself with a refusal, and it does not quietly leave an empty directory and a tidy status behind. An empty directory is the normal state of a recorded pointer whose content has not been fetched, and the init step is exactly the missing half."
+  }
+}

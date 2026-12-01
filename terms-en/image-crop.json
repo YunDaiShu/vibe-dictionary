@@ -1,0 +1,56 @@
+{
+  "slug": "image-crop",
+  "question": "The same product shot is square in the list and wide on the detail page. How do I crop it without cutting someone's head off?",
+  "definition": "Image cropping picks the frame and the aspect ratio around a focal point instead of forcing every picture into one fixed box.",
+  "example": "One photograph, three sizes: a square in the list, a wide frame on the detail page, a small square in the thumbnail. Nothing is stretched. Each frame is taken from the original around the point the subject sits on, so the face stays whole in all three and the empty edges are the only thing thrown away. A portrait dropped into a 1:1 slot with the subject on a third line keeps the head; centred by rule, the same picture loses half of it.",
+  "summary": "A ratio that does not match can be cropped or padded, never stretched. The focal point has to be something the uploader can set, and the original has to survive so new sizes can be generated later.",
+  "prompts": {
+    "vague": "Our product images get chopped in half in the list and look squashed on the detail page.",
+    "precise": "Goal: rules for cropping one component into several sizes. Boundaries: this component only, the upload flow stays as it is, originals are kept. Acceptance: the link between ratio and focal point is explained; the list and the detail page are each handled on their own terms; the difference between stretching and cropping is named."
+  },
+  "points": [
+    {
+      "title": "A mismatched ratio can be cropped or padded",
+      "body": "Stretching a 4:3 photograph into a 1:1 frame turns circles into ellipses and makes faces wider, and the distortion is the first thing anyone notices even without knowing why. The two honest options are to crop, throwing away the parts of the frame that carry nothing, or to pad, leaving deliberate empty space around the picture. What is not an option is scaling each axis separately, because there is no design in which a squashed face is acceptable."
+    },
+    {
+      "title": "The focal point has to be an input",
+      "body": "Faces rarely sit in the exact centre of a frame, so a rule that always crops from the middle will behead a good picture sooner or later. Let the person uploading mark the subject, store the coordinates with the image, and crop around them; where there is no mark, a sensible default is the upper third rather than dead centre. This is the difference between a rule that works on average and one that works on the picture in front of you."
+    },
+    {
+      "title": "Keep the original",
+      "body": "Crop rules follow the design, and designs change; once the original has been overwritten with a cropped copy, no later size can recover what is missing. Store the original plus generated derivatives, and regenerating a size becomes a job rather than an apology. The same reasoning applies to the focal coordinates: they are data about the picture, they cost two numbers, and they are the only thing that makes re-cropping cheap."
+    }
+  ],
+  "flow": {
+    "title": "One original, three outputs",
+    "steps": [
+      {
+        "label": "Mark the focal point",
+        "caption": "Where the subject is, so the crop has something to hold on to."
+      },
+      {
+        "label": "Fix the ratio",
+        "caption": "Square for the list, wide for the detail page, small square for the thumbnail."
+      },
+      {
+        "label": "Crop around the point",
+        "caption": "Offset the window instead of centring it and cutting through the face."
+      },
+      {
+        "label": "Never stretch",
+        "caption": "A ratio that will not fit gets cropped or padded, not squeezed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "One photo has to fill a square slot and a wide slot. What is the right approach?",
+    "options": [
+      "Crop two frames around the focal point and never stretch the original",
+      "Stretch the photo until it fills each slot",
+      "Keep a single size and use it in both places"
+    ],
+    "answer": 0,
+    "explain": "Stretching is the one option that damages the content: proportions break, faces widen and any text in the picture goes visibly wrong, and that damage is permanent once it is baked into a derivative. A single size used in both places avoids distortion on paper but pays for it with either a heavy band of empty space in the wide slot or the same hard centre cut in both. Cropping twice around a marked focal point is the only route that keeps the subject whole and the proportions true at each ratio, and keeping the original is what lets a third size be added later without going back to the photographer."
+  }
+}

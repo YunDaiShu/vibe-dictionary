@@ -1,0 +1,56 @@
+{
+  "slug": "agent-loop",
+  "question": "An AI agent is supposed to work on its own. How does it actually move, round by round?",
+  "definition": "An agent loop is the cycle an agent repeats, observing, deciding, acting and reading the result, until the goal is met or it is stopped.",
+  "example": "Fixing one failing test is a complete round of it: read the error code out of the log, change one config value, run the test again, and keep going until it passes. Nothing in that sequence is clever on its own, and the sequence is the point. What separates a working agent from an expensive one is the part that is missing from the sentence, which is the exit: the loop ran because the test still failed, and it stopped because the test passed, not because somebody felt it had gone on long enough.",
+  "summary": "Observe, decide, act, read the result, and turn it over again. Starting the cycle is easy; the design work is in how it stops and what each round leaves behind.",
+  "prompts": {
+    "vague": "Build me an AI that works by itself, uses tools, decides the next step, and hands me the answer at the end.",
+    "precise": "Goal: a minimal agent loop that can call tools and choose its next step. Boundaries: five tools at most, every round must state the next action and the reason for it, no memory system. Acceptance: the four steps of the cycle are named; a stop condition and a round cap are both given; one full round with a tool call is demonstrated."
+  },
+  "points": [
+    {
+      "title": "The loop has to be able to stop",
+      "body": "A loop with no exit burns tokens until the quota is gone, and it does so politely, one plausible step at a time. Two things are needed and both are needed: a maximum number of rounds, and a written definition of what counts as finished. The second one is where most designs are vague enough to be useless, since a completion test has to be checkable, such as the test command exiting zero, rather than a feeling that the answer now reads well."
+    },
+    {
+      "title": "One action per round",
+      "body": "Pack several actions into a round and a failure no longer tells you which one broke it, and the log stops being readable at the same moment. A round that makes one tool call keeps the transcript linear: Round 3: call search_file(\"error.log\"). When something goes wrong you read down the list, find the round where the output stopped matching expectation, and you know which call to replay. Speed is the argument for batching, and it is paid for in exactly the debugging session it makes impossible."
+    },
+    {
+      "title": "The result has to go back in",
+      "body": "A tool output that never returns to the context leaves the next round amnesiac, asking for the same file again and paying for it twice. Compress the output into a few points and put those in the next round's input: cheaper on the window and clearer to reason over. The opposite habit, pasting the raw transcript every round, fills the window with material the model has already read and pushes the earlier, more important instructions out of view."
+    }
+  ],
+  "flow": {
+    "title": "What one turn of the cycle contains",
+    "steps": [
+      {
+        "label": "Observe",
+        "caption": "Read the current state and the last tool result."
+      },
+      {
+        "label": "Decide",
+        "caption": "Choose the single next action."
+      },
+      {
+        "label": "Act",
+        "caption": "Call one tool with its arguments."
+      },
+      {
+        "label": "Check",
+        "caption": "Has the stop condition been met yet."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What keeps an agent loop from running away?",
+    "options": [
+      "A round cap together with a completion test it can check",
+      "A faster model, so each round costs less time",
+      "More tools attached, so fewer rounds are needed"
+    ],
+    "answer": 0,
+    "explain": "A faster model shortens each round without changing whether the loop ends, so a runaway loop just burns the same budget more quickly, and the number that matters, rounds, is untouched. Attaching more tools widens what a round can do and multiplies the ways a round can go wrong, while the exit is still undefined. The cap bounds the damage when the goal is never reached, and the completion test is what tells the agent to stop while there is still budget left."
+  }
+}

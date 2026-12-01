@@ -1,0 +1,56 @@
+{
+  "slug": "autofill",
+  "question": "Customers retype their shipping address on every single order. Can the browser fill it in for them?",
+  "definition": "Autofill is the browser filling fields from data it already holds, which only works when the field markup carries the right meaning.",
+  "example": "Tag the address inputs with the standard address meanings, and after the user picks a saved address all six boxes fill at once, leaving them to check rather than type.",
+  "summary": "Label the fields with meanings the browser already knows and the user fills the form with one tap instead of six.",
+  "prompts": {
+    "vague": "Users keep complaining that they have to retype their address to check out. Can the browser not already do this?",
+    "precise": "Goal: make each input recognizable to the browser. Boundaries: adjust field semantics and structure only, leave validation alone; do not build a custom dropdown to replace it. Acceptance: explain what the browser uses to decide a field's meaning; show the tagging for an address group and a payment group; describe what happens when one form carries two sets of meanings."
+  },
+  "points": [
+    {
+      "title": "Use the meanings that already exist",
+      "body": "The browser matches on the semantic value in the markup, so common values for street address, name, telephone and postal code are the ones it recognizes. Invent a value of your own and you have told the browser \"I have no idea what this box is\", and it will skip the field while the user assumes autofill is broken. The address case is small and specific: autocomplete=\"street-address\" on the street line, the standard tokens on the rest, and the six boxes fill together. Nothing about the layout has to change to make that work."
+    },
+    {
+      "title": "One set of meanings per form",
+      "body": "Shipping and billing addresses crammed into one form under one batch of tokens get filled with the same values twice, because the browser locates fields by meaning and has no way to tell which group is which. Grouping each set of fields separately is what makes the two stay separate, and the symptom of getting it wrong is easy to spot in testing: the billing box ends up holding the shipping street. This applies to any form where the same kind of data appears twice, from two phone numbers to two contact people."
+    },
+    {
+      "title": "Do not block it",
+      "body": "Three habits break autofill even when the markup is right: marking inputs as read-only, grabbing focus on load, and clearing the just-filled values from a script. The user watches the browser offer to fill the form and then watches nothing arrive, which reads as a bug in the browser rather than in the page. Leave the fields editable, skip the focus steal, and if a value has to change after fill, change it in a way that keeps the rest of the group intact."
+    }
+  ],
+  "flow": {
+    "title": "From field meaning to one-tap fill",
+    "steps": [
+      {
+        "label": "The browser reads the meaning",
+        "caption": "The markup decides what each box is for."
+      },
+      {
+        "label": "The user picks saved data",
+        "caption": "Address, phone and card already live in the browser."
+      },
+      {
+        "label": "Several boxes fill at once",
+        "caption": "Six manual entries become one confirmation."
+      },
+      {
+        "label": "Everything stays editable",
+        "caption": "Autofill is a starting point, not a lock."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Shipping and billing addresses sit in one form under one set of tokens. What happens?",
+    "options": [
+      "Autofill puts the same address in both places",
+      "The browser refuses to fill and shows an error",
+      "The page loads more slowly"
+    ],
+    "answer": 0,
+    "explain": "The browser finds fields by semantic value, and two groups sharing one batch of values leave it no way to tell which is which, so the single saved address goes into both. Split each group into its own set of fields and they get treated as two separate things again. There is no error to catch and no load-time cost to measure, which is why this failure survives review: the form looks correct, the values are just wrong."
+  }
+}

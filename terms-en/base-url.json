@@ -1,0 +1,56 @@
+{
+  "slug": "base-url",
+  "question": "I filled in the API address and every request comes back 404. What is so fragile about one address?",
+  "definition": "A base URL is the root address a client puts in front of every request, with the version segment included.",
+  "example": "Fill in https://api.example.com/v1, and the request has to end up at https://api.example.com/v1/chat/completions. How the two halves get joined is where it goes wrong. Resolving the relative path chat/completions against that base yields https://api.example.com/chat/completions, with the version segment dropped, because a base without its trailing slash has no directory to resolve into. Add the slash and the same resolution keeps the v1. Join the two strings by hand with a slash on both sides and the address carries a double slash instead.",
+  "summary": "The version segment belongs to the address, the slash between the two halves gets handled in one place, and the value is validated when the configuration loads rather than when a request comes back 404. Most of these faults are one character wide.",
+  "prompts": {
+    "vague": "Have a look at how the API address should be filled in, something is off.",
+    "precise": "Goal: one rule for how the base address is stored and joined. Boundaries: a single provider, no HTTP library added. Acceptance: the trailing slash is handled by the code rather than by whoever typed the setting; every combination of base and path produces one correct URL; a malformed address is rejected with a message at load time; the value can be overridden per environment; the version segment is documented as part of the address."
+  },
+  "points": [
+    {
+      "title": "The version segment belongs to the address",
+      "body": "v1 is not something the client should be adding or dropping, so it lives in the base value alongside the host, and the pair is set in one place. Missing the segment and the request lands on a path the server does not serve; repeating it, once in the setting and once in the path, does the same thing with a different URL. That also settles what an upgrade looks like: the segment changes in one setting and every call follows, instead of each call site being edited and one of them being missed."
+    },
+    {
+      "title": "One join, in one place",
+      "body": "Two halves and a slash make four combinations, and how many of them work depends on the join: concatenating the strings gets two of the four, and resolving a relative path against the base gets exactly one. Normalise once instead: strip any trailing slash from the base, strip any leading slash from the path, put exactly one back, and all four land on the same URL however the setting was typed. Four cases and one test each is the whole job, and it removes a class of fault from every feature that ever calls the API afterwards."
+    },
+    {
+      "title": "Validate when the configuration loads",
+      "body": "A malformed address discovered at startup is a message in front of the person deploying; the same address discovered on the first request is a 404 in front of a user and a debugging session for whoever is on call. Check the scheme and the shape at load, refuse to run on a value that cannot be right, and the failure moves to the cheapest possible moment. An hour spent on that check is repaid the first time a setting is pasted in with a trailing space."
+    }
+  ],
+  "flow": {
+    "title": "How one request address is put together",
+    "steps": [
+      {
+        "label": "Fill in the base",
+        "caption": "Host and version segment together, as one value."
+      },
+      {
+        "label": "Join the path",
+        "caption": "Normalise both halves, then exactly one slash between them."
+      },
+      {
+        "label": "Send",
+        "caption": "One complete URL leaves, no assembly left at the call site."
+      },
+      {
+        "label": "Validate at load",
+        "caption": "A bad address fails at startup rather than on the first call."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which detail of a base URL accounts for most of the 404s it causes?",
+    "options": [
+      "Where the version segment sits and how the slash between the halves is handled",
+      "How many years the domain registration runs for",
+      "Whether the scheme is http or https"
+    ],
+    "answer": 0,
+    "explain": "Domain registration length has nothing to do with routing, and the scheme produces a connection-level error rather than a 404, which is a different kind of failure with a different message. The version segment and the slash are where the address is actually assembled, and they fail in ways that look identical from the outside: a request leaves, a server answers that the path does not exist, and the setting that looked correct in the panel is correct. That is why the fix is a single joining function with a test per combination rather than a rule people are asked to remember."
+  }
+}

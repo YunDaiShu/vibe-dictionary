@@ -1,0 +1,56 @@
+{
+  "slug": "bulk-actions",
+  "question": "There are forty-odd records to delete and clicking each one is slow. How do you design bulk actions so nothing goes wrong?",
+  "definition": "Bulk actions select many records and run one action across all of them, so both the scope and the consequence have to be visible.",
+  "example": "Tick three rows and a toolbar floats up showing \"3 selected\" next to the available actions. Choosing delete opens a confirmation that lists the three titles and asks for a confirmation word, and once it runs an undo entry stays available for five minutes.",
+  "summary": "Bulk actions need the count and the scope on screen, a confirmation that lists the actual rows, and an undo window after the fact.",
+  "prompts": {
+    "vague": "Just add a select-all checkbox and a delete button. Ticking rows and deleting them together should be fine, right?",
+    "precise": "Goal: add bulk actions to a record list. Boundaries: delete and archive only; two hundred rows per run at most. Acceptance: the selection shows a count and the available actions; delete confirms first and states the impact; undo works for five minutes afterwards; select-all applies to the current filter result only."
+  },
+  "points": [
+    {
+      "title": "Spell out the scope",
+      "body": "A list with twelve pages makes select-all ambiguous, and the gap between the current page and the whole filtered set can be three rows or three thousand. Write the scope on the toolbar itself, and label the option that widens it, so the wide version is a choice rather than a surprise. What makes this worth the space is that the error is not recoverable by attention: the user has no way to see how much they selected after the confirmation dialog has closed, and the deletion is already running."
+    },
+    {
+      "title": "A confirmation has to show content",
+      "body": "\"Delete these 3 rows?\" asks the user to trust a number. Listing the three titles asks them to read, which is the only step where someone notices that one of the rows is not the one they meant. In destructive dialogs the specific content does more work than the wording, and it is the difference between a confirmation that filters mistakes and one that just adds a click. The same logic applies to the count: show it next to the items, not instead of them."
+    },
+    {
+      "title": "Undo beats confirmation",
+      "body": "No amount of care stops a slip of the hand, and the thing that catches it is what happens after the action, not before it. A five-minute undo window turns an irreversible operation into a reversible one, and both the hesitation before clicking and the incident rate go down together. Delete, keep the undo entry for five minutes, and treat anything past the window as a soft delete so the row is still recoverable by someone with the right access."
+    }
+  ],
+  "flow": {
+    "title": "The four gates of a bulk action",
+    "steps": [
+      {
+        "label": "Make the selection visible",
+        "caption": "The toolbar says how many rows are ticked."
+      },
+      {
+        "label": "State the scope",
+        "caption": "Does select-all mean the page or the filter?"
+      },
+      {
+        "label": "Confirm with the list",
+        "caption": "Show the titles, not just a yes-or-no."
+      },
+      {
+        "label": "Leave an undo window",
+        "caption": "Five minutes to take it back."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "For an operation like bulk delete, what protects users most?",
+    "options": [
+      "A time-limited undo after it runs",
+      "Making the button red",
+      "Asking for the account password"
+    ],
+    "answer": 0,
+    "explain": "A confirmation lowers the chance of a mistake; an undo changes what a mistake costs. The time-limited undo is what lets people work quickly and still be caught when their hand slips. Color and re-authentication add friction without adding recovery: the click is still one click, the rows are still gone, and the user who was moving fast is exactly the user those measures slow down least. Recovery is the only measure that pays out on the day it matters."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "log-level",
+  "question": "Production logs are mostly noise and the one error I need takes ten minutes to find. How should the levels be set?",
+  "definition": "A log level classifies an entry by severity and decides whether it is written at all.",
+  "example": "Start with the volume rather than the taste. One info line at 300 bytes, one per request, at 300 requests a second for a day comes to 25,920,000 lines and 7.78 GB. Switch debug on for the same traffic at an average of 12 lines per request and the day holds 311,040,000 lines and 93 GB, twelve times the volume, at which point the disk or the index gives out first. What that costs is the error you were hunting, now buried in the middle of it. RFC 5424 defines eight severities, 0 Emergency through 7 Debug, so a production threshold at info(6) keeps 0 to 6 and drops exactly one level, 7, which happens to be the level producing almost all the rows.",
+  "summary": "A level is a gate at the writing end, not a label stuck on a line afterwards. Info(6) keeps seven of the eight severities and blocks the one that generates most of the volume.",
+  "prompts": {
+    "vague": "Our logs are enormous and useless. Someone wants debug on in production to chase a bug and I am sure that makes things worse.",
+    "precise": "Goal: set a production threshold that can be defended with numbers. Boundaries: cover severity numbering, the resulting volume and what must never be written; do not change the log shipping pipeline. Acceptance: state which severities a threshold at info(6) keeps and which it drops; estimate a day of traffic at both settings; give a check that one request can be followed through the log."
+  },
+  "points": [
+    {
+      "title": "A level is a filter, not a label",
+      "body": "The threshold is applied where the line is written, so anything below it never reaches the disk and cannot be recovered later by searching harder. Under the RFC 5424 numbering, 0 is Emergency and 7 is Debug, and smaller numbers are more severe, so setting the threshold at info(6) lets 0 through 6 be written and blocks only 7. That single blocked level is where nearly all the volume lives: 311,040,000 lines and 93 GB a day with debug on, against 25,920,000 lines and 7.78 GB with it off, a factor of twelve. Choosing a threshold is therefore a decision about disk, index size and retention, and it is worth making with those numbers in view rather than by preference."
+    },
+    {
+      "title": "One request should be one thread",
+      "body": "Whether the log can be followed is testable in one command. Take the request id from an error line and run grep -c with that id against the log file to count how many times it appears in the same minute. A count of one means the error is an orphan: it says something failed and nothing about why. A count of three to five gives the parameters it arrived with, the step where it stopped and the way it failed. None of that exists unless the request id is written on every line belonging to that request, and if it is missing then no amount of searching will join the three facts together afterwards."
+    },
+    {
+      "title": "Never write the secret down",
+      "body": "The usual leak is not an attacker reading the log, it is the log being written too generously by someone debugging. A gateway dumps whole request headers at debug level, the Authorization line travels with them into the search platform, the platform is readable by every engineer in the company, and one support call exports a slice of it into a file that gets forwarded. A credential that reaches a log has had its one chance. There is no recycle bin for it, so deleting the log afterwards does nothing about the copies that were already taken, which makes redaction at the point of writing the only version of this that works."
+    }
+  ],
+  "flow": {
+    "title": "What each level is for",
+    "steps": [
+      {
+        "label": "debug",
+        "caption": "Development detail, switched off wherever real traffic is served."
+      },
+      {
+        "label": "info",
+        "caption": "Key steps in a flow, roughly one line per request."
+      },
+      {
+        "label": "warn",
+        "caption": "A recoverable fault worth noticing that did not stop anything."
+      },
+      {
+        "label": "error",
+        "caption": "Something that hurt a user and must be traceable to a request."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Under the eight RFC 5424 severities, what does a production threshold at info(6) actually block?",
+    "options": [
+      "Only severity 7, Debug, while 0 through 6 are all kept",
+      "Everything below the error level",
+      "Nothing at all, since all eight are still written"
+    ],
+    "answer": 0,
+    "explain": "The second option reads the numbering backwards. Smaller numbers are more severe, so a threshold of 6 admits 0 through 6, and error at severity 3 is already inside the admitted range and is never filtered by this setting. The third option mistakes the threshold for a comment. A threshold written into the configuration is a gate at the writing end, so a debug line is discarded before it reaches the disk, and nothing is written and then hidden from searches. That distinction is the reason lowering the threshold mid-incident produces volume immediately while restoring it does not retrieve what was already dropped."
+  }
+}

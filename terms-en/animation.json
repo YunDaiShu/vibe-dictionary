@@ -1,0 +1,56 @@
+{
+  "slug": "animation",
+  "question": "Page animation: when does it help, and when is it just noise?",
+  "definition": "An animation is motion defined by keyframes and run over time, so it can carry a change that a transition cannot.",
+  "example": "A skeleton placeholder breathes while the content loads, a number rolls in once when it appears, and both stop when the reader has asked for less motion. The loop belongs to the placeholder and nowhere else, because a thing that is still loading is the one thing that may repeat. The roll belongs to the entrance, plays a single time, and never replays when the same row scrolls back into view. Same page, two animations, two different rules.",
+  "summary": "Every animation answers why it exists, entrance motion plays once, and reduced motion is honoured. The motion is seasoning, and the content is still the meal.",
+  "prompts": {
+    "vague": "Add some animation and make the page feel alive.",
+    "precise": "Goal: implement two keyframe animations. Boundaries: one breathing loop and one fade in, no library. Acceptance: the loop has an off switch; the entrance plays once; the duration stays reasonable; both are dropped under reduced motion; neither pulls focus off the content."
+  },
+  "points": [
+    {
+      "title": "Every animation has a job",
+      "body": "Each one has to answer what it is for: drawing attention to something that changed, showing the state of something still working, or decoration. The first two are answers. The third is honest only when it is admitted, and most of the time the honest answer is that nothing on the page needed it, which is why deleting is the more professional edit. Motion that has no job competes with the content for the same attention, and it wins, because movement always wins."
+    },
+    {
+      "title": "The entrance plays once",
+      "body": "An entrance animation shown once reads as a transition into the page; the same animation on repeat reads as a defect. The repeat is worst on lists, where an item animating in every time the reader scrolls past turns reading into a slideshow, so animation-iteration-count: 1 is the default worth writing down. Loops are for one case only, the loading placeholder, where the repeated motion is the information: something is still running, and the shape of it says so without a spinner's noise."
+    },
+    {
+      "title": "Honour reduced motion",
+      "body": "Under prefers-reduced-motion the animation is removed or reduced to an instant change, not merely shortened. For readers with vestibular disorders this preference is what makes a page usable at all, and ignoring it is an accessibility failure rather than a taste question. The implementation is small: one media query that sets the animation to none and leaves the end state, which means the element still arrives where it was going, without travelling there. Check it by switching the setting on and watching that nothing moves and nothing disappears."
+    }
+  ],
+  "flow": {
+    "title": "The life of one animation",
+    "steps": [
+      {
+        "label": "Define",
+        "caption": "Keyframes and a duration."
+      },
+      {
+        "label": "Trigger",
+        "caption": "A load or an interaction starts it."
+      },
+      {
+        "label": "Play",
+        "caption": "The keyframes run along the easing curve."
+      },
+      {
+        "label": "End",
+        "caption": "It settles in the final state, or loops if that is its job."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the first test an animation has to pass?",
+    "options": [
+      "It has a job: drawing attention, showing state, or it goes",
+      "It is long and large enough to be noticed",
+      "It uses a spring curve rather than an ease"
+    ],
+    "answer": 0,
+    "explain": "Being noticeable is the wrong goal, since the more noticeable an animation is the more of the reader's attention it takes from the content it was supposed to support. A spring curve is one easing among several, chosen to fit the motion's purpose, and picking it before the purpose is known puts the shape ahead of the reason. The job is the only test that decides whether the animation should exist at all, and everything else, duration, curve, distance, follows from it."
+  }
+}

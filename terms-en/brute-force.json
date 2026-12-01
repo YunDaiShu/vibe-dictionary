@@ -1,0 +1,56 @@
+{
+  "slug": "brute-force",
+  "question": "Someone is trying millions of passwords against our user accounts. How do we stop that?",
+  "definition": "Brute force protection raises the cost of each guess, counting failures on the account and adding delays, lockouts and human checks on top.",
+  "example": "Three gates on one login endpoint, each covering a different stretch. The first counts failures per account, so getting the password wrong slows the next attempt down. The second disables that authentication factor on the account once the count reaches the threshold you set, until a timer expires or a person unlocks it. The third puts a human verification step in front of traffic that looks automated, and a proxy pool does not help with it. Stacked they are a defence; alone each is a speed bump. The measure that matters is guesses per account per hour, not IPs blocked today.",
+  "summary": "Count failures on the account, not on the source address. Make the threshold and the lockout duration two settings that are logged, then push the cost of a single check up to the machine's limit.",
+  "prompts": {
+    "vague": "Someone is hammering our users' passwords, the log is full of failed logins, how do we block it?",
+    "precise": "Goal: explain the difference between the account dimension and the address dimension, and give the criteria for three layers. Boundaries: the password storage scheme stays, no risk-scoring platform, no collateral damage to ordinary users. Acceptance: where the failure counter lives is stated; the threshold and the duration are given as two parameters; one cost measurement that can be run on the spot is included."
+  },
+  "points": [
+    {
+      "title": "Counting per address gets walked around",
+      "body": "The OWASP Authentication Cheat Sheet is blunt about lockout: the failure counter belongs on the account, not on the source address, because an attacker with a pool of addresses simply continues. The cost of that pool is priced per address, while a per-account counter rewrites the attacker's budget into guesses per account per hour. NIST SP 800-63B sets the limit at no more than 100 consecutive failed attempts using a specific authenticator on a single subscriber account, enforced by disabling that authenticator, and the last part matters, because the account itself stays open."
+    },
+    {
+      "title": "A lockout needs a clock",
+      "body": "Permanent lockout and timed lockout defend against the same thing and are two different products for the person who mistyped once: the first turns it into a support ticket, the second drops the attacker to a few dozen guesses a day. Two parameters do the work, the threshold that starts the lock and the duration with its unlock rule, and both have to be changeable and both have to reach the log, or after an incident nobody can say whether the lock ever engaged. One detail is easy to miss: the message must not tell a wrong password apart from an account that does not exist."
+    },
+    {
+      "title": "Make every attempt expensive",
+      "body": "Beyond rate limits there is a layer that is usually forgotten, which is the cost of a single check. Measure it locally: node -e \"const c=require('node:crypto');const t=Date.now();c.scryptSync('pw','salt',64,{N:16384,r:8,p:1});console.log(Date.now()-t,'ms')\" came back at about 28 ms on this machine, five runs landed between 26 and 31, so one core manages roughly thirty checks a second. A cheap string comparison runs hundreds of thousands. At that ceiling a few thousand attempts per second from outside hit your own CPU before they hit the password."
+    }
+  ],
+  "flow": {
+    "title": "Three gates on one failed login",
+    "steps": [
+      {
+        "label": "Count on the account",
+        "caption": "The counter lives on the account, so a new address does not reset it."
+      },
+      {
+        "label": "Slow the next attempt",
+        "caption": "The closer to the threshold, the longer the wait."
+      },
+      {
+        "label": "Disable at the threshold",
+        "caption": "That authentication factor is disabled, not the whole account."
+      },
+      {
+        "label": "Unlock, or ask for proof",
+        "caption": "The timer expires, or the person clears a verification step."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the hole in protecting a login endpoint with address-based rate limits only?",
+    "options": [
+      "An attacker with a pool of addresses keeps going and the account counter never moves",
+      "Rate limits make ordinary logins slower",
+      "Rate limits cannot be written to a log"
+    ],
+    "answer": 0,
+    "explain": "Slower ordinary logins are a side effect rather than the hole, and it is solved by placing the threshold where a mistyped password cannot reach it. Logging is where the limits are easiest, since they run at the gateway, so the record is never the problem. The dimension is: a proxy pool is priced per address, the attacker's cost grows linearly with the pool, and not one rule fires, while an account counter converts the same budget into a hard limit per account per hour."
+  }
+}

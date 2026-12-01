@@ -10,7 +10,7 @@
   ],
   "aliasNotes": {},
   "canonical": "commit-message",
-  "updated": "2026-11-26",
+  "updated": "2026-12-01",
   "question": "发版要自动生成更新日志，但提交信息里全是「修改」，怎么补？",
   "definition": "提交信息规范约定类型前缀与描述格式，便于生成日志与检索。",
   "example": "fix(i18n): 英文词条面包屑分隔符 / → › 与中文页统一——类型 fix、范围 i18n、冒号后一个空格、标题说清改了什么，空一行再写为什么。",
@@ -131,7 +131,7 @@
     },
     {
       "title": "要有工具兜底",
-      "body": "验证成本很低：把全部提交标题导出来过一遍正则——git log --format=%s | grep -vcE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\\(.+\\))?!?: '。这个仓库跑出来是 0 条不合规，56 条提交全中，说明它已经成了习惯而不只是文档。要让这个数长期停在 0，得挂 commit-msg 钩子：在 .git/hooks/commit-msg 里对传入的提交信息跑同一条正则，不匹配就 exit 1。钩子只在本机，新人克隆后不生效，所以 CI 上还得再加一道提交标题检查，两边都有才兜得住。",
+      "body": "验证成本很低：把全部提交标题导出来过一遍正则——git log --format=%s | grep -vcE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\\(.+\\))?!?: '。这个仓库刚跑出来是 0 条不合规，而且这个 0 谁都能复现：换一台机器、隔一天再跑，同一条命令应当给出同一个结论，提交总数每天在涨也不影响这条判据。要让这个数长期停在 0，得挂 commit-msg 钩子：在 .git/hooks/commit-msg 里对传入的提交信息跑同一条正则，不匹配就 exit 1。钩子只在本机，新人克隆后不生效，所以 CI 上还得再加一道提交标题检查，两边都有才兜得住。",
       "demo": {
         "kind": "code",
         "text": "提交钩子校验格式，不合格直接拒绝"

@@ -1,0 +1,56 @@
+{
+  "slug": "broken-access",
+  "question": "Change the order number in the address and I can see someone else's order. Is that a real vulnerability?",
+  "definition": "Broken access control is a user reaching records or actions that are not theirs, because the server checked who they are and never checked what they may touch.",
+  "example": "Two requests against a local build show the whole shape of it. An endpoint checks only that a session exists: u_1 asks for order 7 and gets 200 with owner u_1, then the id is changed to 8, which belongs to u_2, and the response is still 200 with the amount included. Hiding the link in the interface fixes nothing, because the request was typed by hand and never passed through the page. OWASP puts this class first in its 2021 list, and the numbers behind the ranking are in its own statistics.",
+  "summary": "The mistake is treating permission to use a feature as permission to touch one particular row. A role check at the route and an ownership check at the data layer both have to pass.",
+  "prompts": {
+    "vague": "A user says he can change the number in the link and see other people's orders. How do we fix it?",
+    "precise": "Goal: verify ownership on the server and close both the horizontal and the vertical case. Boundaries: the order endpoints only, no schema change, audit records kept. Acceptance: horizontal and vertical are distinguished in words; the ownership check is written out; an edited id is refused and the refusal is logged."
+  },
+  "points": [
+    {
+      "title": "Hiding a link is not a check",
+      "body": "OWASP Top 10 2021 opens with this category: 94% of the applications in the contributed dataset were tested for some form of broken access control, the average incidence rate was 3.81%, and it had the most occurrences, over 318,000 records. Numbers that size say it is not an edge case but the most common defect class among the apps tested. So an invisible button is not a defence: it reduces misclicks, and the endpoint behind it can still be called by anyone holding a session."
+    },
+    {
+      "title": "The right to edit is not the right to edit everything",
+      "body": "The two checks answer different questions. The role check asks whether this person may do this kind of action; the ownership check asks whether this row is theirs. With only the first one, both of the example requests return 200, because u_1 genuinely may view an order, so the role check was right to let the call through, and wrong in its conclusion. Bind the record to the current user before every write: if (order.userId !== currentUser.id) return 403. Role checks belong on the route, ownership checks belong at the data layer."
+    },
+    {
+      "title": "Enumeration needs a rate limit",
+      "body": "The way to find these holes yourself is a cross-request: two accounts, take the record ids belonging to A, and request each of them as B. Every 200 is a gap. That batch of requests also exposes a second problem, which is how alike they look, dozens of consecutive ids asked for by one identity inside a minute, and the gateway should notice and throttle. So the check runs in two steps: send the cross-requests to see whether ownership is verified, then look at whether the burst was slowed down and whether the refusals were kept."
+    }
+  ],
+  "flow": {
+    "title": "Two ways past the line, and the two checks that hold",
+    "steps": [
+      {
+        "label": "Horizontal",
+        "caption": "Two people with the same role read each other's records."
+      },
+      {
+        "label": "Vertical",
+        "caption": "An ordinary user calls an administrator endpoint."
+      },
+      {
+        "label": "Check ownership on the server",
+        "caption": "Every action confirms the record belongs to the caller."
+      },
+      {
+        "label": "Leave a trace on refusal",
+        "caption": "Record who tried to reach what."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "u_1 changes the order id from 7 to 8 and sees u_2's order. Where is the gap?",
+    "options": [
+      "The session and role were checked, and nothing compared the record to the caller",
+      "The endpoint was not served over HTTPS, so the request was intercepted",
+      "The front end did not encrypt the order id before sending it"
+    ],
+    "answer": 0,
+    "explain": "Transport security is a different subject: encryption hides the request from anyone on the wire, and this request was sent by u_1 himself, so the server answered him with data he should never have been given. Encoding the id in the front end is not a defence either, because anything the client can encode the client can also construct, and the server still has to decide who owns the row. The gap sits at the data layer: the role check let the action through and the ownership check was never there."
+  }
+}

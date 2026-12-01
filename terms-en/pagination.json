@@ -1,0 +1,56 @@
+{
+  "slug": "pagination",
+  "question": "There are hundreds of rows in one list. How should paging work so users do not get lost?",
+  "definition": "Pagination splits a long list into blocks and moves between them with page numbers or previous and next controls.",
+  "example": "The list holds 132 rows at 20 per page, so page 3 shows rows 41-60; the numbers are clickable, the current page carries aria-current, first and last are one click away, and the whole control works from the keyboard. When the data changes the numbers have to be recomputed: deleting a row can drop the page count, and a current page past the end falls back to the last page instead of rendering empty.",
+  "summary": "Total, range and current page together keep people oriented, first and last stay reachable, and the current page is marked by more than color.",
+  "prompts": {
+    "vague": "The list got too long. Add paging to it, something that works is fine, use your judgement for the rest.",
+    "precise": "Goal: implement paging for one list. Boundaries: twenty rows per page; page numbers visible and clickable; the current page is marked. Acceptance: total and current range are shown; first and last page are reachable; the current page state is readable; the control works from the keyboard."
+  },
+  "points": [
+    {
+      "title": "Report the total first",
+      "body": "People need to know where they are inside something. Total, current range and page position belong together, so the line reads 132 rows, rows 41-60, page 3 of 7 rather than a row of numbers with no context. Drop any one of the three and the user has to estimate, which is the moment they start scrolling to check. In a paging control those three facts carry more information than the page numbers themselves."
+    },
+    {
+      "title": "First and last have to be reachable",
+      "body": "Previous and next alone are not enough, because jumping from deep to shallow is a common move rather than an edge case. Someone on page 40 who wants the top should not press back forty times, and someone checking the newest entries should not page forward through a year of history. Two extra links cost almost nothing and remove the worst navigation path in the component."
+    },
+    {
+      "title": "The current page is not just a color",
+      "body": "Mark the active page with aria-current and an underline, so a screen reader announces page 3, current, and a user who cannot separate the highlight from the rest can still tell where they are. Blue text alone drops the information for two groups at once and keeps looking correct in review, since the reviewer is usually neither of them. The underline is also the fallback that survives a theme change that quietly recolors the accent."
+    }
+  ],
+  "flow": {
+    "title": "One page turn",
+    "steps": [
+      {
+        "label": "Show the total",
+        "caption": "Tell the user how many rows exist first."
+      },
+      {
+        "label": "Split into blocks",
+        "caption": "A fixed number of rows per page."
+      },
+      {
+        "label": "Switch",
+        "caption": "Page numbers, or previous and next."
+      },
+      {
+        "label": "Locate",
+        "caption": "The current page stays visible and readable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which information must a paging control never be missing?",
+    "options": [
+      "The total and the current range",
+      "An animation on every page change",
+      "The theme color of the page numbers"
+    ],
+    "answer": 0,
+    "explain": "Paging is a location problem: people need to know how many rows exist and which slice they are on in order to decide where to go next. Animation and color are decoration, and their absence changes nothing about that decision, while losing the total and the range leaves people paging blind. That is also why those two facts belong in text, not only in the position of a highlight."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "defect-severity",
+  "question": "There is a pile of bugs. Which one gets fixed first?",
+  "definition": "Defect severity is the level two axes give a defect, how likely it is and how much damage it does, and it is not the same thing as the order you fix things in.",
+  "example": "Score casually and two unrelated things end up in one drawer. Fill three tickets into the same grid, likelihood high, medium or low against impact high, medium or low: the payment callback that computes the wrong amount, every time, lands CRITICAL on high by high; the export that fails twice a year with no database backup lands MEDIUM on low by high; the typo in a list heading, visible to everybody, lands MEDIUM on high by low. Nobody is surprised that the third sits two levels below the first. The second tying with the third is the surprise.",
+  "summary": "Two axes look the level up, and the level only says how bad the damage is. Order still multiplies it by whether the damage can be undone, and what cannot be undone goes first.",
+  "prompts": {
+    "vague": "The defect list keeps growing and everyone says theirs is the urgent one.",
+    "precise": "Goal: put a batch of defects into an order someone can explain. Boundaries: one two-axis grid only, no change to the ticket template, no second scoring system. Acceptance: the mapping from the two axes to a level is stated; the class of defect that cannot be ordered by level alone is named; one filled-in comparison table is produced."
+  },
+  "points": [
+    {
+      "title": "Two words in, one table out",
+      "body": "Every ticket gets two words: likelihood, high, medium or low, and impact, high, medium or low, and those feed a 3 by 3 grid with four levels, CRITICAL, HIGH, MEDIUM and LOW. The payment callback that is always wrong is high by high, so CRITICAL. The export that fails twice a year on a database with no backup is low by high, so MEDIUM. The heading typo everybody sees is high by low, so also MEDIUM. A ticket you cannot place is usually a ticket whose impact was never written down, and the impact column wants people and processes, not a phrase about user experience."
+    },
+    {
+      "title": "The level is looked up, the order is computed",
+      "body": "One ticket produces two values. The level is the objective one, read off the grid; the priority is the judgement about who starts on Monday. Take the export that fails twice a year with no backup: MEDIUM, the same level as the typo, yet when it does fire the data has to be rebuilt by hand from the logs, while the typo is ten minutes of editing. Priority is the level multiplied by one more quantity, reversibility. Whatever can be restored as it was goes later, whatever cannot comes forward. The difference is not in the score but in what you still have after the incident."
+    },
+    {
+      "title": "One level cannot hold cannot be undone",
+      "body": "At the quarterly review, that export defect was placed behind a stack of frequent small issues, on the reasoning that it only happens twice a year. Three months later it fired at two in the morning on the biggest sale day of the season, the export job stopped halfway, and the affected orders sat in a half-written state that had to be rebuilt by hand. Nobody in the review said the level had been wrong: MEDIUM was accurate. The mistake was reading the level and never reading the consequence, so backup, retry and an alert on that path belong in the set that gets done regardless of probability."
+    }
+  ],
+  "flow": {
+    "title": "Severity is not priority",
+    "steps": [
+      {
+        "label": "Read the impact",
+        "caption": "An amount of money, or one line of copy."
+      },
+      {
+        "label": "Read the recoverability",
+        "caption": "Can the damage be put back the way it was."
+      },
+      {
+        "label": "Read the frequency",
+        "caption": "Every time, a few times a day, twice a year."
+      },
+      {
+        "label": "Keep the two apart",
+        "caption": "The level comes from the grid, the order also multiplies reversibility."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What separates severity from priority on a defect ticket?",
+    "options": [
+      "Severity comes from likelihood and impact; priority decides who starts first",
+      "They are two names for the same field",
+      "Severity measures lines changed; priority measures the designer's opinion"
+    ],
+    "answer": 0,
+    "explain": "Treating the two as one field drops everything that sits on top of the level, and a MEDIUM ticket can and should outrank a HIGH one once reversibility is counted. Measuring by lines changed confuses effort with damage: one line or two hundred lines can both be CRITICAL, because the level asks whose day it ruins and whether the state can be restored afterwards. Likelihood and impact produce the level, and the ordering step adds what the grid cannot see."
+  }
+}

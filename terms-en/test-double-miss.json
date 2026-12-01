@@ -1,0 +1,56 @@
+{
+  "slug": "test-double-miss",
+  "question": "Every test is green and production still throws errors. Have our doubles drifted away from the real thing?",
+  "definition": "Mock drift is a stand-in whose behaviour no longer matches the dependency it replaces, which leaves the test proving nothing.",
+  "example": "One assertion, run twice, comes out two ways. The unit test asserts the returned object has a user_id field, fed by a hand-written double, and passes with { user_id: 7, user_name: 'lin' }. The integration test asserts the same thing against the real dependency and fails with { userId: 7, displayName: 'lin' }. The implementation renamed its fields to camel case and the double was never touched, so the green half proved nothing at all.",
+  "summary": "A double is a copy of an assumption made on some afternoon, and it does not move when the dependency does. Keep a few paths that reach the real dependency and let the drift turn red in the pipeline instead of in production.",
+  "prompts": {
+    "vague": "Our unit test coverage is high and production still keeps breaking.",
+    "precise": "Goal: identify drift and set up two layers of checking. Boundaries: one dependency only; no business code changes; compare against the real response first. Acceptance: describe the steps drift happens in; give the same assertion run against the double and against the real dependency; explain why a few integration tests have to stay."
+  },
+  "points": [
+    {
+      "title": "One assertion, two dependencies, run twice",
+      "body": "Finding drift needs no new code, just the same assertion run twice: once against the hand-written double, once against the real implementation. Run them side by side and the outcome can be a pass and a fail in the same minute, the double handing back user_id and user_name while the real dependency hands back userId and displayName. Two lines of output remove the guessing. What makes this worth doing is that it can run every day, so the second run belongs in the integration job, and a rename then fails the pipeline on the day it lands instead of appearing in production error logs an hour after a release."
+    },
+    {
+      "title": "Coverage is the numerator, drift lives in the denominator",
+      "body": "Last month one rename turned user_id into userId across the stack, front end and back end both changed, and unit coverage was still 100 percent that week. In the first hour after release the backend logged dozens of 500s about a missing field, all of them on paths covered only by doubles, where the double still said user_id and the tests were therefore green. Nobody claimed the coverage number was wrong afterwards, because it was not: coverage reports which lines were executed and never claimed the dependency still looks the way the double thinks it does. Catching this class needs at least one path that really reaches the dependency, even if there are only three of them."
+    },
+    {
+      "title": "A stub ages faster than a fake",
+      "body": "A double is not one thing. A stub hands back a canned answer: the call returns a hard-coded object with no connection to the real implementation, so when a field is renamed it does not even raise an error, it keeps handing back the old shape. A fake has working logic, an in-memory store being the usual example, and it gets updated with the real implementation because otherwise it stops running. Martin Fowler sorted the vocabulary that way in 2006, in the article that named test doubles, and the distinction matters for exactly this reason: the more stubs a project has, the larger the surface where drift can sit unnoticed, since a stub cannot fail in the direction you need it to."
+    }
+  ],
+  "flow": {
+    "title": "How drift gets in",
+    "steps": [
+      {
+        "label": "Write the double",
+        "caption": "A fake response built from what the interface returned that day."
+      },
+      {
+        "label": "The real interface changes",
+        "caption": "Fields renamed, types changed, sometimes an error code moves too."
+      },
+      {
+        "label": "The double stays as it was",
+        "caption": "Tests stay green, because the double only knows its own assumption."
+      },
+      {
+        "label": "Integration catches it",
+        "caption": "A real dependency on the main paths, and the drift shows up there."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Unit coverage is high, so how can a renamed field still break production?",
+    "options": [
+      "The tests run too fast to reach the edge cases",
+      "The coverage tool counts wrongly",
+      "A double is an assumption written by hand, so it does not change when the interface does"
+    ],
+    "answer": 2,
+    "explain": "The drift sits on the double side: it is the response of one particular afternoon copied into the test, so when the real field is renamed it does not go red, it keeps returning the old shape and the assertion keeps passing. Blaming the coverage tool misunderstands what it measures, which is which lines ran, not whether the data those lines received came from the real thing or from a hand-written object. Speed has nothing to do with it either, since whether an edge case is exercised is a question about how the cases were designed, and running slowly would not make a missing case appear."
+  }
+}

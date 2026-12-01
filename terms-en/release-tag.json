@@ -1,0 +1,56 @@
+{
+  "slug": "release-tag",
+  "question": "Which commit is actually running in production? Can I answer that in one line?",
+  "definition": "A release tag pins a version name to one commit, so the build running in production can point back at the code it came from.",
+  "example": "At release, tag the commit with a note: git tag -a v1.2.0 -m \"fix order list paging\". The tag stores who made it, when, and why, while a lightweight tag is only a name pointing at a commit. Later, to see how far production has drifted from the last release, git describe prints something like v1.2.0-3-g3f2a1c9, where the middle number says this commit is the third since v1.2.0, g marks the hash that follows, and the rest is the short hash. That beats last week's release by a comfortable margin, and it can be asked again at any time.",
+  "summary": "A release tag nails a version name onto one commit. Use the annotated kind so the message and the timestamp survive, push it, then let describe turn any commit into a distance from the last release.",
+  "prompts": {
+    "vague": "We release by merging to main and announcing the version number in chat, and two weeks later nobody remembers what went out.",
+    "precise": "Goal: give every release a tag that points at the commit, and make any commit report its distance from one. Boundaries: tagging and pushing only, no change to the branching model, no rewriting existing history. Acceptance: git show on the tag prints the commit and the message; the CI job prints a readable describe string; the build artefact and the release record carry the same tag name."
+  },
+  "points": [
+    {
+      "title": "A tag does not move, a branch does",
+      "body": "Once placed, a tag stays on its commit, while a branch keeps walking forward as new work lands. Using a branch name as a version number is the dangerous habit, because it looks correct on the day and quietly points somewhere else after the next merge, which is exactly what a version number must never do. The check is one command: git show v1.2.0 and see whether the commit it names is the one that shipped. If the command reports that the object cannot be found, what was tagged back then was a branch."
+    },
+    {
+      "title": "Only the annotated tag keeps the note",
+      "body": "A lightweight tag is a reference and nothing else, while an annotated tag is an object of its own, carrying the tagger, the date, the message and optionally a signature. The difference is visible about three months later, when the question is what this release fixed: only the annotated tag can answer, since the lightweight one says no more than which commit it was. The type field settles it without guessing, because git for-each-ref refs/tags reports type as tag or as commit, and the two are told apart at a glance."
+    },
+    {
+      "title": "describe makes the version invertible",
+      "body": "git describe reads out as v1.2.0-3-g3f2a1c9: three commits after v1.2.0, then g, then the abbreviated hash 3f2a1c9. It has one precondition, which is that the tags reach the remote through git push --tags; without them CI sees no tags at all and describe degrades to a bare hash, losing the lookup entirely. The way to use it is to write the string into the build artefact and the release record, so any log line from production can be matched back to a position in history."
+    }
+  ],
+  "flow": {
+    "title": "From the merge to a lookup that works",
+    "steps": [
+      {
+        "label": "Merge to trunk first",
+        "caption": "Tag the trunk, never a temporary branch."
+      },
+      {
+        "label": "Place an annotated tag",
+        "caption": "Message, date and tagger, so the release explains itself."
+      },
+      {
+        "label": "Push and build",
+        "caption": "CI names the artefact after the tag, and the two match."
+      },
+      {
+        "label": "Look it up with describe",
+        "caption": "Any commit can report its distance from the release."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What actually ties a release to the code that shipped?",
+    "options": [
+      "An annotated tag on that commit, pushed to the remote",
+      "A version string written into a config file in the project",
+      "A message in the team chat announcing the version number"
+    ],
+    "answer": 0,
+    "explain": "A version string in a config file is not bound to a commit: the same file can be copied onto any commit, and one edit makes it match any release, so the reverse lookup proves nothing when it matters. A chat message sinks: it is not attached to the code, it does not reach CI, and reconstructing the timeline later means scrolling back through conversations. A tag is the only one of the three that lives in the repository itself, so after a push any machine can use it to return to that exact code."
+  }
+}

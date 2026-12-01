@@ -1,0 +1,56 @@
+{
+  "slug": "env-var",
+  "question": "Why can the database password not just live in the code? It is one line, and it works.",
+  "definition": "An environment variable is configuration injected at run time, so one build can talk to different services in different places.",
+  "example": "The same file reads its connection string once, from process.env.DB_URL. On a laptop that variable holds the test database; on the server the identical line holds production. Not a character of code changes between the two, so there is nothing to edit before a deploy and nothing to forget on the way back.",
+  "summary": "Configuration comes from outside the code, which is what lets one build serve every environment and keeps secrets out of the repository. A missing variable should stop the process rather than quietly fall back.",
+  "prompts": {
+    "vague": "The database password is in the code and a colleague says that is dangerous. How do I move it out, and how do I know the server will still find it?",
+    "precise": "Goal: move a hard-coded secret to a value read at run time. Boundaries: no real secret in any committed file, no business logic touched, one reading path used locally and in production. Acceptance: searching the code finds no literal value; the local way to set the variable and the place it is set in production are both named; a missing variable fails at startup instead of degrading."
+  },
+  "points": [
+    {
+      "title": "A secret that is committed stays committed",
+      "body": "Once the value is in the repository, history holds it: clones carry it, continuous integration caches it, images built from it keep a copy. Removing the commit is not enough, and rewriting history is the slow half of a job whose fast half is revoking the key and issuing a new one. That order matters, because while the old value is still valid the cleanup is being watched by whoever already has it, and the interesting question afterwards is not how the leak happened to start."
+    },
+    {
+      "title": "One build, several places",
+      "body": "Values read from the environment let the code stop needing to know where it is running, which is what makes the test and production deployments the same artifact. The alternative, an address written into the source, turns a promotion into an edit and a rebuild, and every one of those is a chance to ship the test address to production by hand. The code holds the shape of the address and the environment holds the value."
+    },
+    {
+      "title": "Missing should stop the process",
+      "body": "When a required value cannot be read, exiting with an error is far kinder than falling back to a default, because the default connects somewhere real and the service comes up looking healthy. Failing at startup puts the problem in the first second, in a log line that names the variable, in front of whoever deployed it. Falling back puts the same problem hours later in the shape of rows written to the wrong database, which are much harder to undo than a process that refused to start."
+    }
+  ],
+  "flow": {
+    "title": "How a secret leaves the source file",
+    "steps": [
+      {
+        "label": "A plaintext value",
+        "caption": "The password sits in the config file and is already in the history."
+      },
+      {
+        "label": "Read it at run time",
+        "caption": "process.env.DB_PASSWORD replaces the literal, which disappears from the code."
+      },
+      {
+        "label": "Set it where it runs",
+        "caption": "The deployment platform injects the real value, not a file in the repo."
+      },
+      {
+        "label": "Missing means exit",
+        "caption": "No value, no start: an error and a non-zero code, never a fallback."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A password has already been committed to the repository. What is the first move?",
+    "options": [
+      "Revoke that key and issue a new one",
+      "Delete the commit that added it",
+      "Switch the repository to private"
+    ],
+    "answer": 0,
+    "explain": "Deleting the commit leaves the value in every clone, every cached checkout and every image already built from that commit, and none of those are under your control once they exist. A private repository narrows the audience and leaves the same value valid, which changes who can use it and not whether it works. Revoking is first because it is the only step that makes the leaked value useless immediately; rewriting history afterwards is worth doing, but it is cleaning up after a key that no longer opens anything."
+  }
+}

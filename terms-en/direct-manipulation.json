@@ -1,0 +1,56 @@
+{
+  "slug": "direct-manipulation",
+  "question": "Changing a value means opening a panel, pressing OK and waiting for a reload. Why can I not just drag it?",
+  "definition": "Direct manipulation lets the user act on the object itself and see the result at once, with no dialog in between.",
+  "example": "Cropping an image by dragging the corners of the frame: the preview follows the pointer and releasing the button saves. The same crop typed as left 12, top 8, width 640, height 480 into a form takes about three times as long and forces a preview step between every attempt. Dragging covers most of the range but cannot land on one exact pixel, so arrow keys nudge by 1 px with Shift for 10 px. Both inputs write to the same state, which is why a drag followed by two arrow presses behaves like one continuous edit rather than two competing ones.",
+  "summary": "The value of direct manipulation is a visible cause and effect, and that only holds while the gesture can be undone and a precise entry point still exists beside it.",
+  "prompts": {
+    "vague": "Our editor makes people type numbers into a panel to move something. Users keep asking why they cannot just drag it.",
+    "precise": "Goal: add direct manipulation without losing precision. Boundaries: cover feedback, undo and the precise entry path; do not rewrite the underlying document model. Acceptance: state why feedback has to be immediate rather than on apply; explain what undo makes possible; show how a drag and a numeric field share one state."
+  },
+  "points": [
+    {
+      "title": "Immediate feedback is the whole point",
+      "body": "What separates direct manipulation from a form is where the cause and the effect sit in time. Drag a corner and the image changes under the pointer, so the link between the hand and the result needs no explanation. Insert an Apply button between the two and the user is back to describing what they want in the abstract and waiting to find out whether they described it correctly, which is a form with a different appearance and the same cognitive load. The same applies to a reload or a server round trip in the middle of a gesture: the moment the feedback is delayed, the manipulation stops being direct."
+    },
+    {
+      "title": "Undo is what makes it safe to try",
+      "body": "A drag overshoots, because the hand moves further than the eye intended, and that is normal rather than a defect to eliminate. Without undo the overshoot costs a full recovery, so the user re-crops from the start or gives up on the drag and types the numbers instead. Push every drag onto the undo stack and let one shortcut step back, and the cost of a missed gesture falls to nothing, which is exactly what lets people experiment. That is also the precondition for replacing a form with a gesture at all: the gesture is allowed to be imprecise only when being imprecise is cheap."
+    },
+    {
+      "title": "Keep the precise entry point",
+      "body": "A finger or a mouse cannot reliably reach one pixel, and the target the user cares about may be exactly one pixel. Keeping arrow keys and a numeric field is not a concession to power users, it is what makes the drag acceptable for everyone else, since a user can rough it in by hand and then step to the exact value without switching tools. The two paths must share one piece of state so that a drag updates the numbers and a typed number moves the frame, with no separate copy to reconcile. Direct manipulation and precise control are not alternatives; the interface needs both, and the failure mode is an interface that has only one."
+    }
+  ],
+  "flow": {
+    "title": "The four conditions for direct manipulation",
+    "steps": [
+      {
+        "label": "Act on the object",
+        "caption": "The user drags the image itself rather than a number standing for it."
+      },
+      {
+        "label": "See the result at once",
+        "caption": "The frame follows the pointer with no apply step in between."
+      },
+      {
+        "label": "Undo an overshoot",
+        "caption": "Every gesture can be reversed, so trying things stays cheap."
+      },
+      {
+        "label": "Keep a precise entry",
+        "caption": "Arrow keys and a numeric field write to the same state as the drag."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a direct manipulation interface have to keep undo?",
+    "options": [
+      "A drag routinely overshoots and has to be reversible",
+      "It makes the animation run more smoothly",
+      "It reduces memory use"
+    ],
+    "answer": 0,
+    "explain": "Gestures carry error by nature, since the pointer moves further than the intent, and undo is what converts that error into a recoverable attempt instead of a lost one. Animation smoothness and memory have no bearing on it: a frame rate problem is a rendering question and undo stacks cost memory rather than saving it. Remove undo and the behaviour changes before the code does, because users who know a mistake cannot be taken back become cautious, drag in shorter increments and check their work far more often. The fluency that made the gesture worth building is lost to the caution it produced."
+  }
+}

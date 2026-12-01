@@ -1,0 +1,56 @@
+{
+  "slug": "input",
+  "question": "People fill the form in and all they get back is that the format is wrong. How are they meant to know which part?",
+  "definition": "An input is the control that takes a single line of text: a label says what belongs in it, and the message beneath says what went wrong.",
+  "example": "A sign-up form with one phone field. The word Phone sits above the box on its own line, and the help text under it reads 11 digits, no spaces. Someone types 9 digits and tabs away; the line under the box becomes 9 digits so far, 2 short, and focus goes back into that same box, so the cursor is already where the correction has to happen.",
+  "summary": "The label says what to fill in, the validation message says what is wrong and what to type instead, and the help text says the rule before anyone breaks it. A field with only the last one teaches by punishment.",
+  "prompts": {
+    "vague": "Make me an input, it just needs to accept typing, nothing fancy.",
+    "precise": "Goal: one phone number field that a reader can get right on the first try. Boundaries: this field only, no other part of the form; the rule is 11 digits; every message has to name the fix. Acceptance: the label is tied to the box in code; placeholder and help text have separate jobs; the error state carries readable text; the field is reachable by Tab and sits in the right place in the order."
+  },
+  "points": [
+    {
+      "title": "A placeholder is not a label",
+      "body": "Placeholder text lives inside the box and disappears the moment typing starts, which means it is gone exactly when a reader wants to check what the field was for. Keep the label on its own line and tie it to the input in code, so the browser treats the two as one object and a click on the word puts the cursor in the box. It is also the cheapest accessibility work on any form: the label a sighted reader can see is the same one a screen reader announces, and neither has to guess."
+    },
+    {
+      "title": "An error has to say what to change",
+      "body": "Format invalid tells the reader that something is wrong and nothing else, so the next move is a guess. Three things make a message usable: which rule failed, what the field holds now, and what it should hold. 9 digits so far, 2 short carries all three in a few words, and the reader is done in one edit instead of two. The same message also has to be attached to the field rather than floated somewhere else on the page, or a screen reader reads a form with no errors in it."
+    },
+    {
+      "title": "Say the rule before the mistake",
+      "body": "Help text and error text do different jobs and a form needs both. Help text prevents: 11 digits, no spaces, sitting under the box from the start, costs nothing and stops a wrong attempt before it happens. Error text corrects: it appears only after a failed blur and has to be specific. Drop the help text and every reader discovers the rule by failing it; drop the error text and a reader who fails is told nothing about what to do differently."
+    }
+  ],
+  "flow": {
+    "title": "What one field goes through",
+    "steps": [
+      {
+        "label": "Focus",
+        "caption": "Click or Tab in; the label and the border mark which field is live."
+      },
+      {
+        "label": "Typing",
+        "caption": "Light hints as you go, nothing that interrupts the sentence."
+      },
+      {
+        "label": "Leaving the field",
+        "caption": "The format is checked on blur, not on the first character typed."
+      },
+      {
+        "label": "Correcting",
+        "caption": "The message names the gap, and focus returns to the box it belongs to."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A field has just failed its format check. What matters most in the message under it?",
+    "options": [
+      "Which rule failed, what the field holds now, and what it should hold",
+      "That the border has turned red",
+      "That a pop-up repeats the same warning"
+    ],
+    "answer": 0,
+    "explain": "A red border says that something is wrong, which the reader already worked out by failing the check; it cannot say what the gap is. The one thing they cannot derive on their own is the distance between 9 digits and 11, and only words can close it. A pop-up is the same warning in a louder form: it interrupts, it has to be dismissed, and it still has not said what to type. Colour and pop-ups are both allowed on top, but either one without the sentence leaves the reader guessing at exactly the point they came for help."
+  }
+}

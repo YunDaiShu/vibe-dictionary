@@ -1,0 +1,56 @@
+{
+  "slug": "toast",
+  "question": "Something worked, or it did not. How do I say so without interrupting whatever the reader is in the middle of?",
+  "definition": "A toast is a short message that reports the result of an action and then leaves on its own, without blocking anything.",
+  "example": "Draft saved appears in the bottom right corner, stays for 3 seconds and fades. The reader keeps typing throughout, the cursor never moves, and a screen reader announces the same words through a live region. Five saves in a row leave one message on screen rather than five stacked on top of each other, because the newest result is the only one that is still true.",
+  "summary": "Report the result, keep focus where it was, and let the message go after a few seconds. The screen reader needs its own channel, and only the latest message should be announced.",
+  "prompts": {
+    "vague": "Add a notification so the user knows the save worked, that is all it needs to do.",
+    "precise": "Goal: one message for a successful save and one for a failed one. Boundaries: those two cases only, 3 seconds on screen, dismissable by hand. Acceptance: the current action is not interrupted; the text names the result rather than the mood; the message reaches a screen reader; a burst of saves shows only the latest; keyboard focus does not move."
+  },
+  "points": [
+    {
+      "title": "It never takes focus",
+      "body": "A message that pulls keyboard focus away breaks the sentence the reader was in the middle of, which is worse than saying nothing at all. Focus stays on the field where it was, and the report travels on two channels instead: a change on screen and an announcement to the accessibility tree. This is the difference between a note left on the desk and someone tapping your shoulder mid-word, and only one of the two is welcome after an autosave."
+    },
+    {
+      "title": "Name the result, not the mood",
+      "body": "Draft saved beats Saved successfully, because the second one congratulates the system and the first one tells the reader what now exists. A failure has to carry the next step with it, retry or open the details, otherwise the message reports a problem and leaves the reader holding it. Both fits in a line and both are checkable: if the text could be pasted under a different action without becoming wrong, it is not saying enough."
+    },
+    {
+      "title": "The screen reader needs its own channel",
+      "body": "A fade in the corner is invisible to a screen reader, so the animation is decoration and the announcement is the feature. A polite live region reads the message without cutting into whatever is being read aloud, and when several results arrive in a burst only the newest is announced, or the reader is read a queue of stale news. Leaving the animation out for people who ask for reduced motion is fine here, because nothing is lost when the fade goes."
+    }
+  ],
+  "flow": {
+    "title": "The life of one message",
+    "steps": [
+      {
+        "label": "Fire",
+        "caption": "The action completes and produces a definite result."
+      },
+      {
+        "label": "Appear",
+        "caption": "Fades in at the corner without touching keyboard focus."
+      },
+      {
+        "label": "Stay",
+        "caption": "3 seconds on screen, which is enough to read one line."
+      },
+      {
+        "label": "Leave",
+        "caption": "Fades out on its own, leaving nothing covering the page."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What must a toast never do?",
+    "options": [
+      "Take keyboard focus away from the field being typed in",
+      "Disappear without being dismissed",
+      "Sit in a corner of the screen"
+    ],
+    "answer": 0,
+    "explain": "The other two are the design rather than a fault: leaving on its own after a few seconds is what makes the message non-blocking, and the corner is where it can be seen without covering the work. Taking focus is the one behaviour that breaks the task in progress, because the next keystroke goes somewhere the reader did not choose, and for anyone reading the page through a screen reader it also reorders what gets announced. A message that has to be dismissed is a dialog, and a message in the middle of the screen is a dialog in the wrong place; this one is meant to be neither."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "modal",
+  "question": "When should a modal interrupt the user, and when is something inline enough?",
+  "definition": "A modal is a window drawn over the page for a task that has to be settled before anything else can continue.",
+  "example": "A delete confirmation. One sentence saying what will happen, a Cancel button that already holds focus when the dialog opens, and a Delete button in a warning colour. Focus moves into the dialog on open and returns to the trigger on close. Escape closes it and so does a click on the backdrop. Nothing behind it can be reached while it is open, and because locking the page removes the scrollbar, the layout is padded by the width of that scrollbar so the content does not jump sideways the moment the dialog appears.",
+  "summary": "An interruption only keeps working while it stays rare. Focus goes in and comes back out, the safe action holds the default, and the page behind becomes unreachable.",
+  "prompts": {
+    "vague": "We put a dialog in front of the delete button and now keyboard users complain they get stuck. What did we miss?",
+    "precise": "Goal: make a modal usable with a keyboard and safe to confirm. Boundaries: cover focus, the background and the default action; do not change the page layout or the wording of the task. Acceptance: state where focus goes on open and on close; explain why the background cannot stay interactive; show which button should hold the default in a destructive confirmation."
+  },
+  "points": [
+    {
+      "title": "Focus has to be held",
+      "body": "Two moves make a dialog work for a keyboard, and both are easy to leave out. On open, focus moves into the dialog so the next Tab stays inside it and cycles through its own controls. On close, focus returns to the button that opened it, which is where the user's attention already was. A dialog that opens without moving focus leaves a keyboard user pressing Tab behind the overlay, where the visible controls are unreachable and the tab order keeps walking through the page. Escape has to close it as well, because a keyboard user cannot be expected to find a small close icon in the corner by tabbing to it."
+    },
+    {
+      "title": "The background must stop responding",
+      "body": "The backdrop has to intercept clicks and stop the page underneath from scrolling, otherwise a wheel gesture scrolls the page while the dialog stays put and the two layers drift apart. Locking the page brings its own defect, because the scrollbar disappears and the content underneath reflows wider, which makes the whole layout jump at the instant the dialog opens. The fix is to measure the scrollbar before locking and pad the page by that width, so the content stays where it was. Both halves belong in the same piece of code, because a lock without the padding replaces one visible glitch with another."
+    },
+    {
+      "title": "The default action is the safe one",
+      "body": "In a delete confirmation the focused button should be Cancel, not Delete, so a stray Enter does nothing destructive. Focus landing on the destructive action means that the fastest path through the dialog, and the one a hurried user takes, is the irreversible one. Give the destructive choice a warning colour and put space between it and Cancel, so the two are not adjacent targets that a slightly misplaced pointer can confuse. None of this replaces the confirmation step itself: the point of the step is to make the consequence visible, and a dialog that names the consequence in one plain sentence does more than a dialog that only asks whether the user is sure."
+    }
+  ],
+  "flow": {
+    "title": "The life of one modal",
+    "steps": [
+      {
+        "label": "Something triggers it",
+        "caption": "The user chose an action that cannot be undone after the fact."
+      },
+      {
+        "label": "It appears",
+        "caption": "The page dims, the scroll is locked and focus moves into the dialog."
+      },
+      {
+        "label": "The user decides",
+        "caption": "Confirm or cancel, with the safe choice holding the default."
+      },
+      {
+        "label": "It closes",
+        "caption": "Focus goes back to the trigger and the page is where it was."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where should keyboard focus go once a modal has closed?",
+    "options": [
+      "Back to the button that opened it",
+      "It should stay where it was inside the dialog",
+      "To the top of the page"
+    ],
+    "answer": 0,
+    "explain": "Returning focus to the trigger keeps the user's reading position and their place in the tab order intact, so the next Tab continues from the control they used rather than from somewhere unrelated. Leaving focus inside the closed dialog strands it on an element that is no longer displayed, and the next Tab press starts searching from an invisible node. Jumping to the top of the page throws away the position the user had reached before they were interrupted, which is a real cost on a long page opened mid-list. The trigger is the one place that is both visible and where the user's attention already was."
+  }
+}

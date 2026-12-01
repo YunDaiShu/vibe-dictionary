@@ -1,0 +1,56 @@
+{
+  "slug": "cdn",
+  "question": "A colleague says static assets belong on a CDN. Why can they not stay on our own server?",
+  "definition": "A CDN keeps copies of a file on nodes near the user, so the request travels a short distance instead of a long one.",
+  "example": "Light in fibre runs at about 200,000 km a second, two thirds of its speed in vacuum. Beijing to Frankfurt is roughly 7,800 km in a straight line, so one round trip has a floor of 2 x 7800 / 200000 = 78 milliseconds before a single switch or queue is counted, and real paths land in the low hundreds. Serving the same file from a node in the visitor's own city brings that leg down to single-digit milliseconds. The saving is that distance and nothing else, so it shrinks towards zero for a user who is already in the same city as the origin, which is the case where a CDN will not rescue a slow page.",
+  "summary": "The time saved is the distance between the user and the copy. How much of it you actually collect depends on the hit rate, and the hit rate is set by the URL and the cache headers rather than by how much bandwidth you buy.",
+  "prompts": {
+    "vague": "Someone suggested putting our images and CSS on a CDN. Is that worth doing, and how would I know whether it helped?",
+    "precise": "Goal: explain what a CDN saves and what decides the size of the saving. Boundaries: cover the distance, the origin offload and the cache headers; do not pick a vendor or discuss pricing. Acceptance: quantify the distance saving from the speed of light in fibre; show how hit rate converts into origin traffic; give the header setup that stops a deploy from serving a stale entry page."
+  },
+  "points": [
+    {
+      "title": "The saving is distance",
+      "body": "The gain can be calculated rather than taken on trust. Light in fibre travels at roughly 200,000 km a second, two thirds of the speed it has in vacuum. Beijing to Frankfurt is about 7,800 km as the crow flies, so a single round trip cannot be quicker than 2 x 7800 / 200000, which is 78 milliseconds, and real routes bend, cross switches and queue, so measurements start in the low hundreds. An edge node converts that intercontinental leg into an intra-city one, and an intra-city round trip is usually single-digit milliseconds. The corollary matters as much as the number: for a user in the same city as the origin there is nothing to save, and a CDN will not make that page faster."
+    },
+    {
+      "title": "It also carries the origin's load",
+      "body": "Hit rate decides how much traffic the origin keeps, and the conversion is division. At 1,000 requests a second and a 90 percent hit rate the origin answers 100 of them. Let the hit rate fall to 50 percent and the origin answers 500, five times as many. This is why a claim that the site is on a CDN says nothing at all on its own, and the hit rate is the number worth reporting. A page whose every request carries a different query parameter, a timestamp or a campaign tag, produces a different cache key every time, so the hit rate approaches zero and the CDN degrades into a more expensive proxy with the origin carrying exactly what it carried before. Pull a hundred real URLs, strip the parameters, and count how many survive deduplication: that ratio is the ceiling on the hit rate."
+    },
+    {
+      "title": "The headers have to agree with the file names",
+      "body": "The classic deploy incident looks like this. index.html was cached for a day, so after the release it still points at main.7b2.js, while the server has already replaced that file with main.a3f9.js. The old page asks for a script that no longer exists and the result is a blank screen and a row of 404s. Shortening the cache lifetime does not fix it, because the two kinds of file need opposite treatment. Names carrying a content hash never repeat, so they can be pinned for a year with Cache-Control: public, max-age=31536000, immutable, which is 31,536,000 seconds. Entry documents such as HTML get no-cache so the browser revalidates every time. One curl -I confirms which one you are holding: read Cache-Control, Age and the cache hit marker in the response, and a high Age with a hit marker tells you the copy came from a node rather than the origin."
+    }
+  ],
+  "flow": {
+    "title": "One request taking the nearest node",
+    "steps": [
+      {
+        "label": "The user makes a request",
+        "caption": "The name resolves to a node near the user rather than to the origin."
+      },
+      {
+        "label": "The node already has a copy",
+        "caption": "It answers directly and the origin sees no traffic for it."
+      },
+      {
+        "label": "The node has no copy",
+        "caption": "It fetches once from the origin and keeps the result."
+      },
+      {
+        "label": "The copy expires",
+        "caption": "The headers decide whether it revalidates or fetches the file again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After a release the CDN is still handing out the previous version of a file. What is the most likely cause?",
+    "options": [
+      "The cache headers or the file names were not set up for it",
+      "The CDN is broken",
+      "The users have a network problem"
+    ],
+    "answer": 0,
+    "explain": "A broken CDN cannot explain the pattern, because a real outage takes a node out of service rather than freezing one file at last week's content while everything else stays correct. A user-side network problem fails the same test: a bad connection shows up as slowness and disconnects, not as a stable, repeatable copy of a days-old file. A node decides whether to reuse a copy from two inputs, the URL and the cache headers, and if the URL has not changed and the header says the entry may be cached for a day, continuing to serve the old file is the cache doing exactly what it was told. Change the URL with the content through a hash, or set a short lifetime and purge on release."
+  }
+}

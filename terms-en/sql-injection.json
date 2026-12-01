@@ -1,0 +1,56 @@
+{
+  "slug": "sql-injection",
+  "question": "A string of odd symbols typed into a search box reads out the entire user table. How?",
+  "definition": "SQL injection happens when user input is pasted into a query, so the input rewrites what the query means.",
+  "example": "Reproduced in memory against a three-row table. The input x' OR '1'='1 pasted into a template string produces SELECT id,name FROM users WHERE name = 'x' OR '1'='1', and that statement returns all three rows rather than the zero a search for a name that does not exist should return. The same input passed as a parameter to WHERE name = ? returns nothing, because the database reads it as one oddly spelled string and nothing more. The difference is not how carefully the input was filtered, it is who decides the structure of the statement: concatenation lets the input reach the syntax, a placeholder fixes the syntax first and lets the input occupy only the value slot.",
+  "summary": "Input that reaches the syntax layer becomes code, and escaping does not change which side of that line it lands on. Parameterise every value, allowlist every identifier, and give the account no rights it does not need.",
+  "prompts": {
+    "vague": "A scanner flagged SQL injection and we already use the framework's query builder everywhere. Where else could it be coming from?",
+    "precise": "Goal: find the places where SQL is still assembled by hand and parameterise them. Boundaries: cover query construction only; do not change the schema or the response shape. Acceptance: explain why parameterisation blocks injection and escaping does not; show the same query written both ways and what each returns; name the positions a placeholder cannot occupy and what replaces it there."
+  },
+  "points": [
+    {
+      "title": "Pasted input becomes part of the syntax",
+      "body": "One pair of runs is enough to see it. Take a users table with three rows and build the statement by concatenation around the input x' OR '1'='1, which yields SELECT id,name FROM users WHERE name = 'x' OR '1'='1'. The database evaluates the final condition as always true, so all three rows come back from a query that should have matched none. Change the statement to WHERE name = ? and pass the identical input as a parameter, and the result is empty, because now the string is a value and never a fragment of the statement. Then follow the consequence: if input can rewrite the syntax, it can also add a UNION that reads a different table, and the first query was only the demonstration."
+    },
+    {
+      "title": "Values parameterise, identifiers do not",
+      "body": "Injection points fall into two groups and only one of them closes with a placeholder. Value positions, meaning the comparison in a WHERE clause, the values in an INSERT and the assignments in an UPDATE, can all take one, because the database compiles the statement and then supplies the values. Identifiers are different: table names, column names, the selected field list and the direction of an ORDER BY are all fixed before the statement compiles, and a placeholder cannot stand in for them. Write ORDER BY ? and pass created_at, and most drivers treat it as a string constant so the ordering silently stops happening, at which point somebody reverts to concatenation and the hole comes back. For those positions keep a list on the server, look the incoming value up in it and reject anything absent, and never paste it into the statement."
+    },
+    {
+      "title": "An ORM does not close it",
+      "body": "Using an ORM is not a guarantee, because every ORM offers a way to write raw SQL. The realistic sequence starts with a list page built entirely from the ORM and a scanner reporting nothing, then someone needs an export and adds a raw query that concatenates the sort parameter straight into ORDER BY, which is precisely a position no placeholder can fill. From there a UNION pulls in a credentials table and the export file leaves with the data in it. This is why injection holds the A03 slot in the OWASP Top 10 of 2021, since the question is not whether the framework was chosen well but whether anyone stepped around it. Least privilege is the backstop that limits the damage: grant SELECT, INSERT and UPDATE, withhold DROP and cross-database reads, and give an export service its own read-only account."
+    }
+  ],
+  "flow": {
+    "title": "One query, two ways of building it",
+    "steps": [
+      {
+        "label": "Assemble the string",
+        "caption": "The input enters the statement, OR 1=1 makes the condition true and the table returns."
+      },
+      {
+        "label": "Parameterise it",
+        "caption": "Structure compiles first, the value arrives later, and the injection string stays a string."
+      },
+      {
+        "label": "Allowlist the identifiers",
+        "caption": "Column names and sort direction cannot take placeholders, so they come from a fixed list."
+      },
+      {
+        "label": "Drop the privileges",
+        "caption": "An account that cannot drop a table turns one missed spot into one lost table at most."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these stops SQL injection?",
+    "options": [
+      "Passing the input as a parameter so it is only ever a value",
+      "Escaping the single quotes and then concatenating",
+      "Converting SQL keywords in the input to upper case before concatenating"
+    ],
+    "answer": 0,
+    "explain": "Escaping fails on coverage. A single quote is one entry point among several, and a numeric parameter needs no quote at all to be injectable, while backslash escaping can be swallowed depending on the character set, so an escape-based defence has to keep up with every form nobody has thought of yet. Upper-casing keywords is not a defence at all, because SQL keywords are not case sensitive, an OR written in lower case executes exactly the same way, and the quotes were never touched. Parameterisation governs the structure rather than the characters: the statement compiles first, the input can only occupy the value position, and whatever it contains is never read as syntax."
+  }
+}

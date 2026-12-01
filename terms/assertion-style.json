@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "unit-test",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "一个测试里有八个断言，失败时根本看不出是哪一条错了？",
   "definition": "断言风格决定失败信息是否可读，一次只验一件事最清晰。",
-  "example": "同一处错误跑两遍：assert.deepStrictEqual(user, {… nickName: 'k'}) 打出 10 行，里面是整个对象的两份拷贝在逐字段对照；assert.strictEqual(user.id, 8) 打出 4 行，核心那句是 7 !== 8。两段代码测的是同一个 bug，读第二段的人不需要再打开调试器。改法只有一条：把「对象整体相等」拆成针对字段的断言，一个字段一行，失败时第一行就告诉你哪一项不符。",
+  "example": "同一处错误跑两遍。第一遍先写 const user = { id: 7, nickName: 'k', role: 'admin' }，再断言 assert.deepStrictEqual(user, { id: 8, nickName: 'k', role: 'admin' })：失败信息一共九行，其中六行是这份对象的逐字段对照，有用的只有 + id: 7 与 - id: 8 两行。第二遍换成 assert.strictEqual(user.id, 8)，同一个错误只打三行，核心那句是 7 !== 8，字段名与两个值都在里面。两段代码测的是同一个 bug，读第二段的人不需要再打开调试器。改法只有一条：把「对象整体相等」拆成针对字段的断言，一个字段一行，失败时第一行就告诉你哪一项不符。",
   "prerequisites": [
     "unit-test",
     "test-fixture"
@@ -87,7 +87,7 @@
   "points": [
     {
       "title": "失败信息就是产出",
-      "body": "测试的产出不是「通过」，是失败时那几行字。本机拿 Node 自带的 assert 量了一次：一个三字段对象里改错一个字段名，deepStrictEqual 失败时打 10 行，其中 8 行是两份对象在逐字段对照；同一个错误换成 strictEqual 只打 4 行，核心那句是 7 !== 8，字段名与两个值都在里面。行数不是审美问题，是排查时要在多少行里找差异——而这类失败在一个中等仓库的 CI 里一周能出现几十次。",
+      "body": "测试的产出不是「通过」，是失败时那几行字。本机拿 Node 自带的 assert 量了一次：三字段对象里一个字段的值不对，deepStrictEqual 失败时打九行，其中六行是这份对象的逐字段对照；同一个错误换成 strictEqual 只打三行，核心那句是 7 !== 8，字段名与两个值都在里面。行数不是审美问题，是排查时要在多少行里找差异——而这类失败在一个中等仓库的 CI 里一周能出现几十次。",
       "demo": {
         "kind": "chips",
         "items": [

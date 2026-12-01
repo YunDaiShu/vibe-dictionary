@@ -1,0 +1,56 @@
+{
+  "slug": "centering",
+  "question": "A dialog should sit in the middle both ways, and after an hour of tweaking it is still off. Why?",
+  "definition": "Centering is placing an element at the horizontal and vertical middle of its container.",
+  "example": "A modal uses a flex container with both axes centred, so the box stays in the middle when its content grows or shrinks. Body text inside it uses text-align, and a fixed-width block uses auto margins. A max-height on the container plus internal scrolling keeps a long dialog from being clipped at the top on a short screen.",
+  "summary": "A flex container with both axes centred covers most cases, auto margins handle fixed-width blocks, and text-align handles inline content. Long content needs its own scrolling, because centring is a layout result and not a number to guess.",
+  "prompts": {
+    "vague": "Centre a dialog for me.",
+    "precise": "Goal: one dialog sitting in the middle of the viewport. Boundaries: two-axis centring only; no library. Acceptance: centred horizontally and vertically; long content scrolls inside; nothing overflows at a narrow width; no magic numbers in the positioning; still centred after zooming."
+  },
+  "points": [
+    {
+      "title": "Flex on both axes is the general answer",
+      "body": "A container with display flex and both axes centred holds a dialog, a card or an empty state in place without knowing any width or height. That is the property worth paying for: content can change size and the box stays centred, which is exactly where hand-computed offsets fall apart. The layout engine does the arithmetic, so there is no number to update when the title wraps to two lines or the body gets one more paragraph."
+    },
+    {
+      "title": "Auto margins for blocks, text-align for text",
+      "body": "A fixed-width block centres horizontally with auto margins on the left and right, and inline content such as a line of text centres with text-align on its parent. Both are one line, and choosing between them is a question about what is being centred rather than about taste. Mixing them up is the usual cause of a box that is centred while the text inside it is not, or of a line that is centred while the element around it stays flush left."
+    },
+    {
+      "title": "Long content needs a fallback",
+      "body": "Centring a container whose content is taller than the viewport clips both ends, and the top is the half nobody notices until a user reports that the close button is gone. The fix is a max-height on the container with overflow auto on the content, so the dialog stops growing at the edge of the screen and the overflow scrolls inside it. That turns centring into a layout result that holds at every content length instead of a bet that the content will stay short."
+    }
+  ],
+  "flow": {
+    "title": "Getting a dialog centred for good",
+    "steps": [
+      {
+        "label": "Pick the method",
+        "caption": "Flex for a box, auto margins for a fixed-width block, text-align for a line."
+      },
+      {
+        "label": "Centre both axes",
+        "caption": "Horizontal and vertical together, so no offset is left to compute."
+      },
+      {
+        "label": "Add the fallback",
+        "caption": "Max height plus internal scrolling for content that outgrows the screen."
+      },
+      {
+        "label": "Check a narrow window",
+        "caption": "Resize and zoom; the box stays centred and nothing is clipped."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most reliable way to centre a dialog on both axes?",
+    "options": [
+      "A flex container with both axes centred",
+      "Calculating margins by hand",
+      "Absolute positioning with magic numbers"
+    ],
+    "answer": 0,
+    "explain": "Flex centring asks the layout engine for the middle, so it needs no knowledge of the element size and survives content changes, which is the whole reason it is the default answer. Hand-calculated margins are correct only for the exact size they were computed against, so the first longer title or wider screen pushes the box off centre and the numbers have to be redone. Magic numbers with absolute positioning have the same weakness and one more: they are invisible to whoever reads the code next, so the value that was tuned on one screen becomes a bug on every other one."
+  }
+}

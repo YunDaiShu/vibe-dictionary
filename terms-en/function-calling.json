@@ -1,0 +1,56 @@
+{
+  "slug": "function-calling",
+  "question": "How do I get the AI to look up live data instead of guessing from memory?",
+  "definition": "Function calling lets the model emit structured call arguments that your program actually executes, then feeds the result back.",
+  "example": "The model returns \"look up weather, city Beijing\" as a structured call, your program hits the endpoint, and the model turns the returned reading into an answer.",
+  "summary": "The model does not do the work: it only names the tool and the arguments, and your program does the part that touches the world.",
+  "prompts": {
+    "vague": "I asked it for today's weather and it gave me a made-up temperature. Can it actually go and look?",
+    "precise": "Goal: connect one tool so the model calls it when needed and writes the result into its answer. Boundaries: one lookup endpoint; the model never executes arbitrary code; failures need a fallback line. Acceptance: show how the tool description is written; give the call and return flow; demonstrate that the model calls only when the question needs it."
+  },
+  "points": [
+    {
+      "title": "The model does not run code",
+      "body": "What the model produces is a decision plus arguments: which tool, and what to pass. Execution happens in your code, which means parameter validation, permission checks and every side effect stay under your control. Treat the call as untrusted input from an external source, because that is what it is, and the failure modes become ordinary ones you already know how to handle: an out-of-range argument, a missing field, a call for a tool the user is not allowed to reach. The moment a design lets the model's output run something directly, all three become someone else's problem to catch."
+    },
+    {
+      "title": "The description decides whether it is used well",
+      "body": "A vague tool description produces both failure modes at once: the model calls when it should not, and stays silent when it should. Write when the tool applies, what it returns, and what it costs, in the description itself. Something like getWeather(city): returns the current weather for one city, call it only when the user asks about live weather, is short and removes the guesswork. The same text is what a new teammate would need, which is a useful test of whether a description is done."
+    },
+    {
+      "title": "Validate before you return",
+      "body": "External endpoints return empty bodies, error payloads and values outside the range you documented, and the model will summarize whichever one it receives as though it were a reading. Check the result before passing it back, and decide what the model should say when the check fails: an empty answer, an outage notice, a suggestion to try later. Without that branch the failure shows up as a confident wrong number, which is harder to detect than an error message and much harder to explain to whoever read it first."
+    }
+  ],
+  "flow": {
+    "title": "One round trip through a tool",
+    "steps": [
+      {
+        "label": "Declare the tools",
+        "caption": "Name, arguments and purpose, all written out."
+      },
+      {
+        "label": "The model decides",
+        "caption": "It returns structured arguments instead of an answer."
+      },
+      {
+        "label": "Your program runs it",
+        "caption": "The model executes nothing; your code does."
+      },
+      {
+        "label": "The result goes back",
+        "caption": "Raw output returns to the model to be worded."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In function calling, who actually executes the function?",
+    "options": [
+      "Your own program",
+      "The model itself",
+      "The model provider"
+    ],
+    "answer": 0,
+    "explain": "The model only emits structured arguments; the execution happens in your code, on your infrastructure, with your credentials. That is exactly why argument validation, permission checks and side-effect control have to sit with your program and cannot be delegated to the model: it never sees the database it just asked about. Reading it the other way round is how a prototype ships with an unvalidated parameter that reaches a privileged endpoint."
+  }
+}

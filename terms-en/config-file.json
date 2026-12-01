@@ -1,0 +1,56 @@
+{
+  "slug": "config-file",
+  "question": "My AI coding tool put a config file at the project root. What can it actually do?",
+  "definition": "A config file holds a project's standing instructions for the AI tools working inside it, and it travels with the repository.",
+  "example": "A .cursorrules or a CLAUDE.md carries the project's rules: how things are named, how the directories are laid out, and what is banned. The tool reads it at the start of every session, so a new conversation starts already knowing that files use lower-case hyphens and that the third-party UI library is off limits. Group the entries by module so a later edit can find the paragraph it needs instead of rereading the file, and split it once it passes a hundred lines, leaving the entry file as an index.",
+  "summary": "Write rules, not background. Ban the things that must never appear, keep the file short, and keep it in version control so everybody reads the same one.",
+  "prompts": {
+    "vague": "Write a config file for the AI.",
+    "precise": "Goal: one project config file. Boundaries: instructions only, under a hundred lines, no new tooling. Acceptance: naming and directory conventions are stated; the banned items are explicit; the tool picks it up at the start of a session; it is version controlled with the project; no secrets in it."
+  },
+  "points": [
+    {
+      "title": "Rules, not background",
+      "body": "What earns a line in the file is something a generator can act on: naming, structure, forbidden dependencies, the command that runs the tests. A long account of why the project exists reads well and changes nothing, because it cannot be turned into a decision at the moment code is written. The test for a candidate line is whether a reviewer could point at a diff and say this one broke it. If nothing in the diff could break it, the line belongs in a readme rather than here."
+    },
+    {
+      "title": "Bans first, and testable",
+      "body": "Hard constraints go near the top: no third-party UI library, no new dependency without a note, tests for every exported function. A sentence like pay attention to quality is not a constraint, since it cannot be checked and cannot be failed, and it occupies the space where a real rule would have gone. Write the ban as something a reader can verify against a diff, then the same file serves review and generation, and a violation is a fact rather than a disagreement about taste."
+    },
+    {
+      "title": "It has to live in the repo",
+      "body": "A config in version control is one file the whole team gets on checkout, and review can see the change when a rule is added. A config kept in each person's home directory means every teammate works from a slightly different rulebook, and the differences never appear in a diff, so nobody can tell why two machines generate different code. Secrets belong somewhere else entirely: an entry in a committed file is a leak in the repository history, and history is the one place deletion does not reach."
+    }
+  ],
+  "flow": {
+    "title": "How a line in that file takes effect",
+    "steps": [
+      {
+        "label": "Write it",
+        "caption": "Project rules and the things that are banned."
+      },
+      {
+        "label": "Commit it",
+        "caption": "The file enters version control with everything else."
+      },
+      {
+        "label": "Read it",
+        "caption": "Every tool session loads it before the first request."
+      },
+      {
+        "label": "Follow it",
+        "caption": "Generated code matches the conventions, and review can check."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which part of a project config file changes what gets generated?",
+    "options": [
+      "The naming, structure and banned-item rules it states",
+      "The story of why the project was started",
+      "The list of team members and their contact details"
+    ],
+    "answer": 0,
+    "explain": "Background is context a reader may enjoy and a generator cannot apply, so it shifts nothing in the output while taking up the lines where a rule could have been. A roster of names constrains nothing either, and it goes stale the first time somebody leaves, so the file starts giving wrong information about the project. Rules that can be checked against a diff are the only lines that change what comes out, which is why they are worth the space."
+  }
+}

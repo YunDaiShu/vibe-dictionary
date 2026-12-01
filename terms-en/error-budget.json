@@ -1,0 +1,56 @@
+{
+  "slug": "error-budget",
+  "question": "The target is 99.9% availability, so what is the remaining 0.1% supposed to be spent on?",
+  "definition": "An error budget turns the failures you allow into a quantity, so release speed and stability can be traded against a number.",
+  "example": "Convert the target into minutes before arguing about it. Thirty days is 43,200 minutes, so 99.9% allows 43.2 minutes of downtime in the month, 99.95% leaves 21.6 minutes and 99.5% gives 216. The three targets sit within half a percentage point of each other and the allowance differs tenfold. On a quarterly window of 90 days, which is 129,600 minutes, the same 99.9% allows 129.6 minutes, which looks generous until one primary-replica failover eats half of it.",
+  "summary": "A budget only means something in minutes: 99.9% of thirty days is 43.2 minutes, and the balance decides whether you ship, not how anyone is graded.",
+  "prompts": {
+    "vague": "Every discussion about whether to ship turns into an argument between stability and speed, and nobody has anything to point at.",
+    "precise": "Goal: let the budget decide the release cadence. Boundaries: one service only; do not change the monitoring definitions; quantify the budget first. Acceptance: explain how the budget is computed; state what happens when it is exhausted; describe what the practice turns into if it is used as a performance score."
+  },
+  "points": [
+    {
+      "title": "Turn the percentage into minutes",
+      "body": "The conversation only gets somewhere once the target is expressed in time. Thirty days is 43,200 minutes, so 0.1% gives 43.2 minutes, 0.05% gives 21.6 and 0.5% gives 216. Put those side by side and the real argument appears: moving from 99.9% to 99.95% halves the allowance to 21.6 minutes, which is less than one full failover drill, while the same 99.9% read over a quarter looks comfortable at 129.6 minutes out of 129,600. Decide whether the window is a calendar month or a rolling thirty days before discussing the balance, or two months of data cannot be compared on one chart."
+    },
+    {
+      "title": "The balance has to be readable at any time",
+      "body": "Spending gets recorded per incident: start time, end time, blast radius as site-wide, single endpoint or single region, with the unavailable time scaled by impact into minutes taken off the balance. Divide the balance by the window and you have a burn rate, which is the number that decides things: half the allowance gone in one week means the month ends in deficit at this speed, and that week is the moment to stop, not the day it reaches zero. The record has to be reproducible by someone else: balance = 43.2 - the sum of the scaled minutes per incident, with the window and the author written down. If nobody can recompute it, the definition still lives in conversation."
+    },
+    {
+      "title": "Attach the budget to performance scores and the data bends",
+      "body": "In one quarter a team had an exhausted budget counted against its performance score, and a month later an incident report described a failure as affecting about 200 users for 3 minutes, while the error-rate chart plainly drew 27 minutes. A month after that the incidents stopped being reported at all and the balance looked healthy. The mechanism was never about honesty: the practice exists to inform a release decision, and the moment it becomes a ranking, the first thing the person filling in the number does is improve the number. Keep the budget pointed at one decision, let a zero balance reduce non-essential changes, and make sure nobody is written up for spending it."
+    }
+  ],
+  "flow": {
+    "title": "How the budget steers releases",
+    "steps": [
+      {
+        "label": "Define the target",
+        "caption": "99.9% of thirty days is 43.2 minutes down, written as minutes."
+      },
+      {
+        "label": "Record the spending",
+        "caption": "Each incident converts to minutes and comes off the balance."
+      },
+      {
+        "label": "Near exhaustion, brake",
+        "caption": "Fast burn means pausing changes that are not required."
+      },
+      {
+        "label": "With room left, go faster",
+        "caption": "The allowance exists to be spent on shipping."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is an error budget actually for?",
+    "options": [
+      "Switching the release cadence: tighten when the balance is low, and never punish a zero",
+      "Team performance scoring, with a deduction for spending it",
+      "Counting incidents, where fewer is always better"
+    ],
+    "answer": 0,
+    "explain": "Grading the team on the budget swaps a decision input for a ranking, and the first effect is that whoever reports the minutes writes them shorter, after which every release decision rests on numbers nobody trusts. Counting incidents instead of time fails in the other direction: one site-wide failure lasting 27 minutes versus twenty single-endpoint blips of 30 seconds each looks better on count and can be worse once converted to unavailable minutes. The budget measures scaled time, and the only question it answers is whether this change can go out today."
+  }
+}

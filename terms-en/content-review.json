@@ -1,0 +1,56 @@
+{
+  "slug": "content-review",
+  "question": "When a user's post contains a banned word, is that blocked automatically or does a person read it?",
+  "definition": "Content moderation checks what users publish, usually with rules or a model in front and people behind them for the cases the machine cannot call.",
+  "example": "A comment arrives and gets scored. A known phrase for selling an account hits the dictionary and the model gives 0.93, above 0.8, so it is blocked outright. Another comment inserts a zero-width space between the two characters of the banned word: the dictionary sees nothing, the model gives 0.42, and it drops into the 0.3 to 0.8 band for a queue. A human clears or blocks it within 40 seconds and adds one more sample. Where those two lines sit comes from 300 labelled comments, not from instinct.",
+  "summary": "Normalise before matching, put the thresholds on top of labelled samples, and let people handle only the band the model is unsure about. Every block needs a way to appeal.",
+  "prompts": {
+    "vague": "We filter keywords and users get around it with homophones. How should moderation be built?",
+    "precise": "Goal: a machine pass in front and human review behind it. Boundaries: comments only, not the whole site, measure accuracy first. Acceptance: the three outcomes are named; the appeal path for a wrong block is given; the limits of a keyword-only filter are pointed out."
+  },
+  "points": [
+    {
+      "title": "A keyword list is easy to walk around",
+      "body": "A dictionary only matches literal characters, and one character in between breaks it. The command node -e \"const t='\\u5fae\\u200b\\u4fe1'; console.log(t.includes('\\u5fae\\u4fe1'))\" prints false, where the escapes are the two characters of the Chinese word for WeChat separated by a zero-width space. Run normalize('NFKC') and strip U+200B through U+200F first and the identical line prints true. Normalisation cannot hide inside a helper, then: it is the first stage of the pipeline, tested on its own, with one case each for full-width, homophone, zero-width and traditional variants."
+    },
+    {
+      "title": "A wrong block costs real money",
+      "body": "To catch fake orders, one team added the single character for swiping to the list. The next day a comment explaining how to pay by card was filtered out, and it left no appeal route, so the user found no one to ask and posted the screenshot elsewhere. The cost is countable: of 1,100 comments a day that reached human review, 160 were released, and those 160 are the direct price of the dictionary and the thresholds. An appeal form is not politeness, it turns 160 private grievances into a number in a report that the next rule tightening can be based on."
+    },
+    {
+      "title": "People only see the uncertain band",
+      "body": "Pushing everything to review and reviewing only the uncertain band differ by headcount rather than by attitude. At 12,000 comments a day and 40 seconds each, full review is 133 hours, which is about 17 person-days at eight hours; split at 0.3 and 0.8 only 1,100 reach a human, which is about 1.5 person-days, and two people clear it the same day. The price of the split is that the thresholds have to be right, and they can only be set on labelled samples, which is what the 300 comments are for."
+    }
+  ],
+  "flow": {
+    "title": "What the machine handles and what a person handles",
+    "steps": [
+      {
+        "label": "Machine pass first",
+        "caption": "Normalise, then match: full-width folded, zero-width removed, homophones unfolded."
+      },
+      {
+        "label": "Route by score",
+        "caption": "Above 0.8 blocked, below 0.3 published, the middle queued."
+      },
+      {
+        "label": "Human review",
+        "caption": "Of 12,000 a day only 1,100 land here, at 40 seconds each."
+      },
+      {
+        "label": "Appeal path",
+        "caption": "The 160 released cases point back at the rule that got it wrong."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the real weakness of a keyword-only filter?",
+    "options": [
+      "It matches literal characters, so a zero-width space or a homophone walks straight past it",
+      "Matching is too slow for the comment endpoint",
+      "The dictionary takes more memory than the machine has"
+    ],
+    "answer": 0,
+    "explain": "Speed is a misreading of the bottleneck: a literal comparison takes microseconds, and what actually caps throughput is the review queue behind it. Memory treats a constant as a variable, since the dictionary is the same size whether 12,000 comments arrive or a hundred thousand, and its footprint does not grow with traffic. Coverage is where it fails: one U+200B inside the word makes the match return false, the comment goes out, and the filter never got to have an opinion."
+  }
+}

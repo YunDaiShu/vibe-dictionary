@@ -1,0 +1,56 @@
+{
+  "slug": "config-rollback",
+  "question": "I changed one switch and production fell over. What is the fastest way back?",
+  "definition": "Config rollback puts a setting back to its last working version and then checks where that change actually took effect.",
+  "example": "Back to the previous version in the config centre is one write. How long the outage lasts is decided by when each client process next pulls the value: a few seconds if the push lands, a full polling interval if that process is wedged. Code rollback is a different job entirely, since it has to go through build, image and release, which is ten minutes to half an hour.",
+  "summary": "A config rollback is one write, not a release, so the first question is whether the change record holds a release ticket: no means roll the config back, yes means roll the code back. Then read the running value off every instance, because the page saying rolled back only means the stored value changed.",
+  "prompts": {
+    "vague": "We write config straight into production and when it goes wrong everyone edits it back from memory.",
+    "precise": "Goal: make a config change reversible and checkable. Boundaries: one setting only; no business changes; confirm the blast radius first. Acceptance: explain why a config rollback has to be faster than a code rollback; give the history and the effect check; name the risk of an instance that never picked the value up."
+  },
+  "points": [
+    {
+      "title": "A wrong config and a wrong release are stopped differently",
+      "body": "The two failures look different at the moment they happen, and the tell is cheap to read. A config failure lines up with its change almost to the minute, has no build or release record behind it, and the metric goes from healthy to broken within seconds. That combination means open the config history and write the previous version back, and specifically do not ship a release at the same time, because that turns a one-write recovery into a full pipeline and the new build can carry a default that overwrites the value you just restored. The same evidence read the other way settles it: if the last half hour of change records holds a release ticket, rolling the config back will not bring the old code back."
+    },
+    {
+      "title": "Read the running value back from every instance",
+      "body": "A page saying the rollback succeeded means the stored value changed, not that each process is running it. Client pulls are not instant and not guaranteed: a wedged process, a network partition and a failed local cache write all leave one instance holding the old value while the dashboard looks healthy. So after the rollback, read the value out of each running instance instead of trusting the console: curl -s 'http://<instance-ip>:<port>/internal/config?key=checkout.beta', 10 machines, 10 answers, all equal to the target value. One that differs gets its client process restarted and read again, because declaring recovery while one instance still runs the old switch is how the second incident starts."
+    },
+    {
+      "title": "With no reason recorded, the second incident is on its way",
+      "body": "A real sequence: on a Tuesday morning someone changes the order timeout from 30 seconds to 3 seconds and rolls it back the same day, and nobody writes down why 3 seconds looked reasonable. A month later another engineer sees that suspicious 3 in the history and ships the identical change, and the incident runs again. Three fields next to the setting stop that: who changed it, why, and which interfaces it affects. On the way out they are what tells you whether the previous version still remembers its own reason, and on the way in a setting whose three lines cannot be filled is a change that has not been thought through yet."
+    }
+  ],
+  "flow": {
+    "title": "Rolling a setting back",
+    "steps": [
+      {
+        "label": "Notice the failure",
+        "caption": "The failure time lines up with the change time and a metric flips within seconds."
+      },
+      {
+        "label": "Pick the previous version",
+        "caption": "Find the row by time and author; do not ship a release on the way past."
+      },
+      {
+        "label": "Roll back and push",
+        "caption": "The config centre sends it out, and this step only changes the stored value."
+      },
+      {
+        "label": "Confirm it everywhere",
+        "caption": "Read the running value per instance; matching the target is what counts as recovered."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After a config rollback, what counts as proof that it really recovered?",
+    "options": [
+      "Reading the running value off every instance and finding them all at the target value",
+      "The config centre page showing the rollback succeeded",
+      "Restarting every instance once"
+    ],
+    "answer": 0,
+    "explain": "The stored value and the running value are two different facts, and only the second one decides whether users are affected, so the check has to be taken from the processes. The config centre page reports the row it holds, and a wedged client or a failed cache write can leave that row and a running process disagreeing for hours, which is precisely the state that hides a half-finished rollback. Restarting everything is the opposite error: it does clear the stale copies, but it also drops connection pools and warm caches, turning a problem on one instance into a problem on all of them, when the usual truth is that one or two instances never picked the value up and only they need a restart."
+  }
+}

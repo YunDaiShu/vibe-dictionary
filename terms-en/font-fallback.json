@@ -1,0 +1,56 @@
+{
+  "slug": "font-fallback",
+  "question": "The Chinese font is still downloading and the page already shows a row of empty boxes. How do I stop that?",
+  "definition": "Font fallback decides which font is drawn while a web font is missing, still arriving or broken, so the text stays readable either way.",
+  "example": "One declaration carries the whole decision: font-family: \"Noto Serif SC\", \"Songti SC\", \"SimSun\", serif. Three names stand behind each other. If the web font never finishes or ships the wrong version, the system Song face takes over, and if that is missing as well the generic serif is left. Writing only the first name raises no error: the console stays clean, the text still appears, and the site quietly turns into the default Song face everywhere. Nobody notices that the 4MB file was downloaded and never used once.",
+  "summary": "Fallback answers two questions at once: who covers for a font that has not arrived, and whether the page switches over when it does. What you are choosing between is a blank first screen, a visible swap, or neither.",
+  "prompts": {
+    "vague": "The text blinks while the fonts load, and sometimes it comes out as boxes.",
+    "precise": "Goal: keep the layout steady while one web font loads. Boundaries: one font only, no change to the type scale, measure the shift before and after. Acceptance: the difference between block and swap is stated with the spec numbers; the full font stack is written out; the fallback for a missing weight is demonstrated."
+  },
+  "points": [
+    {
+      "title": "font-display decides the strategy",
+      "body": "The property maps onto two periods from the spec: a block period, when the text is not painted at all, and a swap period, when it is painted in the fallback and can still be replaced. block recommends a 3s block period and an infinite swap period; swap recommends 100ms or less and the same infinite swap; fallback recommends 100ms or less and a short 3s swap period, after which nothing more changes; optional keeps the 100ms and then gives up for this visit. Choosing block for a first-screen headline promises a blank area for three seconds, and swap promises one flash. Neither is free."
+    },
+    {
+      "title": "The stack has to be written out",
+      "body": "Two checks cover it, both in the browser. In the Computed panel, scroll to Rendered Fonts and it names the face actually used for each stretch of text, which is where a family name with one wrong character shows up, since nothing else reports it. In the console, document.fonts.check('16px \"Noto Serif SC\"') returns false when that face never loaded: a 404, an unsupported format or a missing CORS header all land here. Until both pass, the stack is a wish rather than a rule."
+    },
+    {
+      "title": "A missing weight gets faked",
+      "body": "Ship only the 400 file and a font-weight: 600 heading still renders; the browser strokes the glyphs itself, which is synthetic bold. The stroke barely changes the width, while a real 600 is a little wider, so the same headline breaks at a different point: two lines locally, three lines against the genuine file, and the collapse appears during review. Add font-synthesis: none and reload to see the difference at once, since the heading drops back to 400 weight and sits beside the fake. Ship the extra woff2 instead of accepting the outline."
+    }
+  ],
+  "flow": {
+    "title": "One paragraph, before and after the file lands",
+    "steps": [
+      {
+        "label": "Fall back",
+        "caption": "Text is visible immediately, in shapes you did not choose."
+      },
+      {
+        "label": "Download",
+        "caption": "The file size sets how long that lasts."
+      },
+      {
+        "label": "Swap",
+        "caption": "Different metrics, so the paragraph jumps once."
+      },
+      {
+        "label": "Steady it",
+        "caption": "size-adjust lines the fallback metrics up with the real face."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does font-display: swap actually do?",
+    "options": [
+      "Paints the text in the fallback first and swaps in the web font when it arrives",
+      "Stops the font file from being downloaded",
+      "Turns the fallback stack off"
+    ],
+    "answer": 0,
+    "explain": "Stopping the download is not something this property can do: font-display only decides what gets painted in the window between the request and the file, and the request has already gone out by then. Turning the fallback stack off is not a thing either, because the fallback is the browser's last resort; with no face to draw, the text is blank or drawn as boxes, and no value in the spec asks for that. swap is the middle option: draw at once with what is already installed, replace once when the real file lands, and pay for it with a single flash."
+  }
+}

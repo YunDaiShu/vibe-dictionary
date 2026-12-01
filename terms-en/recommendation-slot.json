@@ -1,0 +1,56 @@
+{
+  "slug": "recommendation-slot",
+  "question": "Is anyone actually clicking that block of related links at the bottom of the page?",
+  "definition": "A recommendation slot shows related content at a chosen place on a page, judged by clicks and by what happens after them.",
+  "example": "The same batch of content, moved twice. Placed after the second paragraph: 500 impressions, 40 clicks, an 8.0% click rate, and only 2 of those readers finished the article, a 5.0% finish rate. Moved to the screen after the article ends: the same 500 impressions, 20 clicks, 4.0%, and 12 finishes, 60.0%. The second position halved the click rate and still sent 3 out of every 5 clickers to the end of a piece.",
+  "summary": "Pick the position before discussing the algorithm, read click rate together with finish rate, and let rule-based picks ship before personalization does.",
+  "prompts": {
+    "vague": "We added a related-content block to the detail page and have no idea whether it does anything. How do we tell?",
+    "precise": "Goal: define one measurable recommendation slot and a standard for judging it. Boundaries: one position only; no personalization model; clicks and downstream depth first. Acceptance: say which events need instrumenting; give two metrics that together decide whether it works; explain what a high click rate with no follow-through means."
+  },
+  "points": [
+    {
+      "title": "Position matters more than the algorithm",
+      "body": "The NN/g article on related links opens with placement rather than ranking: put the links to related content at the end of the article. The same article lists why users never see these links, including that the links are unavailable or irrelevant, sit where nobody looks, look like advertising, or are written in a way that resists scanning. Three of those four are about placement and typography and have nothing to do with recall quality, which is the point: the most accurate recommendation in the world has no chance in a slot nobody's eye arrives at. Fix the position first, because it caps everything downstream."
+    },
+    {
+      "title": "Click rate is not value",
+      "body": "Two events are enough to start: an impression and a click, plus one field for how long the reader stayed after clicking. With three counts the arithmetic is a single line, node -e \"const f=(a,b)=>((a/b)*100).toFixed(1)+'%'; console.log('clicks',f(40,500),'finish',f(2,40))\" printing 8.0% and 5.0%, then swap in 20 and 12 to get 4.0% and 60.0%. Side by side the two pairs say what neither number says alone: the first slot borrowed attention from the body text, the second one actually delivered a reader to another piece."
+    },
+    {
+      "title": "Rules work before personalization does",
+      "body": "The collaborative-filtering version ships first and cold-start users meet an empty block, because with no history and no similar users the recall step returns zero rows, and a blank frame is worse than no slot at all. A popularity fallback fills the space and recommends a piece about CSS corners under a page about distributed locks in Redis, which is why the click rate falls instead of rising. A rule-based version has neither problem: same category adds two points, a prerequisite link adds three, and every page has candidates from the moment it is published, because the rule reads the entry's own metadata rather than other people's behavior."
+    }
+  ],
+  "flow": {
+    "title": "A slot has to be measurable",
+    "steps": [
+      {
+        "label": "Choose the position",
+        "caption": "After the article ends; the middle belongs to the table of contents."
+      },
+      {
+        "label": "Instrument impressions and clicks",
+        "caption": "Both events, and the click carries which row was hit."
+      },
+      {
+        "label": "Read the depth",
+        "caption": "Whether the click was finished says more than the rate."
+      },
+      {
+        "label": "Suspect high clicks with no depth",
+        "caption": "8.0% clicks turning into 5.0% finishes is borrowed attention."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Beyond click rate, what should decide whether a recommendation slot works?",
+    "options": [
+      "How far readers get after clicking, and whether they come back",
+      "Whether impressions are high enough",
+      "Whether there are enough recommended items"
+    ],
+    "answer": 0,
+    "explain": "Impressions are the denominator, not the verdict: raise them and the click rate usually falls, which looks like a decline and is really just more people seeing the block. Item count has no monotonic relationship with effect either, since three rows and six rows often score about the same, with the extra three splitting the same clicks and taking another screen. What settles it is the step after the click: 2 finishes out of 40 clicks borrowed the body's attention, while 12 out of 20 delivered readers to the next piece."
+  }
+}

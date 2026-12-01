@@ -1,0 +1,56 @@
+{
+  "slug": "bug-repro",
+  "question": "A user says the page goes blank now and then, and it never happens on my machine. What do I do first?",
+  "definition": "Bug reproduction is finding the smallest combination of conditions that makes a defect happen every time.",
+  "example": "The same line of code gives a different date on a different machine. When the string is date only, new Date('2026-03-01') parses as UTC and is then formatted in local time: set process.env.TZ to UTC, then Asia/Shanghai, then America/New_York on one machine and the three runs print 2026-03-01, 2026-03-01 and 2026-02-28, the third one a day short. Your user is in US Eastern and you are in Shanghai. Failing to reproduce is not bad luck; the timezone cell was simply missing from the table. So the scene gets split into five cells that can each be filled in: system and version, timezone and locale, network, data volume, order of actions.",
+  "summary": "Fill in the cells first, timezone and version and data volume included, then shrink the smallest input until the occasional report happens every time. A case that goes red when the fix is reverted is the only proof that the right thing was pinned.",
+  "prompts": {
+    "vague": "A user reports an error now and then and everything is normal locally. How do I get it to reproduce?",
+    "precise": "Goal: turn an occasional report into a repeatable trigger. Boundaries: this one report only; no business logic changes; gather evidence before changing anything. Acceptance: name the two most likely cells out of the five; give the three commands that capture the environment; demonstrate the reproduction, then pin it as a case that goes red when the fix is reverted."
+  },
+  "points": [
+    {
+      "title": "Collect evidence before talking about reproduction",
+      "body": "Three commands turn a vague report into something checkable. node -v and git rev-parse --short HEAD fix the version. node -e console.log(Intl.DateTimeFormat().resolvedOptions().timeZone) fixes the timezone, and on this machine it answers Asia/Shanghai. curl -sS -o /dev/null -w '%{http_code} %{time_total}' against the failing address fixes what the interface does and how long it takes. Copy those three return values into the ticket and the environment is matched only when you can copy the same three locally; the line you cannot match is the variable nobody has named yet."
+    },
+    {
+      "title": "Data volume is a trigger as well",
+      "body": "Support forwards a note that the export times out sometimes, and two afternoons on the same path produce nothing at all. What changed it was one thing: the test database went from a few hundred rows to 120,000 rows, and the first click hung. A path can be walked again; a data volume cannot, because that slow branch never existed in an environment that had never held the user's number of rows. So change one cell at a time, starting with the one you can change, and the remaining variables surface on their own instead of all at once."
+    },
+    {
+      "title": "Reproducing and catching are different jobs",
+      "body": "After the fix, two things can be in your hand and only one of them keeps its value. A one-off session has to be walked again on another machine with another dataset, and nobody can rerun it for you. A case written into the suite pins one input to one output, so the next person who touches that code gets the path exercised in the pipeline. One action separates them: revert the line that fixed the bug and the case has to go red at once. If it stays green, it pinned something else and needs rewriting."
+    }
+  ],
+  "flow": {
+    "title": "From occasional to repeatable",
+    "steps": [
+      {
+        "label": "Capture the environment",
+        "caption": "Version, timezone and data volume, each as one concrete value."
+      },
+      {
+        "label": "Narrow the conditions",
+        "caption": "Change one cell at a time; cross it off when nothing moves."
+      },
+      {
+        "label": "Make it stable",
+        "caption": "Reproduced means the same input hits it every single time."
+      },
+      {
+        "label": "Freeze it as a case",
+        "caption": "Revert the fix and the case must go red immediately."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The same blank page never happens in Shanghai and happens every time for a user in US Eastern. What is the first move?",
+    "options": [
+      "Wrap the page in an error boundary first",
+      "Write the user's timezone, version and data volume into the condition table and align them locally one by one",
+      "Ask the user to try a different device"
+    ],
+    "answer": 1,
+    "explain": "An error boundary treats the symptom as the problem: the blank page gets covered, the path that produced it is still there for the next batch of users, and the evidence from the live failure gets harder to collect because the crash is now swallowed. Asking for a different device just adds another unrecorded condition to a table that is already missing cells, and if it happens to work the report dies with no explanation. What earns its place is filling in the cell that differs: set process.env.TZ to America/New_York locally and the same new Date('2026-03-01') goes from 2026-03-01 to 2026-02-28, which is the reproduction."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "health-check",
+  "question": "The service is wedged and the load balancer still thinks it is fine, so traffic keeps arriving. How does the platform find out?",
+  "definition": "A health check is the platform asking a service on a schedule whether it can still serve, and routing traffic by the answer.",
+  "example": "Every 5 seconds the balancer asks /health. A working instance answers 200 and reports its dependencies as reachable; if the database cannot be reached the same endpoint answers 503 rather than a cheerful 200. Three failures in a row take the instance out of rotation, and when it comes back it gets its share of the traffic gradually instead of all at once.",
+  "summary": "The check has to reach the dependencies, not only the process, and it needs a failure threshold so one slow answer does not pull an instance out. Recovery is the other half: a service that just came back cannot take the full load.",
+  "prompts": {
+    "vague": "One machine has the process running but every request times out, and traffic keeps going to it. How do I make the platform notice?",
+    "precise": "Goal: a health check that reflects whether the service can actually serve. Boundaries: the check endpoint only, no business logic touched, the check itself stays fast. Acceptance: what the check verifies is stated, dependencies included and not just the process; the failure threshold and the recovery policy are written down; a wedged process is shown being taken out of rotation."
+  },
+  "points": [
+    {
+      "title": "Ask the dependencies, not just the process",
+      "body": "A process can hold its port, pass a liveness test and fail every request behind it, which is the ordinary way a service dies: the database connection pool is exhausted, the queue is stuck, and the endpoint that only checks for a running process keeps reporting health. The check has to reach one layer down, and answer 503 rather than 200 when a dependency is unreachable, so the platform is making its routing decision on something close to what a user would experience."
+    },
+    {
+      "title": "A threshold keeps the routing still",
+      "body": "Removing an instance on a single timeout makes the pool flap: one slow query, one instance dropped, its share redistributed, the neighbours loaded harder and the next timeout arriving sooner. Requiring three consecutive failures costs an extra round of checks and filters the noise that would otherwise pull healthy machines out. The number is a trade between noticing late and noticing wrongly, and three is a reasonable place to start rather than a law."
+    },
+    {
+      "title": "Coming back is half the job",
+      "body": "An instance that has just recovered is the least able to take a full share of traffic: caches are cold, connections are being opened, and the first burst can push it straight back down. Returning the traffic gradually, over a short ramp rather than in one step, is what turns a recovery into a recovery instead of the start of the next outage. It also keeps the flapping from becoming visible as a pattern of brief failures for the people using the product."
+    }
+  ],
+  "flow": {
+    "title": "From a live process to a usable service",
+    "steps": [
+      {
+        "label": "Process only",
+        "caption": "The process answers, so it counts as healthy, and a wedged one still passes."
+      },
+      {
+        "label": "Add the dependencies",
+        "caption": "The database and the cache have to answer too, or the endpoint answers 503."
+      },
+      {
+        "label": "Set the threshold",
+        "caption": "Three failures in a row before the instance leaves rotation."
+      },
+      {
+        "label": "Ramp back up",
+        "caption": "Traffic returns in stages, so a fresh instance is not flattened by the first burst."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the failure of a health check that only confirms the process exists?",
+    "options": [
+      "A wedged process with a dead dependency still counts as healthy",
+      "The check takes too long to answer",
+      "It keeps a port occupied"
+    ],
+    "answer": 0,
+    "explain": "Speed is not the problem with a shallow check; if anything it answers faster than a deep one, and that is part of why it is popular. A port being open is the same signal as the process existing, so it inherits the same blind spot rather than adding a new one. The failure is the wedged case: the process is alive, the port is listening, the pool has no connections left and every request fails, which is precisely the state the platform most needs to detect, since routing traffic to it converts one broken instance into errors for real users."
+  }
+}

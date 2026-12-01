@@ -1,0 +1,56 @@
+{
+  "slug": "backup-restore",
+  "question": "We back up every day, so why can we still not restore after an incident?",
+  "definition": "Backup and restore means the restore path was proven before the incident, not after it.",
+  "example": "A rehearsal restores last week's full backup plus three days of incrementals onto a temporary instance. The first two steps go fine, and reconciliation finds rows off by 1.7 percent, because the backup script ran with default parameters and skipped one large table that is exported per partition. The files are complete and decompress without an error; what is missing is coverage nobody had checked.",
+  "summary": "A backup file only proves something was written down. The restore rehearsal proves it can be read back, which is why the rehearsal is timed against an RTO and done on an empty instance with nothing but the file and the document.",
+  "prompts": {
+    "vague": "The backup job has been green every day for a year. Whether it can actually be restored, nobody knows.",
+    "precise": "Goal: rehearse the restore until it can be timed, and show the backup covers what it claims. Boundaries: temporary instance only, never the production database; do not change the backup schedule. Acceptance: a restore to a queryable state finishes inside the RTO; row counts and a sample of key fields match after the restore; the rehearsal log records who did it, how long each segment took and where it got stuck."
+  },
+  "points": [
+    {
+      "title": "Time the rehearsal and give it its own environment",
+      "body": "A rehearsal runs against the RTO as written down: if the target is 50 minutes, the segments go on one timeline, locating the copy, restoring the data and reconciling, and if the three do not add up to something under the target then the target was wrong from the start. The environment has to be genuinely separate as well, a temporary instance with an empty database, a backup file and a document, and whoever is on the restore follows the document without asking anyone in chat. Every question asked during a rehearsal is one more thing that only works when the person who knows the answer is awake."
+    },
+    {
+      "title": "The failure is usually not in the restore command",
+      "body": "The common shape of the incident is a backup file that is perfectly good. pg_restore -l lists every object inside it, so the archive is readable, and the restore still lands you on yesterday instead of five minutes before the failure because the tail of the WAL is not there. The other repeat offender is version skew: a file written by an older major version stops on an extension line when it is restored onto a newer instance. Neither shows up while the acceptance condition is the file opens, which is why restore to a point in time has to be what the rehearsal checks."
+    },
+    {
+      "title": "The two kinds of backup restore different things",
+      "body": "A logical backup and a physical one give you different abilities and the difference decides which incident you survive. pg_dump writes SQL per object, so it crosses major versions and can move a single table somewhere else, and it can only take you back to the moment it ran. A base backup with continuous archiving is byte level, so it can restore to any point after the base backup, which means it can answer the question of five minutes before the failure; the price is that archiving has to stay on, it costs storage, and instance version and platform have to match. Only the second path answers that question, so a project that needs it has to run both and rehearse both."
+    }
+  ],
+  "flow": {
+    "title": "What a rehearsal has to prove",
+    "steps": [
+      {
+        "label": "Get a usable copy",
+        "caption": "Confirm the newest backup opens, rather than that it exists."
+      },
+      {
+        "label": "Restore the data",
+        "caption": "Full first, incrementals on top, in that order and never reversed."
+      },
+      {
+        "label": "Reconcile",
+        "caption": "Row counts plus key-field samples, which is harder evidence than the service starting."
+      },
+      {
+        "label": "Record the timings",
+        "caption": "Each segment timed; the sum is the real RTO."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is having backups not the same as being able to restore?",
+    "options": [
+      "A backup can be corrupt or incomplete, or may never have been restored by the documented procedure",
+      "Backup files are large and cost money to keep",
+      "A restore is slow, and the business cannot wait"
+    ],
+    "answer": 0,
+    "explain": "The gap is one of dependency and proof: the file can be intact and still miss the WAL tail, or be written by a version the target instance cannot load, or sit behind a document nobody has ever followed, and all three leave you without the restore you assumed. Size is a cost question rather than an availability one, and a file small enough to email is just as unable to reach the wanted moment when that segment of the archive is missing. Slowness describes a restore that still works, which is a different problem from one that does not, so the answer to it is a shorter procedure or faster hardware instead of doubt about whether the backup exists."
+  }
+}

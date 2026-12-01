@@ -1,0 +1,56 @@
+{
+  "slug": "breadcrumb",
+  "question": "Once a user is several levels down, how do they know where they are and how do they get back up?",
+  "definition": "A breadcrumb shows where the current page sits in the site hierarchy, with each level linking back to it.",
+  "example": "Home / Front-end / Components / Button. Clicking Front-end returns to the category page. The last level, Button, is not a link and carries aria-current with the value page, and the separators are marked aria-hidden so a screen reader announces four levels rather than a row of slashes. On a narrow screen the trail keeps the first and last levels and folds the middle into one collapsed control that expands when tapped, which keeps the two positions a user actually needs without wrapping the whole path onto three lines.",
+  "summary": "It answers where am I and how do I get back, with the last stop marked as the page you are on and the separators kept out of the announcement.",
+  "prompts": {
+    "vague": "Our category pages are four levels deep and people keep using the browser back button. Would a breadcrumb fix that?",
+    "precise": "Goal: make the current position and the way back visible on a deep page. Boundaries: cover the trail, the current item and the separators; do not change the navigation menu. Acceptance: state what the trail represents and what it must not represent; explain how the current page is marked and why it is not a link; say what a screen reader should and should not announce."
+  },
+  "points": [
+    {
+      "title": "Hierarchy, not history",
+      "body": "The trail describes where the page sits in the site, not the route the visitor took to reach it. Somebody who arrives from a search result still sees Home / Category / Detail, because that is the position of the page regardless of the door they came through. This is the difference between a breadcrumb and a back control, and mixing the two produces a trail that changes shape for different visitors on the same page, which destroys the only thing it is for. When the site structure changes, the trail changes with it, which also makes it a useful check on whether the structure still makes sense."
+    },
+    {
+      "title": "The current item is not a link",
+      "body": "The last entry is the page the user is already on, so making it clickable offers to take them where they are. Mark it with aria-current set to page, style it differently from the levels that can be clicked, and leave it out of the tab order or render it as plain text. A screen reader can then report it as the current page instead of offering a link that reloads the same view. It is a small detail with a noticeable effect on a keyboard, since a link nobody needs adds one more press to every pass through the header."
+    },
+    {
+      "title": "Keep the separators out of the announcement",
+      "body": "A screen reader reading out slash, slash, slash between every level turns a four-level path into noise, and the listener has to reconstruct the structure from punctuation. Mark each separator aria-hidden so it disappears from the accessible name and let an ordered list carry the hierarchy, since the list is what actually encodes that these items are levels rather than a sentence. What remains should be the four level names in order. The visual separators stay exactly as they are, because hiding them from assistive technology and removing them from the page are separate decisions."
+    }
+  ],
+  "flow": {
+    "title": "Walking one path",
+    "steps": [
+      {
+        "label": "Home is the first level",
+        "caption": "The root of the site sits at the start of every trail."
+      },
+      {
+        "label": "Each level descends",
+        "caption": "Every level except the last can be clicked to return to it."
+      },
+      {
+        "label": "The last one is here",
+        "caption": "The current page is marked rather than linked, since it is where the user already is."
+      },
+      {
+        "label": "Jump back up",
+        "caption": "Clicking any ancestor returns straight to it, skipping the levels in between."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a breadcrumb actually show?",
+    "options": [
+      "The position of the page in the site hierarchy",
+      "The history of clicks that brought the user here",
+      "A list of pages visited recently"
+    ],
+    "answer": 0,
+    "explain": "A breadcrumb is location navigation, so it reports the structure of the site rather than the path of the individual visitor. Click history and recently visited pages are separate controls that answer different questions, and the case against blending them in is that the trail then differs between two people looking at the same page. That loses the one property a breadcrumb has, which is that it describes the page rather than the journey, and it makes the way back unpredictable, because a level that appears in one visitor's trail is missing from another's. Use a back control or a history list for the journey."
+  }
+}

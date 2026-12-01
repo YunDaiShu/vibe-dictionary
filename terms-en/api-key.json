@@ -1,0 +1,56 @@
+{
+  "slug": "api-key",
+  "question": "What does one leaked API key actually cost, and why must it never sit in front-end code?",
+  "definition": "An API key is the credential that identifies a caller, so whoever holds it can spend your quota.",
+  "example": "The key lives in a server-side environment variable. After a leak it gets revoked and replaced straight away, the browser only ever receives a short-lived token issued by your server, and the log filter that strips the key field ships before the feature does.",
+  "summary": "A key is a bill in text form: anyone who copies it can run up your account. It belongs in a server-side environment variable, rotation is routine rather than an incident response, and a leaked key is revoked first and discussed afterwards.",
+  "prompts": {
+    "vague": "Wire up this interface for me and just put the key in the code.",
+    "precise": "Goal: manage a single key properly. Boundaries: one key only; no new dependency. Acceptance: the key is not in the repository; it is injected from the environment; it can be revoked and rotated; the logs never print it; the browser never receives it; there is a written response for a leak."
+  },
+  "points": [
+    {
+      "title": "The key is the bill",
+      "body": "Whoever holds the key can call the interface at your expense, so a leak is not a hygiene problem, it is money leaving the account and possibly someone else's data arriving through a channel that carries your name. That sets the priority order: the response to a leak is revoke first and investigate second, because every minute spent reading logs is a minute the key is still valid. Whether the key ends up in a public repository or in a screenshot pasted into a chat does not change the response, and both have a deadline rather than an open-ended clean-up."
+    },
+    {
+      "title": "Inject it from the environment, keep it out of the repository",
+      "body": "The key is read from an environment variable at start-up, which keeps the repository free of it and gives every environment its own value. The place to look for trouble is history rather than the current file: a key committed once and deleted in the next commit is still in the history and still valid, so deleting the line is not a fix and rotation is. The same reasoning applies to the browser, where anything in the bundle is readable by whoever opens the page, so the front end talks to your own server and receives a scoped credential from it instead of the key itself."
+    },
+    {
+      "title": "Rotation needs a procedure, not a mood",
+      "body": "Rotation has two triggers, a schedule and a leak, and both should be written down rather than remembered. The procedure is a short list: issue the new key, deploy it to every environment, verify calls are using it, revoke the old one, and keep the window short enough that the old key stops working the same day. Writing it down is what separates a routine from a scramble, because the scramble version happens during an incident while somebody is already tired, and that is when the step that gets skipped is the revoke."
+    }
+  ],
+  "flow": {
+    "title": "The life of a key",
+    "steps": [
+      {
+        "label": "Issue",
+        "caption": "Created in the provider console, stored as a secret rather than in a file."
+      },
+      {
+        "label": "Inject",
+        "caption": "An environment variable on the server, one value per environment."
+      },
+      {
+        "label": "Use",
+        "caption": "Sent on each request from the server side only, never from the browser."
+      },
+      {
+        "label": "Rotate",
+        "caption": "On schedule or on a leak; the old key is revoked, not left to expire."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does an API key belong?",
+    "options": [
+      "In a server-side environment variable",
+      "In the file the front-end build bundles",
+      "In a code comment, so it is easy to find"
+    ],
+    "answer": 0,
+    "explain": "The server-side environment variable is the only one of the three that keeps the value away from whoever receives the page, and it also gives each environment its own copy so a staging key cannot spend production quota. Anything that goes into the front-end bundle is handed to every visitor in readable form, which makes it a public key no matter how it is named or how the build is configured. A comment is worse than either, because it sits in the repository where the whole team, every fork and every future export of the history can reach it, and code review is not a control that reliably catches a string that looks like configuration."
+  }
+}

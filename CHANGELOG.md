@@ -1,5 +1,41 @@
 # 更新记录
 
+## 0.21.0 — 英文 5×15（206 → 281）、修复批 34 条
+
+### 英文
+
+第二轮 5 个 agent 并行，各 15 条，英文 **206 → 281（38%）**，sitemap 1020 → 1095。
+
+### 修复批（34 条缺陷，分两个 agent）
+
+**硬伤 7 条**
+
+1. `radius` 的三套圆角档位统一到站点真实令牌（`--r-1/2/3` = 8/12/18px + 999px）：`flow`、`mock`、`quiz`、`demo` 全部对齐，`10px`/`14px` 归零。
+2. `radius`、`color-palette` 的仓库实时计数改成量级（"大约两百处"），保留不漂的事实（`2/255` 差、`2.7:1`、`4.5:1`）。
+3. `chain-of-thought` 的「百亿」改为「千亿」，并补齐区间（8B–100B 持平或更差），依据 arXiv:2201.11903。
+4. `async-job` 的「十分钟 → 一百多次」改为「600 次」。
+5. `hallucination` 从 1328 汉字重写到 **2872** 汉字（`example` 17 字 → 330 字，三点从单句到 317–349 字），并补 TruthfulQA 的数量级（817 题、最好模型 58% vs 人类 94%）。
+6. `bundler.prerequisites` 从 `["api"]` 改为 `["dependency-graph","cache-invalidation"]`——**放弃 `npm` 是因为 `npm` 的前置已经指向 `bundler`，会成环**（它跑了环检测确认）。
+7. `css-container-query` 的 flow 第 4 步不再建议"回退到媒体查询"，与要点二的口径一致。
+
+**死链 5 条**：`page-lifecycle`（微信 404 → `page.html` 200）、`asset-fingerprint`（web.dev → MDN）、`artifact-cleanup`（docs.docker.com → AWS ECR 生命周期策略）、`multimodal`（platform.openai.com 403 → Flamingo arXiv）、`monetization-ads`（admob 超时 → IAB 指南）。
+
+**中低 22 条**：`coverage`↔`mutation-testing` 互指并各自主张不同侧重、`color-harmony` 补两条一手来源并把无源断言弱化为经验法则、`commit-convention` 删掉会漂的「56 条提交全中」、`acceptance-automation` 统一到「三到五项」、`color-mix` 补齐五种状态、`foit` 把 `font-display` 落进正文、`assertion-style` 的省略号片段改成完整可运行示例（并按实测把 10/8/4 行改成 9/6/3 行）、`persona.example` 由列表残句改成连贯叙述、`flexbox` 删掉与要点一重复的段落、`postgresql.example` 连贯化并把上位概念移出 `aliases`、`feature-rollout` 的「站点」改成「代码库」、`title-tag` 补跨语言换算（30 汉字 ≈ 60 字符）、`merge-rebase` 补齐 `highlight`、两条补 `aliasNotes`、miniprogram 分类 10 条的 `canonical` 按三条判定规则统一。
+
+### 顺带做的两件事
+
+- **`updated` 统一提到 2026-12-01**：本轮改过的 33 条词条原日期停在 11-22~11-29，改内容不改日期会让「最近更新」说谎。
+- **合并冲突按字段解决**：`page-lifecycle` 被两个修复批各改一处（死链 vs `canonical`），整文件覆盖会丢掉一方，最终保留两者。
+
+### 已知遗留（下一轮修）
+
+- 前置关系**全站 21 处成环**：`activation↔retention`、`hmr↔dev-server`、`wxml↔miniprogram`、`paint↔layout-thrash`、`output-schema↔output-parsing` 等。「先知道」链接成环意味着读者在两条词条间来回跳，永远学不到头。
+- 5 条 `canonical` 指向不存在的 slug：`css-nesting→style-isolation`、`layout-thrash→reflow`、`quality-gate→check`、`scroll-snap→overflow`、`stateless-service→session`。
+- 262 条有 `aliases` 但 `aliasNotes` 是空对象。
+- 拼接守卫阈值偏松：「事务是招牌」（5 字）这类短重复句漏网。
+- 自测题质量问题：`ci-cd` 有「看心情」这种玩笑选项、`ai-agent` 的选项长度差一个数量级（答案被长度暴露）。
+- `regression-scope` 的页面计数已漂（写 725/306，实测 717/302）；`regression-test` 的「0.97 秒」实测已不成立（1.06–1.13 秒）。
+
 ## 0.20.0 — 英文并行 5×15（131 → 206）、修 58 条 summary 拼接痕迹并加守卫
 
 ### 英文：一轮 75 条

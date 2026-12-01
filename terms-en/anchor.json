@@ -1,0 +1,56 @@
+{
+  "slug": "anchor",
+  "question": "The contents column down the left of a long page, how does a reader tell which part they are actually in?",
+  "definition": "Anchor navigation is an in-page table of contents that jumps to a section and marks the one on screen as the page scrolls.",
+  "example": "Five sections and a contents list down the left. Click the third one and the page glides to it; scroll by hand instead and the highlighted row follows the section in view while the address bar gains the matching fragment, so the link can be pasted to somebody else and opens at the right place. When the list is longer than the space, the current row scrolls itself into view too, and nobody has to hunt through a column of headings for their own position.",
+  "summary": "The current section stays highlighted as the page moves, the click scrolls smoothly unless reduced motion is asked for, and the fragment in the address makes the position shareable. Without the highlight it is a column of buttons.",
+  "prompts": {
+    "vague": "Add an in-page contents list, I click a heading and it jumps, and it lights up while scrolling.",
+    "precise": "Goal: contents navigation for a long document. Boundaries: 5 sections, smooth scrolling, no library. Acceptance: clicking a row scrolls to that section; scrolling moves the highlight without a click; the rows work from the keyboard; a screen reader can tell which row is current; on a narrow screen the list folds into a control. Scroll work stays off the main thread where it can, so a long page does not stutter."
+  },
+  "points": [
+    {
+      "title": "The current section has to light up",
+      "body": "A contents list that only jumps is a column of buttons, and the reader still has no idea where they are. Marking the row whose section is in view turns the column into a map of the document, and the mark has to follow scrolling rather than clicks alone, since most movement on a long page is done with the wheel. The measurement is the cheapest part if it is done once per frame from a passive listener, and it stops being cheap the moment the handler writes to layout on every scroll event."
+    },
+    {
+      "title": "Jump, do not teleport",
+      "body": "An instant jump loses the sense of how far the reader travelled, which on a long document is exactly the information they wanted. Smooth scrolling shows the distance being covered, and it costs one declaration: scroll-behavior: smooth on the scrolling container. Where the reader has asked the system to reduce motion, the honest behaviour is a direct jump instead, because the animation is decoration and the destination is the feature."
+    },
+    {
+      "title": "The address is part of the feature",
+      "body": "Updating the fragment as the reader moves means the position can be sent to a colleague, bookmarked, or reopened tomorrow, and the page lands where it was left. This is the half of the feature that a list of buttons cannot do at all. It also makes the state testable: open the page with the fragment already in the address and the matching section should be in view with its row marked, which is one command rather than a click-through."
+    }
+  ],
+  "flow": {
+    "title": "One jump inside the page",
+    "steps": [
+      {
+        "label": "The list",
+        "caption": "Every section appears once, in the order it is read."
+      },
+      {
+        "label": "The click",
+        "caption": "A row is chosen, by pointer or by keyboard."
+      },
+      {
+        "label": "The scroll",
+        "caption": "The page glides to the section, or jumps when motion is reduced."
+      },
+      {
+        "label": "The mark",
+        "caption": "That row becomes current and the fragment in the address follows."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should the contents list do while the reader scrolls the page?",
+    "options": [
+      "Mark whichever section is currently on screen",
+      "Keep the first row marked the whole way down",
+      "Mark nothing until a row is clicked"
+    ],
+    "answer": 0,
+    "explain": "A row pinned to the top tells the reader where they started, which they already know, and stops being true about one screen later. Marking nothing makes the list a set of buttons: it can move you and cannot answer the question that sent you looking at it. Following the section in view is the only behaviour that turns the column into a position indicator, and it is also what makes the fragment update meaningful, since the address should describe where the reader is now rather than where they began."
+  }
+}

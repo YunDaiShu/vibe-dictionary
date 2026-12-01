@@ -1,0 +1,56 @@
+{
+  "slug": "e2e",
+  "question": "When someone says run the e2e, do they mean clicking every button on the site?",
+  "definition": "An end-to-end test drives a real browser through a whole flow, from the entry point to the result, and checks what a user would have seen.",
+  "example": "One Playwright case does the whole path in a dozen lines: open the home page, type a word into the search box, click the first result, assert the h1 text. It runs in about fifteen seconds and comes back with proof that the chain holds, static assets, routing, rendering and the query parameter all included. The same path by hand is twenty steps, two of them back-navigation that people skip, and it is not repeatable, because tomorrow the click-through can land somewhere else. That certainty has a price: fifteen seconds per run, and running it over every page of the site is hours.",
+  "summary": "A real browser walks one main path from entry to result and shows that the parts still fit together. It is slow and brittle, so it is kept for the few paths where breaking means nobody can work.",
+  "prompts": {
+    "vague": "I want to know users can really find something after we deploy, but clicking through by hand is tiring. Can that path run itself?",
+    "precise": "Goal: drive one critical path with a real browser, automatically. Boundaries: one main flow only, no dependency beyond the test framework, a failure has to leave a screenshot. Acceptance: the script starts at the home page, enters a keyword and asserts the result count is above zero; a failing run saves the screenshot and the page errors; the run command is written down."
+  },
+  "points": [
+    {
+      "title": "Only the critical few",
+      "body": "The testing pyramid splits roughly seventy percent unit tests, twenty percent integration and ten percent end to end, and the reason is not fashion: every layer up costs more time per run and more brittleness. The selection rule is whether a failure here stops people working, so login, search, checkout and payment get one path each, which usually lands under ten cases. Covering every button fills that ten percent layer with the wrong work, and the first thing that breaks is not the maintenance bill but trust, because a suite that goes red for no reason stops being read."
+    },
+    {
+      "title": "A failure has to leave evidence",
+      "body": "The scene is in the browser and disappears with it, so the collection has to be automatic. Three things are needed: the screenshot at the moment of failure, the console and network errors, and the current URL, since many failures are only the redirect stopping on the login page, which the address shows at a glance. Playwright gives all three, and --trace on-first-retry records DOM snapshots and network on the first retry so the report can be replayed step by step. The fastest check on the setup is to break a case on purpose and look for the three pieces."
+    },
+    {
+      "title": "It cannot replace unit tests",
+      "body": "An end-to-end test only sees inputs and outputs through the browser, so it can never say which line broke. The same defect arrives as the function returning null on an empty array after two seconds of unit test, and as no results on the page after fifteen seconds of browser run, with the search back through the logs left to you. The division of labour is fixed: logic underneath belongs to unit tests, and the browser covers the joints, a lost query parameter, state that was not handed over, a wrong asset path. Cross that line and the unit tests are the first to slow down and the first to stop being run."
+    }
+  ],
+  "flow": {
+    "title": "Who takes part in one run",
+    "steps": [
+      {
+        "label": "Launch a browser",
+        "caption": "A headless browser opens the real page."
+      },
+      {
+        "label": "Drive the interface",
+        "caption": "Typing and clicking, the way a person does it."
+      },
+      {
+        "label": "Assert the result",
+        "caption": "The DOM or a screenshot has to match."
+      },
+      {
+        "label": "Collect evidence",
+        "caption": "A failure saves the screenshot and the logs."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which kind of problem is an end-to-end test actually good at?",
+    "options": [
+      "A main flow that has to stay walkable from entry to result",
+      "The boundary values inside one function",
+      "The formatting and naming rules in the source"
+    ],
+    "answer": 0,
+    "explain": "Boundary values live at the function level: the browser never sees a function, only what the page shows, so the input has to be built where the unit test can build it, which is one layer down. Formatting is decided by a linter and a formatter that read the source directly; starting a browser to find an indentation problem is slow and shows the symptom rather than the cause. What is left is the main flow, because that is where the parts meet and where the seams fail."
+  }
+}

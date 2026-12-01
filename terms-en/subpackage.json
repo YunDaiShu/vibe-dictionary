@@ -1,0 +1,56 @@
+{
+  "slug": "subpackage",
+  "question": "Our mini program main package is over 2MB and will not upload. Do we have to cut features?",
+  "definition": "Subpackage loading splits some pages into separate bundles that download only when a user reaches them, which keeps the main package small enough to upload.",
+  "example": "The orders pages move into one subpackage while the home page and the product pages stay in the main package, so the first screen is unchanged and the package drops from 4MB to under 2MB, which is small enough to upload. The 500KB of orders code is fetched only when someone taps into that page, and the platform caches it, so the second visit does not wait again.",
+  "summary": "Subpackage loading moves pages the first screen never uses into separate bundles that download on demand, which brings the main package back under the upload limit. The rule for what moves is whether the first screen needs it, the split lives in app.json, and splitting too finely trades one upload problem for a download wait on every path.",
+  "prompts": {
+    "vague": "Our mini program refuses to upload because the main package is too big. Do we need to delete a few pages?",
+    "precise": "Goal: move pages the first screen does not need into subpackages until the main package is under the upload limit. Boundaries: only change how the bundles are split and configured, not what the pages do; the home page and the tab bar pages stay in the main package; no more than three subpackages. Acceptance: the main package is under the limit; entering a subpackage page shows a loading state; a second visit to the same subpackage does not download it again."
+  },
+  "points": [
+    {
+      "title": "The first screen decides what stays",
+      "body": "The test is plain: does a user who just opened the app touch this on the first screen? Home, the tab bar pages and any component every page imports stay in the main package. A page reached only through a second-level entry, such as orders, addresses or settings, can move out entirely. Splitting by file size instead picks the wrong pages, because the biggest file is often the shared component that every page needs, and moving that out forces the main package to fetch it back on first paint."
+    },
+    {
+      "title": "The split is not free",
+      "body": "A page in a subpackage costs one download the first time someone opens it, and on a slow connection that is a visible pause between the tap and the page. So the move comes with a loading state and a line of text saying the page is being prepared, otherwise the tap looks broken and the user taps again. The other common mistake is splitting too fine: five small subpackages means almost every path a user takes hits one more wait, which is a worse experience than a single bigger download that happened once at launch."
+    },
+    {
+      "title": "A wrong path in the config only says page not found",
+      "body": "Subpackages are declared in app.json, with the root directory and the path of each page inside it, and every path has to really live under that root. Get one letter wrong and the platform does not report a configuration error; it reports a missing page at navigation time, which sends people looking through page code for a fault that is one line of config. The cheap habit after any edit here is to walk each declared path once in the developer tools, because that reproduces the navigation instead of waiting for a user to find it."
+    }
+  ],
+  "flow": {
+    "title": "From too big to uploadable",
+    "steps": [
+      {
+        "label": "Everything in one package",
+        "caption": "All pages ship together, so opening the app means downloading the whole 4MB first."
+      },
+      {
+        "label": "Hit the upload limit",
+        "caption": "The main package is over the 2MB ceiling and the release step refuses the code."
+      },
+      {
+        "label": "Move second-level pages out",
+        "caption": "Orders, settings and similar pages go into their own bundles."
+      },
+      {
+        "label": "Download on arrival",
+        "caption": "The main package starts; a subpackage downloads when a user enters it, then stays cached."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which pages belong in a subpackage?",
+    "options": [
+      "Pages reached through a second-level entry, which the first screen never shows",
+      "The home page and the tab bar pages",
+      "Components that every page imports"
+    ],
+    "answer": 0,
+    "explain": "The point of the split is to make the first screen download less, so what moves out has to be something a user can be without for those first seconds: orders, addresses, settings. Moving the home page or a tab bar page into a subpackage defeats the exercise, because that is exactly what the user opens first, and every launch now starts with a download and a wait. Shared components are the subtler wrong answer: once a main package page imports one, the platform pulls it into the main package anyway, so declaring it in a subpackage either leaves other pages unable to find it or forces a second download, and the main package barely shrinks."
+  }
+}

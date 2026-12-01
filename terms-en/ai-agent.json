@@ -1,0 +1,56 @@
+{
+  "slug": "ai-agent",
+  "question": "The model calls a tool, reads the result and decides what to do next by itself. What is that called?",
+  "definition": "An agent lets the model call tools inside a loop and decide for itself when the task is done or the budget is spent.",
+  "example": "Ask it to look something up, read a file, change code and run the tests, and every step comes back to the model before the next one is chosen. If step two returns something unexpected, the remaining direction changes, which is the difference from a single question and the reason a step limit is not optional.",
+  "summary": "The model drives a loop: pick a tool, look at the result, decide again, stop when the task is done or the step budget runs out. Least privilege and a step cap are part of the design, not tuning added afterwards.",
+  "prompts": {
+    "vague": "I want the model to read the files and then edit the code, not answer in one shot. How do I organise that?",
+    "precise": "Goal: describe the loop an agent runs and the constraints it needs. Boundaries: one read-only task only; no write permissions; a step limit is mandatory. Acceptance: name the three parts of the loop; state the stop conditions; say what happens without a limit."
+  },
+  "points": [
+    {
+      "title": "The loop is what separates it from one question",
+      "body": "A single call is input, output, finished. An agent is input, tool call, result, another decision, and how many times that repeats is decided by what came back rather than by whoever wrote the code. Anthropic draws the line the same way in its guidance on building effective agents: in a workflow the calling path is fixed in code, while an agent is given control over how the task gets done. That framing is worth keeping because it tells you which one to build. If the steps are predictable, a workflow is cheaper, testable and debuggable; an agent earns its unpredictability only when the path really cannot be written down in advance."
+    },
+    {
+      "title": "Without a ceiling it loops",
+      "body": "An unbounded loop circles the same tool: read the file, fail, try another path, fail, try another, and every one of those calls really runs and really gets billed. Three controls keep it bounded and they are not interchangeable. A maximum step count ends the run, a per-step timeout stops one call from eating the budget, and a breaker trips when the same tool fails several times in a row. Skip the breaker and the other two just make the same endless loop last longer, because a loop that is failing for a reason will happily spend the whole budget before the cap notices."
+    },
+    {
+      "title": "Give it the narrowest permission that works",
+      "body": "Before a task starts, one question covers most of this: is there anything in this permission set the task will never touch? A read-only task gets a read-only token, a task that edits files gets one directory, and anything that deletes, pays or sends something outward goes through a human confirmation. The check that makes this concrete is to put the tool list and the permission list side by side and cross out every line that is not needed, because an agent with a general shell and a general network policy will eventually use both in a way nobody planned. Permission is the one constraint that has to be right before the first run, since everything else can be tightened afterwards."
+    }
+  ],
+  "flow": {
+    "title": "One turn of the loop",
+    "steps": [
+      {
+        "label": "Read the current state",
+        "caption": "The previous result becomes the new input."
+      },
+      {
+        "label": "Decide",
+        "caption": "Call another tool or wrap up; the model chooses, not the code."
+      },
+      {
+        "label": "Run the tool",
+        "caption": "Your program performs the action and returns the raw result."
+      },
+      {
+        "label": "Decide whether to stop",
+        "caption": "Done, failed, or out of steps."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What most clearly separates an agent from a single question to a model?",
+    "options": [
+      "It decides the next step from what a tool returned, which makes a loop",
+      "It runs on a larger model",
+      "It can reach the network"
+    ],
+    "answer": 0,
+    "explain": "The loop is the defining property: a result comes back, gets fed in again, and the next action depends on it, so the number of steps is decided at runtime instead of in the source. Model size has nothing to do with it, since even a very large model called once produces one round of output and has no mechanism for feeding a result back, which is what would turn it into an agent. Network access is a tool like any other, and a single question can also fetch a page once; the dividing line is not whether it can reach the network but whether what it finds there changes what it does next."
+  }
+}

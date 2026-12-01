@@ -1,0 +1,56 @@
+{
+  "slug": "clickjacking",
+  "question": "A user says they never clicked transfer, but the record shows one went through. How is that possible?",
+  "definition": "Clickjacking nests the target page invisibly under a decoy, so a real click lands on a control the user cannot see.",
+  "example": "A decoy page shows a claim-your-prize button and stacks a payment confirmation page underneath it in an iframe, with the frame faded until nothing of it shows. The click is genuine, the session is genuine, and the server receives a confirmation that passes every check it has. One response header removes the whole mechanism: Content-Security-Policy: frame-ancestors 'none'. Verifying it takes one command, curl -I against the confirmation page, and then reading the header back out of the response. If it is absent, any page anywhere can put your confirmation inside a frame and position its own button on top of the one that matters.",
+  "summary": "The attack needs your page inside somebody else's frame. Refuse the frame and the transparent overlay has nothing to sit on.",
+  "prompts": {
+    "vague": "Someone confirmed a payment they say they never made, and the session and the token were both valid. I do not understand how that is possible.",
+    "precise": "Goal: stop other sites from framing the confirmation page. Boundaries: cover the framing vector and the allowlist case; do not treat it as a session or token problem. Acceptance: name the header that blocks framing and show how to confirm it is being sent; explain why a request token does not help here; say what to do when a partner genuinely needs to frame the page."
+  },
+  "points": [
+    {
+      "title": "One response header closes it",
+      "body": "The whole attack depends on your page rendering inside a frame belonging to somebody else, and frame-ancestors 'none' refuses that arrangement outright. It is close to free: one header on the response, no change to the page, no change to how the confirmation works. Send it on every page that performs an action rather than only on the confirmation screen, because the confirmation is not the only control worth stealing, and add it to the check that runs after a deploy rather than to a wiki page. Read it back with curl -I and look at the response, since a header configured in a proxy that never reaches production is the common way this defence turns out to be missing."
+    },
+    {
+      "title": "It is not the same problem as CSRF",
+      "body": "The two look alike from the outside and are fixed differently. A cross-site request forgery borrows a credential that the browser attaches on its own, so the defence is to require something the attacker cannot supply, such as a per-session token. Clickjacking borrows the user's own finger. The click is made by the person, inside a session they opened, on a form they loaded, so a request token is present and correct and adds no protection at all. That is why a site with a perfectly good CSRF defence can still be framed, and why the fix belongs in the response headers rather than in the token handling."
+    },
+    {
+      "title": "Embedding needs a named allowlist",
+      "body": "Some pages have a real reason to be framed, typically a partner embedding a widget or a payment step inside their own checkout. The answer is not to drop the header for everyone. Name the origins that may frame the page in frame-ancestors and keep the default as nothing, which preserves the defence for every site that is not on the list while allowing the one that has a reason. Treat each addition as a decision with an owner, since a list that grows without review eventually includes enough that the default no longer protects anything, and the widest entry is the one nobody remembers adding."
+    }
+  ],
+  "flow": {
+    "title": "How one clickjacking attack runs",
+    "steps": [
+      {
+        "label": "Build the decoy",
+        "caption": "A prize or a reward persuades the user that clicking is what they want."
+      },
+      {
+        "label": "Frame the target",
+        "caption": "The real page loads in an iframe faded until no part of it is visible."
+      },
+      {
+        "label": "The click lands for real",
+        "caption": "The user believes they claimed something while confirming a transfer."
+      },
+      {
+        "label": "Refuse to be framed",
+        "caption": "A header on the response removes the layer the attack stands on."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most direct way to prevent clickjacking?",
+    "options": [
+      "Stop the page from being framed by third-party sites",
+      "Add a second confirmation dialog to the button",
+      "Encrypt all requests"
+    ],
+    "answer": 0,
+    "explain": "The premise of the attack is that your page can be loaded inside someone else's frame, so refusing the frame removes the transparent covering layer along with the positioning that puts a decoy on top of your control. A second confirmation only helps in the narrow case where the overlay technique cannot be repeated, and an attacker who can frame the page can frame the second step as well. Encryption changes nothing about the click path, because the request is already travelling over a protected connection with a valid session. Both of the weaker options accept the framing and try to survive it, while the header removes it."
+  }
+}

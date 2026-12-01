@@ -1,0 +1,56 @@
+{
+  "slug": "instruction-following",
+  "question": "Same sentence every time, so why does the AI sometimes understand it and still not do it?",
+  "definition": "Instruction following is how far a model actually honors the constraints you wrote; specific constraints get honored more often.",
+  "example": "Write \"output one line, under twenty words\" and answers usually stay short. Write \"be brief\" and the model gets to define brief for you, which is how you end up with three paragraphs and a closing wish for your success.",
+  "summary": "Whether it obeys has less to do with how politely you asked than with how specific and countable your constraints were.",
+  "prompts": {
+    "vague": "I explicitly wrote \"do not explain\", and it still opened with a long explanation. Is my wording just not clear enough?",
+    "precise": "Goal: rewrite the instruction so it is easier to comply with, treating non-compliance as a writing problem. Boundaries: change the wording only, no model swap, no retry layer; do not change the prompt and the parameters in the same pass. Acceptance: give three phrasings that get misread with a rewrite for each; explain why constraints should be countable; name the requirements a model cannot actually guarantee."
+  },
+  "points": [
+    {
+      "title": "Constraints have to be countable",
+      "body": "You cannot check \"shorter\"; you can check \"no more than three lines\". A countable constraint is the only kind the model can satisfy and the only kind you can verify in one glance at the output, which is why a prompt full of adjectives produces answers nobody can grade. The same rule explains the failure that started this: \"do not explain\" is a prohibition with no shape, while \"three lines, one file name and one problem per line, no summary\" describes what the output is allowed to contain. Every adjective you remove and every number you add makes the next review cheaper."
+    },
+    {
+      "title": "Hard requirements go at the top",
+      "body": "In a long instruction, the conditions furthest from the end of the prompt are the ones most often dropped. Output format and prohibitions belong in the first lines, background material after them, and the same prompt written in the other order complies noticeably less often. This is not a quirk to memorize but a consequence of how much text sits between the rule and the generation: a constraint that arrives after two pages of context competes with everything in between. When a rule keeps getting missed, move it rather than repeating it."
+    },
+    {
+      "title": "Do not ask for what it cannot do",
+      "body": "\"Never make anything up\" is a promise nothing can verify, so the model can only perform compliance while still producing the same confident sentence. Replace it with something observable: say you are unsure first, then give your best guess. That version has a visible behavior attached, so you can pick the right answers from the wrong ones in review instead of trusting a claim. The general test is whether a second person reading the output could tell whether the rule was followed; if not, the rule is decoration."
+    }
+  ],
+  "flow": {
+    "title": "From a vague ask to an executable constraint",
+    "steps": [
+      {
+        "label": "The vague ask",
+        "caption": "\"Be brief\" has no threshold, so the model sets one."
+      },
+      {
+        "label": "A countable rule",
+        "caption": "\"Two lines at most, conclusion only\" can be counted."
+      },
+      {
+        "label": "Put it first",
+        "caption": "Format and prohibitions up front, context afterwards."
+      },
+      {
+        "label": "Check line by line",
+        "caption": "Walk each constraint against the output and fix the gaps."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these constraints is most likely to be followed reliably?",
+    "options": [
+      "Answer carefully, thoroughly and professionally",
+      "When unsure, say so first, then give your guess",
+      "Never make anything up"
+    ],
+    "answer": 1,
+    "explain": "Adjectives like careful and professional have no pass condition, so the model can only perform the tone they suggest. \"Never make anything up\" is a promise that cannot prove itself either: the sentence that appears when it has made something up looks exactly like the one that appears when it has not. Saying you are unsure first, then guessing, describes a concrete observable action, so once it is written down you can look at the output and see whether it happened. That is the difference between a constraint and a wish."
+  }
+}

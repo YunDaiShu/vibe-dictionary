@@ -1,0 +1,56 @@
+{
+  "slug": "ci-cd",
+  "question": "I push code and the server runs the tests and updates the site by itself. What is that setup called?",
+  "definition": "Continuous integration builds and checks every commit; continuous delivery is the part that publishes the result without a human doing it.",
+  "example": "A push to main installs dependencies from the lock file, runs the tests, builds the artifact and puts it live. Nobody copies files to a server, so no step can be forgotten at eleven at night.",
+  "summary": "Every commit gets built and checked by a machine, and a green run puts the new version out. A pipeline that lets a red run through is a decoration, so either the check blocks the merge or it should not exist.",
+  "prompts": {
+    "vague": "We still package by hand and upload to the server, and steps get skipped. Can a machine do the whole thing? Where is the cheapest place to start?",
+    "precise": "Goal: turn the manual steps between a commit and a live site into one pipeline. Boundaries: checks only in this round, no deployment yet; no changes to business code; a failed run must block merging. Acceptance: name the three steps (install dependencies, run checks, build the artifact); say where the config file lives; show how someone reads a failure out of the log."
+  },
+  "points": [
+    {
+      "title": "Checks first, deploy second",
+      "body": "The cheapest half of the pipeline is the half that only checks, because a red run costs nothing but a rerun, while a bad deploy costs users. Run the tests and the build on every push and most silly mistakes stop reaching a branch at all. The useful order is therefore boring: week one runs checks and nothing else, and only once those have been reliably green for a while does a deploy step get added to the same file. Adding deploy first inverts the risk, because now every pipeline improvement is a change to the thing that can take the site down."
+    },
+    {
+      "title": "A red run has to block the merge",
+      "body": "A pipeline whose failures can be merged anyway is worse than no pipeline, because it spends time on every push and still lets the defect through. The mechanism does not matter as long as it is mechanical: a branch protection rule that refuses the merge button, or a required status check. What breaks it is the exception, since the first merge over a red run teaches everyone that red is advisory, and after that the check is noise people scroll past. If a rule cannot be enforced, remove it on purpose rather than leaving it in place to be ignored."
+    },
+    {
+      "title": "The log has to say which step broke",
+      "body": "When a run fails, the first thing anyone sees should be the step, the command and the output that failed, because the alternative is reproducing the whole pipeline locally to find out. That means keeping the steps narrow and named after what they prove: install, test, build, and a check that the artifact being shipped is the artifact the tests ran against. A pipeline that reports only failed after forty minutes of output forces every red run into an afternoon of guessing, and people start merging with a shrug just to make the noise stop."
+    }
+  ],
+  "flow": {
+    "title": "What a pipeline does to one push",
+    "steps": [
+      {
+        "label": "Push",
+        "caption": "The commit lands in the remote repository and starts the run."
+      },
+      {
+        "label": "Install dependencies",
+        "caption": "From the lock file, so every machine gets the same versions."
+      },
+      {
+        "label": "Run the checks",
+        "caption": "Tests, the build, and whether the artifact matches the source."
+      },
+      {
+        "label": "Deploy",
+        "caption": "Only a fully green run publishes; a failure stops right here."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A check in the pipeline fails. Should the branch still be merged?",
+    "options": [
+      "No, the failure gets fixed before the merge",
+      "Yes, as long as someone fixes it afterwards",
+      "Yes, when the failing check is only flaky"
+    ],
+    "answer": 0,
+    "explain": "Merging over a red run turns the check into decoration: the first exception tells everyone that red is a suggestion, the second one is easier, and a month later nobody reads the result at all. The fix-it-later answer has the same problem with a nicer name, because a failure written down as a todo has no owner at the moment of merging, which is the only moment when it is cheap to fix. The flaky answer sounds reasonable and is the most dangerous of the three: at the moment of the merge nobody can tell a flaky red from a real red, so the gate has to hold either way, and the flaky test gets fixed or deleted as its own piece of work rather than waved through."
+  }
+}

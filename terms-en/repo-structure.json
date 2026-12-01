@@ -1,0 +1,56 @@
+{
+  "slug": "repo-structure",
+  "question": "New hires open the repo and have no idea where to read first. How should the directories be organized?",
+  "definition": "Repository structure organizes directories by responsibility so that a path tells you what lives there.",
+  "example": "Reordering a repo does not start with drawing a tree; it starts with printing what is there. git ls-files | cut -d/ -f1 | sort -u lists the top-level buckets in one line: assets, docs, src, terms and tools are split by responsibility, components, utils and styles are split by technical type, and a build or dist sitting at the top means generated output is in version control.",
+  "summary": "The root keeps entries and docs only, everything else is layered under one criterion, and a path replaces a paragraph of documentation.",
+  "prompts": {
+    "vague": "Our repository is a mess and new people cannot find the entry point. What principle should we reorganize around?",
+    "precise": "Goal: produce a directory structure a newcomer can guess their way through. Boundaries: move directories only; leave build output paths alone; migrate in two steps. Acceptance: state the criterion behind the layers; give the path a newcomer follows from entry to page; name the kinds of file that must not share a directory."
+  },
+  "points": [
+    {
+      "title": "Count the top-level buckets first",
+      "body": "The complaint that nobody can find the entry point can be measured instead of argued about. Run git ls-files | cut -d/ -f1 | sort -u in the repo root to get every top-level bucket, then run git ls-files | cut -d/ -f1 | sort | uniq -c to get the file count inside each one. Read the two together: duplicate names for one responsibility, such as src and lib each holding half the code, mean the layering was never decided; a single bucket holding nearly every file means it has degenerated into a dumping ground; build, dist or out at the top means artifacts are committed. Neither command changes anything, so run them twice before touching a directory."
+    },
+    {
+      "title": "Scripts lying flat cause real accidents",
+      "body": "Scripts scattered in the root are not a tidiness problem, they are an incident waiting for a tired person. Picture three one-off scripts named migrate.mjs, seed.mjs and reset.mjs sitting side by side under names that differ by one word: someone on call means to run the migration, tab-completes into reset, presses enter, and three days of integration data are gone with no confirmation prompt in sight. Layering lowers the rate of that mistake. Put the scripts in scripts/, split the ones that change data from the ones that only read, and add a confirmation to the writers, so the path itself is the reminder. Renaming reset to reset-local-db.mjs is worth more than it looks, because the hand slows down halfway through typing it."
+    },
+    {
+      "title": "By responsibility or by type",
+      "body": "The two kinds of layering get mixed up constantly, and choosing wrong makes everyone open twice as many directories. Splitting by technical type gives components, utils, styles and assets: to change the checkout button you visit four folders, but each component exists once and its consumers are easy to find. Splitting by responsibility gives checkout, billing and catalog: everything about placing an order sits under one path, which is fast to navigate, at the cost of the same button existing twice. The decision only needs one question: does the team ask where a feature lives more often, or who uses a component more often. When the honest answer is both, that is the case for a boundary inside a monorepo, not for picking one and hoping."
+    }
+  ],
+  "flow": {
+    "title": "A path should predict its contents",
+    "steps": [
+      {
+        "label": "Layer by responsibility",
+        "caption": "Source, assets, scripts and docs each get a column whose name explains it."
+      },
+      {
+        "label": "Make the entry obvious",
+        "caption": "The root holds entries, docs and config, nothing else."
+      },
+      {
+        "label": "Keep naming consistent",
+        "caption": "Lowercase and hyphens, one word per concept."
+      },
+      {
+        "label": "Separate output from source",
+        "caption": "Generated files in their own folder, so it is clear what can be edited."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What belongs in the repository root?",
+    "options": [
+      "Entry files and documentation, with everything else layered below",
+      "All the source code, so you see the whole program at once",
+      "Build output, so deploying is one step"
+    ],
+    "answer": 0,
+    "explain": "Putting every source file in the root confuses visible with findable: the first impression is a wall of code, but paths stop carrying information, so answering \"where do I add a field\" means guessing from a file listing one name at a time. Build output costs more concretely, because once artifacts and source share a directory a build and a manual edit compete for the same file, the later write wins, and neither side reports an error while nobody can say which version was deployed. The root is worth keeping stable precisely because it is the only index layer left: entries, the readme, and the handful of configs someone needs on sight."
+  }
+}

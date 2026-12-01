@@ -1,0 +1,56 @@
+{
+  "slug": "cache-invalidation",
+  "question": "The data changed, but the user still sees the old price until they refresh. Why?",
+  "definition": "Cache invalidation retires a cached copy when the data behind it changes, so a stale value stops being served.",
+  "example": "A price moves from 30 to 35. The row is written and the transaction commits at 10:00:00.000. A request that arrives four milliseconds later and finds the old key still in the cache serves 30, and that answer stands until the entry expires. Deleting the key straight after the commit narrows the window to the milliseconds between the two operations, but it never closes it. If the delete itself fails and is not retried, the stale copy survives for the full lifetime of the entry rather than for a few milliseconds, which is the difference between an accepted gap and a bug report the next morning.",
+  "summary": "Deleting the key beats overwriting it, because a delete cannot write a wrong value back. Every key that can stand for the same row has to be derivable from one place.",
+  "prompts": {
+    "vague": "We change a price in the admin panel and half the site shows the new one while the rest shows yesterday's. Where do I even start?",
+    "precise": "Goal: bring every cached copy of a changed row back in line. Boundaries: cover the delete-versus-overwrite choice and the family of keys per row; do not change the cache server or the database. Acceptance: state which invalidation approach is safer under concurrent writes and why; show how to enumerate every key that can represent one row; name what remains genuinely unsolvable and how to handle it."
+  },
+  "points": [
+    {
+      "title": "Delete the key, do not rewrite it",
+      "body": "Two requests writing the same key at the same time can land in the wrong order, and the loser writes an older value on top of a newer one. The value then sits there looking perfectly healthy and no error is raised anywhere. Deleting instead of writing hands the repopulation to the next read, which fetches from the database and therefore cannot invent a value. The cost is one extra query per invalidation. The gain is that a concurrent path which writes a stale value stops existing."
+    },
+    {
+      "title": "Every key has to be computable",
+      "body": "One row is usually cached under several keys: by its own id, by the list page it appears in, and by each filter combination that includes it. Delete only the id key and the list page keeps returning the old price while the detail page is already correct, which is the hardest kind of inconsistency to report and the easiest to disbelieve. Filter combinations are where this grows quickly, since four filters with five values each is already 625 keys if every combination is cached on its own. Write the key-building rule once, as a single function, and call it from every place that writes or deletes."
+    },
+    {
+      "title": "The gap is real, so accept it or compensate",
+      "body": "Between the commit and the delete there is a window, and a read that lands inside it gets the old value. Three answers exist. Delete again after a short delay, which catches reads that repopulated the key in between. Carry a version with the value and refuse a read whose version is older than the one on the row, which closes it properly at the cost of the extra check. Or accept the staleness for data where a few milliseconds of it changes nothing, and spend the effort on prices and stock rather than on view counters."
+    }
+  ],
+  "flow": {
+    "title": "What happens after one price changes",
+    "steps": [
+      {
+        "label": "Write the new row",
+        "caption": "The write lands first and the transaction commits."
+      },
+      {
+        "label": "Delete the keys",
+        "caption": "Deleting is steadier than overwriting, because a delete cannot store a wrong value."
+      },
+      {
+        "label": "Let the next read refill",
+        "caption": "A miss goes to the database and writes the fresh copy back."
+      },
+      {
+        "label": "Guard the edges",
+        "caption": "Re-delete on a delay, or version the value, so the gap cannot be served."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A price changes and only the key built from the row id is deleted. Two other keys exist, one for the list page and one per filter combination. What do users see?",
+    "options": [
+      "The list page and the filtered pages keep showing the old price",
+      "All three keys expire together",
+      "The database raises an error"
+    ],
+    "answer": 0,
+    "explain": "Cache entries are independent of each other, so removing one has no effect on the rest, and nothing in a key store links them automatically. A visitor arriving through the list page is served the value stored under the list key, which was never touched, and only a visitor who reaches the detail page sees the new price. That split is what makes the report hard to act on, because the person who can see the old value and the person who can see the new one are looking at the same change. Fix it by deriving every key for a row from one function, so one invalidation covers the whole family."
+  }
+}

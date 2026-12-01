@@ -1,0 +1,56 @@
+{
+  "slug": "blue-green",
+  "question": "Users see no interruption at all when we ship a new version. How is that done?",
+  "definition": "Blue-green deployment keeps two environments running and switches traffic between them instead of replacing the old one in place.",
+  "example": "Green runs the new version while blue still serves everyone. Once green checks out, the domain points at it, and if something breaks the same pointer goes back to blue in seconds without a deploy.",
+  "summary": "Both environments stay up, so shipping means moving the traffic pointer and rolling back means moving it back. The price is paying for two environments and keeping the database compatible with both versions at once.",
+  "prompts": {
+    "vague": "Every release costs us a few minutes of 502 that users can see. Can we ship with no interruption and still roll back in seconds?",
+    "precise": "Goal: ship with two environments and a traffic switch so a release causes no interruption. Boundaries: no changes to business code; one rehearsal only, not a production feature; database changes must stay compatible with both versions. Acceptance: say whether the switch is a DNS change or a load balancer rule; give the verification and the rollback steps; rehearse once and record how long the switch took."
+  },
+  "points": [
+    {
+      "title": "Rollback is a pointer change",
+      "body": "The old environment is still running, so recovery is not a redeploy, it is one write to the thing that decides where traffic lands. That is the whole reason the second environment exists: the bad version keeps serving while the pointer moves, and nobody waits for a build. The habit to build with it is a rehearsal, because a switch that was never rehearsed tends to include a step nobody remembers, such as a cache that has to be purged or a session store that lives in the old environment. Time the switch during the rehearsal and that number is the real rollback time, not the number in the plan."
+    },
+    {
+      "title": "The database has to be compatible both ways",
+      "body": "During the switch both versions run against the same data, which makes schema changes the part that decides whether this works at all. Dropping a column or changing a type in the new version breaks the old one the moment it starts reading, and that takes away the very rollback being advertised. The way around it is two releases: ship the new column alongside the old one and write both for a while, then remove the old one once nothing reads it. Anything that cannot be done in two steps is a rollout with a window, and calling it zero-downtime does not change that."
+    },
+    {
+      "title": "Double the resources is the bill",
+      "body": "Two environments exist at the same time, at least during the switch, so capacity planning has to carry both. For a small project that bill is usually not worth paying in full: the same machine can run the second version on a different port, and the switch is a proxy rule rather than a new set of servers. What cannot be skipped is the isolation, because a second version on the same box that shares the same process or the same working directory is not a second environment, and the rollback story quietly stops working."
+    }
+  ],
+  "flow": {
+    "title": "What a blue-green release looks like",
+    "steps": [
+      {
+        "label": "Blue is serving",
+        "caption": "Every request lands on the old version."
+      },
+      {
+        "label": "Green gets the new build",
+        "caption": "Deployed with no traffic, then verified from the inside."
+      },
+      {
+        "label": "Move the traffic",
+        "caption": "The entry point points at green while blue keeps running untouched."
+      },
+      {
+        "label": "Point it back if needed",
+        "caption": "The switch takes seconds and nothing has to be rebuilt."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the precondition of blue-green deployment that gets skipped most often?",
+    "options": [
+      "Database changes have to work with both versions at the same time",
+      "Both environments need identical server models",
+      "The domain has to be registered in advance"
+    ],
+    "answer": 0,
+    "explain": "Two versions of the code live in production at once, so a release that drops a column or changes a type breaks the old version the moment the new one starts writing, and the rollback that everything depends on stops being available. The server model answer confuses an operational preference with a requirement: the two environments can differ in hardware as long as each one can carry the traffic it is given, and many teams run the second version on the same box on another port. The domain answer is a prerequisite of running a site at all rather than of this technique, and no amount of registration keeps the old version readable against a schema the new version already changed."
+  }
+}

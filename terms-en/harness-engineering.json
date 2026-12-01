@@ -1,0 +1,56 @@
+{
+  "slug": "harness-engineering",
+  "question": "The model has not changed, so why does someone else's AI product feel so much smarter?",
+  "definition": "Harness engineering is everything built around the model, the flows, tools and checks that turn raw model output into a product that holds up.",
+  "example": "The same model, wrapped in retrieval, tool calls and a retry on failure, answers support questions reliably; called bare, it gets one wrong every few days, at a rate nobody can schedule around. Nothing inside the weights changed between the two versions. What changed is the machinery around them: what gets fetched before the call, which tools are offered, what happens when the answer comes back in the wrong shape, and what the customer sees when it still fails.",
+  "summary": "The model is the floor and the harness is the ceiling. Rules take the deterministic work, the model only reasons, and a failure is given somewhere to go.",
+  "prompts": {
+    "vague": "The model is only average, how do I get more out of it and make it feel as sharp as those other AI products?",
+    "precise": "Goal: design the layer that sits outside the model. Boundaries: model and prompts stay fixed, only flows and tools are added, every rule has a stated trigger. Acceptance: the stages a request passes through are drawn; the places that use a rule instead of a model are named; one retry after a failure is demonstrated."
+  },
+  "points": [
+    {
+      "title": "If a rule can do it, do not ask the model",
+      "body": "Format, length, allow lists and deny lists are deterministic problems, and a rule handles them faster, more predictably and for free. Write if (len < 10) return \"reject\" and the case never reaches the model at all. Save the model for what genuinely needs understanding, ambiguity, paraphrasing, deciding which of three plausible intents a sentence holds. A harness that routes this way gets cheaper and steadier at the same time, because the parts that never vary stop being re-derived on every call."
+    },
+    {
+      "title": "A failure needs somewhere to go",
+      "body": "Occasional malformed output is a known property of models, not an incident, so it deserves a path rather than a prayer. Validate the shape after the call, retry once when validation fails, and hand the user a fixed fallback sentence when the retry fails too. That is one small state machine with three states, and it converts an unpredictable failure into a predictable one. Without it every malformed answer reaches the person typing, who has no way to know that asking again would probably work."
+    },
+    {
+      "title": "The harness sets the ceiling",
+      "body": "Model capability is the floor the product can never sink below, and the harness is the ceiling it can climb to. Retrieval, tools, caching and rules each widen the gap between a bare call and a finished product, and they compound, so two teams on the same model can ship experiences a tier apart. That is the honest answer to why the competitor looks smarter: the weights are probably identical, and the machinery around them is not. The lever is in the parts you can read, test and revert."
+    }
+  ],
+  "flow": {
+    "title": "What one request passes through",
+    "steps": [
+      {
+        "label": "Guard at the entrance",
+        "caption": "Rules catch input that is obviously out of bounds."
+      },
+      {
+        "label": "Fetch what is needed",
+        "caption": "Documents and tools attached only when the request calls for them."
+      },
+      {
+        "label": "Call the model",
+        "caption": "The assembled context is handed over."
+      },
+      {
+        "label": "Check what comes back",
+        "caption": "Validate the shape, retry once, then fall back."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the core idea behind harness engineering?",
+    "options": [
+      "Deterministic work goes to rules and tools, and the model only reasons",
+      "Put all of the logic into the prompt",
+      "Keep swapping in stronger models"
+    ],
+    "answer": 0,
+    "explain": "A prompt cannot hold the whole of a product: ordering, retries, tool selection and output validation are behaviour that has to live somewhere with state, and a prompt has none. Swapping models treats a process problem as a capability problem, so the retry that never existed and the missing retrieval stay missing on the next model too. Pushing everything deterministic into rules and tools is what makes the remaining model calls smaller, testable and cheap to retry."
+  }
+}

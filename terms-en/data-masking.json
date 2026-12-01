@@ -1,0 +1,56 @@
+{
+  "slug": "data-masking",
+  "question": "Support needs to see a phone number. How do we hand that over without giving away the whole record?",
+  "definition": "Data masking hides sensitive fields at the point of display and export, leaving only the part that is actually needed.",
+  "example": "The ticket list shows 138****8000 and looks fine. The same month operations asks for a CSV of unpaid orders, and the first column of that export reads 13812348000, because the display replacement never ran on that path. Data tends to leave by the exit nobody was watching.",
+  "summary": "Masking is measured per exit, not per page: a masked page next to a plaintext export is the same as doing nothing.",
+  "prompts": {
+    "vague": "The page already shows asterisks, so the masking work is finished, right?",
+    "precise": "Goal: give every data exit the least precision its role needs, and leave a trace of who looked. Boundaries: change the display and export paths only; no schema changes; leave the permission model alone. Acceptance: no complete phone number or identity number survives in an exported file; a support account sees masked values on the ticket; every view of a complete value shows up in the audit log with an operator."
+  },
+  "points": [
+    {
+      "title": "Acceptance looks at exits, not pages",
+      "body": "Do not judge masking by staring at the page; judge it by where the data goes. Export one real record to CSV and run grep -Ec '[0-9]{11}' export.csv, where the hit count is the number of complete phone numbers that escaped, then run the same command with [0-9]{18} to catch identity numbers such as 310101199001011234. Logs count as an exit too: the whole row object someone printed with console.log(row) during a troubleshooting session is now sitting in the log system, where it will stay long after the bug is gone. Each of those paths needs the same rule as the page, and each is easier to miss because nobody looks at it."
+    },
+    {
+      "title": "Masking only in the view layer leaks in three places",
+      "body": "Teams that implement the rule in the front end usually get caught by exports, by logs, and by endpoints that pass the original value straight through. The third is the quiet one: the backend returns the full number, the front end masks it, and the page looks exactly right. Anyone who opens the network panel or hits that endpoint URL directly receives the whole thing. The criterion has to sit at the exit itself, so whoever hands out the complete value is whoever is responsible for masking it, instead of leaving that duty to the last component that renders it."
+    },
+    {
+      "title": "Masking is not encryption",
+      "body": "A mask is irreversible: once 138****8000 is out, nobody can rebuild the middle four digits from it, and no key has to be managed. Encryption is reversible, the value itself is unchanged, and the whole boundary moves to key custody, which means a separate set of decisions about who holds it, where it lives and how often it rotates. Display and export want the first; storage and transit want the second. The classic failure is believing a masked field was produced when the row was really encrypted, with the decryption script committed in the same repository: '13812348000'.replace(/^(\\d{3})\\d{4}(\\d{4})$/, '$1****$2') returns 138****8000, while an encrypted column returns something no regex will turn back into a mask."
+    }
+  ],
+  "flow": {
+    "title": "One record, different precision per role",
+    "steps": [
+      {
+        "label": "Identify the sensitive fields",
+        "caption": "Phone, identity number, address, bank card."
+      },
+      {
+        "label": "Tier them by role",
+        "caption": "Support sees a mask, approval sees the full value."
+      },
+      {
+        "label": "Cover display and export",
+        "caption": "Exports are the easiest to miss; same rule for both."
+      },
+      {
+        "label": "Log the access",
+        "caption": "Every view of a full value lands in the audit log."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The page is already masked, so why can the export still leak?",
+    "options": [
+      "The export runs on a different code path that never reaches the display rule",
+      "The file is large enough to walk out of the building",
+      "The export is slow, so people run it repeatedly"
+    ],
+    "answer": 0,
+    "explain": "File size has nothing to do with masking: a five-row CSV carries five complete phone numbers out just as effectively. A slow export is a comfort problem, and being slow only makes people click it more often, never turns a plaintext column into asterisks. The real cause is a fork in the path, where page rendering and file generation each implement their own query and the mask was written into the first one only, so the export lists the raw column straight into the spreadsheet. That is why the check has to run against the exported file rather than against the screen."
+  }
+}

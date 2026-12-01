@@ -1,0 +1,56 @@
+{
+  "slug": "responsive-web-design",
+  "question": "How can one set of pages look right on a phone, a tablet and a wide screen without three separate design files?",
+  "definition": "Responsive design lets one set of content reflow as the available width changes, instead of shipping several fixed layouts.",
+  "example": "A term page shows three columns at 1440 pixels, two at 768 and one at 375, and on the narrow screen the table of contents folds into a collapsed panel. Images follow their container while the measure is capped near 34 characters, so all three widths stay readable.",
+  "summary": "Flow first and three breakpoints after, chosen where the content starts to hurt. Narrow screens get a priority order rather than a scaled-down copy, the measure stays capped and touch targets stay at least 44 pixels.",
+  "prompts": {
+    "vague": "The layout breaks on a phone, so I will add a media query and push things around until it fits. That should be good enough, right?",
+    "precise": "Goal: keep a term page usable from 375 to 1920 pixels. Boundaries: layout and type scaling only, no change to content structure, no more than three breakpoints. Acceptance: no horizontal scrolling at any width; the measure stays between 30 and 40 characters; touch targets are at least 44 pixels; the layout holds at 200 percent zoom."
+  },
+  "points": [
+    {
+      "title": "Flow first, breakpoints second",
+      "body": "Percentages plus the automatic distribution of flex and grid fr units cover most layouts without a single media query, because the layout is already answering to the width rather than to a guess about it. A breakpoint is then only needed where the content genuinely stops working, and three of them are enough for a content site. The stylesheet with a breakpoint every ten pixels costs more to maintain than the three design files it was meant to replace, and the maintenance is worse because nobody can say which of the two hundred rules is still load-bearing."
+    },
+    {
+      "title": "Narrow screens are a choice about priority",
+      "body": "Scaling three columns down to a phone width leaves a hundred pixels each, which preserves the arrangement and loses the content. The move that works is deciding who comes first, who drops below and who collapses into a panel, keeping the main content on the first screen and pushing the rest down the page. That decision is the actual design work in responsive layout, and it is the part that cannot be done by resizing a canvas: the same content is being ranked twice for two very different constraints."
+    },
+    {
+      "title": "Hold the measure and the touch target",
+      "body": "Body text laid across the full 1440 pixels reaches about 120 characters a line, which is twice what an eye can track back from, so a maximum width on the text column is part of the layout and not a decoration. The other bottom line is the finger: a button 28 pixels tall is a miss waiting to happen, and the enhanced target size criterion in WCAG 2.2 asks for at least 44 by 44 CSS pixels. Both numbers tend to be squeezed out by everything else competing for space, so each one gets its own rule rather than trusting the general layout to leave room."
+    }
+  ],
+  "flow": {
+    "title": "How one layout covers every width",
+    "steps": [
+      {
+        "label": "Let it flow",
+        "caption": "Widths in percentages, columns from flex and fr units."
+      },
+      {
+        "label": "Add three breakpoints",
+        "caption": "Rearranged only where the content complains, not every ten pixels."
+      },
+      {
+        "label": "Rank the content",
+        "caption": "Narrow screens keep the main content and push the rest down."
+      },
+      {
+        "label": "Cap images and text",
+        "caption": "Images follow the container and the measure is capped."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In responsive design, what should decide where a breakpoint goes?",
+    "options": [
+      "The width where the content starts to get cramped",
+      "A list of specific device models",
+      "The fixed pixel table in the design file"
+    ],
+    "answer": 0,
+    "explain": "Where a layout stops working depends on type size, column count and how long the copy happens to be, and those are properties of your own content, so the honest place to put a breakpoint is the width where you can watch it break. A list of device models is a moving target that describes hardware rather than content: a new phone with an unusual width arrives and a layout built around a model list has no answer for it, while one built around the content already does. The pixel table from the design file is where the design started, not where the layout was tested, and taking it as the rule produces breakpoints that fire before the content cares and miss the width where it actually falls apart."
+  }
+}

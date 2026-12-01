@@ -1,0 +1,56 @@
+{
+  "slug": "api-proxy",
+  "question": "Direct calls to the model API keep getting rate limited. What does a proxy layer in between actually fix?",
+  "definition": "An API proxy is a forwarding layer that centralizes authentication, rate limiting and logging for model requests.",
+  "example": "The front end calls its own /api/llm. The proxy attaches the key, records usage, retries a failed call and returns the result, and the browser never holds the real secret. Because it runs server-side on the same origin as the page, the cross-origin problem and the key problem get solved by the same move.",
+  "summary": "The key sits behind the proxy, the logs stay complete, and the rate limit lives in one place; the proxy exists for security and for operations.",
+  "prompts": {
+    "vague": "Help me add a proxy that forwards model requests.",
+    "precise": "Goal: build one forwarding layer for model calls. Boundaries: forwarding and authentication only; no framework. Acceptance: the front end never touches the key; request logs are complete; the rate limit is configurable; timeouts pass through; failures retry; response headers carry nothing sensitive."
+  },
+  "points": [
+    {
+      "title": "The key lives behind the proxy",
+      "body": "The browser calls only its own endpoint, and the provider key stays in the proxy's environment, which removes the exposure that comes with any credential shipped to a client. Rotation becomes a one-place change instead of a redeploy of every surface that embedded the old value, and the boundary is legible: anything outside the proxy has no key, so anything that needs one goes through it. That single property is usually what pays for the layer."
+    },
+    {
+      "title": "Log every request",
+      "body": "Latency, token count and status code per request turn the proxy from a black box into the only evidence you have when an invoice does not match the dashboard. The moment a bill is questioned, the log is what shows which caller produced the volume, whether the traffic was retries, and whether the token counts grew after a prompt change. A proxy that forwards without logging has removed the key problem and added a blind spot."
+    },
+    {
+      "title": "Rate limiting belongs in the proxy",
+      "body": "Per-user or per-endpoint quotas at the layer that sees every request are consistent by construction, because one component holds the whole picture. Each caller limiting itself produces rules that contradict each other: one retries aggressively, another backs off, and the combined load exceeds what any of them believed the budget to be. Central limits also let you answer the question that matters during an incident, which is who is using the capacity, without asking four teams to check their own counters."
+    }
+  ],
+  "flow": {
+    "title": "One request through the proxy",
+    "steps": [
+      {
+        "label": "Receive",
+        "caption": "The front end calls the proxy, not the provider."
+      },
+      {
+        "label": "Attach the credentials",
+        "caption": "The key and required parameters are added here."
+      },
+      {
+        "label": "Forward",
+        "caption": "The request goes to the real provider."
+      },
+      {
+        "label": "Return and log",
+        "caption": "The result goes back and the call is recorded."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most important thing an API proxy buys you?",
+    "options": [
+      "The key stays off the client, and auth plus rate limiting live in one place",
+      "Much faster model inference",
+      "Free quota, automatically"
+    ],
+    "answer": 0,
+    "explain": "The proxy moves credentials, limits and logs into one middle layer, which is where both the client's safety and the operator's visibility come from. Speed is not its business: an extra hop adds latency rather than removing it, and nothing about forwarding makes the model answer faster. Quota is a commercial arrangement with the provider, and a proxy that offered free capacity would be a different kind of problem entirely."
+  }
+}

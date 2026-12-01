@@ -1,0 +1,56 @@
+{
+  "slug": "regression-scope",
+  "question": "I changed one line of CSS. Do twenty pages really need to be checked again?",
+  "definition": "Regression scope is the set of pages a change can reach, worked out from what references the edited code rather than from the size of the site.",
+  "example": "The change touched the style of a demo chip, so count the references before opening anything. Two commands answer it: git diff --name-only says which files moved, then grep -l 'class=\"chip\"' t/*.html | wc -l says how many generated pages carry that class. Run the same search against the class on the flow steps and it comes back with every page in the repository; run it against a rule written for a single term and it comes back with one. Two orders of magnitude apart, which is why renaming a shared class ships as its own pull request.",
+  "summary": "Count how many pages reference the symbol you edited, then add the few paths where a failure is expensive. The list becomes short enough to finish and wide enough to cover what hurts.",
+  "prompts": {
+    "vague": "Every change turns into walking the whole site, so nobody does it properly.",
+    "precise": "Goal: derive the regression scope from the blast radius and show your work. Boundaries: this change only, no new test tooling, every claim checkable by someone else. Acceptance: the path from the edit to the affected pages is written down; three paths that are always tested are named; the scenario where a miss costs the most is named."
+  },
+  "points": [
+    {
+      "title": "A shared symbol reaches further than the diff",
+      "body": "The blast radius comes from references, not from the number of edited lines. One CSS variable or one class on a demo component can sit on hundreds of generated pages and grep -l picks them out in a second, while a rule written for one term page sits on exactly one. So the judgement is two commands rather than an opinion: git diff --name-only for the files, then git grep -l for each shared symbol. The count sets the length of the checklist, and anyone can reproduce it."
+    },
+    {
+      "title": "The expensive paths are always on it",
+      "body": "Risk does not track page count. In the same round of changes, login, payment and checkout are not in the same class as a stray table row on a help page: the first can cost revenue the same day and pull in support, the second can wait until somebody happens to look. Those three go on the list whatever changed, and the rest of the site gets sampled. Written as a rule this holds better than written as advice, which is why the pull request template carries one line, critical paths regressed, defaulting to not run, so a person has to change it or explain why not."
+    },
+    {
+      "title": "Write the scope where it can be reviewed",
+      "body": "A scope that lives in someone's head is not a scope. Two columns are enough: what is affected, taken from the diff and the reference search, and what was actually re-run, with who ran it and what came back. A reviewer can then ask why one page is missing from the first column, which is impossible when the scope was only spoken. After three rounds those records turn into a map of which modules keep getting dragged in and which have never been touched, and the scope can be tightened against that history instead of starting from scratch."
+    }
+  ],
+  "flow": {
+    "title": "From an edit to a checklist",
+    "steps": [
+      {
+        "label": "Locate the change",
+        "caption": "A shared component or one local page."
+      },
+      {
+        "label": "Find the references",
+        "caption": "A shared class can sit on dozens of pages."
+      },
+      {
+        "label": "Pick the costly paths",
+        "caption": "Main flows and high-risk steps come first."
+      },
+      {
+        "label": "Record the scope",
+        "caption": "The next change gets something to compare against."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should decide how much of the site a regression run covers?",
+    "options": [
+      "How many pages reference the change, plus the paths where a failure is expensive",
+      "How many pages the site has in total",
+      "Whatever was covered the last time"
+    ],
+    "answer": 0,
+    "explain": "Page count treats every page as the same risk, and a site holds both the entrance people walk through daily and the help page nobody opened in three months; splitting effort by count spreads it to the least important places. Reusing the last scope ignores that the change is different this time: last time was copy, this time is a shared layout variable, and the reference count differs by two orders of magnitude. The blast radius is the only one of the three that gets recomputed each round and can be checked by somebody else."
+  }
+}

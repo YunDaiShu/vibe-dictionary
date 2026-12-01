@@ -1,0 +1,56 @@
+{
+  "slug": "few-shot",
+  "question": "Same task, I described it for half an hour and it still gets it wrong. Would two examples fix it?",
+  "definition": "Few-shot prompting puts a few correct input-output pairs in the prompt so the model copies the pattern instead of inferring it.",
+  "example": "You want support replies rewritten for customers. Put three original-to-rewrite pairs in the prompt covering an angry customer, someone chasing an order and someone asking about price, then hold back a fourth input that was never shown. The request that needed fifteen lines of rules suddenly holds its output format, and the reminder to output JSON becomes unnecessary.",
+  "summary": "Three pairs covering different edges pin format and tone better than a pile of rules, and the input you held back tells you whether the model learned the rule or memorized the shape.",
+  "prompts": {
+    "vague": "I want it to turn casual wording into product copy. I have written a lot of rules and it still does not sound right. Should I give it examples instead?",
+    "precise": "Goal: replace long rules with a few high-quality examples. Boundaries: change only this one prompt; no more than five examples; do not swap the model. Acceptance: state which cases the examples cover; give the reasoning for examples over rules; compare the output before and after the examples were added."
+  },
+  "points": [
+    {
+      "title": "The examples are the spec",
+      "body": "A rule says what should be the case; an example shows what it looks like. Models align to the second one, which is why three good pairs usually beat a paragraph of adjectives. The GPT-3 paper is the background: before it, adapting a model to a task meant fine-tuning on task-specific datasets of thousands to tens of thousands of examples. Few-shot learning squeezes that into a handful of examples inside the prompt, and the cost moves from training time to prompt length. Longer prompts cost tokens and attention, so the goal is not to paste examples until it works but to pick the few that carry the most information."
+    },
+    {
+      "title": "Two to five is the useful range",
+      "body": "Run five examples against five fresh inputs from the same distribution and count the failures, then go from three examples to eight and run it again. If the failure rate does not move, the count was never the bottleneck. What extra examples should buy is coverage of the input shapes that break, so sufficiency is judged against the worst inputs you have on file rather than against a total. Past a handful, more examples mostly spend context and make the prompt harder to maintain, because every later edit has to keep all of them consistent."
+    },
+    {
+      "title": "Hold one input back",
+      "body": "Three examples of the same situation teach the model that the situation is the whole job: a prompt whose examples are all calm reminders gets calm reminders for a complaint too. That is why one input has to be held back, never shown in the prompt. When it comes back wrong you are looking at a model that matched the surface of the examples instead of the rule behind them, and the fix is usually one more example on that edge rather than more words in the instruction. It memorized the shape; what you wanted was the rule."
+    }
+  ],
+  "flow": {
+    "title": "How examples do their work",
+    "steps": [
+      {
+        "label": "Pick representative inputs",
+        "caption": "Cover the common shapes; do not only pick the easy ones."
+      },
+      {
+        "label": "Write the correct output",
+        "caption": "The output has to be exactly what you want to ship."
+      },
+      {
+        "label": "Control the count",
+        "caption": "Two to five is enough; more mostly eats context."
+      },
+      {
+        "label": "Keep a check case",
+        "caption": "Verify with an input the prompt never showed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most effective way to use a handful of examples?",
+    "options": [
+      "Pairs that cover the cases that keep breaking",
+      "A dozen examples that look alike",
+      "Outputs only, with no inputs"
+    ],
+    "answer": 0,
+    "explain": "A dozen similar examples teaches one shape: they spend context and pull the model toward matching that shape, so a new input still comes back wrong. Outputs without inputs removes the mapping entirely, leaving the model to guess the format with no idea which input produces which output, which is worse than no examples at all. Pairs that cover the cases that break are the ones that change behavior, because the model learns where the boundaries are instead of what the average looks like."
+  }
+}

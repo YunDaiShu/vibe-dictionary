@@ -1,0 +1,56 @@
+{
+  "slug": "fake-scarcity",
+  "question": "The page says only 2 left and the number never moves. Why does that put people off?",
+  "definition": "Fake scarcity manufactures urgency with a stock count or a countdown that does not reflect anything real.",
+  "example": "A product page reads only 2 left, and ten refreshes later it still reads 2. A limited-offer timer reads 23 hours 59 minutes and resets to 23 hours 59 minutes on every reload, so it can never reach zero and never has to be taken down. It takes one refresh to notice, and once a visitor has noticed, every other number on the page becomes suspect, including the price and the guarantee. Replacing both with a stock count that drops when something sells and a real closing time for the offer costs a little conversion and brings returns and complaints down with it.",
+  "summary": "A scarcity message is only worth what its data source is worth. Real stock, a real deadline, and nothing shown at all when there is no data behind it.",
+  "prompts": {
+    "vague": "Growth wants a countdown timer and an only-2-left badge on every product page. I am not comfortable, but I cannot say why in a way that lands.",
+    "precise": "Goal: decide whether a scarcity message can be shown at all. Boundaries: cover the data behind the count and the timer, and what to display without it; do not change the checkout flow. Acceptance: give the test that separates a real count from an invented one; say what a countdown has to be computed from; state what to show when there is no underlying data."
+  },
+  "points": [
+    {
+      "title": "Scarcity needs a data source",
+      "body": "A remaining count is a claim about inventory, so it has to be read from inventory and fall by one when one sells. A number typed into a template survives two page refreshes, which is all the evidence a visitor needs, and the damage is not limited to that badge. Once a page is caught inventing a number, the price, the delivery estimate and the refund policy become claims from the same source and get read with the same suspicion. The rule that follows is simple to apply and hard to argue with: if there is no stock data behind the line, the line does not render, and an empty space is more credible than a figure nobody can check."
+    },
+    {
+      "title": "A countdown must point at a real moment",
+      "body": "A timer that resets on reload is describing a permanent 24 hours, and the second visit exposes it. Compute the remaining time from the offer's actual closing instant instead of from the moment of the request, and take the message down when that instant passes. This is the version that can be checked by anyone, because the closing time is fixed and two people see the same clock running down. It also costs less to maintain, since an offer that has genuinely ended stops advertising itself without anyone remembering to remove the badge."
+    },
+    {
+      "title": "Short-term numbers do not buy repeat orders",
+      "body": "Invented urgency does lift immediate orders a little, which is why it keeps getting proposed. What it costs is returns and complaints from people who felt pushed, and a smaller share of the next purchase from people who now check the page before believing it. A returning buyer who has already been hurried once arrives sceptical, and scepticism is expensive to undo because it is aimed at the whole page rather than at the one badge that started it. There is a cheap pre-launch test for all of this: switch the scarcity data off and look at the page. If it still makes a coherent case for buying, the message was decoration. If it collapses, the page was standing on the claim."
+    }
+  ],
+  "flow": {
+    "title": "Where a real message and an invented one part",
+    "steps": [
+      {
+        "label": "Where the number comes from",
+        "caption": "Live inventory or a value typed into a template."
+      },
+      {
+        "label": "Whether it can change",
+        "caption": "A real count falls by one when one sells."
+      },
+      {
+        "label": "What the deadline is",
+        "caption": "A fixed closing instant rather than a reset on every load."
+      },
+      {
+        "label": "Show nothing without data",
+        "caption": "An absent line beats an invented figure."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most direct way to tell whether a scarcity message is fake?",
+    "options": [
+      "Whether the number comes from real stock and a real closing time",
+      "What colour the badge is",
+      "Whether the badge has an animation"
+    ],
+    "answer": 0,
+    "explain": "The credibility of a scarcity claim rests entirely on where its numbers come from. Real inventory changes as items sell, and a real closing time is the same instant for every visitor and does not move when the page is reloaded, so both can be checked by anyone in a few seconds. Colour and animation are presentation, and neither can turn an invented count into a true one or a true one into an invented one, which is why restyling the badge is not a fix for the underlying problem. Everything else on the page inherits the verdict, since a visitor who catches one invented number stops believing the rest."
+  }
+}

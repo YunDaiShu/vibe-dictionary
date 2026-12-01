@@ -1,0 +1,56 @@
+{
+  "slug": "containing-block",
+  "question": "I set absolute positioning, so why is this thing sitting at the top of the page?",
+  "definition": "A containing block is the rectangle a positioned or percentage-sized element measures against, and it comes from the nearest ancestor that establishes one.",
+  "example": "A tooltip written with right: 0 flies off to the top right corner of the screen, because no ancestor between it and the page has a position other than static, so the reference became the initial containing block. Add relative to the card and the tooltip snaps to the card's top right corner with the same offset values. Nothing about the tooltip changed, which is the whole lesson: what moved was the rectangle it was measuring from.",
+  "summary": "The nearest positioned ancestor decides the reference, and percentage sizes and floating offsets are all measured against it. A transform on an ancestor starts a new one.",
+  "prompts": {
+    "vague": "Absolute positioning means positioning against the page, right, so right 0 puts it on the right?",
+    "precise": "Goal: correct the reference the tooltip positions against. Boundaries: adjust only the ancestor positioning, keep the tooltip offsets, add no wrapper element. Acceptance: the tooltip sits at the card's top right; it follows the card while scrolling; it lands in the same place on cards of different widths; no horizontal overflow appears."
+  },
+  "points": [
+    {
+      "title": "The nearest positioned ancestor decides",
+      "body": "An absolutely positioned box looks for the closest ancestor whose position is not static, not for its parent. If the parent is unpositioned and the grandparent is too, the search keeps climbing until it reaches the initial containing block and the tooltip lands in a corner of the page. That is why the fix is almost always one line on a container rather than arithmetic on the offsets: the numbers were right, and the rectangle they referred to was wrong."
+    },
+    {
+      "title": "Percentage sizes read from it too",
+      "body": "width: 50% resolves against the containing block, so the same 50% produces completely different widths once that block changes. The symptom usually appears right after someone adds positioning to a wrapper: every child that uses percentages for width, padding or offsets suddenly changes size, and nothing in those children was edited. So when a layout shifts without a matching change, check whether the containing block moved before touching the children."
+    },
+    {
+      "title": "transform starts a new reference",
+      "body": "Give an ancestor a transform, a filter, a perspective, a translate, or a will-change naming one of those, and it becomes the containing block for its positioned descendants, so an overlay that used to escape to the page is now confined inside it. This is the usual reason a dropdown or a tooltip gets clipped by a card, and it is why the search order when debugging a misplaced overlay is self, then position, then transform, filter and will-change on the way up. Fix the ancestor rather than the overlay."
+    }
+  ],
+  "flow": {
+    "title": "Where the containing block comes from",
+    "steps": [
+      {
+        "label": "Find the nearest positioned ancestor",
+        "caption": "relative on a card is the usual answer."
+      },
+      {
+        "label": "Fall back to the page",
+        "caption": "With no such ancestor, the initial containing block takes over."
+      },
+      {
+        "label": "Percentages follow it",
+        "caption": "Width, height and offsets all resolve against that rectangle."
+      },
+      {
+        "label": "A transform changes it",
+        "caption": "A transformed element becomes a reference of its own."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What decides the containing block of an absolutely positioned element?",
+    "options": [
+      "The nearest ancestor that establishes one, which may be further up than the parent",
+      "Its direct parent element, whatever that parent's position is",
+      "The viewport, in every case"
+    ],
+    "answer": 0,
+    "explain": "The direct parent is the wrong guess whenever the parent is static, which is the common case: the search continues up the tree and the element ends up measuring against something several levels away, and that is precisely how an overlay escapes to a corner of the page. The viewport is only the answer when nothing on the way up establishes a block, and a transform or a filter on any ancestor changes the answer even then. The nearest establishing ancestor is the rule that covers all three situations."
+  }
+}

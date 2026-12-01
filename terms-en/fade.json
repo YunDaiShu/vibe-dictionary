@@ -1,0 +1,56 @@
+{
+  "slug": "fade",
+  "question": "For something appearing and disappearing, why is a fade the safest choice?",
+  "definition": "A fade is an appear and disappear built on changing opacity, which makes it the most restrained transition available.",
+  "example": "A toast fades in over 200 milliseconds and fades out over the same 200. A dialog and its overlay fade in together within a frame of each other, so the two read as one object arriving rather than as a panel landing on a darkened screen that got there first.",
+  "summary": "Opacity only, no movement and no scale, which is why it distracts the least. Remove the element after the fade so it stops eating clicks, keep the in and out durations equal, and honour the reduced-motion preference.",
+  "prompts": {
+    "vague": "Add a fade in and out to this.",
+    "precise": "Goal: one fade in and out for a single element. Boundaries: opacity only; no library; do not combine it with movement. Acceptance: about 200 milliseconds; entrance and exit symmetric; the transition touches nothing outside the element; it becomes instant under the reduced-motion preference."
+  },
+  "points": [
+    {
+      "title": "The most restrained transition there is",
+      "body": "Only opacity changes, so nothing moves, nothing resizes and the eye is not asked to follow anything across the screen. That restraint is the reason it is the default for appearing and disappearing, and the reason it is also the most predictable to run: no layout is recalculated on every frame and there is no position to animate, so the same code behaves the same way on a phone and on a desktop. Anything else, a slide, a scale, a bounce, is a choice to add movement to a moment that did not need it."
+    },
+    {
+      "title": "Take the element out after the fade",
+      "body": "Visually gone is not gone: an element at zero opacity still occupies its place in the layout and still swallows clicks meant for whatever is underneath. So the fade out ends with the element removed from the document flow, and the removal goes after the animation rather than during it, hooked to the end of the transition or to a timer that matches the duration. Doing it in the other order cuts the animation off at full visibility, which is the small glitch people notice without being able to name."
+    },
+    {
+      "title": "Symmetric in and out, from one value",
+      "body": "A fade in of 200 milliseconds with a fade out of 80 reads as something that arrives slowly and leaves in a hurry, which is the wrong story for a toast and an odd one for anything else. Both durations therefore come from one shared value, so the symmetry is a property of the code rather than a coincidence someone has to keep remembering. With one value, tuning it is a single edit, and the pair cannot drift apart the way two literals in two rules do after a few months of small adjustments."
+    }
+  ],
+  "flow": {
+    "title": "One fade, start to finish",
+    "steps": [
+      {
+        "label": "Fade in",
+        "caption": "Opacity from 0 to 1 over the shared duration."
+      },
+      {
+        "label": "Stay",
+        "caption": "The content is readable and clickable while it is visible."
+      },
+      {
+        "label": "Fade out",
+        "caption": "Opacity from 1 to 0 over the same duration."
+      },
+      {
+        "label": "Remove",
+        "caption": "The element leaves the document once the fade has finished."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the strongest argument for a fade over other transitions?",
+    "options": [
+      "It distracts the least and behaves the same on every platform",
+      "It looks the most impressive",
+      "It runs faster than any other transition"
+    ],
+    "answer": 0,
+    "explain": "Opacity alone asks nothing of the viewer and depends on nothing exotic in the engine, so a fade is both the least distracting transition and the one whose timing you can predict across devices. Looking impressive is the opposite goal, and a transition chosen to be noticed is competing for attention with the content it is introducing, which is why the flashier option loses in a product interface rather than in a demo. Raw speed is not the argument either: a short slide can measure as cheap as a fade, and the reason to pick the fade is that it changes nothing except visibility, not that some other transition would be slower."
+  }
+}

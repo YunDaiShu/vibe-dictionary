@@ -1,0 +1,56 @@
+{
+  "slug": "gray-release",
+  "question": "I want the new version to serve 5% of users first so a problem cannot hit everyone. How is that built?",
+  "definition": "A canary release serves a small slice of traffic with the new version first, then widens the slice once the metrics hold.",
+  "example": "Stable bucketing either holds or it does not, and one run shows which. Take 100,000 users, bucket them by hash(userId) % 100 and release to the first 5 buckets: 5,008 users both times, identical. Switch to Math.random() < 0.05 and the two runs give 5,056 and 5,001, with the same person flipping versions on a refresh. The 100 buckets average about 1,000 users each, smallest 953 and largest 1,037, which is even enough to widen to 10% and then 50%.",
+  "summary": "One user always lands in one bucket, the dial goes back to 0% when something breaks, and the metrics are two comparable numbers written before the rollout.",
+  "prompts": {
+    "vague": "We are scared to ship to everyone at once. Can we try it on a small group of users first?",
+    "precise": "Goal: design a rollout that is observable and reversible at any moment. Boundaries: change only the traffic percentage; leave the business logic alone; a rollback switch is mandatory. Acceptance: say which dimension the bucketing uses; give the cadence for raising the percentage and the metrics watched at each step; demonstrate returning to 0% in one move when something goes wrong."
+  },
+  "points": [
+    {
+      "title": "The bucketing has to be stable",
+      "body": "The check is to bucket the same population twice and compare. hash(userId) % 100 returns an identical result both times, because the bucket is a function of the identifier. Math.random(), or a per-request probability, gives 5,056 and 5,001, and the same person bounces between versions on every refresh, which turns every bug report into an argument about which build they saw. The stronger test is one userId computed ten times, which must give one bucket number, followed by a look at the distribution: across 100 buckets, a minimum of 953 and a maximum of 1,037 says the hash is not leaning to one side."
+    },
+    {
+      "title": "There has to be a dial",
+      "body": "The two ways out of a bad release differ by an order of magnitude. With a percentage dial, a problem in that 10% is handled by returning the percentage to 0: the blast radius is the 10%, and no deploy is involved, because the weight is a plain number in the configuration and changing it is changing one number. Without a dial, the only move is a full rollback, which swaps the whole version, gives users on the new build a blip, and takes minutes to complete. What the practice buys is not trying it on a few people, it is the ability to shrink the consequence from a version to a percentage."
+    },
+    {
+      "title": "Settle the metrics beforehand",
+      "body": "Rolling out without metrics produces scenes like this one: the new build moves P95 from 118 ms to 121 ms, whoever is on call rolls back on the spot, and afterwards finds the old version also running at 121 ms in the same window. The round trip was wasted and two hours of canary data went with it. Two comparable numbers with thresholds, decided before the rollout, turn that moment into a lookup: the error rate against the baseline, and the completion rate of the core conversion. Then whether to retreat is a value comparison rather than a debate between two people reading the same chart differently."
+    }
+  ],
+  "flow": {
+    "title": "How the percentage climbs",
+    "steps": [
+      {
+        "label": "1% of traffic",
+        "caption": "Confirm nothing breaks; error rate level with the old build."
+      },
+      {
+        "label": "10%",
+        "caption": "Watch latency and the business metrics."
+      },
+      {
+        "label": "50%",
+        "caption": "Continue only while nothing degrades."
+      },
+      {
+        "label": "Back to 0% on trouble",
+        "caption": "A movable percentage is the whole point."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most critical precondition for a canary release?",
+    "options": [
+      "The percentage can be returned to 0% at any moment",
+      "The new version is faster, so users will not notice the switch",
+      "Users do not know they are in the canary group"
+    ],
+    "answer": 0,
+    "explain": "Being faster is not insurance: a canary exists to catch unknown failures in a new version, and a quicker build can still write corrupted rows. Users not knowing is the normal state of a canary rather than a condition for it, since nobody announces a full release either. The test is what happens at the moment something breaks, and if the percentage cannot go back to 0, every earlier step from 1% to 10% has only split one incident into several."
+  }
+}

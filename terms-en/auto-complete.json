@@ -1,0 +1,56 @@
+{
+  "slug": "auto-complete",
+  "question": "Two characters into the search box and a list drops down. How do I make that help without getting in the way?",
+  "definition": "Auto complete offers candidates while the reader types and puts the chosen one back into the field.",
+  "example": "Type cac into a search box and three suggestions appear: cache, cache invalidation, cache stampede. Two presses of the down arrow and one Enter later the field holds cache stampede and the search runs on it, with the pointer never moving. The panel hangs off the field and flips above it when the viewport has no room below, so the list is never sliced in half at the edge of the screen.",
+  "summary": "A short ranked list, reachable from the keyboard and the mouse alike, with focus staying in the field the whole time. It is a shortcut to the answer, not a second page of results.",
+  "prompts": {
+    "vague": "Add suggestions to the search box, something that pops up while typing, keyboard would be nice.",
+    "precise": "Goal: a search field that offers candidates as you type. Boundaries: local filtering only, at most 8 rows, no library. Acceptance: the panel opens on input; arrow keys move the highlight; Enter fills the field and runs the search; Esc closes the panel; the panel sits against the field, not mid-screen; the candidates are readable by a screen reader, which announces how many there are."
+  },
+  "points": [
+    {
+      "title": "Few suggestions, best first",
+      "body": "Eight is the practical ceiling; past that the panel becomes a second results list and the reader starts reading rather than choosing. Order matters more than the count: an exact match on what was typed goes first, then prefix matches, then the rest. Reading eight rows takes a glance, reading twenty is a task, and a reader who has to work at the panel will skip it and submit the half-typed query instead."
+    },
+    {
+      "title": "Keyboard and mouse get the same rights",
+      "body": "Down and up move the highlight, Enter accepts, Esc closes without accepting, and clicking a row does exactly what Enter does. Announcing itself as a listbox of options is what makes the panel usable without sight: the screen reader can say how many candidates there are and read the highlighted one as it changes, which a stack of plain divs never does. Picking a row should also start the search, because a second click after the choice is one interruption too many."
+    },
+    {
+      "title": "Focus stays in the field",
+      "body": "The panel is an assistant, so keyboard focus belongs to the input and keeps belonging to it while the list is open. Typing continues to filter, the list updates under the cursor, and the sentence in progress is never broken. Anything that moves focus into the list turns every further keystroke into a navigation problem, and the reader has to find their way back into the box before they can finish the word they were on."
+    }
+  ],
+  "flow": {
+    "title": "One suggestion, picked",
+    "steps": [
+      {
+        "label": "Typing",
+        "caption": "The reader types into the field and focus stays exactly there."
+      },
+      {
+        "label": "Filtering",
+        "caption": "Candidates are matched locally, exact match first."
+      },
+      {
+        "label": "Showing",
+        "caption": "The panel holds at most 8 rows and flips at the viewport edge."
+      },
+      {
+        "label": "Filling in",
+        "caption": "Enter or a click writes the choice back and runs the search."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How many suggestions should the panel show at once?",
+    "options": [
+      "Eight at most, ordered by relevance",
+      "Twenty, so there is something for every taste",
+      "Every match, so nothing is hidden"
+    ],
+    "answer": 0,
+    "explain": "Twenty rows turns a shortcut into a reading task, and the reader who wanted to type four characters now has to scan down a column to find what they already had in mind. Showing every match is filtering with the filtering taken out, which is the one thing the feature exists to do; at that point the panel is the results page arriving early. The purpose of the list is to save keystrokes, so each row it adds has to be more likely than the next keystroke would be, and eight ranked rows is roughly where that stops being true."
+  }
+}

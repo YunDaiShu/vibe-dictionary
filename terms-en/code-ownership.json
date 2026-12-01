@@ -1,0 +1,56 @@
+{
+  "slug": "code-ownership",
+  "question": "Nobody dares change this directory and nobody knows who to ask. What do we do?",
+  "definition": "Code ownership names a responsible reviewer for each directory, so a change has a person attached to it before it merges.",
+  "example": "Payment reviews sit untouched for two weeks because no reviewer is named anywhere. Write one line into CODEOWNERS, contracts/ @dana @ravi, and switch on Require review from Code Owners in the branch protection rule. The next pull request touching that directory arrives with both names already in the reviewer field. Do not trust the file because it exists: open a pull request that changes a single file there and read the reviewer list. If the names are missing, either the pattern does not match or the repository is reading a different CODEOWNERS, since GitHub looks in .github/, in the repository root and in docs/, searches in that order, and uses only the first one it finds.",
+  "summary": "Putting a directory under a named reviewer turns an open-ended wait into a queue with an owner. It defines who must approve a change, not who is allowed to commit one.",
+  "prompts": {
+    "vague": "Two pull requests on the payment module have been waiting a week. I do not know who is supposed to look at them.",
+    "precise": "Goal: describe a mechanism that names an approver per directory. Boundaries: cover the ownership file, naming the owners and wiring it into review; do not change who has write access. Acceptance: state what the file decides and what it deliberately does not; explain why a second owner is needed and how the split is chosen; give a check that the file is actually in effect."
+  },
+  "points": [
+    {
+      "title": "Ownership is a duty, not a permission",
+      "body": "The ownership file answers who has to approve, not who may push. Those two questions have to stay separate in the process: anyone on the team can open a pull request against any directory, and the only difference is that a change under a named directory needs approval from one of its owners before it merges. GitHub reads exactly three locations, .github/CODEOWNERS, the repository root and docs/CODEOWNERS, in that order, and takes the first that exists. The other two are dead text even when somebody has written them. That single rule collapses two complaints into one question, because we added the file and why was nobody requested become the same bug. For choosing the names, do not guess: git shortlog -sn --since='180 days ago' -- contracts/ lists the people who actually changed that directory, which beats an organisation chart."
+    },
+    {
+      "title": "Two names per directory",
+      "body": "A directory with one owner fails most often while that person is on holiday, not after they leave. The shape is predictable. Four pull requests pile up on one name over a fortnight, the first is stuck by day three, and someone starts working around it, merging now with a promise that the owner will look afterwards, and afterwards never arrives. A backup halves the worst-case wait for the price of one more handle in the file. Choose the backup for their ability to read the code, not their rank. A department head listed to fill the slot is not a backup, because they will neither review it nor want to, and the wait on the primary is unchanged."
+    },
+    {
+      "title": "Too fine a grain stops working",
+      "body": "Granularity and effectiveness pull in opposite directions. Split by business directory and a repository usually lands at three to eight units, each small enough that its owner remembers what it contains. Split by file and a few hundred files carry a few hundred names, nobody knows the extent of their own responsibility, and review requests read like a random assignment. There is a cheap test for the right grain: git log --format='%an' --since='90 days ago' -- . | sort | uniq -c | sort -rn | head. If the top ten authors account for most of a directory's changes, that directory is one unit and cutting it into five leaves five people each holding a corner. A subdirectory whose changes have stopped intersecting the parent is the real signal to split."
+    }
+  ],
+  "flow": {
+    "title": "How the ownership file is written and used",
+    "steps": [
+      {
+        "label": "Draw the boundaries",
+        "caption": "Cut along business edges rather than around individual people."
+      },
+      {
+        "label": "Name a primary and a backup",
+        "caption": "Two handles per directory, chosen from who actually commits there."
+      },
+      {
+        "label": "Wire it into review",
+        "caption": "Turn on the protection rule so a change requests its owners on its own."
+      },
+      {
+        "label": "Keep it current",
+        "caption": "When someone moves team, the file has to move with them."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a code ownership setup usually want two owners per directory?",
+    "options": [
+      "It stops review from blocking completely while the owner is away",
+      "It raises test coverage",
+      "It reduces the number of commits"
+    ],
+    "answer": 0,
+    "explain": "Coverage and commit counts both sit outside what ownership governs: coverage depends on how many tests were written and commit count depends on habit and branch policy, and neither has a causal link to whether a directory has a named reviewer. The backup targets one specific blockage. With a single owner, that person being away, travelling, on leave or eight time zones off stops every merge into the directory. A second name turns the only person who can approve into someone who usually can, and the directory keeps moving when the primary cannot answer."
+  }
+}

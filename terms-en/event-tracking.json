@@ -1,0 +1,56 @@
+{
+  "slug": "event-tracking",
+  "question": "We want to know whether anyone actually uses the feature. What is worth recording, and what is just noise?",
+  "definition": "Event tracking writes down the few actions a product cares about, in a shape its questions can be answered from later.",
+  "example": "One event for the export button. The name says what a person did, export_click, and it carries four things: which user, what time, which page, and how the export ended. The share of people who pressed it and the share who got a finished file are both one division away from that, and neither number needs another release to start collecting.",
+  "summary": "A question comes first and the event is written to answer it. The name should be readable without a key, the properties should be few enough that someone slices by each of them, and the definition of the resulting metric lives in one place.",
+  "prompts": {
+    "vague": "Add some tracking so we can see whether people use this feature.",
+    "precise": "Goal: design the tracking for one feature. Boundaries: a single event, no analytics platform introduced; nothing recorded that no question asks for. Acceptance: the event name reads as action plus object; every property maps to a question someone will ask; user and timestamp are present; the metric definition is written down; the privacy position on identifiers is stated."
+  },
+  "points": [
+    {
+      "title": "A question first, then an event",
+      "body": "If the question cannot be written as a sentence with a number in it, the event will collect something nobody asks about. Did the people who opened the export dialog finish an export answers a decision; e1 fired says nothing at all. Instrumenting first and looking for questions afterwards is how a warehouse fills with tables that get joined once and never again, and the cost is not storage but the argument that follows every reading of the number."
+    },
+    {
+      "title": "Name the event after what happened",
+      "body": "export_click is readable a year later by somebody who did not write it; e1 needs a spreadsheet to decode. One convention for the whole team, action then object, and every event in a single table that goes through review with the feature it belongs to. That table is also where ownership lives: an event with no name next to it is an event that will quietly stop firing during a refactor and be noticed three months later."
+    },
+    {
+      "title": "Every property has to earn its column",
+      "body": "Each property should be a dimension somebody will slice by, and the number that stays useful in practice is around five. Ten properties nobody reads are rows in the warehouse that no query joins, and they carry a second cost: the more a team is allowed to add for free, the less anyone argues about whether a reading means anything. The metric definition goes into one written place at the same time, because two versions of the same percentage is worse than no percentage at all."
+    }
+  ],
+  "flow": {
+    "title": "One event, from the click to the chart",
+    "steps": [
+      {
+        "label": "Trigger",
+        "caption": "The person does the thing; the handler fires one named event."
+      },
+      {
+        "label": "Assemble",
+        "caption": "User, time, page and outcome get attached, and nothing else does."
+      },
+      {
+        "label": "Send",
+        "caption": "Off to the analytics endpoint, batched if the client library does it."
+      },
+      {
+        "label": "Answer",
+        "caption": "The event becomes a rate that settles the question from the review."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What has to be settled before the first line of tracking code is written?",
+    "options": [
+      "The product question the number is supposed to answer",
+      "Which analytics vendor to buy",
+      "Where in the click handler the call should sit"
+    ],
+    "answer": 0,
+    "explain": "Choosing a vendor settles where the data lands and nothing about what it means, and a platform full of e1, e2 and e3 answers no question at all, which is the failure mode this entry is about. The position inside the handler is the last decision, not the first: the same line can be placed perfectly and still record a name nobody can read. The question decides the name, the name decides the properties, and the properties decide whether the chart at the end is worth opening. It is also the only one of the three that cannot be retrofitted, since the history that was never recorded cannot be reconstructed later."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "back-top",
+  "question": "That small button in the bottom corner of a long page: when should it show, and when should it hide?",
+  "definition": "Back to top is a floating control that returns the reader to the start of a long page.",
+  "example": "On a long list, the control appears once the reader has scrolled past about one screen, scrolls smoothly back up when it is pressed, and disappears again on arrival at the top. The button keeps clear of the footer and never sits on top of the submit button, and on a narrow screen it shrinks rather than covering the last row of the list. It answers one question, which is whether the reader has gone far enough down to want a way back.",
+  "summary": "It appears past one screen, hides when the reader is back at the top, and stays out of the way of the content. A small control that does one thing, reachable by keyboard as well as by mouse.",
+  "prompts": {
+    "vague": "Add a back to top button, scrolling up, and do not let it cover anything.",
+    "precise": "Goal: one floating control that returns to the top. Boundaries: that control only, shown after one screen of scrolling, no library. Acceptance: it appears past one screen; pressing it scrolls back smoothly; it hides at the top; it can be focused and triggered by keyboard; a screen reader announces it; nothing underneath is covered."
+  },
+  "points": [
+    {
+      "title": "Not before one screen",
+      "body": "A button on a page nobody has scrolled is decoration occupying a corner of the screen, and on a short page it is worse than that, because it offers a way back from somewhere the reader never left. Show it after roughly one screen of scrolling and hide it again on arrival at the top, so both the appearance and the disappearance carry meaning. The scroll listener goes in with passive set, since it never calls preventDefault and should not hold up the browser's scrolling thread."
+    },
+    {
+      "title": "Keep off the content",
+      "body": "The bottom right corner is where the last row of a list sits and where forms put their submit button, so the control has to be small enough and placed so it covers neither. On narrow screens, shrink it or let it fade until touched, and leave space at the end of the page so the footer is not the thing it hides. The test is not the layout on your own monitor: scroll to the very bottom of the longest page in the site on the narrowest screen you support and look at what the button is sitting on."
+    },
+    {
+      "title": "Keyboard has to reach it",
+      "body": "A control that only a mouse can reach is missing for everyone who navigates with a keyboard, and the fix is not extra work: use a real button, give it a name a screen reader can read out, and it takes focus with Tab and fires with Enter. After the jump, move focus to the top of the page or to the heading, otherwise the keyboard user is returned visually and left in the same place in the tab order, which is the second half of the job. Check it by unplugging the mouse."
+    }
+  ],
+  "flow": {
+    "title": "One full trip back to the top",
+    "steps": [
+      {
+        "label": "Scroll",
+        "caption": "The page moves past about one screen."
+      },
+      {
+        "label": "Appear",
+        "caption": "The control fades in at the bottom right."
+      },
+      {
+        "label": "Press",
+        "caption": "A click, or Enter on the focused button."
+      },
+      {
+        "label": "Return",
+        "caption": "Smooth scroll to the top, then the control hides."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When should this control be on the screen?",
+    "options": [
+      "After the reader has scrolled past about one screen",
+      "As soon as the page finishes loading",
+      "At all times, so it is always available"
+    ],
+    "answer": 0,
+    "explain": "Showing it on load puts a control in the corner before there is anything to go back from, and on a page shorter than the screen it offers a trip to a place the reader is standing in. Showing it always has the same problem plus a permanent one, since it covers the corner of the content for the entire visit. Past one screen the cost of scrolling back is real, which is the moment the control starts earning its corner."
+  }
+}
