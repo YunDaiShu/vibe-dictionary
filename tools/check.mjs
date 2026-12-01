@@ -97,6 +97,18 @@ const enStrings = (v, out = []) => {
   return out;
 };
 const HAN = /[\u4e00-\u9fa5]/;
+// further 条目的地址/标签判定：中文 terms/ 与英文 terms-en/ 吃同一个字段、同一份规则，
+// 所以只此一处——下面两段（英文守卫 + 中文侧那一段外链守卫）都调它，不各写一份。
+// 只判「机器能确定是错的」；「链接讲不讲这条词条」要靠抓正文数关键词，机检管不到。
+const furtherShapeFault = (item) => {
+  const url = item && item.url;
+  const label = item && item.label;
+  if (typeof url !== 'string' || !/^https:\/\/[^\s]+$/.test(url)) return '外链不是绝对 https 地址';
+  if (typeof label !== 'string' || !label.trim()) return '外链缺少标签';
+  return '';
+};
+// 已经过英文守卫逐条判过形状的文档：下面共用的外链守卫不再重复报同一处缺陷
+const enDocs = [];
 for (const f of enFiles) {
   let e;
   try { e = JSON.parse(fs.readFileSync(path.join(EN_DIR, f), 'utf8')); }
@@ -117,8 +129,22 @@ for (const f of enFiles) {
   if (!Array.isArray(eq.options) || eq.options.length !== 3) enFail(f, 'quiz.options 必须恰好 3 个，实际 ' + (Array.isArray(eq.options) ? eq.options.length : '缺失'));
   else if (!Number.isInteger(eq.answer) || eq.answer < 0 || eq.answer > 2) enFail(f, 'quiz.answer 必须是 0/1/2 的整数且指向存在的选项，实际 ' + JSON.stringify(eq.answer));
   if (!eq.explain || !eq.explain.trim()) enFail(f, 'quiz.explain 不能为空');
+  // 延伸阅读（further）：英文页把它直接渲染成列出外链的区块，形状不对就是半页空壳。
+  // 这里允许它缺席（字段缺失＝这一条没有延伸阅读，区块整块不渲染），但一旦写了就按
+  // 「[{label, url}] 数组、键不多不少、url 绝对 https、label 非空且不含汉字」逐条守住。
+  if ('further' in e) {
+    if (!Array.isArray(e.further)) enFail(f, 'further 必须是 [{label, url}] 数组，实际是 ' + typeof e.further);
+    else for (const [i, it] of e.further.entries()) {
+      const keys = it && typeof it === 'object' && !Array.isArray(it) ? Object.keys(it).sort().join(',') : '';
+      if (keys !== 'label,url') { enFail(f, 'further[' + i + '] 只应有 label 与 url 两个键（实际 ' + (keys || typeof it) + '）'); continue; }
+      const fault = furtherShapeFault(it);
+      if (fault) enFail(f, 'further[' + i + ']：' + fault);
+      if (HAN.test(it.label)) enFail(f, 'further[' + i + '].label 含中文汉字：「' + it.label.slice(0, 24) + '」');
+    }
+  }
   const han = enStrings(e).filter((s) => HAN.test(s));
   if (han.length) enFail(f, '面向读者的文字里有 ' + han.length + ' 处中文汉字：「' + han[0].slice(0, 24) + '」');
+  enDocs.push({ where: 'terms-en/' + (e.slug || f.replace(/\.json$/, '')), list: e.further, shapeDone: true });
 }
 say('英文词条合规', enFiles.length + ' 条' + (enBad === 0 ? '全部合规' : ' · ' + enBad + ' 处问题'));
 
@@ -289,29 +315,31 @@ for (const f of pages) {
   }
 }
 // further 守卫：这一组形状以前完全没有校验，30 余条错配因此长期存在。
-// 只判「机器能确定是错的」；「链接讲不讲这条词条」要靠抓正文数关键词，机检管不到。
+// 中文 terms/ 与英文 terms-en/ 吃同一个字段，所以共用这一份判定（地址/标签走 furtherShapeFault，
+// 上面的英文守卫也调它）；英文文档的形状已在那里逐条报过，这里只补它没管的三件事。
 let fBad = 0;
-let fEmpty = 0;
 let fIndexLike = 0;
 // 目录页形态：路径以这些栏目根结尾，通常只列子页、不讲解正文。只报数不判失败，
 // 因为个别文章 URL 天生就长这样（NN/g 的文章都以 / 结尾）。
 const INDEX_TAIL = /\/(Understanding|Techniques|Tutorials|articles|blog|docs|guide|patterns|concepts|learn)\/?$/i;
-for (const t of terms) {
-  const list = Array.isArray(t.further) ? t.further : [];
-  if (list.length === 0) { fEmpty++; continue; }
+const furtherDocs = terms.map((t) => ({ where: t.slug, list: t.further, shapeDone: false })).concat(enDocs);
+for (const doc of furtherDocs) {
+  const list = Array.isArray(doc.list) ? doc.list : [];
   const seen = new Set();
   for (const [i, item] of list.entries()) {
-    const where = t.slug + '.further[' + i + ']';
-    const url = item && item.url;
-    const label = item && item.label;
-    if (typeof url !== 'string' || !/^https:\/\/[^\s]+$/.test(url)) { fBad++; problems.push('外链不是绝对 https 地址：' + where); continue; }
-    if (typeof label !== 'string' || !label.trim()) { fBad++; problems.push('外链缺少标签：' + where); }
-    else if (label.trim() === url.trim()) { fBad++; problems.push('外链标签直接写成网址：' + where); }
+    const where = doc.where + '.further[' + i + ']';
+    const fault = furtherShapeFault(item);
+    if (fault) { if (!doc.shapeDone) { fBad++; problems.push(fault + '：' + where); } continue; }
+    const { url, label } = item;
+    if (label.trim() === url.trim()) { fBad++; problems.push('外链标签直接写成网址：' + where); }
     if (seen.has(url)) { fBad++; problems.push('同一条词条内重复引用同一外链：' + where); }
     seen.add(url);
     try { if (INDEX_TAIL.test(new URL(url).pathname)) fIndexLike++; } catch { fBad++; problems.push('外链地址无法解析：' + where); }
   }
 }
+// 「无外链的词条」仍只数中文侧：英文侧 742 条里只有 1 条回填了 further（下一步才批量回填），
+// 混进来这个数字就看不出中文的进度
+const fEmpty = terms.filter((t) => !Array.isArray(t.further) || t.further.length === 0).length;
 say('外链形状（绝对地址 / 有标签 / 同条不重复）', fBad === 0 ? '全部合规' : fBad + ' 处问题');
 say('目录页形态的外链（仅报数）', fIndexLike + ' 条 · 无外链的词条 ' + fEmpty + ' 条');
 

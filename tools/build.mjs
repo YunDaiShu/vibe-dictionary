@@ -1974,9 +1974,10 @@ let EN_LABEL = new Map();
 
 /* 页内目录：只列这一页真的渲染出来的区块（main.js 的 initToc 要求每个锚点都有落点，
    缺一个就整块不生效）。短标签是给 76px 侧轨与 375 下的横条用的：
-   条数与中文侧同为 6 条，标题区（what）不进目录——它就在页面顶部，点了也不移动。 */
+   与中文侧的 TOC_ITEMS 同样按正文顺序排，references 只在有 further 的页面上出现；
+   标题区（what）不进目录——它就在页面顶部，点了也不移动。 */
 const EN_TOC_ITEMS = [['pre', 'Prereqs'], ['flow', 'Steps'], ['points', 'Points'],
-  ['prompts', 'Prompts'], ['quiz', 'Quiz'], ['related', 'Related']];
+  ['prompts', 'Prompts'], ['quiz', 'Quiz'], ['related', 'Related'], ['references', 'Sources']];
 
 /* 英文页纠错入口：与中文侧同一个 GitHub Issue 新建页，模板文字换成英文。
    链接一律指向存在的页面，所以 slug 走的是英文页自己的地址。 */
@@ -2041,8 +2042,22 @@ function enTermPage(zh, en, base) {
       + '<div class="learning-links">' + related.map((slug, i) => '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">'
         + '<span>' + (i + 1) + '</span><strong>' + esc(enName(slug)) + '</strong><b>→</b></a>').join('') + '</div></section>'
     : '';
+  // 延伸阅读：数据源是 terms-en/<slug>.json 的 further[]（形状与中文侧一致：[{label, url}]），
+  // 类名与中文侧同一套（references-section / reference-list / reference-link），标题走 UI_STRINGS.en.further。
+  // 缺字段或空数组时整块不出——空壳标题比没有区块更糟（读者点进去什么都没有）。
+  const furtherItems = (Array.isArray(en.further) ? en.further : []).map((f) => {
+    let host = '';
+    try { host = new URL(f.url).hostname.replace('www.', ''); } catch (e) { host = ''; }
+    return '<a class="reference-link" href="' + esc(f.url) + '" rel="noopener noreferrer" target="_blank">'
+      + '<span class="reference-title">' + esc(f.label) + '</span>'
+      + '<span class="reference-source">' + esc(host) + ' ↗</span></a>';
+  }).join('');
+  const referencesHtml = furtherItems
+    ? '<section class="references-section" id="references"><h2 class="section-title">' + esc(t.further) + '</h2>'
+      + '<div class="reference-list">' + furtherItems + '</div></section>'
+    : '';
   // 目录项只保留这一页真的出现的区块，顺序与正文一致
-  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, related: related.length > 0 };
+  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, related: related.length > 0, references: !!furtherItems };
   const toc = '<nav class="toc" aria-label="' + esc(t.toc) + '"><span class="toc__title">' + esc(t.toc) + '</span><ol class="toc__list">'
     + EN_TOC_ITEMS.filter(([id]) => hasSec[id])
       .map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
@@ -2081,6 +2096,7 @@ function enTermPage(zh, en, base) {
     + '<div class="prompt2__col prompt2__col--good"><b>Precise</b><p>' + esc(en.prompts.precise) + '</p></div></div></section>'
     + quiz
     + relatedHtml
+    + referencesHtml
     // 纠错入口：与中文侧同一个 GitHub Issue 新建页，只是模板文字换成英文
     + '<p class="term-issue">' + esc(t.issue) + ' <a class="term-issue__link" href="' + esc(enTermIssueHref(zh)) + '" target="_blank" rel="noopener">' + esc(t.issueLink) + '</a></p>'
     + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">' + t.zhPage + '</a></p>'
