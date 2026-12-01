@@ -138,7 +138,7 @@ const UI_STRINGS = {
         home: '首页', all: '全部词条', count: '条词条', copy: '收藏', copyMd: '复制为 Markdown',
         // 外壳（导航/搜索/页脚/主题色）的可见文案：全部走这里，页面里不再写死中文
         brandTag: '术语词典', navAria: '站点导航', searchAria: '搜索术语', langSwitch: '语言切换',
-        toTop: '回到顶部', sideAria: '分类导航',
+        toTop: '回到顶部',
         accentMenu: '切换主题色', accentGroup: '主题色', accentPrefix: '主题色：', accentCustom: '自定义', accentHue: '自定义主题色：色相',
         footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码' },
   en: { brand: 'Vibe Dictionary', navTerms: 'All terms', navAll: 'All', navFav: 'Saved', navTopics: 'Topics', navStyles: 'Styles',
@@ -160,7 +160,9 @@ const UI_STRINGS = {
         savedLede: 'Everything you save stays in this browser: nothing is uploaded and nothing is synced.',
         savedEmptyText: 'The English term rows do not have a save button yet. Terms you save on the Chinese pages show up here.',
         savedBrowse: 'Browse terms', allByCat: 'All terms by category', allGrouped: 'terms in English, grouped by category',
-        termsInEnglish: 'terms in English', zhPage: 'Chinese version →' },
+        termsInEnglish: 'terms in English', zhPage: 'Chinese version →',
+        // C 档散文页（about / support / start）的导航文案：只加英文键，zh 侧一个键都没动
+        startNav: 'Start here', aboutNav: 'About', supportNav: 'Support' },
 };
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
@@ -563,14 +565,13 @@ function seoHeadMeta(o) {
 }
 
 function layout(opts) {
-  const mainClass = opts.wide ? ' class="wide"' : '';
   const locale = opts.locale === 'en' ? 'en' : 'zh';
   const t = ui(locale);
   const langAttr = locale === 'en' ? 'en' : 'zh-CN';
   // 正文先成形，head 才能按本页真实出现的 class 决定要不要加载动效/风格预览两份派生 CSS
   const rest = layoutNav(opts, t, locale)
     + layoutTotop(t)
-    + layoutMain(opts, mainClass, t)
+    + layoutMain(opts)
     + layoutFoot(opts, locale);
   return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
@@ -707,23 +708,30 @@ function layoutTotop(t) {
   return '<button type="button" class="totop" data-to-top aria-label="' + t.toTop + '" hidden>' + ICONS.top + '</button>';
 }
 
-function layoutMain(opts, mainClass, t) {
-  return (opts.side ? '<div class="shell"><div class="side-wrap"><aside class="side" aria-label="' + t.sideAria + '">' + sideNav(opts.base, opts.current) + '</aside></div><main id="main" data-base="' + opts.base + '">\n' + opts.body + '\n</main>' + (opts.extra || '') + '</div>\n' : '<main id="main" data-base="' + opts.base + '"' + (opts.wide ? ' class="wide"' : '') + '>\n' + opts.body + '\n</main>' + (opts.extra || '') + '\n');
+/* 主区：只有一条路径。`opts.side` 那条「左栏 + .shell 外壳」的分支从来没有被任何页面打开过
+   （side: true 在全部产物里出现 0 次），连它的 CSS 一起删掉了——留着只会让人以为侧栏存在。 */
+function layoutMain(opts) {
+  return '<main id="main" data-base="' + opts.base + '"' + (opts.wide ? ' class="wide"' : '') + '>\n' + opts.body + '\n</main>' + (opts.extra || '') + '\n';
 }
 
 /* 页脚：三栏（品牌 / 分类 / 更多）+ 底行（最后更新 / GitHub）。
    全部数字来自构建数据，不写死：分类条数与词条总数取 terms、风格取 styles/*.json、
    动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。
    英文页同理只留落点：分类栏指向 10 个英文分类页，更多栏只列真有英文页的项
-   （风格库 / 动效 / 更新日志 / 起步路线 / 关于 / 支持 / RSS 都只在中文站存在，英文页脚不渲染）。 */
+   （风格库 / 动效 / 更新日志 / RSS 只在中文站存在，英文页脚不渲染；起步路线 / 关于 / 支持
+   已有英文散文页，按中文页脚的先后顺序补齐——中文侧「关于本站」「支持本站」本来就在「更多」栏，
+   主导航保持「全部词条 + 收藏」的浏览型入口，不把说明页塞进主导航）。 */
 function footHtml(base, locale) {
   if (locale === 'en') {
     const t = ui('en');
     const cats = EN_CATS.map((c) => '<li><a href="' + base + 'en/' + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a></li>').join('');
     const enMore = [
+      [t.startNav, base + 'en/start.html', ''],
       [t.allByCat, base + 'en/all.html', ''],
-      [t.navFav, base + 'en/favorites.html', ''],
       [t.searchTitle, base + 'en/search.html', ''],
+      [t.navFav, base + 'en/favorites.html', ''],
+      [t.aboutNav, base + 'en/about.html', ''],
+      [t.supportNav, base + 'en/support.html', ''],
       [t.sitemap, base + 'sitemap.xml', ''],
     ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
     return '<footer class="foot">'
@@ -1718,16 +1726,6 @@ function cardItem(t, base, catLabel) {
     + (thumb ? '<span class="card__thumb thumbbg--' + ((t.flow.mock && t.flow.mock.kind) || 'form') + '">' + thumb + '</span>' : '')
     + '<span class="card__en">' + esc(catLabel) + '</span></a></li>';
 }
-/* 左侧常驻分类导航：全部 + 每个分类的条数，当前项高亮 */
-function sideNav(base, current) {
-  const rows = ['<a class="side__item' + (!current ? ' is-on' : '') + '" href="' + base + 'index.html">全部<span>' + TOTAL_COUNT + '</span></a>'];
-  CAT_COUNTS.forEach((c) => {
-    const on = c.slug === current ? ' is-on' : '';
-    rows.push('<a class="side__item' + on + '" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a>');
-  });
-  return rows.join('');
-}
-
 /* 顶部的一排分类胶囊，带条数；当前分类高亮 */
 function catStrip(base, current) {
   const links = CAT_COUNTS.map((c) => {
@@ -1926,7 +1924,7 @@ function motionPage(groups, base) {
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
     + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
-  return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, page: 'home' });
 }
 
 /* ── 英文版：只为已有 terms-en/<slug>.json 的词条生成页面 ── */
@@ -1970,8 +1968,7 @@ function enTermPage(zh, en, base) {
     + quiz
     + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">' + t.zhPage + '</a></p>';
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
-  // side:false —— 侧栏是中文分类导航（10 个链接全指向中文分类页），英文站没有对应落点，整块不渲染
-  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: false, ogType: 'article' });
+  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, ogType: 'article' });
 }
 
 /* 英文站的一行词条：/en/index.html、/en/all.html、/en/<分类>/ 与搜索页共用同一个形态，
@@ -1990,7 +1987,7 @@ function enIndex(terms, enMap, base) {
     + '<header class="page-head"><h1>' + UI_STRINGS.en.brand + '</h1>'
     + '<p>' + EN_COUNT + ' terms in English, each with a one-line summary</p></header>'
     + '<ul class="tlist">' + items + '</ul>';
-  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true, side: false });
+  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true });
 }
 
 /* ── 英文站 B 档：中文站有、英文站缺的「机械可生成」页面（all / 10 个分类 / 搜索 / 收藏 / 404）──
@@ -2027,7 +2024,7 @@ function enAllPage(base) {
   const body = crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
     + enPageHead(t.navAll, t.allByCat, total + ' ' + t.allGrouped)
     + enChips(base, 'all') + sections;
-  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', wide: true, side: false });
+  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', wide: true });
 }
 
 /* 英文分类页：中文分类页的对应页（中文侧按二级分类分节 + 卡片网格，英文侧一列行列表——
@@ -2042,7 +2039,7 @@ function enCategoryPage(cat, group, base) {
     + enChips(base, cat)
     + '<ul class="tlist">' + group.map((x) => enTermRow(x, EN_MAP.get(x.slug), base)).join('') + '</ul>'
     + '<p class="block__note"><a href="' + base + cat + '/index.html">' + esc(t.zhPage) + '</a></p>';
-  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', wide: true, side: false, current: cat });
+  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', wide: true, current: cat });
 }
 
 /* 英文搜索页：索引仍是共用的 index.json（一份索引一个真源），渲染侧按 html lang 分叉：
@@ -2060,7 +2057,7 @@ function enSearchPage(base) {
     + '<p class="search-suggest"><span>' + esc(t.searchHot) + '</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">' + esc(t.searchIdle) + '</p>'
     + '<ul class="tlist" id="searchResults"></ul>';
-  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, side: false, extraAttrs: ' data-search-page' });
+  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, extraAttrs: ' data-search-page' });
 }
 
 /* 英文收藏页：英文词条行目前没有收藏按钮（A 档未做，加按钮属 C 档的卡片改造），
@@ -2078,7 +2075,7 @@ function enFavoritesPage(base) {
     + '<p class="fav-empty__actions"><a class="fav-browse-btn is-primary" href="' + base + 'en/index.html">' + esc(t.savedBrowse) + '</a></p>'
     + '</div>'
     + '<div id="favGrid" hidden></div>';
-  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', wide: true, side: false });
+  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', wide: true });
 }
 
 /* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
@@ -2268,7 +2265,7 @@ function stylesIndex(styles, groups, base) {
     side: groupSubNav(dims, '目录', '风格分组'),
     sideLabel: '风格分组',
   });
-  return layout({ title: '风格库 · ' + SITE_NAME, desc: 'Common 视觉风格库：最小主义、Bento、玻璃拟态等，每种附示例与使用场景。', path: '/styles/index.html', base, body, wide: false, side: false, page: 'home', current: '' });
+  return layout({ title: '风格库 · ' + SITE_NAME, desc: 'Common 视觉风格库：最小主义、Bento、玻璃拟态等，每种附示例与使用场景。', path: '/styles/index.html', base, body, wide: false, page: 'home', current: '' });
 }
 
 function reverseTerms(slug, terms) {
@@ -2336,7 +2333,7 @@ function stylePage(s, styles, base, terms) {
     + (relatedList ? '<section class="block card-block" id="related-terms"><h2>相关术语</h2><div class="related-links" aria-label="相关术语">' + relatedList + '</div></section>' : '')
     + (refs ? '<section class="block card-block"><h2>延伸阅读</h2><ul class="reflist">' + refs + '</ul></section>' : '')
     + '</div></div>';
-  return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, side: false, page: 'term', ogType: 'article' });
+  return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, page: 'term', ogType: 'article' });
 }
 
 
@@ -2355,7 +2352,7 @@ function categoryPage(cat, terms, group, base, locale) {
   const { html, shown } = subSections(cat, group, base);
   const sentinel = shown < group.length ? catSentinel(cat, base, group.length) : '';
   const body = catalogShell(cats, base, heading, html + sentinel, { links: true, active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
-  return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, side: false, current: cat, page: 'home' });
+  return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, current: cat, page: 'home' });
 }
 
 /* 分类页正文：每个二级分类一个 section，h2 带条数。
@@ -2401,7 +2398,7 @@ function allPage(terms, base, locale) {
   const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
   const sentinel = shown < terms.length ? catSentinel('all', base, terms.length) : '';
   const body = catalogShell(cats, base, heading, sections + sentinel, { active: 'all', crumb: [{ label: '全部词条' }] });
-  return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, side: false, current: '', page: 'home' });
+  return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home' });
 }
 
 /* 首版筛选：卡片数据属性。汉字数与 tools/check.mjs 同口径——递归统计除这些键外所有字符串里的汉字 */
@@ -2682,7 +2679,7 @@ function searchPage(terms, base, locale) {
     + '<p class="search-suggest"><span>常用</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">输入后显示结果</p>';
   const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true, crumb: [{ label: '搜索' }] });
-  return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, side: false, page: 'home', extraAttrs: ' data-search-page' });
+  return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, page: 'home', extraAttrs: ' data-search-page' });
 }
 
 /* 关于本站：讲清这个站是什么、内容标准、作者与制作方式，供搜索引擎与访客理解站点主题 */
@@ -2724,7 +2721,7 @@ function aboutPage(terms, groups, base) {
       '发现错误、想加词条，都可以到 <a href="https://github.com/YunDaiShu/vibe-dictionary/issues">GitHub Issues</a> 提，改动规范见仓库里的 CONTRIBUTING.md。',
       '代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。这个站不接广告，要花的也只是一条条写词条的时间，成本与「不做什么」都写在 <a href="' + base + 'support.html">支持本站</a>。')
     + '</article>';
-  return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + total + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + total + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', base, body, wide: false, page: 'home' });
 }
 
 /* 收藏页展示数据（favorites-data.json）：风格卡要的 slug/中文名/英文名/分类标签/详情 URL，
@@ -2801,7 +2798,7 @@ function favoritesPage(terms, base, locale) {
     sideLabel: '按分类查看收藏',
     subnav: groupSubNav(sideGroups, '收藏目录', '按分类查看收藏'),
   });
-  return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, page: 'home' });
 }
 
 /* 更新日志：一条 = 一次迭代（date / title / notes），结构对齐参考站的两栏布局。
@@ -2930,7 +2927,7 @@ function changelogPage(terms, base) {
     + '<div class="log__filters" role="group" aria-label="按类型筛选">' + filters + '</div></div>'
     + '<div class="log__timeline" data-log-timeline>' + months.map(monthHtml).join('') + '</div>'
     + '</div></div></article>';
-  return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出每一次迭代：新增了什么、改进了什么，以及当天收录的词条。', path: '/changelog.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出每一次迭代：新增了什么、改进了什么，以及当天收录的词条。', path: '/changelog.html', base, body, wide: false, page: 'home' });
 }
 
 /* ── 起步路线页（/start.html） ──────────────────────────────────────────
@@ -3012,7 +3009,7 @@ function startPage(data, terms, base) {
     + startGapHtml(data.gaps, nameOf, numbers, base)
     + '</article>';
   // page 取 home：顶栏、页脚、暗色变量都按 data-page="home" 出样式，换成新值会整块失样式
-  return layout({ title: data.pageTitle + ' · ' + SITE_NAME, desc: data.pageDesc, path: '/start.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: data.pageTitle + ' · ' + SITE_NAME, desc: data.pageDesc, path: '/start.html', base, body, wide: false, page: 'home' });
 }
 
 /* ───────────────────── 支持本站页（/support.html） ─────────────────────
@@ -3034,8 +3031,9 @@ const SUPPORT_LINKS = [
    不压缩、不缩放源文件——码面上每条边框都要能被相机分辨，识别率优先。
    width/height 写的是图片真实像素：图片懒加载前后先把位置占住，避免布局跳动。 */
 const DONATE_CODES = [
-  { src: 'assets/donate-wechat.png', alt: '微信赞赏收款二维码', label: '微信赞赏', width: 904, height: 904 },
-  { src: 'assets/donate-alipay.png', alt: '支付宝打赏收款二维码', label: '支付宝打赏', width: 753, height: 753 },
+  // label 是中文页的码名与 alt；labelEn 是英文支持页的码名与 alt（同一张图，两种语言的图注）
+  { src: 'assets/donate-wechat.png', alt: '微信赞赏收款二维码', label: '微信赞赏', labelEn: 'WeChat Pay tip code', width: 904, height: 904 },
+  { src: 'assets/donate-alipay.png', alt: '支付宝打赏收款二维码', label: '支付宝打赏', labelEn: 'Alipay tip code', width: 753, height: 753 },
 ];
 
 // 页面上的 GitHub 地址：账号是仓库 remote 与 Issues 链接里已经公开的事实，不再引别的身份信息
@@ -3241,7 +3239,238 @@ function supportPage(terms, base) {
     + supportSecHtml(c.pay, supportPayBlockHtml(c.pay, base) + supportHelpHtml(c.pay))
     + '</article>';
   // page 取 home：与 /start.html、/about.html 一致，顶栏、页脚、暗色变量都按 data-page="home" 出样式
-  return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, side: false, page: 'home' });
+  return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, page: 'home' });
+}
+
+/* ─────────────── 英文站散文页（/en/about、/en/support、/en/start） ───────────────
+   这三页不是中文页的逐句翻译：中文侧的章节编号、四字对偶、以及「（待填）」占位一律不搬。
+   版式与中文页共用同一套 CSS（.about / .support / .start 都在 catalog 分包里），
+   外壳走 layout(locale:'en')，所以这里只出内容与结构，不新增任何 CSS。
+   所有计数都由构建期数据填：EN_COUNT / EN_CATS / LAST_UPDATED，正文里不写死会漂的数字。 */
+
+/* 英文关于页：为什么做、给谁看、内容怎么组织、一条词条的标准、许可、怎么纠错。 */
+function enAboutPage(base) {
+  const toc = [
+    ['why', 'What this is for'], ['who', 'Who it is for'], ['how', 'How entries are organised'],
+    ['standard', 'What an entry holds'], ['licence', 'Licence'], ['errors', 'When something is wrong'],
+  ].map(([id, label]) => '<a href="#' + id + '">' + esc(label) + '</a>').join('');
+  const sec = (id, n, title, inner) => '<section class="about__sec" id="' + id + '">'
+    + '<h2><span>' + n + '</span>' + esc(title) + '</h2>' + inner + '</section>';
+  const p = (inner) => '<p>' + inner + '</p>';
+  const body = '<article class="about">'
+    + crumbHtml(base, [{ label: 'About' }], { locale: 'en' })
+    + '<header class="about__head">'
+    + '<p class="about__eyebrow">About</p>'
+    + '<h1>A dictionary you can read straight through</h1>'
+    + '<p class="about__lede">Every term gets a definition, an example you can picture, the words to hand an AI so it builds the thing correctly, and a question to check yourself with.</p>'
+    + '<p class="about__meta">' + esc(EN_COUNT) + ' terms · ' + esc(EN_CATS.length) + ' categories · last updated ' + esc(LAST_UPDATED) + '</p>'
+    + '</header>'
+    + '<nav class="about__toc" aria-label="On this page">' + toc + '</nav>'
+    + sec('why', '01', 'What this is for',
+      p('An AI writes “add a fallback here”, the code works, and you cannot say what the fallback does. Or someone says “that is an optimistic update” and you nod and move on. The word is the piece you are missing, and looking it up tends to return documentation written for people who already know it.'))
+    + sec('who', '02', 'Who it is for',
+      p('People who build with an AI assistant but were not trained as engineers: designers shipping their own pages, product people editing copy inside a repository, juniors on a first codebase, anyone who has been handed a project and told to keep it running.')
+      + p('It assumes you can open a file and read it. It does not assume a degree, and no entry opens with the history of the field.'))
+    + sec('how', '03', 'How entries are organised',
+      p(esc(EN_COUNT) + ' terms in ' + esc(EN_CATS.length) + ' categories, all of them listed with a one-line summary on the <a href="' + base + 'en/index.html">front page</a>. The <a href="' + base + 'en/all.html">grouped list</a> puts every category on one page, and <a href="' + base + 'en/search.html">search</a> runs inside your browser: the words you type are never sent anywhere.')
+      + p('Every term page has the same shape: what the term is, an example, two prompts, the steps, three key points, a quiz, and links to primary sources. Nothing is folded behind a tab you have to hunt for, and there is no video to sit through. It is all HTML, which is why it can be read aloud, printed, and indexed.'))
+    + sec('standard', '04', 'What an entry holds',
+      p('A sentence carries one fact. A claim that needs three clauses to be true is three sentences, and one of them usually earns its place less than the other two.')
+      + p('No count is typed into a page by hand. Numbers are filled in from the data while the site is built, so a sentence that says how many terms exist is still true the day the next batch lands. A number typed into prose is a number that goes wrong a month later.')
+      + p('Examples have to run, and the links go to primary sources. When a link dies it gets replaced rather than left to rot, because a dead citation is worse than no citation.'))
+    + sec('licence', '05', 'Licence',
+      p('The code is MIT. The writing and the term data are CC BY 4.0, which allows the things people actually want to do with a dictionary: quote an entry in a slide, translate it, put it in a course, ship it inside something you sell. Keep the attribution and link back.')
+      + p('Both licence files sit in the repository root: <a href="' + REPO_URL + '/blob/main/LICENSE">LICENSE</a> and <a href="' + REPO_URL + '/blob/main/LICENSE-CONTENT">LICENSE-CONTENT</a>.'))
+    + sec('errors', '06', 'When something is wrong',
+      p('Open an issue on <a href="' + REPO_URL + '/issues">GitHub</a> and name the entry. A sentence that is wrong, an example that does not run, a link that moved, a definition that is true in general and useless in practice: all of them count.')
+      + p('If you would rather send a change than a report, the rules for editing a term file are in <a href="' + REPO_URL + '/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.'))
+    + '</article>';
+  return layout({ title: 'About — ' + UI_STRINGS.en.brand,
+    desc: 'What this dictionary is for, who it is written for, what an entry has to contain, and the licence it is published under.',
+    path: '/en/about.html', altPath: '/about.html', base, body, locale: 'en', wide: true });
+}
+
+/* 英文支持页：成本是时间不是服务器、钱会花在哪、不做什么、收款入口、几种帮忙方式。
+   钱的段落只写能核实的事：GitHub Pages 免费、没有后端与统计脚本、没有别的收款渠道。
+   不写金额、笔数、进度百分比、支持者人数——这些现在都是零，写上去就是编的。 */
+function enSupportPage(base) {
+  const sec = (id, n, title, inner) => '<section class="support__sec" id="support-' + id + '" aria-labelledby="support-' + id + '-title">'
+    + '<h2 class="support__h2" id="support-' + id + '-title"><span>' + n + '</span>' + esc(title) + '</h2>' + inner + '</section>';
+  const paras = (list) => list.map((text) => '<p>' + text + '</p>').join('');
+  const wont = [
+    'No ads. Advertising trades layout for money, and the reader pays for it with attention: the page has to be rearranged around the boxes it earns.',
+    'No paid placement, no paid ranking, and no paying to get a term added.',
+    'No paywall. No entry that is free to read today becomes paid content.',
+    'No change to the licence. The writing stays CC BY 4.0 and the code stays MIT whether or not anyone sends anything.',
+  ].map((text) => '<li class="support-wont__item">' + esc(text) + '</li>').join('');
+  const codes = DONATE_CODES.map((code) => '<figure class="support-qr__item">'
+    + '<img class="support-qr__img" src="' + base + esc(code.src) + '" alt="' + esc(code.labelEn) + '"'
+    + ' width="' + code.width + '" height="' + code.height + '" loading="lazy" decoding="async">'
+    + '<figcaption class="support-qr__cap">' + esc(code.labelEn) + '</figcaption></figure>').join('');
+  const help = [
+    { title: 'Report an error', before: 'A wrong sentence, an example that does not run, a link that moved. Open an issue on ',
+      link: { label: 'GitHub', url: SUPPORT_ISSUES_URL }, after: ' and name the entry.' },
+    { title: 'Fix one line', before: 'A corrected sentence helps the next reader more than ten shares do, and it is the only kind of help that makes someone else\'s five minutes shorter.' },
+    { title: 'Send one entry, not the front page', before: 'If a person is stuck on exactly this word, the entry is useful to them and the front page is not.' },
+    { title: 'Say which entry reads badly', before: 'A definition that is technically correct and still confusing is a defect. Naming it is enough.' },
+  ].map((item) => '<li class="support-help__item">'
+    + '<b class="support-help__title">' + esc(item.title) + '</b>'
+    + esc(item.before)
+    + (item.link ? '<a href="' + esc(item.link.url) + '" target="_blank" rel="noopener">' + esc(item.link.label) + '</a>' : '')
+    + esc(item.after || '') + '</li>').join('');
+  const body = '<article class="support">'
+    + crumbHtml(base, [{ label: 'Support' }], { locale: 'en' })
+    + '<header class="support__head">'
+    + '<p class="support__eyebrow">Support</p>'
+    + '<h1>This site costs time, not servers</h1>'
+    + '<p class="support__lede">GitHub Pages serves these pages for free. There is no backend, no database and no build service to pay for, so nothing expires and no bill decides whether the site stays up. What it does take is the hours that go into writing and checking one entry at a time.</p>'
+    + '<p class="support__meta">No ads · no paid placement · no paywall · content stays under CC BY 4.0</p>'
+    + '</header>'
+    + sec('cost', '01', 'What it costs to run',
+      paras([
+        'The running cost is zero. Static files on GitHub Pages, no server, no database, no third-party script and no analytics tag: if the site were abandoned tomorrow, every page would still load.',
+        'One person maintains it. The repository, the issues and every commit sit under a single account, <a href="' + SUPPORT_ACCOUNT_URL + '" target="_blank" rel="noopener">github.com/YunDaiShu</a>, so all of this can be checked against the history rather than taken on trust.',
+      ]))
+    + sec('time', '02', 'Where the time goes',
+      paras([
+        'One entry is a definition, an example that actually runs, two prompts (the vague one people type, the precise one that works), three to six steps, three key points, a quiz with an explanation, and a few primary sources that still exist. That is most of a day when the term is familiar and longer when it is not.',
+        'Some first drafts were written with an AI and are being checked by hand, one entry at a time: read it, fix what is wrong, swap the example for one that runs, click the links. There is no way to batch that, and no tool that would make it worth doing badly.',
+      ]))
+    + sec('spend', '03', 'Where money would go',
+      paras([
+        'If support ever arrives, it buys two things: hand-checking time for the entries that are still rough, and new entries for the gaps. That is the whole list.',
+        'Nothing has arrived, so this section has no totals, no progress bar and no number of backers. Every one of those would be invented, and an invented number outlives the fact it was invented from. When there is something to report it will be a record you can check, not a percentage.',
+      ])
+      + '<p class="support__more"><a href="' + base + 'en/start.html">The gaps are the entries the three routes still point at</a></p>')
+    + sec('wont', '04', 'What this site will not do', '<ul class="support-wont">' + wont + '</ul>')
+    + sec('pay', '05', 'If you want to send something',
+      '<div class="support-pay">'
+      + '<p class="support-pay__note">' + esc('Two codes, both issued by the payment apps themselves. Either one reaches the same person; scanning both is the same as scanning one.') + '</p>'
+      + '<div class="support-qr" role="group" aria-label="Tip codes">' + codes + '</div>'
+      + '<p class="support-pay__motto">' + esc('Reading the site is the support. Anything above that is optional.') + '</p></div>'
+      + '<p class="support-pay__plain">' + esc('There is no other channel: no subscription, no sponsor tier, no button on this page that does nothing.') + '</p>')
+    + sec('help', '06', 'Ways to help that cost nothing',
+      '<h3 class="support__h3">Four of them, in order of how much they help</h3>'
+      + '<ul class="support-help">' + help + '</ul>')
+    + '</article>';
+  return layout({ title: 'Support — ' + UI_STRINGS.en.brand,
+    desc: 'What this site costs to run, where support would go, what it will never do for money, and four ways to help that cost nothing.',
+    path: '/en/support.html', altPath: '/support.html', base, body, locale: 'en', wide: true });
+}
+
+/* 英文起步路线：内容按中文 data/start.json 的意图重写（不是翻译），但 slug 全部核对过。
+   渲染前确认每个 step 都有英文词条页，缺一条就构建失败——宁可构建不过，也不要在英文站留死链。 */
+const EN_START = {
+  eyebrow: 'Start here',
+  h1: 'If you do not know which entry to open first',
+  lede: 'There is no obvious first entry in a list this long. Each route below chains the smallest set of terms, in order, and the line under each link says what that term solves at that step, so you can decide before you click.',
+  routes: [
+    {
+      id: 'route-page',
+      title: 'Ten minutes: where a web page comes from',
+      time: 'About 10 minutes',
+      lede: 'Start with the tags the browser receives and follow them until pixels are on the screen. After this, opening developer tools on any page tells you which layer to look in.',
+      steps: [
+        { slug: 'html', why: 'The first thing the browser gets is this run of tags. Recognise what each block of content is and every later question has somewhere to land.' },
+        { slug: 'dom', why: 'Those tags are parsed into a tree. The layer you open and edit in developer tools is that tree.' },
+        { slug: 'css', why: 'What the same tags look like is decided by CSS, so “why is this box so big” is a style question, not a markup question.' },
+        { slug: 'semantic-html', why: 'Tags like header, nav and main describe the role of a block. Screen readers and search engines use them to tell what a region is for.' },
+        { slug: 'component', why: 'A real page is a few components assembled. Finding the component and editing it beats searching class names across the whole page.' },
+        { slug: 'render-blocking', why: 'A page that loads slowly is usually waiting on CSS or JS before the first paint, so knowing this layer tells you which request to drop.' },
+        { slug: 'paint', why: 'Pixels come after layout. Colour, images and shadows all land here, which is why changing layout always repaints.' },
+        { slug: 'the-fold', why: 'The first screen without scrolling is the front of the page, and that is where “is this done” gets judged first.' },
+      ],
+    },
+    {
+      id: 'route-prompt',
+      title: 'Half an hour: ask an AI for something it can build',
+      time: 'About 30 minutes',
+      lede: 'The same request, said clearly or said vaguely, comes back as two different qualities of work. This route is about saying it: the task, then what must not be touched, then how you will know it is finished.',
+      steps: [
+        { slug: 'vibe-coding', why: 'Set the expectation first: the AI writes most of the code, and your job becomes describing the task and checking the result. No tool fixes those two skills for you.' },
+        { slug: 'prompt', why: 'A prompt that works carries the task, the boundaries and the acceptance check. Leave one out and the AI guesses, and a guess costs you a second round.' },
+        { slug: 'instruction-following', why: 'Specific constraints get followed and general caution does not: “be careful” is ignored, “only line 12 of a.css” is obeyed.' },
+        { slug: 'context-window', why: 'What you paste has a ceiling. Fill it and the earliest material drops out, so the skill is choosing the few paragraphs that matter.' },
+        { slug: 'context-engineering', why: 'Instructions, examples, tools and history are one composition, designed for the task, not a pile of pasted passages.' },
+        { slug: 'prompt-layering', why: 'Role, rules, references and task as separate blocks: change one without rewriting the prompt, and reuse the rest next time.' },
+        { slug: 'project-rules', why: 'The boundaries you use every day go into a rules file, so every new session starts with them instead of you pasting them again.' },
+        { slug: 'output-schema', why: 'A fixed shape for the answer lets you check it item by item instead of reading a paragraph and hoping.' },
+        { slug: 'acceptance-criteria', why: 'Write down what done looks like before the work starts, then tick it off. This is the step that removes rework.' },
+        { slug: 'guardrails', why: 'Name the files and dependencies that are off limits in advance. It is cheaper than rolling a change back.' },
+      ],
+    },
+    {
+      id: 'route-ship',
+      title: 'Half a day: land one change in your own project',
+      time: 'About half a day',
+      lede: 'The first two routes are about reading and asking. This one puts a change into the code: run it locally, read the error, undo what went wrong, and check it yourself before committing.',
+      steps: [
+        { slug: 'dev-server', why: 'A change is only visible once it runs. Get the server up first, so every edit can be checked with a refresh.' },
+        { slug: 'stack-trace', why: 'The first line names the kind of error and the frames under it point at the place. Start from the innermost frame that belongs to your code.' },
+        { slug: 'source-map', why: 'When the error points into a minified file, the map turns that position back into the line you wrote. Without it the trace says nothing useful.' },
+        { slug: 'lint', why: 'A static pass catches most typos and inconsistencies before the code runs, which saves the try-and-refresh loop.' },
+        { slug: 'git-stash', why: 'Half a change and an interruption: put the work aside instead of committing something unfinished.' },
+        { slug: 'commit-granularity', why: 'One commit, one change. Then a rollback can take back one thing, and a reviewer can read it in one sitting.' },
+        { slug: 'commit-message', why: 'Say what changed and why. The person who needs that context in a week is you.' },
+        { slug: 'revert-commit', why: 'To undo a commit that is already shared, add the opposite commit. The history stays and nobody has to re-clone.' },
+        { slug: 'rollback', why: 'When a release turns out wrong, put the live version back first and look for the cause afterwards. Do not debug in production.' },
+        { slug: 'smoke-test', why: 'Click the few paths that matter by hand before shipping. The point is not coverage, it is not shipping an obvious mistake.' },
+      ],
+    },
+  ],
+  exits: {
+    title: 'Or choose your own way in',
+    lede: 'The routes are a default, not a syllabus. Every entry stands alone, so these three lists are the other ways to start.',
+    steps: [
+      { href: 'en/all.html', label: 'All terms by category', why: 'Every English entry, grouped under its category, on one page.' },
+      { href: 'en/search.html', label: 'Search', why: 'Type a name or an alias. The search runs in your browser and the words never leave the device.' },
+      { href: 'en/index.html', label: 'The whole list', why: 'The complete set with a one-line summary each, in one scroll.' },
+    ],
+  },
+};
+
+function enStartPage(terms, base) {
+  const byslug = new Map(terms.map((t) => [t.slug, t]));
+  const label = (slug) => esc((byslug.get(slug) || {}).en || slug);
+  const stepCount = EN_START.routes.reduce((n, r) => n + r.steps.length, 0);
+  const step = (href, name, why) => '<li class="start-step">'
+    + '<a class="start-step__link" href="' + base + href + '">' + name + '</a>'
+    + '<span class="start-step__why">' + esc(why) + '</span></li>';
+  const routes = EN_START.routes.map((route, i) => {
+    const titleId = 'start-' + route.id;
+    const steps = route.steps.map((s) => {
+      if (!EN_SLUGS.has(s.slug) || !byslug.has(s.slug)) {
+        throw new Error('EN_START：路线「' + route.title + '」引用了没有英文词条的 slug：' + s.slug);
+      }
+      return step('en/t/' + s.slug + '.html', label(s.slug), s.why);
+    }).join('');
+    return '<section class="start-route" id="' + esc(route.id) + '" aria-labelledby="' + titleId + '">'
+      + '<div class="start-route__head">'
+      + '<p class="start-route__index">Route ' + (i + 1) + '</p>'
+      + '<h2 class="start-route__title" id="' + titleId + '">' + esc(route.title) + '</h2>'
+      + '<p class="start-route__time">' + esc(route.time) + ' · ' + route.steps.length + ' terms</p>'
+      + '</div>'
+      + '<p class="start-route__lede">' + esc(route.lede) + '</p>'
+      + '<ol class="start-steps">' + steps + '</ol></section>';
+  }).join('');
+  const exits = EN_START.exits.steps.map((s) => step(s.href, esc(s.label), s.why)).join('');
+  const body = '<article class="start">'
+    + crumbHtml(base, [{ label: 'Start here' }], { locale: 'en' })
+    + '<header class="start__head">'
+    + '<p class="start__eyebrow">' + esc(EN_START.eyebrow) + '</p>'
+    + '<h1 class="start__h1">' + esc(EN_START.h1) + '</h1>'
+    + '<p class="start__lede">' + esc(EN_START.lede) + '</p>'
+    + '<p class="start__meta">' + EN_START.routes.length + ' routes · ' + stepCount + ' terms · each route stands on its own</p>'
+    + '</header>'
+    + routes
+    + '<section class="start-gap" aria-labelledby="start-gap-title">'
+    + '<h2 class="start-gap__title" id="start-gap-title">' + esc(EN_START.exits.title) + '</h2>'
+    + '<p class="start-gap__lede">' + esc(EN_START.exits.lede) + '</p>'
+    + '<ul class="start-steps">' + exits + '</ul></section>'
+    + '</article>';
+  return layout({ title: 'Start here — ' + UI_STRINGS.en.brand,
+    desc: 'Three routes through ' + EN_COUNT + ' English terms: where a web page comes from, how to ask an AI for something it can build, and how to land one change in your own project.',
+    path: '/en/start.html', altPath: '/start.html', base, body, locale: 'en', wide: true });
 }
 
 /* ───────────────────── 404 页（/404.html） ─────────────────────
@@ -3300,7 +3529,7 @@ function notFoundPage(base, locale) {
   // page 取 home：与 /start.html、/support.html 同一条外壳，顶栏、页脚、暗色变量才不会缺样式。
   // 英文 404 走英文站的基础外壳（与 en/ 其余页同一条），data-page 由 layoutHead 按 locale 给成 en，
   // 不会切到中文首页（data-page="home"）那套页面差异样式。
-  return layout({ title: c.h1 + ' · ' + (en ? ui('en').brand : SITE_NAME), desc: c.desc, path: en ? '/en/404.html' : '/404.html', altPath: en ? '/404.html' : undefined, base, body, wide: false, side: false, page: en ? '' : 'home', locale: en ? 'en' : 'zh' });
+  return layout({ title: c.h1 + ' · ' + (en ? ui('en').brand : SITE_NAME), desc: c.desc, path: en ? '/en/404.html' : '/404.html', altPath: en ? '/404.html' : undefined, base, body, wide: false, page: en ? '' : 'home', locale: en ? 'en' : 'zh' });
 }
 
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
@@ -3339,6 +3568,9 @@ function sitemap(terms, groups) {
       // B 档补齐的英文页：全站词条页 + 搜索 + 收藏 + 10 个分类页。
       // en/404.html 不进 sitemap（与中文 404 同一条约定：搜索引擎不需要索引一个"这里什么都没有"的页面）。
       urls.push(SITE + '/en/all.html', SITE + '/en/search.html', SITE + '/en/favorites.html');
+      // C 档散文页：起步路线 / 关于 / 支持（与中文 /start、/about、/support 一一对应）。
+      // en/changelog.html 不做英文版，所以这里也不出现它——与中文页脚不渲染它的链接是同一条约定。
+      urls.push(SITE + '/en/start.html', SITE + '/en/about.html', SITE + '/en/support.html');
       for (const cat of groups.keys()) urls.push(SITE + '/en/' + cat + '/');
     }
   }
@@ -3436,6 +3668,11 @@ function build() {
       fs.mkdirSync(path.join(ROOT, 'en', c.slug), { recursive: true });
       emitPage(path.join('en', c.slug, 'index.html'), categoryPage(c.slug, terms, c.list, '../../', 'en'));
     }
+    // C 档散文页：中文站有关于 / 支持 / 起步路线，英文站一个都没有。这三页是写给读者看的文章，
+    // 用英文重写（不是逐句翻译），外壳仍走 layout(locale:'en')，与上面 B 档页面同一层深度。
+    emitPage(path.join('en', 'start.html'), enStartPage(terms, '../'));
+    emitPage(path.join('en', 'about.html'), enAboutPage('../'));
+    emitPage(path.join('en', 'support.html'), enSupportPage('../'));
     // 英文 404：与中文 404 同一条约定——GitHub Pages 会在任意深度兜底，链接必须从站点子路径算起
     emitPage(path.join('en', '404.html'), notFoundPage(SITE_PATH, 'en'));
   }

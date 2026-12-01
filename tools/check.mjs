@@ -329,7 +329,9 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // ⑨ 新增支持页 /support.html（讲成本、钱花在哪、不做什么，不新增词条）：固定页 7 → 8，只加页不放宽任何断言
   // 英文站 B 档（补齐机械可生成页）：en/all + en/search + en/favorites + 每个分类一个 /en/<分类>/。
   // en/404.html 不进 sitemap（与中文 404 同一条约定），所以这里不数它。
-  const enExtra = enCount ? 3 + cats.length : 0;
+  // 英文站 C 档（散文页）：en/start + en/about + en/support，与中文 /start、/about、/support 一一对应，
+  // 3 → 6，同样只加页不放宽。en/changelog.html 不做，公式里也不出现它。
+  const enExtra = enCount ? 6 + cats.length : 0;
   const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra;
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
@@ -415,10 +417,11 @@ say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 
 // 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
 // 「有落点才渲染」钉死，避免以后又画一个指向 /index.html 的英文导航项。
+// C 档的散文页（start / about / support）一并纳入：它们的页脚同样列着英文落点，要一起验。
 const EN_PAGES_DIR = path.join(ROOT, 'en');
 const enPages = [];
 if (fs.existsSync(EN_PAGES_DIR)) {
-  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', '404.html']) {
+  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', 'start.html', 'about.html', 'support.html', '404.html']) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, f))) enPages.push('en/' + f);
   }
   for (const d of fs.readdirSync(EN_PAGES_DIR)) {

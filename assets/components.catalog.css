@@ -617,13 +617,15 @@ html[data-page="home"] .home-start__link:focus-visible{ outline: 2px solid var(-
 .support .support__sec p:last-child{ margin-bottom: 0; }
 
 /* 站内链接统一走品牌橙 + 细下划线；外链另开标签，页内不跳走。
-   前面挂 html[data-page="home"]：页面级基础排版里有一条 html[data-page="home"] a { color: inherit }
-   （0,1,2），只写 .support a（0,1,1）会被它压住，链接就变成正文色。 */
-html[data-page="home"] .support a{ color: var(--brand); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+   前面挂 html[data-page=…]：页面级基础排版里有一条 html[data-page="home"] a { color: inherit }
+   （0,1,2），只写 .support a（0,1,1）会被它压住，链接就变成正文色。
+   英文支持页的 data-page 是 en（英文站整站用它取皮肤令牌），所以两个值都要列进 :is()；
+   :is() 取参数里最高的特异性，三条规则的权重与原来写死 home 时相同。 */
+:is(html[data-page="home"], html[data-page="en"]) .support a{ color: var(--brand); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
-html[data-page="home"] .support a:hover{ color: var(--brand-hover); }
+:is(html[data-page="home"], html[data-page="en"]) .support a:hover{ color: var(--brand-hover); }
 
-html[data-page="home"] .support a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-1); }
+:is(html[data-page="home"], html[data-page="en"]) .support a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-1); }
 
 /* 还没填的位置用虚线下划线标出来，不只靠颜色区分 */
 .support .support-ident__value.is-todo{ padding-bottom: 1px; border-bottom: 1px dashed var(--border-hover); color: var(--text-3); }
