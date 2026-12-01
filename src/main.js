@@ -94,13 +94,42 @@ async function loadIndex() {
   throw new Error('index.json 读取失败');
 }
 
+/* 英文搜索结果行：与 /en/index.html 的 .trow 同一形态——英文名主位、中文名副标签、链接走 en/t/。
+   搜索索引只有一份（index.json），差异全在渲染侧（见 isEnPage）。
+   这里不渲染 .trow__desc：index.json 的 d 字段是中文一句话定义，塞进英文页就是中文残留；
+   英文的一行摘要是构建期数据（terms-en/*.json），只在构建出来的页面上出现。 */
+function mkSearchRow(t, base) {
+  const li = document.createElement('li');
+  li.className = 'trow';
+  const a = document.createElement('a');
+  a.href = base + 'en/t/' + t.s + '.html';
+  const main = document.createElement('span');
+  main.className = 'trow__main';
+  const b = document.createElement('b');
+  b.textContent = t.e || t.s;
+  const i = document.createElement('i');
+  i.textContent = t.z || '';
+  main.appendChild(b);
+  main.appendChild(i);
+  const arrow = document.createElement('span');
+  arrow.className = 'trow__arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.textContent = '→';
+  a.appendChild(main);
+  a.appendChild(arrow);
+  li.appendChild(a);
+  return li;
+}
+
 function renderResults(listEl, hintEl, items, query) {
+  const en = isEnPage();
   listEl.textContent = '';
-  if (!query) { hintEl.textContent = '输入后显示结果'; return; }
-  if (!items.length) { hintEl.textContent = '没有匹配「' + query + '」的词条'; return; }
-  hintEl.textContent = '找到 ' + items.length + ' 条';
+  if (!query) { hintEl.textContent = en ? 'Type to see results' : '输入后显示结果'; return; }
+  if (!items.length) { hintEl.textContent = en ? 'No term matches “' + query + '”' : '没有匹配「' + query + '」的词条'; return; }
+  hintEl.textContent = en ? items.length + (items.length === 1 ? ' result' : ' results') : '找到 ' + items.length + ' 条';
   const base = basePath();
   items.slice(0, 50).forEach((t) => {
+    if (en) { listEl.appendChild(mkSearchRow(t, base)); return; }
     const card = document.createElement('article');
     card.className = 'card';
     const head = document.createElement('div');
@@ -239,6 +268,7 @@ function initSearch() {
   const input = document.getElementById('searchInput');
   const listEl = document.getElementById('searchResults');
   const hintEl = document.getElementById('searchHint');
+  const loadFail = () => (isEnPage() ? 'Search index failed to load. Open the site through a local server.' : '搜索索引加载失败，请检查是否通过本地服务器打开');
   // ⑲ ?q= 深链：URL 带 q 时填入并立即渲染一次
   const qParam = urlParam('q');
   if (input && qParam) input.value = qParam;
@@ -250,7 +280,7 @@ function initSearch() {
         try {
           const idx = await loadIndex();
           renderResults(listEl, hintEl, filter(idx, input.value), input.value);
-        } catch (e) { hintEl.textContent = '搜索索引加载失败，请检查是否通过本地服务器打开'; }
+        } catch (e) { hintEl.textContent = loadFail(); }
       }, 120);
     });
     input.focus();
@@ -259,7 +289,7 @@ function initSearch() {
   if (input && listEl && hintEl && qParam) {
     loadIndex().then((idx) => {
       renderResults(listEl, hintEl, filter(idx, qParam), qParam);
-    }).catch(() => { hintEl.textContent = '搜索索引加载失败，请检查是否通过本地服务器打开'; });
+    }).catch(() => { hintEl.textContent = loadFail(); });
   }
 }
 

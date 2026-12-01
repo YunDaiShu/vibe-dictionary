@@ -47,7 +47,7 @@ cp terms/accent-color.json terms/your-slug.json
 | `flow.mock` | 演示的形态与数据，见下一节 |
 | `points` | **恰好 3 条**，每条 `title` + `body` + 内联 `demo` |
 | `quiz` | `options` **恰好 3 个**，`answer` 为 0–2，`explain` **至少 40 字** |
-| `further` | 官方外链数组，每项 `label` + `url`，优先 MDN / web.dev / 规范原文 |
+| `further` | 官方外链数组，每项 `label` + `url`，优先 MDN / 规范原文。**加链接前先读 [`docs/link-verification.md`](docs/link-verification.md)**——那里面记着九种会把好链接误判成坏链接的假信号、关键词计数的三个坑，以及取材黑名单 |
 | `summary` | 一句话收尾 |
 
 可选字段：`aliases`（别名）、`aliasNotes`（叫法说明，会渲染成词条页的「叫法与区别」区块；可以写同义叫法，也可以写「不是别名但读者会问到」的边界，比如「部分应用」之于柯里化）、`canonical`、`updated`（改成你提交的日期）。

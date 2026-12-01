@@ -327,7 +327,10 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // 固定页演进：/、search、favorites、about、changelog、motion（共 6 个）
   // ⑧ 新增起步路线页 /start.html（三条路线串已有词条，不新增词条）：固定页 6 → 7，只加页不加放宽
   // ⑨ 新增支持页 /support.html（讲成本、钱花在哪、不做什么，不新增词条）：固定页 7 → 8，只加页不放宽任何断言
-  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0);
+  // 英文站 B 档（补齐机械可生成页）：en/all + en/search + en/favorites + 每个分类一个 /en/<分类>/。
+  // en/404.html 不进 sitemap（与中文 404 同一条约定），所以这里不数它。
+  const enExtra = enCount ? 3 + cats.length : 0;
+  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra;
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
 if (smCount !== expectedSitemap) problems.push('sitemap 条数不符');
@@ -409,6 +412,43 @@ for (const rel of navPages) {
 }
 say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 5 项' : navBad + ' 处不一致');
 
+// 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
+// A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
+// 「有落点才渲染」钉死，避免以后又画一个指向 /index.html 的英文导航项。
+const EN_PAGES_DIR = path.join(ROOT, 'en');
+const enPages = [];
+if (fs.existsSync(EN_PAGES_DIR)) {
+  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', '404.html']) {
+    if (fs.existsSync(path.join(EN_PAGES_DIR, f))) enPages.push('en/' + f);
+  }
+  for (const d of fs.readdirSync(EN_PAGES_DIR)) {
+    if (fs.existsSync(path.join(EN_PAGES_DIR, d, 'index.html'))) enPages.push('en/' + d + '/index.html');
+  }
+  // 词条页抽三条即可：742 页同一条渲染路径
+  const tDir = path.join(EN_PAGES_DIR, 't');
+  if (fs.existsSync(tDir)) for (const f of fs.readdirSync(tDir).filter((n) => n.endsWith('.html')).slice(0, 3)) enPages.push('en/t/' + f);
+}
+let enNavBad = 0, enNavItems = 0;
+// 404 页的链接是站点根相对（/vibe-dictionary/en/…），其余英文页是相对路径：两种都要能解析
+const siteHitAt = buildSource.match(/const SITE = '([^']+)'/);
+const SITE_PREFIX = siteHitAt ? new URL(siteHitAt[1]).pathname.replace(/\/$/, '') + '/' : '';
+const enNavTarget = (rel, href) => (SITE_PREFIX && href.startsWith(SITE_PREFIX)
+  ? path.join(ROOT, href.slice(SITE_PREFIX.length))
+  : path.resolve(path.dirname(path.join(ROOT, rel)), href));
+for (const rel of enPages) {
+  const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const navAt = html.indexOf('<nav class="nav-primary"');
+  const navEnd = navAt < 0 ? -1 : html.indexOf('</nav>', navAt);
+  if (navEnd < 0) { enNavBad++; problems.push(rel + '：找不到主导航'); continue; }
+  const anchors = [...html.slice(navAt, navEnd).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+  enNavItems += anchors.length;
+  for (const href of anchors) {
+    const target = enNavTarget(rel, href);
+    if (!target.startsWith(EN_PAGES_DIR) || !fs.existsSync(target)) { enNavBad++; problems.push(rel + '：导航项没落在英文页上 ' + href); }
+  }
+}
+say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项全部指向存在的英文页' : enNavBad + ' 处问题');
+
 // 404 守卫：GitHub Pages 会用 404.html 兜底**任意深度**的未命中路径，所以页内链接必须写成
 // 站点根相对路径（带 SITE 的子路径前缀）。写成 index.html 这类相对路径，在 /foo/bar/baz 下会解析错，
 // 而这条错只有真到生产环境的深层 URL 才会暴露，本地直接打开 404.html 看不出来。
@@ -418,22 +458,24 @@ const nfPath = path.join(ROOT, '404.html');
 let nfBad = 0;
 if (!SITE_PATH) { nfBad++; problems.push('404 守卫：build.mjs 里找不到 SITE 常量'); }
 if (!fs.existsSync(nfPath)) { nfBad++; problems.push('缺少 404.html（GitHub Pages 兜底页）'); }
-else {
-  const nf = fs.readFileSync(nfPath, 'utf8');
-  if ((nf.match(/<h1/g) || []).length !== 1) { nfBad++; problems.push('404.html 应恰好有一个 h1'); }
-  if (/href="#"/.test(nf)) { nfBad++; problems.push('404.html 里有 href="#" 的空链接'); }
+// 中英各一份 404：英文站整站同样会被 GitHub Pages 兜底，链接前缀约定与中文页一致
+for (const rel of ['404.html', 'en/404.html']) {
+  if (!fs.existsSync(path.join(ROOT, rel))) continue;
+  const nf = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  if ((nf.match(/<h1/g) || []).length !== 1) { nfBad++; problems.push(rel + ' 应恰好有一个 h1'); }
+  if (/href="#"/.test(nf)) { nfBad++; problems.push(rel + ' 里有 href="#" 的空链接'); }
   // 逐个看页内所有 href/src：跳过外链、协议相对、纯锚点，剩下的站内地址
   // 必须带站点前缀。相对路径（start.html、../index.html、assets/x.css）在这里会被抓出来——
   // 这正是 404 页最容易犯、也最难在本地发现的错。
   const allLinks = [...nf.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]);
   const internal = allLinks.filter((u) => u && !/^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u));
   const wrong = internal.filter((u) => !u.startsWith(SITE_PATH));
-  if (wrong.length) { nfBad++; problems.push('404.html 站内链接必须是站点根相对路径 ' + SITE_PATH + '，违规：' + wrong.slice(0, 3).join(', ')); }
+  if (wrong.length) { nfBad++; problems.push(rel + ' 站内链接必须是站点根相对路径 ' + SITE_PATH + '，违规：' + wrong.slice(0, 3).join(', ')); }
 }
 // 兜底页不进 sitemap：搜索引擎不需要索引一个"这里什么都没有"的页面
 const smXml = fs.existsSync(path.join(ROOT, 'sitemap.xml')) ? fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8') : '';
 if (smXml.includes('/404.html')) { nfBad++; problems.push('sitemap.xml 不应包含 404.html'); }
-say('404 兜底页', nfBad === 0 ? '单 h1 · 前缀 ' + SITE_PATH + ' · 不在 sitemap' : nfBad + ' 处问题');
+say('404 兜底页', nfBad === 0 ? '中英各一份 · 单 h1 · 前缀 ' + SITE_PATH + ' · 不在 sitemap' : nfBad + ' 处问题');
 
 say('CSS 合计（gzip）', (css / 1024).toFixed(1) + ' KB');
 // 页面专属 CSS（assets/mtr.css）：mtr.css 已并入 components.css（③v2），守卫保留：文件不存在按 0 计，预算 12 KB 不变

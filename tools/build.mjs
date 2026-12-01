@@ -41,6 +41,8 @@ let TOTAL_COUNT = 0;
 let LAST_UPDATED = '';   // 全站词条 updated 的最大值，页脚「最后更新」用
 let STYLE_COUNT = 0;     // 风格库条目数，页脚「更多」用
 let EN_SLUGS = new Set(); // 有英文对应页的 slug 集合，hreflang 双向声明用
+let EN_MAP = new Map();   // slug → 英文词条 JSON，英文页正文取它
+let EN_CATS = [];         // 英文分类分组（只含有英文页的词条），英文页脚分类栏与分类胶囊用
 let SITEMAP_COUNT = 0;   // sitemap 实际 URL 条数，构建日志用
 
 const esc = (s) => String(s == null ? '' : s)
@@ -148,7 +150,17 @@ const UI_STRINGS = {
         toTop: 'Back to top',
         accentMenu: 'Change theme color', accentGroup: 'Theme colors', accentPrefix: 'Theme color: ', accentCustom: 'Custom', accentHue: 'Custom theme color: hue',
         footMore: 'More', footUpdated: 'Last updated: ', footRepo: 'View the source on GitHub',
-        quizReset: 'Try again', quizCorrect: 'Correct answer' },
+        quizReset: 'Try again', quizCorrect: 'Correct answer',
+        // B 档补键：英文分类页/搜索页/收藏页/页脚用到的文案（zh 侧一个键都没动）
+        footCats: 'Categories', contentType: 'Terms', searchTitle: 'Search', sitemap: 'Sitemap',
+        searchLabel: 'Enter a keyword', searchPhShort: 'e.g. cache, state, CORS',
+        searchIdle: 'Type to see results', searchHot: 'Try',
+        searchLocal: 'Search runs entirely in your browser; the keywords never leave this device.',
+        savedTitle: 'Saved', savedEmptyTitle: 'No saved terms yet',
+        savedLede: 'Everything you save stays in this browser: nothing is uploaded and nothing is synced.',
+        savedEmptyText: 'The English term rows do not have a save button yet. Terms you save on the Chinese pages show up here.',
+        savedBrowse: 'Browse terms', allByCat: 'All terms by category', allGrouped: 'terms in English, grouped by category',
+        termsInEnglish: 'terms in English', zhPage: 'Chinese version →' },
 };
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
@@ -157,6 +169,12 @@ const ACCENT_NAMES_EN = {
 };
 
 function ui(locale) { return UI_STRINGS[locale] || UI_STRINGS.zh; }
+
+/* 英文站页面挂在 /en/ 下，且 base 一律是「站点根相对」（/en/<分类>/index.html 的 base 是 ../../）：
+   所有英文页链接都得在 base 之上再补一层 en/ 才回得到英文页。zh 前缀为空串，中文页一字不变。 */
+const locPrefix = (locale) => (locale === 'en' ? 'en/' : '');
+/* 分类名：键与 CATEGORY_NAMES / CATEGORY_NAMES_EN 一一对应（zh 分支与原写法等价） */
+const catName = (slug, locale) => (locale === 'en' ? CATEGORY_NAMES_EN[slug] : CATEGORY_NAMES[slug]) || slug;
 
 /* ─────────────────────────── CSS 分包（渲染阻塞 CSS 变小） ───────────────────────────
    assets/components.css 是唯一源文件（人工维护入口不变）。build 期按「功能块 + 实测使用面」
@@ -614,13 +632,13 @@ function accentMenu(t, locale) {
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-/* 主导航：全站唯一来源。英文站只有首页与词条页两类落点（B 档才补其余），
-   所以英文导航只渲染有落点的那一项——「收藏/风格库/动效/更新日志」在英文站没有落点时
-   不渲染，而不是画成跳去中文页的链接（那正是把英文读者送回中文站的 bug）。 */
+/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）与收藏页；
+   「风格库 / 动效 / 更新日志」在英文站仍无页面，继续不渲染，而不是画成跳回中文页的链接
+   （那正是把英文读者送回中文站的 bug）。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
-  if (locale === 'en') return item('en/index.html', homeLabel, 'home');
+  if (locale === 'en') return item('en/index.html', homeLabel, 'home') + item('en/favorites.html', ui('en').navFav, 'fav');
   return item('index.html', homeLabel, 'home')
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
@@ -642,9 +660,11 @@ function langMenuHrefs(opts, locale) {
 
 function layoutNav(opts, t, locale) {
   const en = locale === 'en';
-  // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav
+  // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav。英文页先去 en/ 前缀再比，
+  // 否则 /en/favorites.html 永远匹配不上「收藏」那一项
   const p = String(opts.path || '/');
-  const cur = p === '/changelog.html' ? 'log' : p === '/favorites.html' ? 'fav' : (p.indexOf('/styles/') === 0 ? 'styles' : (p.indexOf('/motion/') === 0 ? 'motion' : 'home'));
+  const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
+  const cur = rel === '/changelog.html' ? 'log' : rel === '/favorites.html' ? 'fav' : (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
   const lang = langMenuHrefs(opts, locale);
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
@@ -653,7 +673,7 @@ function layoutNav(opts, t, locale) {
     + '<a class="vh-logo" href="' + opts.base + home + '" aria-label="' + (en ? t.brand : SITE_NAME) + '">' + LOGO_MARK
     + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">' + t.brandTag + '</span></span></a>'
     + '<nav class="nav-primary" aria-label="' + t.navAria + '">'
-    + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? (CATEGORY_NAMES[opts.current] || '') : '', locale)
+    + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? catName(opts.current, locale) : '', locale)
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
@@ -680,25 +700,33 @@ function layoutMain(opts, mainClass, t) {
 /* 页脚：三栏（品牌 / 分类 / 更多）+ 底行（最后更新 / GitHub）。
    全部数字来自构建数据，不写死：分类条数与词条总数取 terms、风格取 styles/*.json、
    动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。
-   英文页同理只留落点：分类栏在英文站没有对应页（B 档才补），故英文页脚只有品牌 + All terms，
-   不把中文分类页当成英文落点。 */
+   英文页同理只留落点：分类栏指向 10 个英文分类页，更多栏只列真有英文页的项
+   （风格库 / 动效 / 更新日志 / 起步路线 / 关于 / 支持 / RSS 都只在中文站存在，英文页脚不渲染）。 */
 function footHtml(base, locale) {
   if (locale === 'en') {
-    const enMore = [['All terms', base + 'en/index.html', '']]
-      .map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
+    const t = ui('en');
+    const cats = EN_CATS.map((c) => '<li><a href="' + base + 'en/' + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a></li>').join('');
+    const enMore = [
+      [t.allByCat, base + 'en/all.html', ''],
+      [t.navFav, base + 'en/favorites.html', ''],
+      [t.searchTitle, base + 'en/search.html', ''],
+      [t.sitemap, base + 'sitemap.xml', ''],
+    ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
     return '<footer class="foot">'
-      + '<div class="foot__inner foot__inner--en">'
+      + '<div class="foot__inner">'
       + '<div class="foot__col foot__col--brand">'
-      + '<p class="foot__brand">' + UI_STRINGS.en.brand + '</p>'
+      + '<p class="foot__brand">' + t.brand + '</p>'
       + '<p class="foot__lede">' + EN_COUNT + ' AI and development terms, explained in plain English</p>'
       + '</div>'
-      + '<nav class="foot__col" aria-label="' + UI_STRINGS.en.footMore + '">'
-      + '<p class="foot__title">' + UI_STRINGS.en.footMore + '</p><ul class="foot__list">' + enMore + '</ul></nav>'
+      + '<nav class="foot__col" aria-label="' + t.footCats + '">'
+      + '<p class="foot__title">' + t.footCats + '</p><ul class="foot__list foot__list--cats">' + cats + '</ul></nav>'
+      + '<nav class="foot__col" aria-label="' + t.footMore + '">'
+      + '<p class="foot__title">' + t.footMore + '</p><ul class="foot__list">' + enMore + '</ul></nav>'
       + '</div>'
       + '<div class="foot__bottom">'
-      + '<p class="foot__updated">' + UI_STRINGS.en.footUpdated + LAST_UPDATED + '</p>'
+      + '<p class="foot__updated">' + t.footUpdated + LAST_UPDATED + '</p>'
       + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
-      + ' aria-label="' + UI_STRINGS.en.footRepo + '" title="' + UI_STRINGS.en.footRepo + '">'
+      + ' aria-label="' + t.footRepo + '" title="' + t.footRepo + '">'
       + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
       + '</div></footer>\n';
   }
@@ -1921,23 +1949,117 @@ function enTermPage(zh, en, base) {
     + '<div class="prompt2"><div class="prompt2__col"><b>Vague</b><p>' + esc(en.prompts.vague) + '</p></div>'
     + '<div class="prompt2__col prompt2__col--good"><b>Precise</b><p>' + esc(en.prompts.precise) + '</p></div></div></section>'
     + quiz
-    + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">中文版 →</a></p>';
+    + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">' + t.zhPage + '</a></p>';
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
   // side:false —— 侧栏是中文分类导航（10 个链接全指向中文分类页），英文站没有对应落点，整块不渲染
   return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: false, ogType: 'article' });
 }
 
+/* 英文站的一行词条：/en/index.html、/en/all.html、/en/<分类>/ 与搜索页共用同一个形态，
+   英文名占主位、中文名降为副标签、链接一律走 en/t/。 */
+function enTermRow(zh, en, base) {
+  return '<li class="trow"><a href="' + base + 'en/t/' + zh.slug + '.html">'
+    + '<span class="trow__main"><b>' + esc(zh.en) + '</b><i>' + esc(zh.zh) + '</i>'
+    + '<span class="trow__desc">' + esc(en.summary || en.definition) + '</span></span>'
+    + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>';
+}
+
 function enIndex(terms, enMap, base) {
   const t = ui('en');
-  const items = terms.filter((x) => enMap.has(x.slug)).map((x) => '<li class="trow"><a href="' + base + 'en/t/' + x.slug + '.html">'
-    + '<span class="trow__main"><b>' + esc(x.en) + '</b><i>' + esc(x.zh) + '</i>'
-    + '<span class="trow__desc">' + esc(enMap.get(x.slug).summary || enMap.get(x.slug).definition) + '</span></span>'
-    + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>').join('');
+  const items = terms.filter((x) => enMap.has(x.slug)).map((x) => enTermRow(x, enMap.get(x.slug), base)).join('');
   const body = '<nav class="crumb" aria-label="Breadcrumb"><span aria-current="page">' + t.home + '</span></nav>'
     + '<header class="page-head"><h1>' + UI_STRINGS.en.brand + '</h1>'
     + '<p>' + EN_COUNT + ' terms in English, each with a one-line summary</p></header>'
     + '<ul class="tlist">' + items + '</ul>';
   return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true, side: false });
+}
+
+/* ── 英文站 B 档：中文站有、英文站缺的「机械可生成」页面（all / 10 个分类 / 搜索 / 收藏 / 404）──
+   视觉形态与 /en/index.html 完全同一套：面包屑 + .page-head + .tlist 行列表；分类之间用 .sec 分块
+   （.sec > h2 是全局规则，en/t/ 词条页的章节也用它）。英文站没有卡片演示与收藏按钮
+   （英文卡片改造属 C 档），所以不出 .card 网格——两套形态并存就是第三套样式。
+   分类名走 CATEGORY_NAMES_EN，链接一律带 en/ 前缀（base 是站点根相对，/en/<分类>/ 的 base 是 ../../）。 */
+
+/* 顶部分类胶囊：与中文目录页共用 .cat-chips--top / .catalog-filter-chip（这两条是全局规则，
+   不依赖 html[data-page="home"]），链接全部落英文分类页。 */
+function enChips(base, active) {
+  const t = ui('en');
+  const chip = (href, label, n, cur) => '<a class="catalog-filter-chip" href="' + href + '"' + (cur ? ' aria-current="page"' : '') + '>' + esc(label) + '<span>' + n + '</span></a>';
+  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(t.footCats) + '">'
+    + chip(base + 'en/index.html', t.navAll, EN_COUNT, active === 'all')
+    + EN_CATS.map((c) => chip(base + 'en/' + c.slug + '/index.html', c.name, c.list.length, c.slug === active)).join('')
+    + '</nav>';
+}
+
+function enPageHead(eyebrow, h1, lede) {
+  return '<header class="page-head"><p class="page-head__eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(h1) + '</h1>'
+    + '<p class="page-head__lede">' + esc(lede) + '</p></header>';
+}
+
+/* 英文全站词条页：中文 all.html 的对应页。中文侧是 120 张卡片的网格，英文侧按分类分成 .block 块、
+   块内是与 /en/index.html 同款的行列表。块用 .block 而不是 .sec：一行分类能有上百条，
+   .sec 整体上万个像素高，main.js 的滚动显现（threshold 0.06）永远达不到可见比例，整块会一直透明。 */
+function enAllPage(base) {
+  const t = ui('en');
+  const total = EN_CATS.reduce((n, c) => n + c.list.length, 0);
+  const sections = EN_CATS.map((c) => '<section class="block" id="cat-' + esc(c.slug) + '">'
+    + '<h2 class="block__title">' + esc(c.name) + ' <span class="block__note">' + c.list.length + ' ' + esc(t.count) + '</span></h2>'
+    + '<ul class="tlist">' + c.list.map((x) => enTermRow(x, EN_MAP.get(x.slug), base)).join('') + '</ul></section>').join('');
+  const body = crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
+    + enPageHead(t.navAll, t.allByCat, total + ' ' + t.allGrouped)
+    + enChips(base, 'all') + sections;
+  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', wide: true, side: false });
+}
+
+/* 英文分类页：中文分类页的对应页（中文侧按二级分类分节 + 卡片网格，英文侧一列行列表——
+   二级分类名只有中文，英文站不渲染中文标题，避免中文残留）。 */
+function enCategoryPage(cat, group, base) {
+  const t = ui('en');
+  const name = catName(cat, 'en');
+  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' — ' + t.brand, url: SITE + '/en/' + cat + '/',
+    hasDefinedTerm: group.map((x) => ({ '@type': 'DefinedTerm', name: x.en, url: SITE + '/en/t/' + x.slug + '.html' })) };
+  const body = crumbHtml(base, [{ label: name }], { locale: 'en' })
+    + enPageHead(t.contentType, name, group.length + ' ' + t.termsInEnglish)
+    + enChips(base, cat)
+    + '<ul class="tlist">' + group.map((x) => enTermRow(x, EN_MAP.get(x.slug), base)).join('') + '</ul>'
+    + '<p class="block__note"><a href="' + base + cat + '/index.html">' + esc(t.zhPage) + '</a></p>';
+  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', wide: true, side: false, current: cat });
+}
+
+/* 英文搜索页：索引仍是共用的 index.json（一份索引一个真源），渲染侧按 html lang 分叉：
+   英文页把英文名放主标签位、链接走 en/t/，结果行与 /en/index.html 同款 .trow，
+   所以承载结果的容器是 ul.tlist，不是中文搜索页的 .grid 卡片网格。 */
+function enSearchPage(base) {
+  const t = ui('en');
+  const hot = ['cache', 'closure', 'RAG', 'prompt', 'responsive design', 'debounce']
+    .map((k) => '<a href="' + base + 'en/search.html?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('');
+  const body = crumbHtml(base, [{ label: t.searchTitle }], { locale: 'en' })
+    + enPageHead(t.searchTitle, t.searchTitle, EN_COUNT + ' ' + t.termsInEnglish + '. ' + t.searchLocal)
+    + enChips(base, 'all')
+    + '<label class="srch"><span class="srch__label">' + esc(t.searchLabel) + '</span>'
+    + '<input type="search" id="searchInput" class="srch__input" placeholder="' + esc(t.searchPhShort) + '" autocomplete="off"></label>'
+    + '<p class="search-suggest"><span>' + esc(t.searchHot) + '</span>' + hot + '</p>'
+    + '<p class="block__note" id="searchHint">' + esc(t.searchIdle) + '</p>'
+    + '<ul class="tlist" id="searchResults"></ul>';
+  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, side: false, extraAttrs: ' data-search-page' });
+}
+
+/* 英文收藏页：英文词条行目前没有收藏按钮（A 档未做，加按钮属 C 档的卡片改造），
+   所以这页先只出页壳 + 空态。#favGrid 必须渲染——main.js 的 initFavoritesPage 以它为准，
+   有它才会把空态显示出来；本机若已收藏过中文页的词条，卡片也会落进这个容器。 */
+function enFavoritesPage(base) {
+  const t = ui('en');
+  const body = crumbHtml(base, [{ label: t.savedTitle }], { locale: 'en' })
+    + enPageHead(t.savedTitle, t.savedTitle, t.savedLede)
+    + '<div class="fav-empty" id="favEmpty" hidden>'
+    + '<p class="fav-empty__title">' + esc(t.savedEmptyTitle) + '</p>'
+    + '<p class="fav-empty__text">' + esc(t.savedEmptyText) + '</p>'
+    // 不用 .is-primary：主按钮底色取 var(--brand)，而这个令牌只在 html[data-page="home"|"term"] 下定义，
+    // 英文页没有 data-page，会算成透明底 + 奶油色字（按钮看不见）。次级按钮只用 --border/--text/--bg。
+    + '<p class="fav-empty__actions"><a class="fav-browse-btn" href="' + base + 'en/index.html">' + esc(t.savedBrowse) + '</a></p>'
+    + '</div>'
+    + '<div id="favGrid" hidden></div>';
+  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', wide: true, side: false });
 }
 
 /* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
@@ -2199,12 +2321,14 @@ function stylePage(s, styles, base, terms) {
 }
 
 
-/* 目录页分类顺序：分类页/all/首页与 data/cards-all.json 共用同一份，offset 切片才与服务端渲染顺序一致 */
-function dirCats(terms) {
-  return [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+/* 目录页分类顺序：分类页/all/首页与 data/cards-all.json 共用同一份，offset 切片才与服务端渲染顺序一致。
+   locale 只影响分类名（en 走 CATEGORY_NAMES_EN），不传时与原行为逐字节一致。 */
+function dirCats(terms, locale) {
+  return [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: catName(slug, locale), list: g }));
 }
 
-function categoryPage(cat, terms, group, base) {
+function categoryPage(cat, terms, group, base, locale) {
+  if (locale === 'en') return enCategoryPage(cat, group, base);
   const name = CATEGORY_NAMES[cat] || cat;
   const cats = dirCats(terms);
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' · ' + SITE_NAME, url: SITE + '/' + cat + '/', hasDefinedTerm: group.map((t) => ({ '@type': 'DefinedTerm', name: t.zh, url: SITE + '/t/' + t.slug + '.html' })) };
@@ -2249,7 +2373,8 @@ const ALL_FILE = 'all' + '.' + 'html';
 // ⑳ EN 覆盖标注：英文词条数（terms-en 目录），动态用于 nav 语言菜单与 en 页说明
 const EN_COUNT = fs.existsSync(path.join('terms-en')) ? fs.readdirSync(path.join('terms-en')).filter((f) => f.endsWith('.json')).length : 0;
 
-function allPage(terms, base) {
+function allPage(terms, base, locale) {
+  if (locale === 'en') return enAllPage(base);
   const cats = dirCats(terms);
   const perCat = allSectionLimit(cats);
   const heading = '<header class="catalog-heading"><h1>全部词条 <span class="cat-count-note">' + terms.length + ' 个条目</span></h1></header>';
@@ -2363,14 +2488,16 @@ function detailCrumbHtml(base, backHref, backAria, midHtml, currentLabel) {
     + '<span class="breadcrumb-current">' + esc(currentLabel) + '</span></nav>';
 }
 
-/* 全站统一面包屑：根固定为「术语词典」→ index.html，其后是当前层级 */
+/* 全站统一面包屑：根固定为「术语词典」→ index.html，其后是当前层级。
+   英文页根改为 Home → en/index.html（与 en/t/ 词条页同一条约定），中文页一字不动。 */
 function crumbHtml(base, items, opts) {
+  const locale = (opts && opts.locale) === 'en' ? 'en' : 'zh';
   const back = opts && opts.back;
-  const root = '<a class="breadcrumb-link" href="' + base + 'index.html">' + (back ? '← ' : '') + '术语词典</a>';
+  const root = '<a class="breadcrumb-link" href="' + base + locPrefix(locale) + 'index.html">' + (back ? '← ' : '') + (locale === 'en' ? ui('en').home : '术语词典') + '</a>';
   const rest = items.map((it) => it.href
     ? '<a class="breadcrumb-link" href="' + it.href + '">' + esc(it.label) + '</a>'
     : '<span class="breadcrumb-current">' + esc(it.label) + '</span>').join('<span class="breadcrumb-separator">›</span>');
-  return '<nav class="crumb" aria-label="面包屑">' + root + (rest ? '<span class="breadcrumb-separator">›</span>' + rest : '') + '</nav>';
+  return '<nav class="crumb" aria-label="' + (locale === 'en' ? 'Breadcrumb' : '面包屑') + '">' + root + (rest ? '<span class="breadcrumb-separator">›</span>' + rest : '') + '</nav>';
 }
 
 function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
@@ -2522,7 +2649,8 @@ function homeShellFoot(scripts) {
     + '\n</body>\n</html>\n';
 }
 
-function searchPage(terms, base) {
+function searchPage(terms, base, locale) {
+  if (locale === 'en') return enSearchPage(base);
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
   const hot = ['缓存', '闭包', 'RAG', '提示词', '响应式设计', '防抖'].map((k) =>
     '<a href="search.html?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('');
@@ -2610,7 +2738,8 @@ function favoritesData(styles, terms) {
 /* 收藏页：与分类页同构——左侧栏按「分类 + 二级分类」分组（计数 = 本机已收藏条数，由 main.js 运行时填），
    顶部胶囊筛分类，正文是卡片网格。所有分类/二级分类的网格都在构建期渲染好，前端只往格子里放卡片，
    这样侧栏锚点、section 标题、.grid 容器都不必在运行时现造。 */
-function favoritesPage(terms, base) {
+function favoritesPage(terms, base, locale) {
+  if (locale === 'en') return enFavoritesPage(base);
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
   // 侧栏：10 个分类，每个下面挂它的二级分类（data-depth=2 缩进一级），计数先写 0，运行时改写
   const sideGroups = [];
@@ -3101,6 +3230,7 @@ function supportPage(terms, base) {
    这一页不进 sitemap（tools/check.mjs 的固定页常量 8 不动），也不加面包屑：
    没有可表达的位置，面包屑在这里只能是假层级。 */
 const NOT_FOUND_COPY = {
+  zh: {
   eyebrow: '404',
   h1: '这个地址没有内容',
   lede: '链接可能抄漏了一段，也可能这个页面从来没有存在过。',
@@ -3112,6 +3242,20 @@ const NOT_FOUND_COPY = {
     { label: '起步路线', href: 'start.html', why: '三条按顺序排好的路线，从最基础的词开始，每条都写了大概要花多久。' },
     { label: '全部词条', href: 'index.html', why: '按分类铺开的完整目录，编号、中文名和一句话定义都在同一页里。' },
   ],
+  },
+  // 英文 404：出路只给英文站真有落点的页（起步路线页只存在于中文站，不渲染）
+  en: {
+    eyebrow: '404',
+    h1: 'This page does not exist',
+    lede: 'The link may be missing a segment, or this page never existed.',
+    legacy: 'If you followed an old link, term addresses may have changed: every term now lives under en/t/<slug>.html.',
+    desc: 'This page does not exist. Try the site search, browse all terms, or go back to the dictionary home.',
+    exits: [
+      { label: 'Search the dictionary', href: 'en/search.html', why: 'Type a term name or alias; the search runs entirely in your browser.' },
+      { label: 'All terms by category', href: 'en/all.html', why: 'Every English term, grouped by category, on one page.' },
+      { label: 'Dictionary home', href: 'en/index.html', why: 'The English home page lists all terms with a one-line summary each.' },
+    ],
+  },
 };
 
 function notFoundExitHtml(exit, base) {
@@ -3120,8 +3264,9 @@ function notFoundExitHtml(exit, base) {
     + '<span class="start-step__why">' + esc(exit.why) + '</span></li>';
 }
 
-function notFoundPage(base) {
-  const c = NOT_FOUND_COPY;
+function notFoundPage(base, locale) {
+  const en = locale === 'en';
+  const c = NOT_FOUND_COPY[en ? 'en' : 'zh'];
   const body = '<article class="start">'
     + '<header class="start__head">'
     + '<p class="start__eyebrow">' + esc(c.eyebrow) + '</p>'
@@ -3131,8 +3276,9 @@ function notFoundPage(base) {
     + '</header>'
     + '<ul class="start-steps">' + c.exits.map((exit) => notFoundExitHtml(exit, base)).join('') + '</ul>'
     + '</article>';
-  // page 取 home：与 /start.html、/support.html 同一条外壳，顶栏、页脚、暗色变量才不会缺样式
-  return layout({ title: c.h1 + ' · ' + SITE_NAME, desc: c.desc, path: '/404.html', base, body, wide: false, side: false, page: 'home' });
+  // page 取 home：与 /start.html、/support.html 同一条外壳，顶栏、页脚、暗色变量才不会缺样式。
+  // 英文 404 走英文站的基础外壳（与 en/ 其余页同一条），不加 data-page，样式才不会切到中文首页那套。
+  return layout({ title: c.h1 + ' · ' + (en ? ui('en').brand : SITE_NAME), desc: c.desc, path: en ? '/en/404.html' : '/404.html', altPath: en ? '/404.html' : undefined, base, body, wide: false, side: false, page: en ? '' : 'home', locale: en ? 'en' : 'zh' });
 }
 
 /* RSS：取最近更新的 50 条词条，供阅读器订阅 */
@@ -3168,6 +3314,10 @@ function sitemap(terms, groups) {
     if (enSlugs.length) {
       urls.push(SITE + '/en/index.html');
       for (const f of enSlugs) urls.push(SITE + '/en/t/' + f.replace('.json', '.html'));
+      // B 档补齐的英文页：全站词条页 + 搜索 + 收藏 + 10 个分类页。
+      // en/404.html 不进 sitemap（与中文 404 同一条约定：搜索引擎不需要索引一个"这里什么都没有"的页面）。
+      urls.push(SITE + '/en/all.html', SITE + '/en/search.html', SITE + '/en/favorites.html');
+      for (const cat of groups.keys()) urls.push(SITE + '/en/' + cat + '/');
     }
   }
   urls.push(SITE + '/motion/index.html');
@@ -3247,12 +3397,25 @@ function build() {
   fs.mkdirSync(path.join(ROOT, 'motion'), { recursive: true });
   emitPage(path.join('motion', 'index.html'), motionPage(groups, '../'));
   if (enMap.size) {
+    EN_MAP = enMap;
+    EN_CATS = dirCats(terms.filter((x) => enMap.has(x.slug)), 'en');
     fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
     for (const zh of terms) {
       const en = enMap.get(zh.slug);
       if (en) emitPage(path.join('en', 't', zh.slug + '.html'), enTermPage(zh, en, '../../'));
     }
     emitPage(path.join('en', 'index.html'), enIndex(terms, enMap, '../'));
+    // B 档：中文站有、英文站缺的机械可生成页。en/ 下都是 /en/<页面>，base 一律站点根相对：
+    // 一层深（en/all.html、en/search.html…）是 ../，两层深（en/<分类>/index.html）是 ../../
+    emitPage(path.join('en', 'all.html'), allPage(terms, '../', 'en'));
+    emitPage(path.join('en', 'search.html'), searchPage(terms, '../', 'en'));
+    emitPage(path.join('en', 'favorites.html'), favoritesPage(terms, '../', 'en'));
+    for (const c of EN_CATS) {
+      fs.mkdirSync(path.join(ROOT, 'en', c.slug), { recursive: true });
+      emitPage(path.join('en', c.slug, 'index.html'), categoryPage(c.slug, terms, c.list, '../../', 'en'));
+    }
+    // 英文 404：与中文 404 同一条约定——GitHub Pages 会在任意深度兜底，链接必须从站点子路径算起
+    emitPage(path.join('en', '404.html'), notFoundPage(SITE_PATH, 'en'));
   }
   if (styleList.length) {
     fs.mkdirSync(path.join(ROOT, 'styles'), { recursive: true });
