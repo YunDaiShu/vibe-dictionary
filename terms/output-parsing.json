@@ -13,7 +13,7 @@
   "sub": "prompting",
   "question": "AI 返回的 JSON 偶尔多一句话，程序就崩了，怎么让它稳定？",
   "definition": "输出解析把模型的自然语言结果转成程序可用的结构，需容错。",
-  "example": "模型返回「好的，结果如下：{\"order\":\"A-1183\",\"total\":268}，如需调整请告诉我」。直接 JSON.parse 整段必抛——本机试一次就知道：JSON.parse(\"{\\\"a\\\":1,}\") 的报错是 SyntaxError: Expected double-quoted property name in JSON at position 7，尾随逗号就足以让它全崩。先截出第一个 { 到最后一个 }，再解析、再校验字段，同一段输出就能拿到 order 与 total。",
+  "example": "模型返回「好的，结果如下：{\"order\":\"A-1183\",\"total\":268}，如需调整请告诉我」。直接 JSON.parse 整段必抛——自己验一次：在 Node 25 的控制台里贴 JSON.parse(\"{\\\"a\\\":1,}\")，抛出的是一句 SyntaxError，指向位置 7，尾随逗号就足以让它全崩。报错文案跟着 V8 版本走，位置 7 不跟着走。先截出第一个 { 到最后一个 }，再解析、再校验字段，同一段输出就能拿到 order 与 total。",
   "prerequisites": [
     "prompt",
     "output-schema"
@@ -88,7 +88,7 @@
   "points": [
     {
       "title": "先截取再解析",
-      "body": "把 JSON.parse 直接怼上去，几乎必然抛错，而且错得很具体：本机对 JSON.parse(\"{\\\"a\\\":1,}\") 的报错是 SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8)——一个尾随逗号就够。模型常见的三种不规范形态是前后夹带说明文字、用单引号、以及尾随逗号。前两种靠截取能救：取第一个左括号到最后一个右括号之间的子串再解析；第三种光截取没用，得在解析失败时做一次容错修复，或者回头要求模型用结构化输出。",
+      "body": "把 JSON.parse 直接怼上去，几乎必然抛错，而且错得很具体：在 Node 25 里对 JSON.parse(\"{\\\"a\\\":1,}\") 的报错是 SyntaxError: Expected double-quoted property name in JSON at position 7 (line 1 column 8)——一个尾随逗号就够。模型常见的三种不规范形态是前后夹带说明文字、用单引号、以及尾随逗号。前两种靠截取能救：取第一个左括号到最后一个右括号之间的子串再解析；第三种光截取没用，得在解析失败时做一次容错修复，或者回头要求模型用结构化输出。",
       "demo": {
         "kind": "code",
         "text": "const s = raw.slice(raw.indexOf(\"{\"), raw.lastIndexOf(\"}\") + 1)"

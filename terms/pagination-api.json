@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "api",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "列表翻到后面越来越慢，是数据太多还是分页方式不对？",
   "definition": "分页接口按页或游标分批返回数据，避免一次取全量。",
-  "example": "造 200,000 行事件表、每页 20 条，把 OFFSET 依次设成 0、20,000、100,000、190,000：在本机内存 SQLite（Node 的 node:sqlite）上连跑五次取中位数，耗时是 0.01、0.11、0.51、0.97 毫秒，随偏移量线性上涨；四条键集查询 WHERE id > ? ORDER BY id LIMIT 20 全部是 0.01 毫秒，与翻到第几页无关。原因不用猜，PostgreSQL 文档写在 LIMIT/OFFSET 那一页：被 OFFSET 跳过的行仍然要在服务端算出来，所以很大的 OFFSET 可能很低效。",
+  "example": "造 200,000 行事件表、每页 20 条，把 OFFSET 依次设成 0、20,000、100,000、190,000：在本机内存 SQLite（Node 25 的 node:sqlite）上连跑五次取中位数，耗时是 0.01、0.11、0.51、0.97 毫秒，随偏移量线性上涨；四条键集查询 WHERE id > ? ORDER BY id LIMIT 20 全部是 0.01 毫秒，与翻到第几页无关。换台机器或换个 Node 小版本，绝对值会挪，随偏移量往上爬这个形状不挪。原因不用猜，PostgreSQL 文档写在 LIMIT/OFFSET 那一页：被 OFFSET 跳过的行仍然要在服务端算出来，所以很大的 OFFSET 可能很低效。",
   "prerequisites": [
     "api",
     "slow-query"
