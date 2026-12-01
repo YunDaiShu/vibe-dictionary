@@ -293,21 +293,68 @@ function removeFav(key, card) {
   toast('已取消收藏');
 }
 
-/* 段标题「词条 N / 风格 N / 动效 N」与空态：计数只认各段网格里的真实卡片数，为 0 的段整段隐藏 */
+/* 段标题「词条 N / 风格 N / 动效 N」、侧栏与胶囊上的分组计数、空态：计数只认网格里真实存在的卡片数。
+   词条那一段的卡片按「分类 / 二级分类」落进构建期就渲染好的网格（data-fav-grid），
+   这里逐格数一遍：某个二级分类的格子空了，它的 section 与侧栏那一行一起收起；整段空了连词条段一起收起。
+   分组 section 的显示/隐藏不在这里直接写 hidden——胶囊筛选也管同一批 section，
+   两个 owner 会互相覆盖，所以这里只写 data-filled，由 initGroupFilter 统一算 hidden。 */
 function syncFavSections() {
-  let total = 0;
-  [['favSecTerm', 'favGrid'], ['favSecStyle', 'favStyleGrid'], ['favSecFx', 'favFxGrid']].forEach((pair) => {
-    const sec = document.getElementById(pair[0]);
-    const grid = document.getElementById(pair[1]);
-    if (!sec || !grid) return;
-    const n = grid.children.length;
-    total += n;
-    const badge = sec.querySelector('[data-fav-count]');
-    if (badge) badge.textContent = String(n);
-    sec.hidden = n === 0;
+  const setCount = (key, n) => {
+    document.querySelectorAll('[data-group-count="' + key + '"]').forEach((el) => { el.textContent = String(n); });
+  };
+  const perCat = new Map();
+  document.querySelectorAll('[data-fav-grid]').forEach((grid) => {
+    const key = grid.dataset.favGrid || '';
+    const at = key.indexOf('/');
+    const cat = at < 0 ? key : key.slice(0, at);
+    const sub = at < 0 ? '' : key.slice(at + 1);
+    const n = grid.querySelectorAll(':scope > .card').length;
+    setCount(key, n);
+    if (sub && sub !== '-') {
+      const subSec = grid.closest('.subsec');
+      if (subSec) subSec.hidden = n === 0;
+    }
+    perCat.set(cat, (perCat.get(cat) || 0) + n);
   });
+  perCat.forEach((n, cat) => setCount(cat, n));
+  document.querySelectorAll('[data-cat-section]').forEach((sec) => {
+    sec.dataset.filled = (perCat.get(sec.dataset.catSection) || 0) > 0 ? '1' : '0';
+  });
+  // 侧栏行与胶囊：计数为 0 的整行隐藏（计数 span 是两者的共同锚点）
+  document.querySelectorAll('[data-group-count]').forEach((el) => {
+    const n = Number(el.textContent) || 0;
+    const row = el.closest('a');
+    if (row) row.hidden = n === 0;
+    const chip = el.closest('[data-filter-group]');
+    if (chip && chip.dataset.filterGroup !== 'all') chip.hidden = n === 0;
+  });
+
+  const termTotal = [...perCat.values()].reduce((a, b) => a + b, 0);
+  const styleGrid = document.getElementById('favStyleGrid');
+  const fxGrid = document.getElementById('favFxGrid');
+  const counts = { term: termTotal, style: styleGrid ? styleGrid.children.length : 0, fx: fxGrid ? fxGrid.children.length : 0 };
+  let total = 0;
+  ['term', 'style', 'fx'].forEach((kind) => {
+    total += counts[kind];
+    const sec = document.getElementById(kind === 'term' ? 'favSecTerm' : kind === 'style' ? 'favSecStyle' : 'favSecFx');
+    if (!sec) return;
+    const badge = sec.querySelector('[data-fav-count]');
+    if (badge) badge.textContent = String(counts[kind]);
+    sec.hidden = counts[kind] === 0;
+  });
+  const allChip = document.querySelector('[data-filter-group="all"] [data-group-count]');
+  if (allChip) allChip.textContent = String(total);
   const empty = document.getElementById('favEmpty');
   if (empty) empty.hidden = total > 0;
+  // 一行收藏都没有时侧栏整列收起（复用布局已有的 .no-side），空态才占满内容宽度
+  const aside = document.querySelector('.catalog-layout .catalog-sidebar');
+  if (aside) {
+    const anyRow = !!aside.querySelector('.catalog-subnav a:not([hidden])');
+    aside.hidden = !anyRow;
+    const layout = aside.closest('.catalog-layout');
+    if (layout) layout.classList.toggle('no-side', !anyRow);
+  }
+  if (favGroupFilter) favGroupFilter.apply();
 }
 
 function mkFavCardHead(t, withRemove, card) {
@@ -452,12 +499,19 @@ function initFavoritesPage() {
   const styleGrid = document.getElementById('favStyleGrid');
   const fxGrid = document.getElementById('favFxGrid');
   const readList = document.getElementById('readList');
+  /* 卡片落格：构建期按「分类 / 二级分类」渲染好了网格（data-fav-grid="<分类>/<二级>"），
+     二级分类对不上（词条没有 sub，或 sub 不在 subcats.json 里）就落该分类的 "-" 兜底格，
+     分类本身对不上才退回容器本身，卡片不会因为分组而丢。 */
+  const cellFor = (t, subs) => favGrid.querySelector('[data-fav-grid="' + t.c + '/' + (subs[t.s] || '-') + '"]')
+    || favGrid.querySelector('[data-fav-grid="' + t.c + '/-"]')
+    || favGrid;
   Promise.all([loadIndex(), loadFavData()]).then((results) => {
     const idx = results[0];
     const data = results[1];
     const byslug = new Map(idx.map((t) => [t.s, t]));
     const styleMap = new Map((data.styles || []).map((s) => [s.slug, s]));
     const fxMap = new Map((data.fx || []).map((f) => [f.id, f]));
+    const subs = data.subs || {};
     [...readSet(KEY_FAV)].forEach((key) => {
       if (key.indexOf('style:') === 0) {
         const s = styleMap.get(key.slice(6));
@@ -470,7 +524,7 @@ function initFavoritesPage() {
         return;
       }
       const t = byslug.get(key);
-      if (t) favGrid.appendChild(mkFavCard(t, true));
+      if (t) cellFor(t, subs).appendChild(mkFavCard(t, true));
     });
     syncFavSections();
     if (readList) fillReadRows(readList, byslug, [...readSet(KEY_READ)].reverse().slice(0, 20));
@@ -1396,6 +1450,39 @@ function initCatalogFilter() {
   return { apply, scan };
 }
 
+/* 收藏 / 风格库 / 动效三页的顶部胶囊：点一下只看这一组，再点一下（或点「全部」）回到全部。
+   与 initCatalogFilter 不是同一套：那套是给词条用的（还要管难度、首字母、排序，并把隐藏的 section
+   挪到队尾），这三页只需要「整组显示 / 整组隐藏」，也不能重排——侧栏锚点按页面顺序锚定。
+   分组是否「有内容」由各页写在 data-filled 上（收藏页按本机收藏条数为 0 的分组整段收起），
+   这里只负责把 data-filled 与当前选中组算成 hidden，保证只有一个 owner 写 hidden。 */
+function initGroupFilter() {
+  const chips = Array.from(document.querySelectorAll('[data-filter-group]'));
+  if (!chips.length) return null;
+  const state = { group: 'all' };
+  const sectionsOf = () => Array.from(document.querySelectorAll('[data-cat-section]'));
+  function apply() {
+    sectionsOf().forEach((sec) => {
+      const filled = sec.dataset.filled !== '0';
+      sec.hidden = !filled || (state.group !== 'all' && sec.dataset.catSection !== state.group);
+    });
+    chips.forEach((ch) => ch.setAttribute('aria-pressed', String(ch.dataset.filterGroup === state.group)));
+  }
+  /* 点侧栏锚点先复位筛选：锚到的分组可能正被胶囊隐藏着，跳到看不见的地方等于点了没反应 */
+  const reset = () => {
+    if (state.group === 'all') return;
+    state.group = 'all';
+    apply();
+  };
+  delegate(document, 'click', '[data-filter-group]', (ch) => {
+    const g = ch.dataset.filterGroup;
+    state.group = (g === 'all' || g === state.group) ? 'all' : g;
+    apply();
+  });
+  delegate(document, 'click', '.catalog-subnav a[href^="#"]', reset);
+  apply();
+  return { apply, reset };
+}
+
 /* 卡片渐进渲染：首屏只交付前几张，滚到底部的哨兵 .cat-sentinel 进入视口再从 data/cards-<cat>.json 补齐一批。
    补齐目标按卡片自带的 data-sub（分类页的二级 section）或 data-cat（首页/all 的分类 section）定位，
    每个网格已有几张就跳过几张，所以二级分组后每张卡仍落回自己那一栏。
@@ -1455,13 +1542,14 @@ function initCatMore() {
     const region = sent.parentElement;
     const status = statusOf(sent);
     if (region) region.setAttribute('aria-busy', 'true');
-    if (status) status.textContent = '正在加载更多词条…';
+    if (status) status.textContent = '正在加载更多…';
     cardsOf(sent).then((buckets) => {
       const touched = [];
       let added = 0;
       let left = 0;
       buckets.forEach(({ grid, cards }) => {
-        const have = grid.querySelectorAll(':scope > .card').length;
+        // 卡片族三选一：词条 .card / 风格 .scard / 动效 .md-card（风格库页也用哨兵补齐）
+        const have = grid.querySelectorAll(':scope > :is(.card, .scard, .md-card)').length;
         const rest = cards.slice(have, have + size);
         left += Math.max(0, cards.length - have - rest.length);
         if (!rest.length) return;
@@ -1477,11 +1565,11 @@ function initCatMore() {
       // 浏览器的滚动锚定会把插入的内容补回来，哨兵可能仍在视口附近，于是会接着补下一批——
       // 一直补到没有剩余为止，页面不会停在「还差几十条」的半截状态上。
       if (left > 0 && added > 0) {
-        if (status) status.textContent = '已补入 ' + added + ' 条，继续向下滚动加载剩余词条';
+        if (status) status.textContent = '已补入 ' + added + ' 条，继续向下滚动加载剩余内容';
         if (io) requestAnimationFrame(() => io.observe(sent));
         return;
       }
-      if (status) status.textContent = '全部 ' + (sent.dataset.total || '') + ' 条词条已加载完成';
+      if (status) status.textContent = '全部 ' + (sent.dataset.total || '') + ' 条已加载完成';
       sent.remove();
     }).catch(() => {
       if (region) region.removeAttribute('aria-busy');
@@ -1598,6 +1686,7 @@ function initLogFilter() {
 }
 
 let catalogFilter = null;
+let favGroupFilter = null;
 
 initSpeak();
 initCursorRing();
@@ -1605,6 +1694,7 @@ initNavSearch();
 initTheme();
 initToc();
 catalogFilter = initCatalogFilter();
+favGroupFilter = initGroupFilter();
 initCardFav();
 initCatMore();
 initSubNav();

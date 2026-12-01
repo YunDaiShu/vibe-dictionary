@@ -65,22 +65,6 @@
 
 html[data-page="home"] .catalog-page{ position: relative; isolation: isolate; min-height: calc(100vh - 60px); background: var(--bg); }
 
-html[data-page="home"] .catalog-sidebar{ position: sticky; top: 130px; padding-top: 32px; }
-
-/* 分类页左侧二级目录：参考站实测（14px 字、行距 1.9、左对齐、无底色、悬停淡底、当前项品牌色），156px 列宽由 .catalog-layout 给 */
-/* 侧栏二级目录：行高 34px、项间 2px、当前项淡底胶囊，整体 sticky；上方带小标题 */
-.catalog-subnav{ display: flex; flex-direction: column; gap: 2px; position: sticky; top: 84px; }
-
-.catalog-subnav__title{ margin: 0 0 8px 10px; font-size: 12px; letter-spacing: .08em; color: var(--text-3); }
-
-.catalog-subnav a{ display: flex; align-items: center; min-height: 34px; padding: 0 10px; border-radius: var(--r-1); color: var(--text-2); font-size: 14px; line-height: 1.4; text-decoration: none; transition: background .18s ease, color .18s ease; }
-
-.catalog-subnav a:hover{ background: var(--bg-soft); color: var(--text); }
-
-.catalog-subnav a[aria-current="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
-
-.catalog-subnav a:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
-
 .subsec{ margin-bottom: 30px; scroll-margin-top: 132px; }
 
 /* 侧栏快捷入口：小标题 + 紧凑链接列表，与上面的二级目录同列同规格 */
@@ -260,6 +244,10 @@ html[data-page="home"] .cd-btn.is-primary{ color: var(--on-brand); background: v
 .catalog-heading .cat-count-note{ font-size: 17px; font-weight: 500; color: #b34700; margin-left: 8px; }
 
 
+/* ⑮ 收藏页「最近读过」列表（作品站点设计语言：圆角 8、细边框、accent 悬停） */
+html[data-page="home"] .read-list{ display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0 0; }
+
+
 /* ㉓ 收藏页三段：段标题带计数，空的那段整段不渲染 */
 html[data-page="home"] .fav-sec{ margin-bottom: 32px; }
 
@@ -323,6 +311,9 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .fav-empty__text{ margin: 0 0 18px; font-size: 14px; line-height: 1.75; color: var(--text-2); }
 
 .fav-empty__actions{ display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+
+/* 空态放进卡片网格：占满整行，和卡片网格同宽，不再是旧列表布局下的一条 */
+.grid > .fav-empty{ grid-column: 1 / -1; }
 
 .fav-browse-btn{ display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-1); background: var(--bg); color: var(--text); font-size: 14px; text-decoration: none; transition: border-color 0.2s ease, color 0.2s ease; }
 
@@ -531,14 +522,12 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .log .log__rail-title svg{ color: var(--text-3); flex: none; }
 
 
-/* 28. 滚动补齐：哨兵只有 1px 高，给 IntersectionObserver 一个观测点；进度用离屏 status 播报 */
-.cat-sentinel{ display: block; height: 1px; }
-
-.cat-status{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-
-
 /* 30. 顶栏当前分类徽标 */
 .nav-cat{ font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+
+html[data-page="home"] .catalog-layout.no-side,
+html[data-page="term"] .catalog-layout.no-side,
+.catalog-layout.no-side{ grid-template-columns: minmax(0, 1fr); }
 
 
 /* ── 27. 起步路线页（/start.html）：单列走到底。每条路线给一句时间预期，
@@ -646,14 +635,6 @@ html[data-page="home"] .support a:focus-visible{ outline: 2px solid var(--accent
 .support .support-help__item:hover{ border-color: var(--border); }
 
 .support .support-help__title{ margin-right: 8px; font-weight: 700; color: var(--text); }
-
-@media (max-width: 960px){
-  .catalog-subnav{ flex-direction: row; flex-wrap: wrap; column-gap: 12px; }
-
-  .catalog-subnav a{ padding-inline: 4px; }}
-
-@media (max-width: 960px){
-  html[data-page="home"] .catalog-sidebar{ position: static; padding-top: 0; }}
 
 @media (max-width: 720px){
   html[data-page="home"] .catalog-heading{ margin-top: 28px; }

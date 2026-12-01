@@ -1590,10 +1590,16 @@ html[data-page="home"] .catalog-sidebar { position: sticky; top: 130px; padding-
 .catalog-subnav a:hover { background: var(--bg-soft); color: var(--text); }
 .catalog-subnav a[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 .catalog-subnav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 收藏/风格库/动效三页的侧栏仍是这一套 .catalog-subnav，只补两条：计数贴右、二级分类缩进一级。
+   不另立侧栏样式——行高、当前项、焦点环都还是上面那几条。data-depth="2" 由 build 的 groupSubNav 输出。 */
+.catalog-subnav a span { margin-left: auto; padding-left: 8px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.catalog-subnav a[data-depth="2"] { padding-left: 22px; font-size: 13px; }
 .subsec { margin-bottom: 30px; scroll-margin-top: 132px; }
 @media (max-width: 960px) {
   .catalog-subnav { flex-direction: row; flex-wrap: wrap; column-gap: 12px; }
   .catalog-subnav a { padding-inline: 4px; }
+  /* 窄屏侧栏变成一行胶囊，二级分类只保留颜色差，不再缩进（缩进换行后会看不见对齐关系） */
+  .catalog-subnav a[data-depth="2"] { padding-left: 4px; font-size: 12.5px; }
 }
 /* 侧栏快捷入口：小标题 + 紧凑链接列表，与上面的二级目录同列同规格 */
 .home-side { margin-top: 18px; }
@@ -2060,6 +2066,8 @@ html[data-page="term"] .toc a:focus-visible { outline: 2px solid var(--brand); o
 .fav-empty__title { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
 .fav-empty__text { margin: 0 0 18px; font-size: 14px; line-height: 1.75; color: var(--text-2); }
 .fav-empty__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+/* 空态放进卡片网格：占满整行，和卡片网格同宽，不再是旧列表布局下的一条 */
+.grid > .fav-empty { grid-column: 1 / -1; }
 .fav-browse-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--border); border-radius: var(--r-1); background: var(--bg); color: var(--text); font-size: 14px; text-decoration: none; transition: border-color 0.2s ease, color 0.2s ease; }
 .fav-browse-btn:hover { border-color: var(--brand); color: var(--brand); }
 .fav-browse-btn.is-primary { border-color: var(--brand); background: var(--brand); color: var(--bg); }

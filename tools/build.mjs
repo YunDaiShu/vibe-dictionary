@@ -1781,21 +1781,38 @@ function motionBlock(t) {
     + '<p class="block__note"><a href="' + (t.motion.base || '../') + 'motion/index.html">看全部 26 个动效 →</a></p></section>';
 }
 
+/* 侧栏/胶囊上的短名：动效分组标题是「手感 · 内容」两段式（如「鼠标一碰 · 悬停与抬起」），
+   156px 的侧栏列放不下整句，取后半段——后半段本身就是这一组的名字。section 标题仍用整句。 */
+function motionShortTitle(g) {
+  const parts = String(g.title).split(' · ');
+  return parts[parts.length - 1];
+}
+
 function motionPage(groups, base) {
-  const totalCount = MOTION_GROUPS.flatMap((x) => x.items).length;
+  const flat = MOTION_GROUPS.flatMap((x) => x.items);
+  const totalCount = flat.length;
+  // 侧栏与顶部胶囊共用同一份分组（动效的分组维度就是 MOTION_GROUPS，计数取 items.length）
+  const dims = MOTION_GROUPS.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: motionShortTitle(g), count: g.items.length }));
   const groupHtml = MOTION_GROUPS.map((g) => {
     const cards = g.items.map((it, i) => '<li class="md-card" id="fx-' + it.id + '">'
-      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(MOTION_GROUPS.flatMap((x) => x.items).findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
+      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
       + favButton('fx:' + it.id, '收藏动效 ' + it.name) + '</div>'
       + '<p class="md-card__note">' + esc(it.note) + '</p>'
       + '<div class="md-demo">' + motionDemo(it.id) + '</div></li>').join('');
     // 分组标题与首页/收藏页的 .cat-title 同款；不加 .card-block 边框，卡片宽度才与词条页、风格库一致
-    return '<section class="block"><h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' 个</span></h2><ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
+    // id 用 fxg-<key>：卡片自己的锚点是 fx-<item id>（favorites-data.json 指向它），两者不能撞
+    return '<section class="block" id="fxg-' + esc(g.key) + '" data-cat-section="' + esc(g.key) + '">'
+      + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' 个</span></h2>'
+      + '<ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
   }).join('');
   const body = catalogWrap(groups, base,
     crumbHtml(base, [{ label: '动效' }])
     + '<header class="page-head"><h1>' + MOTION_GROUPS.length + ' 组交互示例 · ' + totalCount + ' 个动效细节</h1><p>每个都能真的操作：鼠标移上去、点一下、拖一下，看它怎么反应</p></header>'
-    + groupHtml, {})
+    + groupHtml, {
+    chips: groupChips(dims, totalCount, '动效分组'),
+    side: groupSubNav(dims, '目录', '动效分组'),
+    sideLabel: '动效分组',
+  })
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
     + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
@@ -1896,7 +1913,8 @@ function stylePreview(s) {
 }
 
 function styleCard(s, base) {
-  return '<li class="scard"><a href="' + base + 'styles/' + s.slug + '.html">'
+  // data-cat：风格库分组的 key，滚动补齐时靠它把片段放回各自的分组网格（与词条卡的 data-cat 同一套用法）
+  return '<li class="scard" data-cat="' + esc(styleGroupKey(s)) + '"><a href="' + base + 'styles/' + s.slug + '.html">'
     + '<span class="scard__head"><h2>' + esc(s.zh) + '</h2><i>' + esc(s.en) + '</i>'
     + '<em class="scard__tag">' + esc(s.tag || '设计风格') + '</em></span>'
     + '<span class="scard__desc">' + esc(s.summary) + '</span>'
@@ -1931,29 +1949,118 @@ function favButton(key, label) {
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>';
 }
 
-// ㉒ styles/motion 页：只侧栏 + 内容列（无 finder），与首页 catalog-layout 同款版心与侧栏
+/* ㉒ styles/motion 页：只侧栏 + 内容列（无 finder），与首页 catalog-layout 同款版心与侧栏。
+   opts.side：侧栏内层 HTML，传了就渲染 .catalog-sidebar（不传仍是 no-side，首页/all/分类页不受影响）；
+   opts.chips：顶部胶囊整段 HTML，传了就换掉默认的一级分类胶囊（三页各有自己的分组维度）。 */
 function catalogWrap(groups, base, innerHtml, opts) {
-  // 顺序只保留一个来源：CAT_ORDER（见文件顶部），避免这里再写一份
-  const arr = groups instanceof Map
-    ? [...groups.entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }))
-    : groups;
-  const sorted = CAT_ORDER.map((slug) => arr.find((c) => c.slug === slug)).filter(Boolean);
-  const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
-  const active = (opts && opts.active) || null;
-  const allChip = '<a class="catalog-filter-chip" href="' + base + 'index.html"' + (active === 'all' ? ' aria-current="page"' : '') + '>全部<span>' + totalCount + '</span></a>';
-  const catChips = sorted.map((c) => '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a>').join('');
-  // 与首页/分类页同结构：分类胶囊在内容区顶部，不再占左栏
-  const chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + catChips + '</nav>';
-  return '<div class="catalog-layout catalog-directory-layout no-side"><div class="grid-wrap">' + chipsRow + innerHtml + '</div></div>';
+  const o = opts || {};
+  const side = o.side || '';
+  let chipsRow = o.chips;
+  if (!chipsRow) {
+    // 顺序只保留一个来源：CAT_ORDER（见文件顶部），避免这里再写一份
+    const arr = groups instanceof Map
+      ? [...groups.entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }))
+      : groups;
+    const sorted = CAT_ORDER.map((slug) => arr.find((c) => c.slug === slug)).filter(Boolean);
+    const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
+    const active = o.active || null;
+    const allChip = '<a class="catalog-filter-chip" href="' + base + 'index.html"' + (active === 'all' ? ' aria-current="page"' : '') + '>全部<span>' + totalCount + '</span></a>';
+    const catChips = sorted.map((c) => '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a>').join('');
+    // 与首页/分类页同结构：分类胶囊在内容区顶部，不再占左栏
+    chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + catChips + '</nav>';
+  }
+  return '<div class="catalog-layout catalog-directory-layout' + (side ? '' : ' no-side') + '">'
+    + (side ? '<aside class="catalog-sidebar" aria-label="' + esc(o.sideLabel || '目录') + '">' + side + '</aside>' : '')
+    + '<div class="grid-wrap">' + chipsRow + innerHtml + '</div></div>';
 }
 
+/* 三页（风格库 / 动效 / 收藏）共用的一套「分组 → 侧栏目录 + 顶部胶囊」，全部复用分类页已有的类名。
+   groups：{ key, title, count, id }（收藏页还带 depth、count 由前端按本机收藏数填）。 */
+
+/* 侧栏目录：.catalog-subnav__title + .catalog-subnav，锚到各分组 section（#id）。
+   计数用 data-group-count="<key>"，收藏页据此在运行时改写数值与隐藏空分组。 */
+function groupSubNav(groups, title, label) {
+  const links = groups.map((g) => '<a href="#' + esc(g.id) + '"' + (g.depth === 2 ? ' data-depth="2"' : '') + '>'
+    + esc(g.title) + '<span data-group-count="' + esc(g.key) + '">' + (g.count == null ? 0 : g.count) + '</span></a>');
+  return '<p class="catalog-subnav__title">' + esc(title) + '</p><nav class="catalog-subnav" aria-label="' + esc(label) + '">' + links.join('') + '</nav>';
+}
+
+/* 顶部胶囊：与分类页同一套 .cat-chips--top / .catalog-filter-chip，但这里是「筛当前页」而不是跳去别的页面，
+   所以是 <button data-filter-group>（由 main.js 的 initGroupFilter 接管），不带 href。 */
+function groupChips(groups, total, label) {
+  const chip = (key, name, n, on) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
+    + esc(name) + '<span data-group-count="' + esc(key) + '">' + n + '</span></button>';
+  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(label) + '">' + chip('all', '全部', total, true)
+    + groups.map((g) => chip(g.key, g.title, g.count == null ? 0 : g.count, false)).join('') + '</nav>';
+}
+
+/* ── 风格库的分组维度：52 份风格 JSON 里没有分类字段（tag 全是「设计风格」），
+   所以从每份的 tokens 里取两个本来就存在的数：底色亮度（深底 / 浅底）与圆角像素值（方直 / 微圆 / 大圆角）。
+   这两件事正好是读者挑视觉方向时最先定的两件事，且两个数都能回到 styles/<slug>.json 里复核，不新增任何数据。 ── */
+const STYLE_SHARP_MAX = 4;   // radius ≤ 4px：方直
+const STYLE_ROUND_MIN = 14;  // radius ≥ 14px：大圆角（中间是微圆）
+const STYLE_GROUPS = [
+  { key: 'light-sharp', title: '浅底 · 方直' },
+  { key: 'light-soft', title: '浅底 · 微圆' },
+  { key: 'light-round', title: '浅底 · 大圆角' },
+  { key: 'dark-sharp', title: '深底 · 方直' },
+  { key: 'dark-soft', title: '深底 · 微圆' },
+  { key: 'dark-round', title: '深底 · 大圆角' },
+];
+/* tokens.bg 是渐变时取里面第一个颜色（y2k 就是 linear-gradient），据此算感知亮度 */
+function styleBgDark(s) {
+  const m = /#[0-9a-f]{3,6}/i.exec(String((s.tokens || {}).bg || ''));
+  if (!m) return false;
+  let h = m[0].slice(1);
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const ch = (i) => parseInt(h.slice(i, i + 2), 16) / 255;
+  const lum = 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4);
+  return lum < 0.35;
+}
+function styleShape(s) {
+  const px = parseFloat(String((s.tokens || {}).radius || '').replace(/[^0-9.]/g, ''));
+  if (!isFinite(px)) return 'soft';
+  return px <= STYLE_SHARP_MAX ? 'sharp' : px >= STYLE_ROUND_MIN ? 'round' : 'soft';
+}
+function styleGroupKey(s) {
+  return (styleBgDark(s) ? 'dark-' : 'light-') + styleShape(s);
+}
+/* 空分组不渲染（一个分组都没有的风格不该在侧栏留一行空标题） */
+function styleGroupsOf(styles) {
+  const buckets = new Map(STYLE_GROUPS.map((g) => [g.key, []]));
+  for (const s of styles) {
+    const list = buckets.get(styleGroupKey(s));
+    if (list) list.push(s);
+  }
+  return STYLE_GROUPS.filter((g) => buckets.get(g.key).length).map((g) => ({
+    key: g.key, id: 'st-' + g.key, title: g.title, count: buckets.get(g.key).length, list: buckets.get(g.key),
+  }));
+}
+
+/* 每组首屏给几张，其余进 data/cards-styles.json 由滚动哨兵补齐（与分类页 SUB_CARDS 同一套用法） */
+const STYLE_CARDS = 4;
+
 function stylesIndex(styles, groups, base) {
+  const dims = styleGroupsOf(styles);
+  let shown = 0;
+  const sections = dims.map((g) => {
+    const cap = Math.min(g.list.length, STYLE_CARDS);
+    shown += cap;
+    return '<section class="block" id="' + esc(g.id) + '" data-cat-section="' + esc(g.key) + '">'
+      + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.list.length + ' 种</span></h2>'
+      + '<ul class="grid">' + g.list.slice(0, cap).map((s) => styleCard(s, base)).join('') + '</ul></section>';
+  }).join('');
+  const sentinel = shown < styles.length ? catSentinel('styles', base, styles.length) : '';
   const inner = crumbHtml(base, [{ label: '风格库' }])
     + '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
     + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>'
     + '<style>' + styleSheet(styles) + '</style>'
-    + '<ul class="sgrid">' + styles.map((s) => styleCard(s, base)).join('') + '</ul>';
-  const body = catalogWrap(groups, base, inner, {});
+    + sections + sentinel;
+  const body = catalogWrap(groups, base, inner, {
+    chips: groupChips(dims, styles.length, '风格分组'),
+    side: groupSubNav(dims, '目录', '风格分组'),
+    sideLabel: '风格分组',
+  });
   return layout({ title: '风格库 · ' + SITE_NAME, desc: 'Common 视觉风格库：最小主义、Bento、玻璃拟态等，每种附示例与使用场景。', path: '/styles/index.html', base, body, wide: false, side: false, page: 'home', current: '' });
 }
 
@@ -2214,13 +2321,14 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
     ? '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html"' + (c.slug === active ? ' aria-current="page"' : '') + '>' + esc(c.name) + '<span>' + c.list.length + '</span></a>'
     : '<button type="button" class="catalog-filter-chip" data-filter-cat="' + c.slug + '" aria-pressed="' + (c.slug === active ? 'true' : 'false') + '">' + esc(c.name) + '<span>' + c.list.length + '</span></button>');
   // 分类入口回到内容区顶部（与参考站同结构：顶部一行胶囊，侧栏只留筛选面板）
-  const chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + sorted.map(chip).join('') + '</nav>';
+  // opts.chips：整段换掉（收藏页用自己的分组胶囊），不传仍按一级分类生成
+  const chipsRow = (opts && opts.chips) || ('<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + sorted.map(chip).join('') + '</nav>');
   // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
   // 首版筛选面板只在按钮模式的目录页（index/all）出现；分类页的侧栏放当前一级的二级目录
   const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
   const nav = (opts && opts.subnav) || '';
   const aside = panel || nav;
-  const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + (panel ? '筛选' : '二级分类') + '">' + aside + '</aside>' : '';
+  const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + esc((opts && opts.sideLabel) || (panel ? '筛选' : '二级分类')) + '">' + aside + '</aside>' : '';
   const crumb = crumbHtml(base, (opts && opts.crumb) || []);
   return '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout' + (aside ? '' : ' no-side') + '">'
@@ -2405,8 +2513,10 @@ function aboutPage(terms, groups, base) {
 }
 
 /* 收藏页展示数据（favorites-data.json）：风格卡要的 slug/中文名/英文名/分类标签/详情 URL，
-   动效卡要的 id/名称/分组名/说明/序号 N/50/锚点 URL，全部由 build 生成，前端不硬编码 */
-function favoritesData(styles) {
+   动效卡要的 id/名称/分组名/说明/序号 N/50/锚点 URL，全部由 build 生成，前端不硬编码。
+   subs：词条 slug → 二级分类 slug。收藏页的侧栏要按「分类 + 二级分类」给已收藏条数，
+   而 index.json（每页都载）只带一级分类，所以这份只在收藏页加载的映射放这里。 */
+function favoritesData(styles, terms) {
   const flat = MOTION_GROUPS.flatMap((g) => g.items.map((it) => ({ g, it })));
   return {
     styles: styles.map((s) => ({
@@ -2427,27 +2537,54 @@ function favoritesData(styles) {
       total: flat.length,
       url: 'motion/index.html#fx-' + x.it.id,
     })),
+    subs: Object.fromEntries(terms.filter((t) => t.sub).map((t) => [t.slug, t.sub])),
   };
 }
 
+/* 收藏页：与分类页同构——左侧栏按「分类 + 二级分类」分组（计数 = 本机已收藏条数，由 main.js 运行时填），
+   顶部胶囊筛分类，正文是卡片网格。所有分类/二级分类的网格都在构建期渲染好，前端只往格子里放卡片，
+   这样侧栏锚点、section 标题、.grid 容器都不必在运行时现造。 */
 function favoritesPage(terms, base) {
   const cats = [...groupByCategory(terms).entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }));
+  // 侧栏：10 个分类，每个下面挂它的二级分类（data-depth=2 缩进一级），计数先写 0，运行时改写
+  const sideGroups = [];
+  for (const c of cats) {
+    sideGroups.push({ key: c.slug, id: 'fav-cat-' + c.slug, title: c.name, count: 0 });
+    for (const s of SUBCATS[c.slug] || []) {
+      sideGroups.push({ key: c.slug + '/' + s.slug, id: 'fav-sub-' + c.slug + '-' + s.slug, title: s.name, count: 0, depth: 2 });
+    }
+  }
+  const sections = cats.map((c) => '<section class="cat-section" id="fav-cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '" hidden>'
+    + '<div class="cat-title">' + esc(c.name) + '<span data-group-count="' + esc(c.slug) + '">0</span></div>'
+    + (SUBCATS[c.slug] || []).map((s) => '<section class="subsec" id="fav-sub-' + esc(c.slug) + '-' + esc(s.slug) + '" hidden>'
+      + '<h2 class="subsec__title">' + esc(s.name) + '<span data-group-count="' + esc(c.slug) + '/' + esc(s.slug) + '">0</span></h2>'
+      + '<div class="grid" data-fav-grid="' + esc(c.slug) + '/' + esc(s.slug) + '"></div></section>').join('')
+    // 兜底格：词条的 sub 不在 subcats.json 里（或为空）时卡片落这里，不会丢
+    + '<div class="grid" data-fav-grid="' + esc(c.slug) + '/-"></div></section>').join('');
   const heading = '<header class="page-head"><p class="page-head__eyebrow">收藏</p><h1>我的收藏</h1>'
     + '<p class="page-head__lede">收藏与已读记录只存在这台设备的浏览器里，不上传、不同步。换设备或清缓存就没了。</p></header>'
-    + '<div class="fav-empty" id="favEmpty" hidden>'
+    // 空态放在卡片网格里，占满整行（.grid > .fav-empty 跨列），不再是旧列表布局下的一条
+    + '<div class="grid"><div class="fav-empty" id="favEmpty" hidden>'
     + '<p class="fav-empty__title">还没有收藏</p>'
     + '<p class="fav-empty__text">在任意卡片或词条页点右上角的星标就能收藏，风格与动效也支持收藏。</p>'
     + '<p class="fav-empty__actions">'
     + '<a class="fav-browse-btn is-primary" href="' + base + 'index.html">浏览术语</a>'
     + '<a class="fav-browse-btn" href="' + base + 'styles/index.html">风格库</a>'
     + '<a class="fav-browse-btn" href="' + base + 'motion/index.html">动效</a>'
-    + '</p></div>'
-    + '<section class="fav-sec" id="favSecTerm" hidden><div class="cat-title">词条 <span data-fav-count="term">0</span></div><div class="grid" id="favGrid"></div></section>'
+    + '</p></div></div>'
+    + '<section class="fav-sec" id="favSecTerm" hidden><div class="cat-title">词条 <span data-fav-count="term">0</span></div><div id="favGrid">' + sections + '</div></section>'
     + '<section class="fav-sec" id="favSecStyle" hidden><div class="cat-title">风格 <span data-fav-count="style">0</span></div><ul class="sgrid" id="favStyleGrid"></ul></section>'
     + '<section class="fav-sec" id="favSecFx" hidden><div class="cat-title">动效 <span data-fav-count="fx">0</span></div><ul class="mdgrid" id="favFxGrid"></ul></section>'
     + '<div class="cat-title" id="readTitle">最近读过<span>最多显示 20 条</span></div>'
-    + '<ul class="term-list" id="readList"></ul>';
-  const body = catalogShell(cats, base, heading, '', { links: true, active: null, crumb: [{ label: '收藏' }] });
+    + '<ul class="read-list" id="readList"></ul>';
+  const body = catalogShell(cats, base, heading, '', {
+    links: true,
+    active: null,
+    crumb: [{ label: '收藏' }],
+    chips: groupChips(cats.map((c) => ({ key: c.slug, title: c.name, count: 0 })), 0, '收藏分类'),
+    sideLabel: '按分类查看收藏',
+    subnav: groupSubNav(sideGroups, '收藏目录', '按分类查看收藏'),
+  });
   return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, side: false, page: 'home' });
 }
 
@@ -2963,7 +3100,7 @@ export /* 渐进渲染片段：每类一份全量卡片 HTML 数组（与页内�
    perCat × 分类数 张」排在数组前面，offset 才能直接当切片下标用。JSON 由 JSON.stringify 产出，无时间戳。 */
 const CARD_DATA_DIR = 'data';
 function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-' + slug + '.json'); }
-function writeCardFragments(terms) {
+function writeCardFragments(terms, styles) {
   fs.mkdirSync(path.join(ROOT, CARD_DATA_DIR), { recursive: true });
   const cats = dirCats(terms);
   for (const c of cats) {
@@ -2981,6 +3118,13 @@ function writeCardFragments(terms) {
   const fragAll = JSON.stringify(rendered.concat(rest));
   recordCssUsage('catalog', fragAll);
   fs.writeFileSync(cardFragmentFile('all'), fragAll);
+  // 风格库同理：分组顺序与服务端渲染一致，前端按「本组已有几张」切片；卡片自带 data-cat。
+  // 片段只在 /styles/index.html 这一处用，链接按该目录相对路径生成（去掉 styles/ 前缀），
+  // 否则补进来的卡片会指到 /styles/styles/<slug>.html。
+  const styleFrag = JSON.stringify(styleGroupsOf(styles)
+    .flatMap((g) => g.list.map((s) => styleCard(s, '').split('href="styles/').join('href="'))));
+  recordCssUsage('styles', styleFrag);
+  fs.writeFileSync(cardFragmentFile('styles'), styleFrag);
 }
 
 function build() {
@@ -3031,14 +3175,14 @@ function build() {
   // 404 页的 base 是站点子路径（不是 ''）：这页在任意深度的 URL 上返回，链接必须从站点根算起
   emitPage('404.html', notFoundPage(SITE_PATH));
   emitPage('index.html', homePage(terms, groups, ''));
-  writeCardFragments(terms);
+  writeCardFragments(terms, styleList);
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
   // IndexNow 验证文件：文件名与内容都等于 INDEXNOW_KEY，内容不含换行
   fs.writeFileSync(path.join(ROOT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY);
   const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
   fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
-  const favData = JSON.stringify(favoritesData(styleList));
+  const favData = JSON.stringify(favoritesData(styleList, terms));
   recordCssUsage('catalog', favData);
   fs.writeFileSync(path.join(ROOT, 'favorites-data.json'), favData);
   const cats = [...groups.entries()].map(([cat, g]) => ({ slug: cat, name: CATEGORY_NAMES[cat] || cat, count: g.length }));
