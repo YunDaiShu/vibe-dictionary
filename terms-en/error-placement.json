@@ -1,0 +1,56 @@
+{
+  "slug": "error-placement",
+  "question": "Half our errors arrive as dialogs and half as red text, and users cannot tell where to look. Which one goes where?",
+  "definition": "Error placement puts a message where its cause is: beside the field, in a banner across the form, or in a dialog.",
+  "example": "A sign-up form uses all three. A phone number in the wrong format gets one red line under that input, inside a line-height of the field. A 500 from the submit call gets a banner at the top of the form, because the whole submission failed and no single field is at fault. A judgement that is irreversible and unrelated to the form, like deleting the account also clears every order, is the only case that earns a dialog. Wherever the message lands, focus has to land there too: the first bad input, the banner, the inside of the dialog.",
+  "summary": "The position states the reach, the number of dialogs stays near zero, and the focus follows the message instead of waiting to be found.",
+  "prompts": {
+    "vague": "Our error handling is a mess. Some errors are modal dialogs, some are red text, and users do not know where to look.",
+    "precise": "Goal: give the three kinds of error a position by reach, and state the focus rule for each. Boundaries: placement and focus only, no copy rewrite, no component library. Acceptance: give a test for field level, page level and global level; say when a dialog is allowed; produce a check that can be run in a minute."
+  },
+  "points": [
+    {
+      "title": "Position states the reach",
+      "body": "One question decides it: after reading the message, does the user stay where they are? If yes, the message belongs within a line-height of the input in hand, so the eye does not travel to find it. If the whole submission failed, the message is about the form, so it goes in a banner at the top. If the decision is irreversible and unrelated to the fields, it goes in a dialog, which is the one position that takes attention away from the form on purpose. Mixing them up produces the classic: a field error inside a dialog, closed by the user who then has to hunt for the field."
+    },
+    {
+      "title": "Fewer dialogs, better errors",
+      "body": "Form usability guidance lists placing errors next to their fields and avoiding modal dialogs as two parts of one recommendation, not as alternatives to weigh. The reason is mechanical: a dialog moves attention off the field that has to change. The failure reproduces in a minute. A sign-up page puts phone number already registered in a dialog, the user dismisses it, and the phone and password fields have been reset, so six fields have to be filled again. The copy was fine and the placement moved the cost from correcting one digit to redoing the whole form, which is also the difference between a user who stays and one who leaves."
+    },
+    {
+      "title": "An error needs a keyboard pass",
+      "body": "A check that takes one minute: submit the form wrong on purpose, then walk it with the keyboard only. Three things to watch. Where focus lands. Whether the screen reader reads the field name before the error text. Where focus goes once the error is fixed. The passing shape is focus on the first invalid field, the message tied to that field with aria-describedby, and the value the user typed left in place when the message disappears. Any one of the three missing and the position is right while the experience still fails, since a correct message nobody can reach is a message that was not delivered."
+    }
+  ],
+  "flow": {
+    "title": "From an error to a position",
+    "steps": [
+      {
+        "label": "Ask what the error covers",
+        "caption": "One field, the whole form, or the operation."
+      },
+      {
+        "label": "Field errors sit close",
+        "caption": "One line under the input, inside a line-height."
+      },
+      {
+        "label": "Page errors go to a banner",
+        "caption": "Top of the form, about the form."
+      },
+      {
+        "label": "Focus follows the message",
+        "caption": "First invalid field, announced once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The submit call returns a 500 and nothing was saved. Where does the message go?",
+    "options": [
+      "Under each field, one red line per input",
+      "In a dialog that covers the form",
+      "In a banner at the top of the form"
+    ],
+    "answer": 2,
+    "explain": "Under each field, one red line per input blames inputs that are fine, so the user edits a value that was never the problem and submits into the same 500. In a dialog that covers the form is the one position that hides what has to be retried, and closing it costs another step before the retry can even start. A 500 is a statement about the submission, so it belongs in a banner at the top, with the form, its values and the retry button all still in view."
+  }
+}

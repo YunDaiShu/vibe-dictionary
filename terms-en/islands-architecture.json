@@ -1,0 +1,56 @@
+{
+  "slug": "islands-architecture",
+  "question": "The page is nearly all text and one small search box, so why is the script bundle this size?",
+  "definition": "Islands architecture sends JavaScript only to the regions of a page that respond to the reader, and leaves the rest as plain HTML.",
+  "example": "An article page whose search field and like button are the only things that react. Hydrating the whole document makes the framework walk the article text, the footer menu and the captions to attach handlers none of them will ever fire; marking two regions as islands and shipping script for those two does the same work with a fraction of it: the comparison behind this entry read 180KB of script against 32KB, and the first screen is readable before either arrives. Those two numbers are illustrative rather than measured on your page.",
+  "summary": "Text, footers and captions get no script; anything that holds state, reacts to the reader or talks to the server becomes an island, and the price is that state shared between islands has to be designed.",
+  "prompts": {
+    "vague": "Our page is mostly content with one small thing you can click, and the bundle is still huge. Is that reasonable?",
+    "precise": "Goal: ship script only to the regions that need to react. Boundaries: one page first, as a trial; do not touch the server rendering. Acceptance: say which regions must hydrate and which can stay static; give the three conditions that make a region an island; state what happens to state shared between two islands."
+  },
+  "points": [
+    {
+      "title": "Static regions do not need a runtime",
+      "body": "Article text, a footer and a caption respond to nothing, so attaching a framework to them is bytes downloaded, parsed and executed for no behaviour at all. The question to put to any region is whether a reader will ever click it; if the answer is no, leaving it as HTML is not a compromise but the finished version of the job. Doing this on one page is measurable before and after, which is why the trial is worth running there instead of arguing about the whole site in the abstract."
+    },
+    {
+      "title": "Judge each region on three signals",
+      "body": "Does it hold state, does it react to the reader, does it exchange anything with the server. One yes is enough to make it an island and three nos close the case. A carousel holds state, a comment thread reacts and talks to the server, a byline does neither. The judgement is cheap and it produces a list, which is far more useful in review than a general rule about how much JavaScript a page is allowed to have, because the list says which region to change next."
+    },
+    {
+      "title": "The cost is scattered state",
+      "body": "Once four regions hydrate independently, they no longer share a store for free: two islands that need the same value have to be merged into one, or pass it through the address, or agree on a small piece of global storage. Take the first option most of the time, since merging two neighbouring islands costs a little script while sharing state across two costs a contract somebody has to keep. On navigation, decide which islands survive and which are torn down, or the page remounts a region that was already correct."
+    }
+  ],
+  "flow": {
+    "title": "One page, two ways of shipping script",
+    "steps": [
+      {
+        "label": "Static HTML first",
+        "caption": "Body text, headings and footer arrive as markup with no runtime behind them."
+      },
+      {
+        "label": "Mark the regions that react",
+        "caption": "The search field, the like button and the comment loader, and nothing else."
+      },
+      {
+        "label": "Ship script for those only",
+        "caption": "Everything outside the marked regions stays static and gets no handler."
+      },
+      {
+        "label": "Measure the first screen",
+        "caption": "Compare the script weight before and after the change on the same connection."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "On an article page, which region least needs to be an island?",
+    "options": [
+      "The like button at the end of the piece",
+      "The copyright line in the footer",
+      "The search field at the top"
+    ],
+    "answer": 1,
+    "explain": "The like button at the end of the piece holds state and writes it back to the server, which is two of the three signals on its own. The search field at the top takes input and issues a request, so it fails the same test from the other direction. The copyright line neither holds state nor reacts nor asks the server for anything, which is why plain HTML finishes it, and the test is whether a reader operates the region rather than whether the region appears on the page."
+  }
+}

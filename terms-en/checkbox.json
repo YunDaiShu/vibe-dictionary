@@ -1,0 +1,56 @@
+{
+  "slug": "checkbox",
+  "question": "A group of options to tick: how do I make it obvious that more than one can be on?",
+  "definition": "A checkbox is a square control that switches one option on or off, independent of the options around it.",
+  "example": "Subscription settings with email and text message ticked at the same time. Clicking the label toggles the box, space toggles it from the keyboard, and the screen reader announces the state when the box is reached.",
+  "summary": "Square means several, the label is part of the target, and the tick is a shape, so state never rests on colour alone.",
+  "prompts": {
+    "vague": "Add a few options people can tick, the kind where ticking one of them selects it.",
+    "precise": "Goal: a group of notification checkboxes. Boundaries: three options only, no select-all, no library. Acceptance: several can be on at once; the whole label row toggles; the selected state does not rely on colour; space toggles the focused box; a screen reader announces the state; contrast passes."
+  },
+  "points": [
+    {
+      "title": "Square means many",
+      "body": "A square box says several of these can be on; a round one says exactly one. People predict behaviour from shape before they read a word, so putting a round control on a multi-select, or a square on a single choice, is the interface contradicting itself. The native input type checkbox carries the shape, the keyboard behaviour and the announcement in one element, which is why rebuilding it from divs tends to lose two of the three."
+    },
+    {
+      "title": "The whole label is the target",
+      "body": "Wrap the input in its label and the text toggles the box as well. A small square is a fine target for a mouse and a poor one for a thumb, and every extra pixel of the clickable row is a mis-tap that does not happen. The label is also what a screen reader reads out, so making it part of the control keeps the two connected."
+    },
+    {
+      "title": "State is not only colour",
+      "body": "The tick itself is a shape difference, so a reader with a colour vision deficiency still sees on from off. Fill the box, draw the checkmark, and let the front-end state carry the truth underneath: the checked state is what gets announced and what gets submitted, and colour is the third signal, never the only one. Colour also fails in the other direction. A filled accent box and a filled warning box look equally on at a glance, while a checkmark and a dash do not, and an option group that shows all its ticks in the same colour stops implying that some of them are riskier than others."
+    }
+  ],
+  "flow": {
+    "title": "One tick, end to end",
+    "steps": [
+      {
+        "label": "Read the label",
+        "caption": "The text says what this option will do."
+      },
+      {
+        "label": "Toggle it",
+        "caption": "Click the row, or press space with the box focused."
+      },
+      {
+        "label": "See the change",
+        "caption": "The tick appears or disappears, a shape difference first."
+      },
+      {
+        "label": "Submit the set",
+        "caption": "The form sends every ticked value in one go."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does the shape of a checkbox promise the person clicking it?",
+    "options": [
+      "That exactly one option in the group can be on",
+      "That nothing at all will be saved until a page reload",
+      "That several options in the group can be on at once"
+    ],
+    "answer": 2,
+    "explain": "That exactly one option in the group can be on is the promise a radio button makes, and putting a square on a single-choice group makes the two controls interchangeable and the result surprising. That nothing at all will be saved until a page reload describes persistence, which the shape says nothing about: a form can save on every change and the square would still be correct. Shape maps to behaviour, square for many independent switches and round for one of a set, and users apply that mapping before they read any label."
+  }
+}

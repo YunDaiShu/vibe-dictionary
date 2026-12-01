@@ -1,0 +1,56 @@
+{
+  "slug": "aria-label",
+  "question": "An icon button is obvious on screen, but the screen reader just says button. What is missing?",
+  "definition": "An accessible name is the text a screen reader announces for a control, and aria-label is one of the places that text can come from.",
+  "example": "A heart-shaped SVG inside a button. As written, focus lands on it and the announcement is the word button, so the user has no idea what pressing it does. Give the button a name with aria-label and hide the SVG with aria-hidden, and the same control announces the name followed by the role. Both halves matter: the label names the button, and the hiding stops the reader announcing a graphic first. Which text wins when two are present is not decided by which one you wrote first, because the specification fixes the order.",
+  "summary": "Names come from one ordered chain — aria-labelledby, then aria-label, then whatever the markup already provides, then the element's own text, then title — and the first source that yields something wins.",
+  "prompts": {
+    "vague": "Our icon buttons read as just button to a screen reader, so people cannot tell what they do.",
+    "precise": "Goal: every control without visible text gets a readable name, and the report says where each name comes from. Boundaries: naming and accessibility-tree exposure only; no layout change; nothing may be announced twice. Acceptance: the order of the naming chain is written down; the case of visible text plus aria-label is settled with the outcome; one command that can be run on the spot to list the unnamed controls."
+  },
+  "points": [
+    {
+      "title": "The chain has a fixed order",
+      "body": "The W3C name computation walks the same list every time: aria-labelledby, then aria-label, then the label the host language already provides (a label element, an alt attribute, an SVG title), then the element's own rendered text, then the title attribute as the last resort. It is a decision order rather than a suggestion, so the widespread belief that visible text outranks aria-label does not hold: a button printing Submit that also carries an aria-label with a fuller phrase announces the fuller phrase, and the printed word is never spoken. Running the chain in the other direction is how the bug gets fixed — to hear the visible text, do not add aria-label; to hear a better sentence, add it and accept that the visible text goes silent."
+    },
+    {
+      "title": "Decorative graphics have to be hidden",
+      "body": "A five-star rating is the usual incident: five separate SVG elements with no aria-hidden, so when focus reaches the group the reader says image, image, image, image, image and then the score, and five identical words bury the one useful number. Hide each graphic and put the score in a container that carries a name, and the announcement collapses into a single sentence. The same switch used the wrong way round is worse than not using it: aria-hidden on a button or a link removes the control from the accessibility tree while the keyboard can still reach it, so it becomes a stop with no name and no role at all."
+    },
+    {
+      "title": "title is not a substitute",
+      "body": "One line in the browser console lists every control on the page that has no name: [...document.querySelectorAll('button,a[href]')].filter(el => !(el.getAttribute('aria-label') || el.textContent.trim())).map(el => el.outerHTML.slice(0, 70)). Controls carrying only a title land in that list, which is the point of the query: title sits late in the chain, after the element's own text, and it appears on hover only, so on a touch screen it never appears at all. Then open the accessibility pane on each empty result and read the computed name; the blanks are the ones to fix, and the fix is usually a name rather than a better tooltip."
+    }
+  ],
+  "flow": {
+    "title": "How a screen reader works out a button's name",
+    "steps": [
+      {
+        "label": "aria-labelledby first",
+        "caption": "Text pointed at by the attribute comes before everything else."
+      },
+      {
+        "label": "aria-label only if that was empty",
+        "caption": "Once a step yields a name the walk stops and never reaches the next one."
+      },
+      {
+        "label": "Then what the markup provides",
+        "caption": "A label element, an alt attribute or an SVG title all sit at this level."
+      },
+      {
+        "label": "Then the element's own text, and title last",
+        "caption": "Visible text comes after aria-label, and the hover tooltip after even that."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A button prints Submit order and also carries aria-label saying Confirm payment. What does the screen reader announce?",
+    "options": [
+      "Submit order",
+      "Confirm payment",
+      "Both of them read out"
+    ],
+    "answer": 1,
+    "explain": "Submit order is the visible text, and visible text sits behind aria-label in the chain, so the label that was written wins and the printed words are never spoken. Both of them read out would require the two to be joined, and a name is a single string from a single source: to have a sentence read in addition rather than instead, use aria-describedby, which produces a description and not a name. Wanting the words on screen to be read means removing the aria-label, not hoping it gets ignored."
+  }
+}

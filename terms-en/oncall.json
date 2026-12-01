@@ -1,0 +1,56 @@
+{
+  "slug": "oncall",
+  "question": "An alert wakes me at 2 a.m. What is the first thing I should do?",
+  "definition": "On-call response runs a failure in a fixed order: stop the harm, then locate the cause, then write the review.",
+  "example": "One incident, two orders, two timelines. Stop first: woken at 12:03, rollback executed at 12:06, metrics back down by 12:09, six minutes end to end. Diagnose first: woken at 12:03 and straight into the logs looking for a slow query, the missing index found at 12:45, forty-two minutes of recovery. At a peak of 900 requests per minute the first line costs about 5,400 requests and the second about 37,800. The extra 32,400 bought one sentence: so that was it.",
+  "summary": "Stop the harm, then let the cause show itself. The five minutes of stopping is rehearsed in advance, and the half hour of review is held by a schedule.",
+  "prompts": {
+    "vague": "An alert woke me at 2 a.m. and I went straight to the logs; two hours later the site is still down.",
+    "precise": "Goal: produce an order of operations that can be followed at 2 a.m. Boundaries: live incidents only, no blame, a written record the whole way. Acceptance: say why stopping the harm comes before finding the cause; give the first three actions; name the questions the review has to answer."
+  },
+  "points": [
+    {
+      "title": "Stop the harm, then find the cause",
+      "body": "Put the two timelines side by side and the rule stops being a matter of taste: 6 minutes against 42 minutes, same incident, same users, the only difference being which job came first. Rollback, a feature flag and traffic switching need one thing only, an earlier change that can be undone; none of them requires knowing why the change broke. Root-cause work wants quiet and complete evidence, which is the opposite of an incident scene. So the order is not a personality trait. Let the impact stop, and the cause has room to appear."
+    },
+    {
+      "title": "Rehearse the stop button",
+      "body": "Stopping the harm can be drilled down to one command. In a test repository make two commits, then undo the top one: git revert --no-commit HEAD, then cat the file and it is back to the previous version. Every step of the 2 a.m. path belongs in that rehearsal: which version is safe to return to, who holds the permission to run it, how to confirm the rollback took. The rehearsal costs one commit. What it saves is a few minutes of every incident, and here a minute is priced at 900 failed requests."
+    },
+    {
+      "title": "Review the system, not the person",
+      "body": "The review has its own clock, and longer is not the same as more careful. The published PagerDuty process says to send the document round about 24 hours before the meeting, and that the meeting itself should generally last 15-30 minutes. A meeting that runs past that has usually drifted from which step could have caught this sooner to who should own it. Write both limits into the process and the blaming speech loses its slot: there is only enough time for the timeline, the root cause and the action items."
+    }
+  ],
+  "flow": {
+    "title": "From wake-up to recovery",
+    "steps": [
+      {
+        "label": "Size the impact",
+        "caption": "How many users, how badly, before touching anything."
+      },
+      {
+        "label": "Stop the harm",
+        "caption": "Rollback, flag off, shift traffic; none of it needs a root cause."
+      },
+      {
+        "label": "Find the cause",
+        "caption": "Once the service is stable and the evidence is still around."
+      },
+      {
+        "label": "Write the review",
+        "caption": "Timeline in minutes, one root cause, action items with owners."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is an incident handled by stopping the harm before finding out why it happened?",
+    "options": [
+      "Impact accumulates per minute, so stopping it is more urgent than explaining it",
+      "The cause always surfaces on its own, so no search is needed",
+      "Logs expire quickly, so reading them later would be too late"
+    ],
+    "answer": 0,
+    "explain": "The cause always surfaces on its own, so no search is needed treats stopping the harm as the finish line: it is only the first step, and an unexamined root cause comes back in the next release, which is what the review and the action items exist for. Logs expire quickly, so reading them later would be too late turns the order into a retention problem: retention is counted in days, a 6 minute and a 42 minute recovery differ by minutes, and a rollback deletes nothing from the log. The real reason is arithmetic. At 900 requests per minute, 42 minutes is 37,800 failed requests, and that number keeps growing while the cause is being chased."
+  }
+}

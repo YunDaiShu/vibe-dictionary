@@ -1,0 +1,56 @@
+{
+  "slug": "preload-subpackage",
+  "question": "The campaign page lives in a subpackage and takes a visible moment to open. Can it be downloaded before anyone taps it?",
+  "definition": "Subpackage preloading fetches a subpackage ahead of time, so a page that needs it opens with the files already on the device.",
+  "example": "The campaign page sits in a subpackage called sub1. One rule in app.json, under preloadRule, uses the page path pages/index as the key and sets network to wifi with packages holding sub1. The download starts the moment somebody lands on the home page, so by the time they tap through to the campaign there is nothing to wait for. Two hard limits sit behind that one line: the trigger is the act of entering pages/index rather than a background service, and the pages inside one subpackage share a 2M preload budget that the developer tools check when packaging.",
+  "summary": "Fetch the one subpackage the next tap will need, on the default network setting, and treat a failure as nothing happening at all. The budget is per subpackage and it is enforced, so the ordering of the rules is the design.",
+  "prompts": {
+    "vague": "Add preloading so the campaign page opens instantly. Put every subpackage in the rules to be safe.",
+    "precise": "Goal: preload the subpackage behind the most likely next tap, without slowing the first screen or spending mobile data by default. Boundaries: only the subpackages on the agreed path may be listed, the network setting stays at its default unless someone signs off on the alternative, and a preload failure must not surface as an error. Acceptance: the rule is written against page paths that exist; the total per subpackage stays under the shared limit and the packaging check passes; the log shows the preload attempt; entering the page with the download failed still works."
+  },
+  "points": [
+    {
+      "title": "Preload the next step, not everything",
+      "body": "The limit is not advisory. Pages inside the same subpackage share a 2M preload allowance, and the documentation's own example makes it concrete: if page A preloads 0.5M of subpackages, page B can preload at most the remaining 1.5M. Listing every subpackage either fails the packaging check or has the rules compete for the same budget, and the one the user is actually about to open can be the last to finish. Order the rules by where the next tap is most likely to go, not by what might be nice to have."
+    },
+    {
+      "title": "The network field is the easy one to skip",
+      "body": "The network value defaults to wifi, which means the download happens only on a wireless network, and changing it to all removes that restriction, so a cellular user has a few hundred kilobytes to a few megabytes pulled on their behalf. This is not a speed argument, it is a choice about whose data pays. The default is saying that a page load is worth waiting for, and that quietly spending somebody's allowance is not. Change it if you must, and treat that as a decision that needs a name on it."
+    },
+    {
+      "title": "A failure should look like nothing",
+      "body": "You do not have to guess whether a preload happened: the debug console on a real device shows log lines beginning with preloadSubpackages, and they name the subpackages that were attempted and how each one went. The other half is behaviour. A preload is an optimisation made in advance, so when it fails the page should simply load the way it did before the rule existed. Turn it into a visible error and the user's experience of a new optimisation is a pop-up on the page they were opening."
+    }
+  ],
+  "flow": {
+    "title": "One rule, four moments",
+    "steps": [
+      {
+        "label": "Write the rule",
+        "caption": "In app.json, keyed by page path, naming the subpackages and the network."
+      },
+      {
+        "label": "Enter that page",
+        "caption": "The download begins on arrival, not on a timer in the background."
+      },
+      {
+        "label": "Open the subpackage page",
+        "caption": "The files are already local, so it renders without a wait."
+      },
+      {
+        "label": "Confirm it in the log",
+        "caption": "The debug console lists preloadSubpackages lines and their outcomes."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the main risk of listing every subpackage for preload?",
+    "options": [
+      "The package grows smaller as the tools compress it",
+      "It competes with the first screen and spends user data",
+      "The subpackage stops being able to load at all"
+    ],
+    "answer": 1,
+    "explain": "Preloading runs while the first screen is still loading and on the default network setting it also decides whose data pays, so a wide rule spends both at once. \"The package grows smaller as the tools compress it\" gets the direction backwards, since a preload adds download volume and never removes any. \"The subpackage stops being able to load at all\" describes a failure that the preload design avoids: when the download does not happen, the page loads through the normal path instead."
+  }
+}

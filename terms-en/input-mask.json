@@ -1,0 +1,56 @@
+{
+  "slug": "input-mask",
+  "question": "A phone field that inserts its own spaces, is that helping the person typing or getting in their way?",
+  "definition": "An input mask inserts separators while the user types, so a long number is grouped and can be checked at a glance.",
+  "example": "The fourth digit turns 138 into 138 0013 and the eighth completes 138 0013 8000. Backspace deletes a digit and steps over the separator rather than eating the space, the caret stays behind the digit just typed even when the edit happens mid-string, and pasting 138-0013-8000 is normalised instead of rejected.",
+  "summary": "The mask is display and nothing else: show 138 0013 8000, submit 13800138000. Backspace crosses the separator, a paste is normalised, and the caret never jumps to the end.",
+  "prompts": {
+    "vague": "Auto-spacing the phone number looks polished. Can I just drop in a mask library?",
+    "precise": "Goal: mask the phone and bank card fields. Boundaries: display format only, no region validation, a pasted full number must be recognised. Acceptance: backspace removes a digit instead of stalling on a space, the caret does not jump to the end, a paste with spaces or hyphens is normalised, and nothing triggers a full reflow while typing."
+  },
+  "points": [
+    {
+      "title": "The mask is display only",
+      "body": "The spaces exist to make a long number checkable by eye, and they have no business being submitted. A spaced string sent to the server is either a format error or, worse, a second number stored next to the correct one. Keep the two steps apart: format for the field, normalise before sending, and let validation see the digits alone."
+    },
+    {
+      "title": "Backspace walks on digits",
+      "body": "The classic bug leaves the caret parked after a space, so one press deletes the space and the user needs two presses to lose a single digit. It reads as a broken key rather than a deliberate rule, and after a few presses two digits vanish at once. Work out the deletion target yourself and step over the separator with it, so one press always means one digit."
+    },
+    {
+      "title": "The caret must not jump",
+      "body": "Reassigning the value on every keystroke pushes the caret to the end of the field, so anyone correcting a digit in the middle has to move the cursor back before typing, every time. Record selectionStart before the change and restore it afterwards by the length difference, or use an input mode that holds placeholders itself. This is the detail that separates a mask that helps from one people type around."
+    }
+  ],
+  "flow": {
+    "title": "Four ways a mask goes wrong",
+    "steps": [
+      {
+        "label": "Insert separators",
+        "caption": "138 0013 8000, grouped as it is typed."
+      },
+      {
+        "label": "Delete digits",
+        "caption": "Backspace takes a digit, not the space."
+      },
+      {
+        "label": "Normalise a paste",
+        "caption": "A hyphenated number is accepted and cleaned."
+      },
+      {
+        "label": "Hold the caret",
+        "caption": "A mid-string edit leaves the cursor where it was."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What must backspace guarantee inside a masked field?",
+    "options": [
+      "It clears the whole field so the person starts again",
+      "It stops on the separator and waits for a second press",
+      "It removes one real digit and crosses the separator"
+    ],
+    "answer": 2,
+    "explain": "\"It clears the whole field so the person starts again\" turns a one-digit correction into retyping eleven digits, which is a far worse trade than the bug it replaces. \"It stops on the separator and waits for a second press\" is the bug itself: the separator was added by the mask and is not content, so deleting it reads as a dead key, and after several presses two digits disappear at once and the number has to be recounted. Crossing the separator makes one press mean one digit, which is the only behaviour the hand expects."
+  }
+}

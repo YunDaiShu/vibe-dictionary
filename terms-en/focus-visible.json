@@ -1,0 +1,56 @@
+{
+  "slug": "focus-visible",
+  "question": "Should that ring around a button show up while I tab through a page, or is it just visual noise?",
+  "definition": "focus-visible is the rule that draws the focus indicator only when the browser judges the keyboard to be driving.",
+  "example": "Tab to a button and a clear outline follows the selection; click the same button with a mouse and no ring appears at all. Same component, same stylesheet, two paths through the selector.",
+  "summary": "The ring is the only thing a keyboard user can see, so it stays on for the keyboard and can stay off for the mouse.",
+  "prompts": {
+    "vague": "I removed the focus outline because it looked bad, and now someone says the page is unusable without a mouse.",
+    "precise": "Goal: show the indicator when it is needed and keep the page keyboard-operable. Boundaries: focus styles only, no behaviour changes, never blank the outline on its own. Acceptance: what removing the ring costs a keyboard user; a rule that separates mouse from keyboard and stays visible; why dimming the ring instead is still a failure."
+  },
+  "points": [
+    {
+      "title": "Do not just delete it",
+      "body": "The focus indicator is the only thing on the screen that answers the question where am I. Set the outline to none and the selection keeps moving invisibly, so the person driving the page with a keyboard is working the form blind and pressing Enter on guesses. That is not a matter of taste, it is whether the interface works at all, and the people affected never file the bug because they assume the site is like that. The usual trigger is a designer seeing the ring in a screenshot of a mouse interaction, which is why the fix belongs in the selector rather than in the bin."
+    },
+    {
+      "title": "Mouse and keyboard split cleanly",
+      "body": "focus-visible exists to make that split. The browser keeps track of how the focus arrived and only matches the selector when it came from the keyboard, so a click leaves no ring and a Tab still does. Nothing has to be negotiated between the two audiences: the clean look on mouse interaction survives, and the keyboard stays navigable. If a rule has to fall back for an older browser, fall back to the plain focus selector and keep the ring, because a ring that shows up once too often is a cosmetic annoyance while a missing one is a broken form."
+    },
+    {
+      "title": "Faint enough is the same as gone",
+      "body": "Replace the ring with a hairline in light grey and it survives review, screenshots and the designer's approval, then disappears on a pale background and on a screen with glare on it. The test is not whether the outline exists in the stylesheet but whether it can be told apart from what surrounds it, which means a clear difference in lightness or hue against the adjacent colour. Contrast is the number that decides this, and a barely-there ring fails it just as thoroughly as an absent one, while still costing you the arguments in favour of having one."
+    }
+  ],
+  "flow": {
+    "title": "Two ways to reach the same button",
+    "steps": [
+      {
+        "label": "A mouse click",
+        "caption": "The user already knows where the pointer is, so the ring adds nothing."
+      },
+      {
+        "label": "A Tab press",
+        "caption": "There is no pointer to look at, so the ring is the only position cue."
+      },
+      {
+        "label": "The selector splits them",
+        "caption": "One branch for the mouse, one for the keyboard, same stylesheet."
+      },
+      {
+        "label": "The ring has to be visible",
+        "caption": "A faint outline fails the same way an absent one does."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "You set the outline to none on every button in the page. What is the main consequence?",
+    "options": [
+      "Keyboard users lose the only sign of where they are",
+      "The buttons stop responding to clicks",
+      "The page renders more slowly than before"
+    ],
+    "answer": 0,
+    "explain": "'Keyboard users lose the only sign of where they are' is the whole cost: the ring is the entire position display for anyone without a pointer, and hiding it leaves the selection moving around invisibly. 'The buttons stop responding to clicks' confuses appearance with behaviour, because the outline is paint and the click handler is untouched, which is exactly why a mouse user notices nothing and this ships. 'The page renders more slowly than before' has the direction backwards as well, since removing a style can only remove work."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "slug": "capacity-review",
+  "question": "We have a campaign next month. Are the machines we already have enough, and how do I work that out instead of guessing?",
+  "definition": "A capacity review turns past peaks and expected growth into a machine count, with a margin on top.",
+  "example": "Start by turning are we fine into a number. The service took 259,268 requests in a day; aggregated by minute, the peak was 900 requests per minute at 20:39, five times the daily mean of 180 requests per minute. Size on the mean and the eight o'clock peak is what falls over. Then measure one box. On the same machine, pushing concurrency from 1 to 64 moved throughput from 183 to 195 requests per second, about six and a half percent, while P95 went from 6 ms to 417 ms. Throughput flattens well before latency does, and that bend is the real ceiling.",
+  "summary": "A minute-level peak, a single box discounted to where latency is still comfortable, the layers underneath measured, and only then a machine count.",
+  "prompts": {
+    "vague": "Every big promotion we add machines at the last minute. Sometimes it is not enough and sometimes half of them sit idle.",
+    "precise": "Goal: produce a capacity conclusion someone else can recompute. Boundaries: one service only, no architecture change, historical data gathered first. Acceptance: say how the peak was derived; give the basis for the margin; explain how a single-box bottleneck changes the conclusion."
+  },
+  "points": [
+    {
+      "title": "The peak needs a clock",
+      "body": "Access logs aggregated into one row per minute produce the peak without anyone having to remember last time. In one day of logs the peak was 900 requests per minute at 20:39 while the mean was 180, so a count built on the mean buys a fifth of what the peak needs, and the shortfall shows up at eight in the evening rather than during the load test. The comparison also has to hold the campaign and the time window fixed. A weekday morning peak and a promotion at eight at night are different questions, and a baseline borrowed from the wrong one carries its error into every number after it."
+    },
+    {
+      "title": "A box is worth less than its throughput",
+      "body": "Pushing one machine from concurrency 1 to 64 raised throughput from 183 to 195 requests per second while P95 went from 6 ms to 417 ms. Read through throughput there is still headroom; read through the wait the user actually feels, the queue is seventy times longer. Discount on purpose: seven tenths of 195 is 136 requests per second per box, and at that rate the burst has somewhere to queue instead of turning into a wait measured in half seconds. The discount is not caution for its own sake, it is the price of the latency curve staying flat."
+    },
+    {
+      "title": "The next wall may not be the app",
+      "body": "Before adding machines, measure the layers under them. Node sizes its libuv pool at four threads by default and its own documentation says to raise UV_THREADPOOL_SIZE above 4, its current default value. Eight pbkdf2 jobs of 220,000 rounds do not fit in four threads and run in two batches: 244 ms measured on one machine, and 155 ms for the same eight jobs with UV_THREADPOOL_SIZE=8. The same page warns that setting process.env.UV_THREADPOOL_SIZE from inside the process is not guaranteed to work, because the pool exists before your code runs. PostgreSQL is the other wall, with max_connections typically 100, so going from four app servers to forty makes the 101st connection the thing that fails."
+    }
+  ],
+  "flow": {
+    "title": "From a historical peak to a machine count",
+    "steps": [
+      {
+        "label": "Aggregate by minute",
+        "caption": "One row per minute, same campaign, same window."
+      },
+      {
+        "label": "Multiply by growth",
+        "caption": "Write the basis for the multiplier next to the number."
+      },
+      {
+        "label": "Discount the box",
+        "caption": "Seven tenths of 195 is 136 requests per second."
+      },
+      {
+        "label": "Add the margin",
+        "caption": "One machine down and the line still holds."
+      },
+      {
+        "label": "Measure the next layer",
+        "caption": "Thread pool, connection pool, database, downstream limits."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A load test shows throughput flat at 195 requests per second from concurrency 32 up to 64. What does sizing at 195 leave out?",
+    "options": [
+      "The queue behind the flat throughput",
+      "The core count of the load box",
+      "The daily mean as a safer base"
+    ],
+    "answer": 0,
+    "explain": "The core count of the load box is a hardware difference, and it does not explain a curve that flattens on one machine, where throughput stops rising because arriving requests wait instead of being served. The daily mean as a safer base is the reverse of safe: at 180 requests per minute it sits five times below the 900 peak. What a flat line hides is the queue that formed to produce it, since P95 had already gone from 6 ms to 417 ms by the point where the curve bent."
+  }
+}

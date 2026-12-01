@@ -1,0 +1,56 @@
+{
+  "slug": "reflow-repaint",
+  "question": "Changing a colour is cheap and changing a width is not. Where does that gap come from?",
+  "definition": "Reflow recomputes layout, repaint redraws pixels, and the first costs far more than the second.",
+  "example": "Change an element's width and the browser recomputes where it sits, where its siblings sit, and possibly the size of a whole subtree, and only then paints. Change its colour and the same block is painted again in the same place with no layout input touched. Move it with transform, given its own layer, and the work drops further to composition. Three declarations, three different amounts of work, and what separates them is which stage of the pipeline each one enters.",
+  "summary": "The cost lives in the pipeline stage rather than in how the declaration is written, so batching reads and animating transform is most of the optimisation.",
+  "prompts": {
+    "vague": "Changing a style makes the page stutter and a colleague says I have to work out whether it is a reflow or a repaint. What is the difference?",
+    "precise": "Goal: separate the properties that reflow from the ones that only repaint, then cut the reflows. Boundaries: this one style change, no structural rewrite, frame rate measured before and after. Acceptance: one example each for layout, paint and composite properties; explain why interleaved reads and writes cost more; show the frame rate after the change."
+  },
+  "points": [
+    {
+      "title": "Reads and writes in one loop",
+      "body": "Five hundred rows, each reading offsetWidth and then writing style.width, force five hundred synchronous layouts, because a read cannot be answered until the writes queued before it are flushed. On a short list this costs a little and nobody notices; on a long list the user feels it the moment the list scrolls past the first screen. The fix is not a faster line, it is the order: collect every read into an array first, then do every write, so the browser lays out once and paints once."
+    },
+    {
+      "title": "Animate transform, not left",
+      "body": "The specification sentence is short and settles it: for elements whose layout is governed by the CSS box model, the transform property does not affect the flow of the content surrounding the transformed element. The element moves while layout still believes it is where it was, so nothing gets recomputed. left does the opposite, because it feeds the positioning input on every frame. The condition attached to the shortcut is that the layer can be composited on its own, and without that the reflow is traded for a cheaper repaint rather than for nothing."
+    },
+    {
+      "title": "Confirm it with paint flashing",
+      "body": "Working out which stage ran does not need guesswork. Turn on Paint flashing in the Rendering panel and change a single style: a green flash over the whole block means a repaint, a flash plus movement means reflow and repaint together, and a small patch means a repaint only. Then record the animation in the Performance panel and look for Layout and Paint blocks inside it. If they are there, something is still animating a layout property, and the transform is either missing from the rule or not on a layer of its own."
+    }
+  ],
+  "flow": {
+    "title": "What one style change sets off",
+    "steps": [
+      {
+        "label": "Change a layout property",
+        "caption": "Width, height, position, font size."
+      },
+      {
+        "label": "Layout, then paint",
+        "caption": "The layout moved, so the pixels follow."
+      },
+      {
+        "label": "Change only a colour",
+        "caption": "Same place, paint only."
+      },
+      {
+        "label": "Composite a transform",
+        "caption": "Own layer, no layout, no paint."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why animate transform rather than left?",
+    "options": [
+      "Because left has been deprecated",
+      "Because transform is shorter to write",
+      "Because transform skips layout and composites"
+    ],
+    "answer": 2,
+    "explain": "Because left has been deprecated is out of date: left is still valid, and that is exactly the problem, since it feeds the positioning input and forces a layout on every frame. Because transform is shorter to write confuses typing cost with runtime cost, as both are one declaration and what differs is the stage each one enters. The specification states the reason plainly: the transform does not affect the flow of the content around the element, so the position changes while the layout does not."
+  }
+}

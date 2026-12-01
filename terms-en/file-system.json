@@ -1,0 +1,56 @@
+{
+  "slug": "file-system",
+  "question": "Cached images and recordings vanish between launches. Where should they have been written?",
+  "definition": "A local file system stores files in a temporary or a user directory, and the temporary one is reclaimed by the system.",
+  "example": "A recording belongs in the user directory, while the temporary directory holds only what can be produced again: thumbnails, resized previews, decoded fragments. The question is not which directory is faster, it is which files the app can survive losing.",
+  "summary": "Temporary storage is a cache the system may clear at any moment, so anything a user expects to still be there next launch goes in the user directory, with a size ceiling and a cleanup rule of your own.",
+  "prompts": {
+    "vague": "The images we download are gone the second time the app opens, and users think the feature is broken.",
+    "precise": "Goal: separate what belongs in the temporary directory from what belongs in the user directory. Boundaries: change the storage location only; do not touch the download logic; a cleanup policy is required. Acceptance: describe the lifetime of both directories; give the rule for choosing a write path; state what happens when the space is full."
+  },
+  "points": [
+    {
+      "title": "The temporary directory is not storage",
+      "body": "The system may empty it whenever it needs the space, without asking and without noticing that something valuable was in there. So it holds only what can be regenerated from something else, and a file the user created themselves goes to the user directory, where the app is responsible for it instead of the operating system."
+    },
+    {
+      "title": "There is a ceiling",
+      "body": "Local space is finite, and once it is full every write fails, including the writes that would have made room. Give the cache an explicit capacity and an eviction rule that runs before the limit rather than after it, so the failure mode is a smaller cache instead of an app that cannot save anything."
+    },
+    {
+      "title": "Record the path, not the intention",
+      "body": "A path held only in memory disappears with the process, and the next launch has no way to find the file, so the app behaves as though nothing was ever downloaded and fetches it all again. Persist the path alongside the record of what it contains, and check that the file still exists before reading it, because a stored path is a claim about the past rather than a fact about right now."
+    }
+  ],
+  "flow": {
+    "title": "Choosing where a file lives",
+    "steps": [
+      {
+        "label": "Pick the directory",
+        "caption": "A regenerable cache, or a file the user keeps."
+      },
+      {
+        "label": "Write it",
+        "caption": "Follow the path and respect the quota."
+      },
+      {
+        "label": "Verify before reading",
+        "caption": "Check that it exists first, then read."
+      },
+      {
+        "label": "Cap and clean",
+        "caption": "Every cache needs a ceiling."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Files a user expects to keep are written to the temporary directory. What happens?",
+    "options": [
+      "The files grow gradually larger on disk",
+      "Reads slow down once the cache is full",
+      "The system reclaims them and the next launch finds nothing"
+    ],
+    "answer": 2,
+    "explain": "The files grow gradually larger on disk describes something a directory choice does not do, since where a file sits has no bearing on how many bytes it occupies. Reads slow down once the cache is full is about performance under pressure, and the failure here is not slow access but access that stops existing at all. Reclaiming happens on the system's schedule rather than yours, so a recording saved yesterday is simply gone today, unless the file was written to the user directory with a capacity and cleanup policy the app controls."
+  }
+}

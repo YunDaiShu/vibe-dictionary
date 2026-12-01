@@ -1,0 +1,56 @@
+{
+  "slug": "http3",
+  "question": "A download dies every time I walk out of the office and onto mobile data. Would a different protocol fix that?",
+  "definition": "HTTP/3 runs over QUIC on UDP and identifies a connection by its own ID, so a change of address does not end the connection.",
+  "example": "The same train journey with two changes of network. On h2 an 8MB gallery that is halfway down starts again from zero each time and the progress bar resets; on h3 each change costs a short pause and the transfer carries on. The difference is not bandwidth. It is what the two protocols use to recognise the same connection: one uses the pair of addresses, the other uses a number it issued itself.",
+  "summary": "The gain on mobile comes from connection IDs and from streams that fail independently; the deployment rule is that h2 stays switched on, because networks that drop UDP 443 are still common.",
+  "prompts": {
+    "vague": "I heard HTTP/3 is faster, so can we turn h2 off on the server and keep only h3?",
+    "precise": "Goal: switch h3 on for the site while keeping the h2 fallback, and give the method for proving both. Boundaries: the edge layer and the Alt-Svc announcement only; no application code; no change to the certificate chain. Acceptance: curl reports HTTP3 in its Features line; the response headers announce h3; the page still opens on a network that drops UDP."
+  },
+  "points": [
+    {
+      "title": "Confirm the client can speak it before touching the server",
+      "body": "curl --version prints a Features line, and HTTP3 has to appear in it; if it does not, the build cannot make the request and no amount of server configuration will produce one, so swapping the build is the first move rather than the last. The server side is a separate question asked from the other direction: curl -sSI https://the-site/ | grep -i alt-svc should show an h3 entry with a port, and no output means the announcement is not getting out, usually because a gateway in front of the origin is not passing it along."
+    },
+    {
+      "title": "No fallback means some users get nothing",
+      "body": "The incident is nearly always in the step that removes h2. Where an office network or a carrier drops UDP 443, the browser tries h3, waits out a timeout and then falls back, which reads as a couple of white seconds; on a site with h2 switched off those users get no timeout and no page. The Alt-Svc header is a statement that h3 is also available rather than a replacement for h2, so keep both until real traffic shows that the share of networks blocking UDP is small enough to ignore."
+    },
+    {
+      "title": "What a connection is recognised by changed",
+      "body": "TCP identifies a connection by four values: source address, source port, destination address, destination port. A phone moving from wifi to cellular changes two of them, which kills the connection and forces a fresh handshake and a retransmission of whatever was in flight. QUIC issues a connection ID and treats the address as the route rather than the identity, so the same connection continues over a different path. The same design is why a lost packet is noticed by the stream that lost it instead of by the whole connection, which is why the advantage shows up on a moving device and barely at all on a desk with a wire."
+    }
+  ],
+  "flow": {
+    "title": "What QUIC changed",
+    "steps": [
+      {
+        "label": "Over UDP",
+        "caption": "The transport no longer depends on TCP's in-order acknowledgement of everything."
+      },
+      {
+        "label": "Streams fail alone",
+        "caption": "A lost packet holds up the stream that lost it, not every stream on the connection."
+      },
+      {
+        "label": "A connection ID, not an address",
+        "caption": "The address is the route; the identity of the connection is a number the client chose."
+      },
+      {
+        "label": "h2 stays on",
+        "caption": "Networks that block UDP 443 still need a way in, so the fallback is part of the design."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which problem does HTTP/3 solve that HTTP/2 does not?",
+    "options": [
+      "It removes the DNS lookup from the page load",
+      "One lost packet stops blocking the rest of the connection",
+      "It needs less memory on the server"
+    ],
+    "answer": 1,
+    "explain": "It removes the DNS lookup from the page load mixes up naming and transport: the name still has to be resolved to an address before any connection can start, and a failed lookup looks the same under either protocol. It needs less memory on the server is not what the protocol is for; QUIC runs in user space and keeps per-connection state of its own, so memory is a deployment concern rather than a gain. The structural change is that streams fail independently, so one lost packet no longer makes every stream on the connection wait for the retransmission."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "badge",
+  "question": "The little dot on an icon sometimes shows a number and sometimes nothing but a dot. Why?",
+  "definition": "A badge is a small count or status marker laid over an icon, showing how much is unread or what changed.",
+  "example": "A message icon shows 3 for three unread items, folds to 99+ once the count passes 99, and announces the real number to a screen reader. At zero the badge disappears entirely and returns with the next incoming message. Underneath it is an overlay: it does not change the size of the icon it sits on, and it does not intercept the click aimed at that icon.",
+  "summary": "Show the count, fold it when it gets long, hide it at zero, and keep red for what actually matters. The screen reader hears the true number rather than the folded one.",
+  "prompts": {
+    "vague": "Can you add an unread dot to the message icon, like the one in a chat app?",
+    "precise": "Goal: build an unread badge. Boundaries: count and dot states only; fold anything over ninety-nine; the state must be readable. Acceptance: both numeric and dot forms exist; the folding rule is stated; assistive technology can read the unread count; nothing renders at zero."
+  },
+  "points": [
+    {
+      "title": "Fold the digits, not the meaning",
+      "body": "Three digits squeeze an icon until it deforms, so 99+ is the right thing to put on screen once the number passes 99. A screen reader has no width to protect, so it should hear 132 rather than 99, and turning 132 into 99 is a lie the sighted user also pays for the moment they open the list and count. Visual folding and semantic folding are separate decisions and should not share a value."
+    },
+    {
+      "title": "Zero means gone",
+      "body": "A badge permanently displaying 0 is noise, and noise that is always present stops being looked at. When nothing is unread, remove the badge rather than dimming it, and let it return with the next message, because something that appears is worth noticing while something that never leaves becomes wallpaper."
+    },
+    {
+      "title": "Red is not there to be noticed",
+      "body": "Red raises alarm, and a page where red keeps appearing trains people to stop reading it, so the one message that truly matters is the one that gets missed. Reserve red for unread items that need a person, and let ordinary counts sit in a neutral colour. The contrast between the two is what makes red mean anything at all."
+    }
+  ],
+  "flow": {
+    "title": "The four states of an unread badge",
+    "steps": [
+      {
+        "label": "Count",
+        "caption": "A number when there is one, a bare dot when there is not."
+      },
+      {
+        "label": "Fold",
+        "caption": "Past 99, the display becomes 99+."
+      },
+      {
+        "label": "Hide",
+        "caption": "At zero the whole badge goes away."
+      },
+      {
+        "label": "Announce",
+        "caption": "The screen reader still reads the real count."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The badge shows 99+ on screen. What should a screen reader announce?",
+    "options": [
+      "Ninety-nine plus",
+      "That there are new messages",
+      "The real unread count"
+    ],
+    "answer": 2,
+    "explain": "Ninety-nine plus carries the visual compromise into a channel with no reason to make it, and a user who then hears a hundred and thirty-two items listed has been told the wrong number twice. That there are new messages throws away the quantity the badge exists to carry, which leaves the user unable to judge whether this is worth opening now. The fold is about pixels, a screen reader has none, so it gets the true count."
+  }
+}

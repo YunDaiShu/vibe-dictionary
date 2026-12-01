@@ -1,0 +1,56 @@
+{
+  "slug": "image-decoding",
+  "question": "The images finished downloading a while ago, and that screen still hitches when it scrolls past. What is slow?",
+  "definition": "Decoding is the step that turns downloaded compressed bytes into pixels, and it costs main-thread time like anything else.",
+  "example": "Six large photos on one screen. The download is the half that shows up in the network panel, and it finished early. Decoding is the other half: each photo costs a dozen milliseconds or so on the main thread to turn into pixels, which is most of a frame, and six of them queue behind each other during the scroll. Decode them before they reach the viewport and the scroll is left with the paint alone, which is the part that was always going to be cheap.",
+  "summary": "Downloaded is not decoded, so mark images to decode off the critical path and stop inserting dozens at once, which is where the frames actually go.",
+  "prompts": {
+    "vague": "The pictures have loaded and scrolling to that block still stutters. Is my code wrong?",
+    "precise": "Goal: move decoding off the scroll. Boundaries: image decoding and layout only, no change to the page structure, no deleting images to make it smooth. Acceptance: the note separates a finished download from a finished decode, two ways to cut the hitch are given, and the case that breaks first when many images are inserted at once is named."
+  },
+  "points": [
+    {
+      "title": "Downloaded is not drawable",
+      "body": "A finished transfer means the compressed file is on disk. Before it can be drawn it has to be decoded into pixels, and that work happens on the main thread where the scroll handler and the click handlers also live. This is why the problem is invisible in the network panel: every request is green and every file arrived on time, while the frames are being spent somewhere the network view does not show. The performance panel is where the long task appears."
+    },
+    {
+      "title": "Mark the decode as async",
+      "body": "Adding the async decoding hint lets the browser pick when to do the work instead of doing it at the moment the image enters the layout, and pairing it with lazy loading keeps images that are far below the fold from being decoded at all. It is one attribute on the tag, it changes nothing about the rendered result, and on a page with many images it is the difference between a scroll that runs and a scroll that stutters every screen or two."
+    },
+    {
+      "title": "Do not insert forty at once",
+      "body": "Batching is the more fundamental fix. A long list that appends forty images in one go asks the browser to decode forty images back to back, and the fastest machine drops frames doing it. Five batches of eight, or rendering rows as they come into view, spreads the same work across time the visitor was already spending. The hint helps the browser schedule the work; batching gives it less work to schedule."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from file to pixel",
+    "steps": [
+      {
+        "label": "Download",
+        "caption": "The compressed file arrives, which is all the network panel shows."
+      },
+      {
+        "label": "Decode",
+        "caption": "Bytes become pixels, and this step takes main-thread time."
+      },
+      {
+        "label": "Layout",
+        "caption": "The box is measured, so the page knows how much room it takes."
+      },
+      {
+        "label": "Paint",
+        "caption": "The pixels reach the screen, which is the cheap part."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Every image shows as downloaded, and scrolling still stutters. What is the likely cause?",
+    "options": [
+      "Decoding takes main-thread time after the download",
+      "The download has not actually started yet",
+      "The image format is not supported"
+    ],
+    "answer": 0,
+    "explain": "A green request means the bytes arrived, and the pixels do not exist until they are decoded, which is main-thread work that competes with the scroll. The download has not actually started yet contradicts the panel the reader is looking at, since an unfinished request is not reported as complete. The image format is not supported would show as a broken image or a failed request rather than as a scroll that drops frames while everything renders correctly."
+  }
+}

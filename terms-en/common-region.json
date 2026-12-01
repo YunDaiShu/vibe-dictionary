@@ -1,0 +1,56 @@
+{
+  "slug": "common-region",
+  "question": "How does a reader see, without being told, that these three rows are one set and those two are another?",
+  "definition": "Common region is the grouping principle that elements inside one boundary are read as belonging together.",
+  "example": "A billing page puts this month's five charges inside one card with a light fill, and last month's three inside a second card. The gap between the cards is 24 pixels and the gap between the rows inside a card is 8, so the two sets separate before anyone reads a heading. Nothing on that page states which rows share a month. The boundary and the two gap sizes state it, and they do it in the time it takes to glance rather than the time it takes to read.",
+  "summary": "One boundary around a set, gaps inside far smaller than gaps outside, and no more than two levels of container before the nesting stops saying anything.",
+  "prompts": {
+    "vague": "Things sitting next to each other group themselves, why draw a box around them?",
+    "precise": "Goal: separate the months on the billing page by common region. Boundaries: containers and spacing only, no change to the data or its order, at most three groups on screen. Acceptance: rows in a group share one container, the gap between groups is clearly larger than the gap inside them, the container does not fight the page colour, and each group heading stays readable."
+  },
+  "points": [
+    {
+      "title": "A boundary costs less than a heading",
+      "body": "A rule, a light fill or a band of white space is registered before a single word is read, which is why it can group ten rows for free. A heading saying This month does the same job and charges the reader a sentence for it, every time the page is opened. Both together is the best case, and the boundary alone is the better fallback, because a group that is drawn is understood by people who are skimming and by people who never read the small text."
+    },
+    {
+      "title": "Inside must be closer than outside",
+      "body": "The region only holds if two distances disagree. Rows at 8 pixels apart inside a card, cards at 24 apart: the container agrees with the spacing instead of arguing with it. Set everything to 16 and the boundary says one thing while the gaps say another, so the reader cannot tell whether the box was drawn around the wrong rows, and the grouping quietly stops working. Two values, applied consistently, do more than any border colour."
+    },
+    {
+      "title": "Stop at two levels",
+      "body": "A card inside a card inside a group box gives three boundaries and no answer to which one contains what. Every extra container costs a border, a radius and a padding, and what it buys is ambiguity plus visual noise. Two levels carry most hierarchies a page actually has. Where a third seems necessary, the third level is usually information that belongs in a heading, or space that belongs between the blocks."
+    }
+  ],
+  "flow": {
+    "title": "Four steps to one region",
+    "steps": [
+      {
+        "label": "Draw one boundary",
+        "caption": "A fill, a hairline or a band of space, used once."
+      },
+      {
+        "label": "Pull the group together",
+        "caption": "Rows inside the boundary sit at 8 pixels."
+      },
+      {
+        "label": "Push the groups apart",
+        "caption": "The gap between boundaries goes to 24 or more."
+      },
+      {
+        "label": "Stop nesting",
+        "caption": "Two levels, then a heading or white space instead of a third box."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which pair of values makes a common region actually work?",
+    "options": [
+      "Rounded corners and a soft shadow on the container",
+      "Two gaps: tight inside the set, loose between sets",
+      "A larger font size for the rows inside the container"
+    ],
+    "answer": 1,
+    "explain": "Grouping is a judgement about distance before it is a judgement about edges, and the boundary only draws that judgement on the screen. Rounded corners and a soft shadow on the container style a box without ever saying who belongs in it, and a shadow adds a second depth cue that fights the boundary. A larger font size for the rows inside the container changes emphasis rather than membership, which is why a page can look tidy and still leave the reader unsure which rows share a month."
+  }
+}

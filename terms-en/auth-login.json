@@ -1,0 +1,56 @@
+{
+  "slug": "auth-login",
+  "question": "The mini program knows who I am the moment it opens. How did it get hold of my account?",
+  "definition": "The platform issues a one-time credential to the client, and your backend trades it for a session of its own.",
+  "example": "The user taps confirm, the mini program takes the code from wx.login and posts it to your own backend. The backend calls auth.code2Session with that code and the app secret, receives back the openid and the session_key, issues its own token, and returns just that token to the client. Across the whole chain the client only ever holds the one-time code. The session key stays on the server, because it is not a session identifier at all: it is the key used to sign and encrypt that user's data, and handing it out once puts a copy on every phone that installed the mini program.",
+  "summary": "The client carries a single one-time code, and everything that turns a person into a session happens on the server.",
+  "prompts": {
+    "vague": "Our mini program needs login. Can users just register with a password, or should we take the platform identity?",
+    "precise": "Goal: exchange a platform credential for our own session, and handle first-time signup and a refused authorisation. Boundaries: login only, no changes to the business flow, never store the platform's raw credential. Acceptance: the full exchange sequence; the fallback when the user declines; which pieces of information must not be requested."
+  },
+  "points": [
+    {
+      "title": "The code is single use",
+      "body": "Checking this takes one glance at the backend log: the same code appearing twice is already the bug. Treat it as something that is consumed on arrival, exchanged immediately, never written to the database and never logged in plain text. Retries need care, because a network failure and a code that was already spent look similar at the call site and are not the same event; retrying the second kind just fails again. The code is bound to one login attempt, so a second exchange of the same code always comes back as an error rather than a session."
+    },
+    {
+      "title": "The session key never leaves the server",
+      "body": "A typical accident: to save one request later, the login response is padded with a nickname and an avatar, and the session_key rides along. Months afterwards some endpoint starts reporting signature mismatches, and the trail ends at a key that has been sitting in installation packages on user phones across several releases, with no way to recall it one by one and no way to know who still has it. The login documentation draws the line itself: it should not be delivered into the mini program, and it should not be exposed to anyone outside the server."
+    },
+    {
+      "title": "Do not ask for more than the login needs",
+      "body": "A nickname and an avatar are not in the same category as a phone number. The first pair is material you can show once the session exists; the number is identity data that can be used to send messages and to register accounts elsewhere, so it needs its own trip through a consent the user actively taps. The test is blunt but it works: if this login exists only to recognise the same person again, the phone number has no business being in this request. If it appears here, something else is going on and that something else should ask for it separately, when it happens."
+    }
+  ],
+  "flow": {
+    "title": "How a credential becomes your own session",
+    "steps": [
+      {
+        "label": "Take the one-time code",
+        "caption": "The platform returns a code that can be exchanged once."
+      },
+      {
+        "label": "Exchange it server side",
+        "caption": "auth.code2Session turns it into an openid and a session key."
+      },
+      {
+        "label": "Issue your own session",
+        "caption": "Your token goes to the client and nothing else does."
+      },
+      {
+        "label": "Have a path for refusal",
+        "caption": "Declining the authorisation should still leave something to browse."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right handling for the code that wx.login returns?",
+    "options": [
+      "Send it to your own backend, which exchanges it with the platform",
+      "Store it in the mini program source so every install carries one",
+      "Keep it on the device and reuse it on the next launch"
+    ],
+    "answer": 0,
+    "explain": "'Send it to your own backend, which exchanges it with the platform' is the only route that survives, because the exchange needs the app secret, which lives there and nowhere else. 'Store it in the mini program source so every install carries one' fails on two counts: the code differs on every login, so a baked-in value is dead from the second launch, and even a valid code cannot be exchanged from the client without the secret. 'Keep it on the device and reuse it on the next launch' treats a one-time ticket as a session; it is spent the moment it is exchanged, so reusing it only parks it somewhere easier to read."
+  }
+}

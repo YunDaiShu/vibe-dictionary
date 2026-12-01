@@ -1,0 +1,56 @@
+{
+  "slug": "token-cost",
+  "question": "We asked a few hundred questions and the invoice looks like we ran a call centre. What is being counted?",
+  "definition": "Token cost is the charge for the tokens a model reads and writes, and the two directions are usually priced at different rates.",
+  "example": "One exchange: 800 tokens in, 120 tokens out. Each side is multiplied by its own price and then added, and only the sum is what that call cost. Nothing about the call is billed per question.",
+  "summary": "Input is one rate, output usually a higher one, and the context rolls downhill so every round pays for the rounds before it. Estimate from a few real samples, then log the token count of each call so a jump shows up as a curve and not as an invoice.",
+  "prompts": {
+    "vague": "The invoice is larger than I expected. Can you make it cheaper somehow, or is this just what it costs?",
+    "precise": "Goal: bring the per-conversation cost down without losing answer quality. Boundaries: no change to the model tier yet, no dropping the system prompt, and the history strategy is the only lever in scope. Acceptance: input and output tokens per call before and after; the measured saving on a fixed set of real questions; the round length at which truncation starts; a note on what a reader loses once older rounds stop being sent."
+  },
+  "points": [
+    {
+      "title": "Output is the expensive direction",
+      "body": "Most models price output at three to five times the input rate, because every generated token needs its own pass of inference while the prompt can be processed once and reused. That ratio changes what is worth optimising: asking for a shorter answer with the conclusion first saves more than trimming the prompt does. On a page of prompt text the input side is one rate; on a page of answer the output side is the other, and the answer is where the multiplier sits."
+    },
+    {
+      "title": "Context gets quietly expensive",
+      "body": "Send the whole history every round and the token count climbs, to the point where round twenty can carry a dozen times what round one did. Cutting it to the last few rounds plus a short summary of what came before drops the bill by roughly an order of magnitude, and it often reads better too, because the model is no longer swimming in a transcript it has to filter. The cost curve and the quality curve happen to point the same way here, which is rare enough to take."
+    },
+    {
+      "title": "Estimate first, then run",
+      "body": "Before launch, take a handful of real questions and measure the tokens each one produces, then use that number to choose the call frequency and the model tier rather than learning it from the first invoice. Logging the tokens of every call turns this into something you can check weekly: an average that drifts upward is a prompt that grew, a history that stopped being trimmed, or a retry loop that nobody noticed. The log is the cheap part of the whole exercise."
+    }
+  ],
+  "flow": {
+    "title": "Two columns, one sum",
+    "steps": [
+      {
+        "label": "Count the input",
+        "caption": "Prompt and context together, for every round rather than once per conversation."
+      },
+      {
+        "label": "Count the output",
+        "caption": "Only what the model generates, which is usually the smaller count."
+      },
+      {
+        "label": "Apply each rate",
+        "caption": "Input and output have separate prices, so they stay on separate lines."
+      },
+      {
+        "label": "Add them up",
+        "caption": "Cost per call is input charge plus output charge, and nothing else."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How is a typical model priced?",
+    "options": [
+      "A flat charge for every request",
+      "Output tokens priced above input",
+      "Input and output at the same rate"
+    ],
+    "answer": 1,
+    "explain": "Output is commonly three to five times the input rate, since generated tokens each need their own inference pass while the prompt is processed once, which is why shorter answers move the bill more than shorter prompts. \"A flat charge for every request\" would make the length of the answer irrelevant, and the reason a long transcript costs several times a short one is precisely that each call is metered by tokens. \"Input and output at the same rate\" would make the two columns collapse into one, and the whole discipline of estimating the input to output ratio would be pointless."
+  }
+}

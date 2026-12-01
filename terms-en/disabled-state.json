@@ -1,0 +1,56 @@
+{
+  "slug": "disabled-state",
+  "question": "The button is greyed out and people keep clicking it. Is that thing clickable or not?",
+  "definition": "A disabled state says a condition is unmet, and both the look and a short line of text have to say why.",
+  "example": "Submit stays grey with a line beside it: tick the terms to continue. The user now knows what is missing and what to do. Tick the box and the button turns solid in the same moment, before anything is submitted.",
+  "summary": "Grey is only the first step; the button also has to say why it is grey and what makes it solid again.",
+  "prompts": {
+    "vague": "The button is greyed out and users keep clicking it, then they complain that nothing happens. What do we do?",
+    "precise": "Goal: make it clear why the control cannot be used yet and what would allow it. Boundaries: presentation and the explanation only, validation rules stay as they are, no turning every check into a grey button. Acceptance: state when to grey out and when to hide; give one working pattern with the reason beside the control; name what dropping the opacity alone costs."
+  },
+  "points": [
+    {
+      "title": "Grey has to say why",
+      "body": "A grey button carries not clickable and nothing else. Put the reason next to it and the user has a next action instead of a control to poke again. The HTML attribute is stricter than the styling: disabled makes the element not mutable, not focusable, and not submitted with the form, so there is nowhere for a keyboard user to land and nothing sent if they give up."
+    },
+    {
+      "title": "Grey it out rather than hide it",
+      "body": "Hiding the control removes the knowledge that the step exists: a user who never sees the action cannot go looking for the condition that unlocks it. Hide only when the action is genuinely irrelevant to this person, for example an admin-only tool. Otherwise a grey control with a reason carries more information than an absent one."
+    },
+    {
+      "title": "Do not just drop the opacity",
+      "body": "Setting opacity to 0.4 fades the label along with the box, and the label is the part that has to stay readable. On a light background the text often lands near the contrast floor, so the person can neither read what the button does nor work out why it is off. A dedicated disabled colour pair keeps the text legible, which is the whole point of showing the control at all."
+    }
+  ],
+  "flow": {
+    "title": "From a grey button to a clear one",
+    "steps": [
+      {
+        "label": "A condition is unmet",
+        "caption": "Terms unticked, date missing, balance too low."
+      },
+      {
+        "label": "Look unavailable",
+        "caption": "Lower contrast and drop the shadow, keeping the label readable."
+      },
+      {
+        "label": "Name what is missing",
+        "caption": "One sentence in plain words beats ten red outlines."
+      },
+      {
+        "label": "Recover immediately",
+        "caption": "Satisfy the condition and the control turns solid at once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What goes wrong when a disabled button is built by halving its opacity?",
+    "options": [
+      "The click stops working entirely",
+      "The label fades with the box and gets hard to read",
+      "The page renders more slowly while it is grey"
+    ],
+    "answer": 1,
+    "explain": "The click stops working entirely confuses cause with symptom: the click was already refused before any styling, because the control is disabled, and opacity changes nothing about that. The page renders more slowly while it is grey has no mechanism behind it, since one opacity value on one element is not a rendering cost worth naming. What breaks is legibility: halving opacity halves the contrast of the text too, and a disabled control still has to be read before the user can work out what to fix."
+  }
+}

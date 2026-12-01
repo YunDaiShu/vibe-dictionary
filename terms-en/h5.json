@@ -1,0 +1,56 @@
+{
+  "slug": "h5",
+  "question": "The marketing team wants an H5 for the next campaign. Is H5 some new technology I have to learn?",
+  "definition": "H5 is the name Chinese product teams give a page built for a phone browser: an ordinary page, usually a campaign or a share page, opened from a chat.",
+  "example": "The H5 being asked for is a page that opens inside the in-app browser of a chat app when somebody taps a link a friend sent. Nothing special runs it: the same HTML, CSS and JavaScript as anywhere else. What differs is the entry point. The reader arrives from a conversation with no context and leaves in a few seconds if the first screen is blank, so the first job is telling the browser this is a phone and the second is having content on screen before the animation is discussed.",
+  "summary": "It is a mobile web page judged on the first screen and on the share card: declare the viewport, put text on screen, keep touch targets at 24×24 CSS pixels or better, and fill in the meta tags a chat app needs to build a card.",
+  "prompts": {
+    "vague": "Marketing wants a page that opens inside the chat app, they call it an H5. Is that different from a normal page, and what do I have to watch out for?",
+    "precise": "Goal: state how an H5 page differs from an ordinary one and what constrains it. Boundaries: phone browsers only; no mini-program discussion; no framework. Acceptance: three constraints named (first screen, touch target size, share card); the two limits of the in-app browser spelled out; a checklist that can be run before handoff."
+  },
+  "points": [
+    {
+      "title": "The first screen decides whether anyone stays",
+      "body": "Read one line of the source before looking at the design: curl -sSL <url> | grep -o '<meta name=\"viewport\"[^>]*>'. Output means the page asks to be laid out at the device width. No output means the browser falls back to a virtual viewport around 980 pixels wide and scales the whole thing down to fit, which also quietly disables your media queries, because styles written for widths under 640 never fire. The adaptation you believe you tested is then not running. After that check, open it on a phone and look at one thing only, which is whether the first screen has content."
+    },
+    {
+      "title": "Touch targets have a floor in the specification",
+      "body": "WCAG 2.2 SC 2.5.8 Target Size (Minimum) puts the pointer target at 24×24 CSS pixels and sits at level AA, so it is a floor rather than an aspiration. SC 2.5.5 Target Size (Enhanced) asks for 44×44 and sits at level AAA, which is where the familiar 44 comes from: a team building to 44 chose the stricter level deliberately, it did not invent the number. Measure in the element pane and count the padding, because plenty of buttons look generous on screen while the area that actually responds is no bigger than the glyph in the middle."
+    },
+    {
+      "title": "The share card is built from the head",
+      "body": "The reliable incident: the page behaves perfectly in a browser and arrives in a group chat as a bare link, with the domain for a title and a grey box where the picture should be. Nothing is wrong with the sharing; the head gave the collector nothing to work with. Fill in the title, description and image tags first, then send it to a real group and look at the card yourself, because a card is a re-layout performed under somebody else's rules and a page that reads well is not evidence that the card will."
+    }
+  ],
+  "flow": {
+    "title": "One H5 opening, end to end",
+    "steps": [
+      {
+        "label": "The tap",
+        "caption": "The link arrives in a conversation, so there is no page around it for context."
+      },
+      {
+        "label": "The in-app browser",
+        "caption": "The first screen has to be worth looking at, or the reader is gone."
+      },
+      {
+        "label": "The layout",
+        "caption": "Device width from the viewport declaration, and content before animation."
+      },
+      {
+        "label": "The share",
+        "caption": "The card is assembled from the title, description and image tags in the head."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An H5 campaign page opens from a chat. What has to be right before anything else?",
+    "options": [
+      "Entrance animation on every section",
+      "Background music so the page feels alive",
+      "A viewport declaration and a first screen with content"
+    ],
+    "answer": 2,
+    "explain": "Entrance animation on every section runs after the script has downloaded and executed, so on a cold connection it lengthens the wait rather than filling it, and a blank screen with a lovely animation queued behind it is still a blank screen. Background music so the page feels alive treats a bonus as a baseline, and phone browsers block autoplay anyway, so most readers pay for the download and hear silence. What blocks everything else is whether the page has said it is a phone page: without the declaration the layout happens at a virtual width near 980 and gets scaled down, which is why the text arrives too small to read without pinching."
+  }
+}

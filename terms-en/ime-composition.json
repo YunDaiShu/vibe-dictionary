@@ -1,0 +1,56 @@
+{
+  "slug": "ime-composition",
+  "question": "I start typing pinyin into the search box and the page navigates away before I have picked a word. Which step got skipped?",
+  "definition": "IME composition is the in-between state while a word is still being assembled, and nothing should fire on it.",
+  "example": "Someone types the letters for the word phone and the underlined candidates appear. During that stretch the box should only record what is happening; once the word is committed, one search goes out with the finished word in it and the results match what the person meant.",
+  "summary": "Pinyin still being assembled is not a query, so hold the search and the validation until the composition ends.",
+  "prompts": {
+    "vague": "People type in the search box and it jumps to results before they have chosen a word. How do I fix that?",
+    "precise": "Goal: stop the composition from triggering search or validation. Boundaries: the input event and the composition state only, no changes to the search logic, and no fixed delay used as a stand-in. Acceptance: the order the composition and input events arrive in; a guard that can be used as is; why a delay still misfires for a slow typist."
+  },
+  "points": [
+    {
+      "title": "Do nothing while it is composing",
+      "body": "Every letter typed during composition fires an input event, so a request or a validation run at that moment sees half a word and acts on it. Record the fact that a composition is in progress, ignore the input events that arrive inside it, and do the work once the composition ends. The state flag is the useful part, because it is the only signal that distinguishes a half-assembled word from a finished one; the text in the box looks the same either way, which is exactly why string inspection does not solve this."
+    },
+    {
+      "title": "A delay is not a fix",
+      "body": "Adding a debounce hides the problem for fast typists and leaves it untouched for slow ones, since the delay is measured in time and the composition is measured in state. Someone who types carefully will still have a request leave in the middle of a word, and the eventual complaint will be that search results do not match what they typed, which sounds like a search bug and is really an event bug. Keep the debounce if it helps with volume, but treat the composition flag as the correctness mechanism and the delay as an optimisation on top of it."
+    },
+    {
+      "title": "Enter needs the same check",
+      "body": "The Enter that picks a candidate is a confirmation to the input method, not a submit for the form, and it still reaches the keyboard handler as a keydown event. Handle it without looking at the composition state and the form submits at the exact moment the person is choosing a word, which reads as the page stealing their keystroke. The event object carries a flag that says a composition is in progress, so the guard is one line at the top of the handler and it costs nothing when no composition is running."
+    }
+  ],
+  "flow": {
+    "title": "One Chinese input, start to search",
+    "steps": [
+      {
+        "label": "The composition starts",
+        "caption": "The letters appear underlined while candidates are offered."
+      },
+      {
+        "label": "Input events during it",
+        "caption": "One fires per keystroke, and each one carries half a word."
+      },
+      {
+        "label": "A candidate is committed",
+        "caption": "The letters become a word and the composition ends."
+      },
+      {
+        "label": "Only now search",
+        "caption": "The query is the finished word, not a fragment of it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Pressing Enter to pick a candidate submits the form instead. What is the cause?",
+    "options": [
+      "The browser's default action cannot be prevented",
+      "The form is missing a submit button somewhere",
+      "The key handler ran without checking the composition state"
+    ],
+    "answer": 2,
+    "explain": "'The key handler ran without checking the composition state' is it: the picking Enter is a real keydown and reaches your handler, and the flag on the event is what tells the two cases apart. 'The browser's default action cannot be prevented' is wrong on the facts, since keydown is cancelable and the default submit can be stopped; the trouble is that stopping it unconditionally also blocks the Enter that should submit. 'The form is missing a submit button somewhere' is not the mechanism either, because a missing button does not create a submit, and adding one would make the double submit worse rather than better."
+  }
+}

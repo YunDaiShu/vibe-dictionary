@@ -1,0 +1,56 @@
+{
+  "slug": "app-shell",
+  "question": "The frame is up long before the content arrives. Where is the speed actually coming from?",
+  "definition": "An app shell is the fixed skeleton of navigation and layout, painted ahead of the content so the first screen has structure at once.",
+  "example": "Open the dictionary app and the top bar, the side column and the content area are in place inside 300 milliseconds; the rows fill in afterwards. What the visitor sees is a whole interface with placeholders in it, not a white rectangle, and the time between the tap and something happening reads as much shorter than it measured. The shell is also the only part of the page that is cached, so on a weak connection it is what shows up while everything else is still queuing.",
+  "summary": "Paint navigation and layout first, cache them so they appear even offline, and fill the content into placeholders that already occupy the space the real rows will need.",
+  "prompts": {
+    "vague": "It is a single page app anyway, so can it not just render everything once the data arrives?",
+    "precise": "Goal: give the first screen an app shell. Boundaries: navigation and layout skeleton only, no prefetch of the data, shell under 20 KB. Acceptance: the shell is visible within 500 milliseconds, the content area shows placeholder rows, filling them does not move the layout, and the shell still appears on a weak or dead connection."
+  },
+  "points": [
+    {
+      "title": "Structure first, content second",
+      "body": "A white screen is the worst thing a page can show, because it answers nothing: the visitor cannot tell whether the app loaded, whether the tap registered, or whether the connection died. A shell answers the first question in under a third of a second, since it is one cached document and no data. The waiting does not get shorter. It stops being empty, and a wait that has something in it is the difference between slow and broken."
+    },
+    {
+      "title": "The shell has to survive a dead network",
+      "body": "The reason to render the shell before the data is that it does not depend on the data, and the moment it is built from an API response that advantage is gone. Shipped as a static asset and cached, it comes up when the request fails, which is the case that matters: the frame, the navigation and one sentence about what went wrong, with a way to try again. A shell that needs the network to appear is an extra step, not a shell."
+    },
+    {
+      "title": "Filling in must not move anything",
+      "body": "Placeholders have to share the real row height, the real column width and the real gaps, or the swap is visible as a jump. A visitor who has started reading a line loses it when the line moves, and the wait they were willing to accept turns into a fault. Costing one measurement per block is all it takes: set the placeholder to the size the content will be, and the fill is invisible except for the text appearing."
+    }
+  ],
+  "flow": {
+    "title": "One screen, from frame to content",
+    "steps": [
+      {
+        "label": "Fixed frame",
+        "caption": "Top bar and side column are painted from the cached document."
+      },
+      {
+        "label": "Placeholder rows",
+        "caption": "The content area shows rows of the size the real ones will take."
+      },
+      {
+        "label": "Fill in place",
+        "caption": "Arriving data replaces the placeholders where they stand."
+      },
+      {
+        "label": "Still there offline",
+        "caption": "With the request failed, the frame stays and says what happened."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the shell for, if it does not make the data arrive any sooner?",
+    "options": [
+      "A smaller first download",
+      "An interface to stand in, immediately",
+      "Fewer requests to the server"
+    ],
+    "answer": 1,
+    "explain": "The shell works in the experience layer: it gives the visitor something they can read and click before any data exists, which is what removes the white screen and the guessing that comes with it. A smaller first download is not it, and usually backwards, since the shell is one more asset to cache and ship. Fewer requests to the server is unrelated: the shell changes when the frame is painted relative to the data, not how many requests the data cost."
+  }
+}

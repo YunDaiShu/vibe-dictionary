@@ -1,0 +1,56 @@
+{
+  "slug": "cross-tab",
+  "question": "I signed out in one tab and the other two still show me logged in. How do the tabs tell each other?",
+  "definition": "Cross-tab communication carries a state change from one tab to the others on the same origin.",
+  "example": "A user has three tabs open and signs out in the first one. That tab clears the token and writes to localStorage, the other two wake on the storage event, and each sends the user to the login page. One detail gets missed in most implementations: the tab that wrote the value receives no event at all, so its own sign-out path has to run separately. Skip that line and the tab the user signed out from is the one still showing a logged-in header.",
+  "summary": "The writer never hears its own write, so that one line has to be added by hand, and the event needs a value that actually changes every time.",
+  "prompts": {
+    "vague": "A user has three tabs open, signs out in one, and the other two stay logged in. How do I sync them?",
+    "precise": "Goal: broadcast a state change to same-origin tabs through one mechanism. Boundaries: login state only, no third-party library, no polling. Acceptance: name the available mechanisms and their trade-offs; show the sending and receiving code; demonstrate one tab changing another."
+  },
+  "points": [
+    {
+      "title": "storage is the shortest wire",
+      "body": "Two tabs on the same origin are enough to see the whole mechanism. In tab A, write a value that changes on every call to localStorage; watch tab B's console for the event object, then look back at A and find nothing. That is not a bug, since the event fires in the other same-origin windows rather than the one that wrote. One rule follows from it: the listener only syncs state. A listener that writes storage again lets two tabs wake each other, and a loop that runs forever is easy to build and hard to see."
+    },
+    {
+      "title": "BroadcastChannel has fewer traps",
+      "body": "The localStorage route carries a requirement nobody states: every write has to change the value. Write the same value twice and no event fires, so a user who signs out a second time leaves the other tabs untouched, which is exactly the session where the bug gets reported. A BroadcastChannel carries an object instead, so two identical messages are two messages and no timestamp has to be invented to make the payload look different. It is still same-origin only, and it still does not deliver to the sender."
+    },
+    {
+      "title": "Polling is the last resort",
+      "body": "A two second interval is 43,200 requests per tab per day, and 129,600 across three tabs, and almost none of those rounds carry news. The one case where it earns its place is a sign-out that happened outside the browser: the user logged out in the phone app, so there is no local event to listen for and the server is the only source left. Making that the default replaces an event that already exists with a timer that reliably produces noise, and the cost is paid by every user to cover the few who signed out somewhere else."
+    }
+  ],
+  "flow": {
+    "title": "How a state change reaches the other tabs",
+    "steps": [
+      {
+        "label": "A tab changes state",
+        "caption": "Sign-out or account switch, in one tab."
+      },
+      {
+        "label": "Write somewhere shared",
+        "caption": "localStorage, or a BroadcastChannel."
+      },
+      {
+        "label": "The others wake up",
+        "caption": "storage listener, or a message handler."
+      },
+      {
+        "label": "Each tab settles itself",
+        "caption": "Redirect, and run the local path as well."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which is the lightest way to carry a sign-out across same-origin tabs?",
+    "options": [
+      "Listening for the storage event",
+      "Asking the server every two seconds",
+      "Posting through a hidden iframe"
+    ],
+    "answer": 0,
+    "explain": "Asking the server every two seconds turns a local event into a network round trip, 43,200 times a day per tab, for news that almost never comes. Posting through a hidden iframe has to stay resident and be maintained, and it still hands the payload back to the parent with postMessage, one layer more than listening directly. The storage event needs no extra document and no timer, because the tabs already share the store."
+  }
+}

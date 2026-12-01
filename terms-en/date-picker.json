@@ -1,0 +1,56 @@
+{
+  "slug": "date-picker",
+  "question": "Picking one date off a calendar: how should the panel be built so it does not turn into arithmetic?",
+  "definition": "A date picker is a field that opens a calendar panel and fills the chosen date back into the input.",
+  "example": "Choosing a departure date: the panel marks today and the current selection, greys out the past, and a typed date is accepted too. The heading shows the month and year, the arrows change month, so crossing a year boundary is two clicks instead of a scroll.",
+  "summary": "Mark today, make the range you cannot pick visible before it is clicked, and keep both a keyboard route and a typing route open.",
+  "prompts": {
+    "vague": "Make me a date field for a departure date, and the past should not be selectable.",
+    "precise": "Goal: one departure date picker. Boundaries: a single date, past days disabled, no library. Acceptance: the panel works from the keyboard; today and the chosen day are both marked; out-of-range days are disabled; the filled value is readable; Escape closes the panel; a valid date can be typed instead."
+  },
+  "points": [
+    {
+      "title": "Today has to be one look away",
+      "body": "Mark today when the panel opens, and mark the current selection beside it. Every date a person wants is counted from today, and without the marker they first work out what day it is and then count forward, which is a step that only exists because the panel left it out. Both marks together also show the size of the change being made."
+    },
+    {
+      "title": "Disabled ranges have to be visible",
+      "body": "Past days are greyed and unreachable rather than accepted and then rejected. A rule you can see costs nothing; a validation message after the attempt costs a round trip and a little trust, because the person did what the panel appeared to allow. A disabled day that still accepts a click is worse than a day that was never offered, since the click teaches that the range is negotiable and the next message has to take that back. Keep the disabled days inside the grid so the month keeps its shape, and the calendar still reads as a calendar."
+    },
+    {
+      "title": "Keyboard and typing both",
+      "body": "Arrow keys walk the grid, Enter picks the focused day, Escape closes the panel and returns focus to the field, and the field itself accepts a typed date for anyone with the date already in hand. The grid needs grid semantics underneath, so the day is announced as 3 December, Wednesday instead of a wall of numbers, and moving between weeks means moving between rows."
+    }
+  ],
+  "flow": {
+    "title": "One date chosen",
+    "steps": [
+      {
+        "label": "Open",
+        "caption": "Click or focus the field and the calendar appears."
+      },
+      {
+        "label": "Move",
+        "caption": "Arrow keys travel between days, and the month scrolls with them."
+      },
+      {
+        "label": "Pick",
+        "caption": "Enter takes the focused day; nothing is committed on hover."
+      },
+      {
+        "label": "Fill back",
+        "caption": "The panel closes and the value lands in the field, readable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which date deserves the strongest mark when the panel first opens?",
+    "options": [
+      "The first day of the month, since the grid starts there",
+      "Today, because every other date is counted from it",
+      "The last weekend inside the visible month"
+    ],
+    "answer": 1,
+    "explain": "The first day of the month, since the grid starts there follows the layout rather than the person: where a grid starts is a rendering fact, not a landmark anyone navigates by. The last weekend inside the visible month is secondary information at best, useful only after the target date has been narrowed down. Today is the anchor, because a departure date is counted forward from it, and marking it removes a step of mental arithmetic from every single pick."
+  }
+}

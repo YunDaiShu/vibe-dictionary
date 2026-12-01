@@ -1,0 +1,56 @@
+{
+  "slug": "popover",
+  "question": "A small card that opens on click and a line of text that appears on hover, which one belongs where?",
+  "definition": "A popover is a floating card opened by a click that can hold text, buttons and form fields, all of it interactive.",
+  "example": "The account avatar opens a card holding a name, switch account and sign out, all three clickable, closing on an outside click or Esc and sending focus back to the avatar. Copy succeeded takes the other route: a tooltip on hover, one sentence, nothing clickable inside it. The dividing line is not how the overlay looks but whether anything in it can be operated.",
+  "summary": "Anything interactive means a click to open, Esc and an outside click to close, and focus returned to the trigger. Keep the card off its own trigger, and a button inside a hover overlay stops being unreachable.",
+  "prompts": {
+    "vague": "A small bubble with a few options, roughly the same thing as a tooltip, right?",
+    "precise": "Goal: an avatar card that contains interactive items. Boundaries: one overlay, no nesting, never covering the trigger itself. Acceptance: an outside click and Esc both close it, focus returns to the trigger, Tab reaches every item inside, and the layout wraps past 320 pixels instead of clipping."
+  },
+  "points": [
+    {
+      "title": "Anything clickable means click to open",
+      "body": "Putting a button inside a hover overlay is a trap: the card closes the moment the pointer sets off towards the button, so the button can never be reached, and a touch screen has no hover state to offer in the first place. The rule follows from the content rather than from taste, because an overlay with something operable in it needs an explicit open and an explicit close. Hover overlays stay for reading material that nobody has to press."
+    },
+    {
+      "title": "Closing gives focus back",
+      "body": "If Esc drops focus at the top of the document, a keyboard user pays a dozen Tab presses to return to where they were, every time the card is dismissed. Remember the trigger and put focus back on it, including when the close came from an outside click rather than the keyboard. That one detail decides whether the overlay can be used without a pointer."
+    },
+    {
+      "title": "Do not cover the trigger",
+      "body": "A card that opens straight down over its own trigger hides the thing that was just clicked, and the user is left wondering which control opened it and whether the click landed at all. Leave a small gap, 8 pixels is enough, and open to one side of the trigger so the source stays visible while the card is read."
+    }
+  ],
+  "flow": {
+    "title": "Where a popover and a tooltip part company",
+    "steps": [
+      {
+        "label": "Click or hover",
+        "caption": "Interactive content forces the click."
+      },
+      {
+        "label": "What goes inside",
+        "caption": "Buttons and fields belong in the card, never in the hint."
+      },
+      {
+        "label": "How it closes",
+        "caption": "Outside click and Esc both have to be handled."
+      },
+      {
+        "label": "Where focus lands",
+        "caption": "Back on the trigger, never at the top of the page."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A floating card contains a clickable button. How should it open?",
+    "options": [
+      "On hover, disappearing as soon as the pointer leaves",
+      "On click, closing on an outside click or Esc",
+      "On a timer, opening by itself after a second"
+    ],
+    "answer": 1,
+    "explain": "\"On hover, disappearing as soon as the pointer leaves\" makes the button unreachable by design, since moving towards it is what dismisses the card, and the whole interaction is unavailable on a touch screen. \"On a timer, opening by itself after a second\" takes the choice away from the user: an overlay nobody asked for steals attention from whatever was being read, and it cannot be reopened deliberately once dismissed. A click gives the interaction a start and an end that the user controls, and Esc plus an outside click close it from either input method."
+  }
+}

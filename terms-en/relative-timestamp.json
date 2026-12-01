@@ -1,0 +1,56 @@
+{
+  "slug": "relative-timestamp",
+  "question": "Three minutes ago, or 14:32: which one is more useful to the person reading it?",
+  "definition": "A relative timestamp states a moment as a distance from now, and falls back to an absolute date past a set span.",
+  "example": "In a message list a fresh message reads just now, two minutes later it reads 2 minutes ago, and past three days it becomes 24 November. Hovering, or a screen reader, gives 2026-11-24 14:32, so both expressions exist at the same time.",
+  "summary": "Near times stay relative, far times become dates, and the exact moment is always one hover or one screen reader away.",
+  "prompts": {
+    "vague": "Showing how long ago something happened feels friendlier, so should every timestamp read that way?",
+    "precise": "Goal: one time display for the message list and the document list. Boundaries: display only, storage and ordering stay, anything older than three days switches to a date. Acceptance: under a minute reads just now; under an hour reads minutes ago; past three days reads a date; the exact time is reachable by hover and by screen reader."
+  },
+  "points": [
+    {
+      "title": "Near means relative, far means a date",
+      "body": "3 minutes ago answers is this new without arithmetic; 24 November 2026 needs a subtraction before it means anything, and the subtraction gets harder the further back it goes. Three days is a common cut, relative inside it and a date outside it, which keeps the sense of recency and avoids 187 days ago, an expression that only a calculator can read."
+    },
+    {
+      "title": "The exact time stays reachable",
+      "body": "Relative time throws away precision, so there has to be a route back to it or nobody can reconcile two events. A tooltip carries the full date and time, the datetime attribute holds the standard format for machines, and the screen reader speaks the full version. Three routes, one fact, and none of them takes a line of layout. This matters most when two rows have to be compared: 3 days ago above 2 days ago cannot say which happened first once both round to the same wording, and the reader ends up opening both to find out."
+    },
+    {
+      "title": "Let the formatter handle the zone",
+      "body": "A reader in Tokyo looking at a server in Beijing loses an hour when the string is formatted in the wrong zone, and can lose a day with it. Store a standard timestamp, format it in the reader's zone with Intl.DateTimeFormat, and the hour that used to look like a message sent at the wrong time stops existing. Formatting by hand is how the offset gets baked into the data."
+    }
+  ],
+  "flow": {
+    "title": "Four ranges of one time display",
+    "steps": [
+      {
+        "label": "Under a minute",
+        "caption": "Just now reads better than 0 minutes ago."
+      },
+      {
+        "label": "Hours to three days",
+        "caption": "Minutes, then hours, then days."
+      },
+      {
+        "label": "Past three days",
+        "caption": "Switch to a concrete date."
+      },
+      {
+        "label": "Always exact somewhere",
+        "caption": "Hover and the screen reader give the full version."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A list row reads 3 days ago. What is the best way to keep the exact moment available?",
+    "options": [
+      "Print the full timestamp on a second line under every row",
+      "Leave it out, since relative time already says enough",
+      "Put it in a tooltip, the datetime attribute and the screen reader"
+    ],
+    "answer": 2,
+    "explain": "Print the full timestamp on a second line under every row doubles the time column and takes width from the content the list exists to show. Leave it out, since relative time already says enough holds while reading and fails the moment someone has to reconcile two events, which is exactly when the page is asked. A tooltip, a datetime attribute and the screen reader text cost no layout at all and put the exact time one hover away."
+  }
+}

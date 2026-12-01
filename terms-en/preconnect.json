@@ -1,0 +1,56 @@
+{
+  "slug": "preconnect",
+  "question": "My page pulls a font and some images from three other domains. Can those connections be opened earlier?",
+  "definition": "Preconnect completes the name lookup and the handshake ahead of time so the real request starts with less waiting in front of it.",
+  "example": "Before a cross-origin request sends its first byte it does three things in series: resolve the name, open a TCP connection, complete the TLS handshake over it. None of the three has anything to do with the data being sent. curl times each stage separately with -w 'dns=%{time_namelookup} tcp=%{time_connect} tls=%{time_appconnect}', and the distance between those numbers is the part a preconnect can move out of the reader's way.",
+  "summary": "A preconnect does the lookup and the handshake in advance for one or two domains the first screen needs immediately; everything else belongs on the much cheaper dns-prefetch, or on nothing.",
+  "prompts": {
+    "vague": "My page loads a font and some images and the first screen is always half a beat late. Someone mentioned preconnect.",
+    "precise": "Goal: open connections to the critical cross-origin domains early and shorten the first screen wait. Boundaries: one or two domains, no sprinkling the tag everywhere, and the effect has to be measurable. Acceptance: the difference between preconnect and dns-prefetch is stated; the markup to add is given; connection timings are compared before and after."
+  },
+  "points": [
+    {
+      "title": "One or two domains, not all of them",
+      "body": "The cost is real: every preconnect makes the browser open a connection and finish the handshake, taking a socket and a slice of CPU, and they queue against each other when there are many. The incident is the page that adds all of them, so fonts, analytics, support chat, maps, payments and three CDNs are resolved at once and the API call the first screen actually needs ends up behind them, slower than with nothing added. The test is whether the domain is needed immediately on the first screen; if it is, keep at most one or two, and if it is not, use dns-prefetch or leave it alone."
+    },
+    {
+      "title": "dns-prefetch is the cheap one",
+      "body": "The two tags do different amounts of work. dns-prefetch resolves the name and stops, which costs almost nothing and suits a domain that may be used later on. Preconnect resolves, connects and completes TLS, which is where the saving lives and also why it holds a connection open. Choose accordingly: preconnect for what the first screen requests straight away, dns-prefetch for the rest, and both on the same domain is a legitimate pair because the stronger one degrades into the weaker one where it is not supported."
+    },
+    {
+      "title": "Measure it or it is decoration",
+      "body": "A preconnect that does nothing looks identical in source to one that works. Run the same address through the timing format above before and after and compare time_namelookup and time_appconnect; in the network panel the useful check is whether the connection exists before the request does, which shows up as a much shorter queueing time. If requests still wait for a handshake afterwards, the usual causes are a missing crossorigin attribute, a mistyped host, or the tag sitting behind a pile of synchronous resources."
+    }
+  ],
+  "flow": {
+    "title": "Which part of the wait gets done early",
+    "steps": [
+      {
+        "label": "Resolve the name",
+        "caption": "A DNS lookup, which starts at tens of milliseconds and gets worse from there."
+      },
+      {
+        "label": "Connect and shake hands",
+        "caption": "TCP and TLS take several round trips before a byte of the payload moves."
+      },
+      {
+        "label": "Done early, while idle",
+        "caption": "The browser finishes those steps before the request that needs them exists."
+      },
+      {
+        "label": "The request just sends",
+        "caption": "What is left is the data itself rather than the setup in front of it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How do preconnect and dns-prefetch differ?",
+    "options": [
+      "Preconnect resolves and connects, dns-prefetch resolves only",
+      "dns-prefetch does the handshake, preconnect only the lookup",
+      "They do the same work with different browser support"
+    ],
+    "answer": 0,
+    "explain": "dns-prefetch does the handshake, preconnect only the lookup reverses the two, and the reversal matters because preconnect is the expensive one precisely for going as far as TLS. They do the same work with different browser support erases the cost difference, and without that difference there would be no reason for the advice about keeping the list short. The real split is where each one stops: one at the resolved name, the other after the handshake, which is the part that costs round trips."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "chat-bubble",
+  "question": "Which side does a bubble belong on, and why does it keep coming out flipped?",
+  "definition": "A chat bubble is the container for a single message, and its side plus its fill say who is speaking.",
+  "example": "In a support thread the customer's messages sit on the right, light blue, with the bottom-right corner squared off; the agent's messages sit on the left, white with a thin border, squared at the bottom-left. A message longer than four lines is clamped to four and given an expand control. Three messages in a row from the same person are 4 pixels apart, and the gap widens to 16 where the speaker changes.",
+  "summary": "Two signals answer one question, side and fill; tight gaps inside a run of messages; clamp long text instead of letting it push the layout around.",
+  "prompts": {
+    "vague": "Can we just copy the chat UI from a messaging app? A bubble is a bubble, right?",
+    "precise": "Goal: build the message bubbles for a one-to-one thread. Boundaries: the bubble only, no list scrolling logic, clamp anything past four lines. Acceptance: own and other are separated by direction and fill, not colour alone; the gap inside a run is smaller than the gap between speakers; long text does not break the container and can be expanded."
+  },
+  "points": [
+    {
+      "title": "Side survives what colour does not",
+      "body": "Left and right are positional, so they read the same for every user; colour needs colour vision, and roughly one man in twelve has less of it than the design assumes. Light blue against light grey is one grey to that reader, which makes a single-signal design into a design with no signal. Pair the side with a squared corner on the speaker's side and the bubble carries three cues where the original assumed one. The squared corner also survives a greyscale screenshot pasted into a bug report, which a colour pair does not."
+    },
+    {
+      "title": "Tighter inside a run",
+      "body": "Four pixels between messages from the same person and sixteen at a change of speaker does more grouping work than a divider line, because it needs no label and no legend. The eye reads the tight cluster as one turn and the wide gap as a new one, which is the same decision the reader was going to make anyway, made before any text is decoded. Equal gaps everywhere turn three messages from one person into something that reads like three people taking turns, and the reader goes back to the avatar to work out who said what."
+    },
+    {
+      "title": "Keep the state off the tail",
+      "body": "Read receipts and timestamps parked in the bottom right corner of a bubble collide with the last line of text, and long messages make it worst. Put the time on the same row outside the bubble, and keep status as an icon with readable text beside it, so it can be announced once instead of competing with the message for the same reading pass. Nothing that is not part of the message belongs inside a container that sizes itself to the message, because that container is about to be measured against a four line clamp."
+    }
+  ],
+  "flow": {
+    "title": "The rules for one message",
+    "steps": [
+      {
+        "label": "Side names the speaker",
+        "caption": "Own messages right, the other party left."
+      },
+      {
+        "label": "Do not lean on colour",
+        "caption": "Square the corner on the speaker's side."
+      },
+      {
+        "label": "Tighten a run",
+        "caption": "4 pixels inside, 16 where the speaker changes."
+      },
+      {
+        "label": "Clamp the long ones",
+        "caption": "Four lines, then an expand control."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three messages in a row come from the same person. How should the bubbles be spaced?",
+    "options": [
+      "Equal gaps everywhere, so the column looks tidy",
+      "Merged into one bubble with the count hidden",
+      "Tighter inside the run, wider at the speaker change"
+    ],
+    "answer": 2,
+    "explain": "Equal gaps everywhere, so the column looks tidy makes the conversation unreadable, because the gap was carrying the grouping and the tidiness spends it on nothing. Merged into one bubble with the count hidden throws away timestamps and delivery states a reader may need, and a count does not give them back. The gap is the cheapest signal available, 4 pixels inside a run and 16 at the change, so who is speaking is legible before a single word is read."
+  }
+}

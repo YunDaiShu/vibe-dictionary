@@ -1,0 +1,56 @@
+{
+  "slug": "role-attribute",
+  "question": "A screen reader calls our icon button an image. What is it reading, and what is missing?",
+  "definition": "The role attribute tells assistive technology what an element is, which decides how it gets announced.",
+  "example": "An icon-only search control is announced as an image when the thing being focused is an image with no role and no name. Put role button and aria-label Search on the container and the same control is announced as Search, button. Build it as a native button element and that pair arrives without writing either attribute, with Space and Enter already wired and the focus order handled for you.",
+  "summary": "The role decides what the element is called, the name decides whether anyone knows what it does, and the native element supplies both without help.",
+  "prompts": {
+    "vague": "A user says our icon buttons read out as images on their screen reader. What do I add to fix that?",
+    "precise": "Goal: make assistive technology identify each control correctly. Boundaries: add role and name only, no visual changes, and no role used to paper over an element that should be a different tag. Acceptance: explain why a native tag needs no role; give the complete markup for one icon button; say what a listener hears when roles are piled on."
+  },
+  "points": [
+    {
+      "title": "Native first",
+      "body": "A button element arrives with a role, keyboard behaviour, focus order, a disabled state and default styling. A hand-written role brings one of those five: the announcement. Everything else has to be rebuilt by hand, in a way that only becomes visible when someone uses the page without a mouse. Reaching for the container plus role combination is worth doing only where the element genuinely cannot be a button, which is rarer than the number of times it gets reached for suggests."
+    },
+    {
+      "title": "A role with no name is half an answer",
+      "body": "Declare role button on a container and stop there, and the announcement is the word button followed by silence. The listener knows a control exists and nothing about what it does, which for an icon-only control is most of the information. Icon buttons leak this way because the visible label is a shape. The name has to come from aria-label, from visible text inside the element, or from an image with alternative text, and one of those three has to be there before the control is finished."
+    },
+    {
+      "title": "A role does not bring behaviour",
+      "body": "After the declaration, Space and Enter still do nothing, because the browser maps those keys to elements it considers activatable, not to whatever an attribute claims. The usual patch list is four items deep: a keydown handler covering both keys, tabindex so the element can be reached, focus styles so the keyboard user can see where they are, and a click handler for the mouse. Swapping the tag deletes all four, which is why it is the cheaper fix even when the role looks like the smaller change from inside a stylesheet."
+    }
+  ],
+  "flow": {
+    "title": "Where the identity comes from, where the name comes from",
+    "steps": [
+      {
+        "label": "A native tag has a role",
+        "caption": "A button is announced as a button with no help."
+      },
+      {
+        "label": "A plain container has none",
+        "caption": "A div is announced as text and nothing else."
+      },
+      {
+        "label": "Declare the role",
+        "caption": "Now the announcement says button."
+      },
+      {
+        "label": "Add the name",
+        "caption": "Role plus name is the whole announcement."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A container carries role button and an aria-label. Someone tabs to it and presses Space. What happens?",
+    "options": [
+      "Nothing, because role adds no key handling",
+      "It activates, since the role implies the behaviour",
+      "It activates once a click handler is attached"
+    ],
+    "answer": 0,
+    "explain": "It activates, since the role implies the behaviour is the assumption most of these controls are built on, and it is false: the announcement changes and the key mapping does not. It activates once a click handler is attached is wrong for the same reason in a different dress, because a click handler on a container answers real clicks, and Space produces none on an element the browser does not treat as activatable. So the honest fix is either the native button element or a keydown handler plus tabindex plus focus styles."
+  }
+}

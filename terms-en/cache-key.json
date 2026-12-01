@@ -1,0 +1,56 @@
+{
+  "slug": "cache-key",
+  "question": "The same endpoint answers differently depending on its parameters. What should the cache key actually be built from?",
+  "definition": "A cache key is the combination of inputs that change the result, and a dimension left out of it hands one person another person's data.",
+  "example": "Caching the order endpoint took p95 from 320ms down to 4ms. The version keyed as order:7 broke on a Wednesday at 16:12, when a customer refreshed and saw somebody else's delivery address. The logs showed two requests 1.4 seconds apart reading the same key, with two different people in the Authorization header: the key carried the order number and nothing about who was looking.",
+  "summary": "One dimension short and the next reader is served somebody else's record. A key built in an unstable order stores one result twice, so sort the parameters before hashing and hash long keys down to something a log line can hold.",
+  "prompts": {
+    "vague": "Since the cache went in, users occasionally see each other's content.",
+    "precise": "Goal: a key structure that cannot leak between readers. Boundaries: one cache only, no endpoint changes, compare against the current key first. Acceptance: says which inputs have to be in the key, gives the order they are joined in, and states what dropping the identity would do."
+  },
+  "points": [
+    {
+      "title": "One dimension short is enough",
+      "body": "The damage does not look like a miss. A cache reuses an entry only when the whole key matches, so a key without the identity makes the hit rate climb rather than fall, and the entries it reuses belong to other people. The shape is easy to spot in an access log: the same key read twice in quick succession by two different identities. Triage starts by pulling logs for a key prefix and treating every key read by more than one identity as a leak. Do not begin with the TTL, which only changes how wide the window is and never whether there is one."
+    },
+    {
+      "title": "A key has to be stable",
+      "body": "Parameter order is a second, invisible branch. new URLSearchParams({b:2,a:1}).toString() returns b=2&a=1, and the same two parameters written the other way round produce a=1&b=2; hashed as they stand, one result is stored under two keys and the hit rate halves without an error anywhere. The fix is one line before hashing: sort by name, which is what URLSearchParams.sort() does, and both spellings collapse into a=1&b=2."
+    },
+    {
+      "title": "Always hash a key that grows",
+      "body": "What goes into the key decides how long it gets. Serialising an entire request body yields a two hundred character string nobody wants to compare by eye on a dashboard at three in the morning. Path, sorted query string, identity and a version prefix keep a key short enough to paste into a log line and read. When the conditions genuinely are complicated, normalise them, hash once for the key name and keep the plain text beside it for debugging: a hash costs readability and keeps every bit of discrimination."
+    }
+  ],
+  "flow": {
+    "title": "What belongs in a key",
+    "steps": [
+      {
+        "label": "Path and method",
+        "caption": "Two endpoints must never share one key."
+      },
+      {
+        "label": "Query parameters",
+        "caption": "Sort order and page number both change the answer."
+      },
+      {
+        "label": "Identity",
+        "caption": "Anything personalised is per-reader by definition."
+      },
+      {
+        "label": "Version prefix",
+        "caption": "A shape change should invalidate the whole set at once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The key leaves out the user identity. What goes wrong?",
+    "options": [
+      "Hit rate falls and almost every request goes back to the source",
+      "The shorter key starts colliding with another service's prefix",
+      "Hit rate rises and one reader is served another reader's record"
+    ],
+    "answer": 2,
+    "explain": "\"Hit rate falls and almost every request goes back to the source\" has the direction backwards: dropping a dimension raises the hit rate to something implausible, because two requests that should have been kept apart land on one entry, and the symptom is a leak rather than a miss. \"The shorter key starts colliding with another service's prefix\" assumes prefix matching, which caching does not do, since an entry is reused only on exact equality and a shorter key cannot reach into a neighbouring namespace. The real outcome is that the second reader is handed whatever the first reader was given."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "compression",
+  "question": "The same JavaScript file arrives from the server at under a third of its size. How?",
+  "definition": "Transfer compression shrinks text before it is sent, and the browser expands it again before running it.",
+  "example": "Measure once before drawing a conclusion. The same file through two algorithms gives a difference you can compute: jQuery 3.7.1 minified is 87,533 bytes as it sits on disk, gzip at the highest level through the zlib module in Node brings it to 30,342 bytes, and brotli at the highest level brings it to 27,445, leaving 34.7% and 31.4%. Swap in a PNG that was already packed at the factory and the same gzip setting produces 6,299 bytes from 6,276, 23 bytes more than it started with. So when someone asks how much smaller it got in transit, settle first whether the subject is text or binary.",
+  "summary": "Only text compresses: text comes back at around a third, while images and video either save nothing or grow. Do not trust the build log for the saving, read the size_download that curl reports.",
+  "prompts": {
+    "vague": "The network panel shows resource size and transfer size differing several times over. Is that compression, and how do I configure it?",
+    "precise": "Goal: choose the right compression algorithm and scope. Boundaries: response header configuration only; no build output changes; do not compress images twice. Acceptance: explain the trade-off between gzip and brotli; name the resources that should not be compressed; give a method for verifying that compression is in effect."
+  },
+  "points": [
+    {
+      "title": "Compress text, leave the rest alone",
+      "body": "Whether a resource should be compressed is decided by whether something already compressed it. HTML, CSS, JavaScript, JSON and SVG are plain text with long runs of repetition, and cutting sixty or seventy percent is ordinary. JPEG, PNG, WebP, MP4 and woff2 each carry their own compression already, so wrapping gzip around them saves one or two percent, or, as with that PNG above, costs bytes, because the gzip header and the trailing CRC sit on top of payload that had nothing left to squeeze. The usual mistake on the server is a blanket rule. Leaving JSON out of the allowlist is a small loss; pushing images through it is pure wasted CPU."
+    },
+    {
+      "title": "Tell the layer in between",
+      "body": "The more common incident is not compressing too little, it is compressing and then failing to say so to the cache. A gzip response that omits Vary: Accept-Encoding can be handed by a CDN or a reverse proxy, byte for byte, to a client that never asked for compression, and that client parses a compressed stream as plain text and renders mojibake. The reverse happens too, when an old client that does not understand brotli receives br bytes. So check two things together before shipping: whether Content-Encoding comes back, and whether Vary is written."
+    },
+    {
+      "title": "Watch transfer size, not disk size",
+      "body": "Do not decide from the figure the build script prints, because that number lives on disk and is not the number a user downloads. To measure what crosses the wire, use this: curl -sSL -o /dev/null -w '%{size_download}' -H 'Accept-Encoding: br' <address>. Change the -H and run it again, and the two numbers are the real bytes before and after negotiation. If they are identical, either the layer in between is not compressing or this response should not be compressed at all. Add -D - to dump the response headers and you can see whether Content-Encoding says br, gzip, or nothing."
+    }
+  ],
+  "flow": {
+    "title": "Where compression happens",
+    "steps": [
+      {
+        "label": "Build output",
+        "caption": "Text files are produced; images arrive already packed."
+      },
+      {
+        "label": "Server compresses",
+        "caption": "The algorithm follows Accept-Encoding."
+      },
+      {
+        "label": "Bytes get smaller",
+        "caption": "What crosses the network is the compressed stream."
+      },
+      {
+        "label": "Browser expands it",
+        "caption": "The original content is restored before it runs."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these gains almost nothing from transfer compression?",
+    "options": [
+      "JSON from an API endpoint",
+      "A JPEG that is already compressed",
+      "A CSS file shipped with the page"
+    ],
+    "answer": 1,
+    "explain": "JSON from an API endpoint is plain text whose key names repeat on every record, so it usually compresses better than JavaScript does. A CSS file shipped with the page is small but still plain text, where selectors and property names repeat heavily and a large share disappears, as long as text/css sits on the server allowlist. What gains nothing is a JPEG or PNG, which left the factory compressed: one more layer saves one or two percent, and on a PNG it can add a few dozen bytes while burning a CPU cycle for the trouble."
+  }
+}

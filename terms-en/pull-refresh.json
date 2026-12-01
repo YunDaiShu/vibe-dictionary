@@ -1,0 +1,56 @@
+{
+  "slug": "pull-refresh",
+  "question": "The spinner after a pull never goes away and users think the app has frozen. Where is the bug?",
+  "definition": "Pull to refresh refetches the first page when you drag past the top, and the spinner only stops if something stops it.",
+  "example": "An order list shows twenty rows, a pull sends one request and replaces the list. On iOS the refresh control offers two methods and nothing else: beginRefreshing() starts the spinner and endRefreshing() stops it, and it will not stop on its own. A mini program splits the same job into three parts: enablePullDownRefresh in the page json turns the gesture on, onPullDownRefresh sends the request, and wx.stopPullDownRefresh ends it. Three different APIs, one shared failure: the step that stops the spinner never ran.",
+  "summary": "The hard part is not fetching, it is finishing: the stop has to cover success, failure and timeout, and the gesture has to be switched on in the first place.",
+  "prompts": {
+    "vague": "The list keeps spinning after a pull and users say it is frozen. Probably just a slow network, right?",
+    "precise": "Goal: make the pull to refresh spinner stop on both the success and the failure path. Boundaries: this page's refresh logic only, no changes to how the list renders, no third-party pull library. Acceptance: pull once in airplane mode and the spinner stops within the backstop and says so; restore the network, pull again, and the list shows the new first page."
+  },
+  "points": [
+    {
+      "title": "Put the stop in finally",
+      "body": "Half a minute of testing settles it: put the phone in airplane mode, pull once, watch the spinner. A stop written only in the success callback fails exactly here, because the request never succeeds, the success callback never runs, and the spinner keeps turning until the user leaves the screen. Move the stop into finally, or into the complete branch of onPullDownRefresh, so that stopping and succeeding are separate questions. Then add a backstop timer of about eight seconds for the case where no callback arrives at all. The two do not overlap: the timer covers silence, finally covers a callback that was not a success."
+    },
+    {
+      "title": "The gesture has to be enabled",
+      "body": "Correct code behind a gesture that never fires is still a broken page. In a mini program enablePullDownRefresh lives in the page json and the default is off, so onPullDownRefresh never runs and no amount of reading the network panel will explain it. The spinner styling comes from backgroundTextStyle, and dark dots on a dark background are close to invisible, which reads to the user as nothing happening. The cheap check is one log line as the first statement of onPullDownRefresh: pull on a real device and see whether the line appears. If it does not, the gesture never fired and the request was never sent."
+    },
+    {
+      "title": "Keep it apart from load more",
+      "body": "One list, two fetch actions: pull down to reload page one, scroll to the bottom to append page two. Share a single loading flag between them and the next-page request is blocked whenever a refresh is still in flight, which the user experiences as a list that stops halfway down for no reason. Give each action its own state and its own spinner, then add one more rule: a refresh invalidates any page request still outstanding, otherwise a late page two arrives after the fresh data and is appended behind it, leaving the list in an order nobody asked for."
+    }
+  ],
+  "flow": {
+    "title": "From the pull to the spinner stopping",
+    "steps": [
+      {
+        "label": "The pull passes the threshold",
+        "caption": "The gesture fires on release, not the instant the list is touched."
+      },
+      {
+        "label": "State goes up, request goes out",
+        "caption": "The spinner paints while the old list is still on screen."
+      },
+      {
+        "label": "Page one replaces the list",
+        "caption": "The previous twenty rows are discarded rather than merged into."
+      },
+      {
+        "label": "One exit for every path",
+        "caption": "Success, failure and timeout all reach the same stop."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The spinner keeps turning after a pull. What should you check first?",
+    "options": [
+      "Whether the stop call sits only in the success branch",
+      "Whether the drag threshold was lowered too far",
+      "Whether the phone's network connection is slow"
+    ],
+    "answer": 0,
+    "explain": "'Whether the stop call sits only in the success branch' is the first thing to look at, because a spinner that never stops means no path executed a stop, and the success-only version produces exactly that on every failure. 'Whether the drag threshold was lowered too far' is looking at the wrong stage: the threshold decides when a pull counts as a pull, and once it has counted, the request and the finishing step take over. 'Whether the phone's network connection is slow' confuses slow with stuck, since a slow request still ends up in some branch and the spinner stops late rather than never."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "qr-code",
+  "question": "The square on the share page scans on one screen and fails on the next. Why?",
+  "definition": "A QR code encodes text or a link into a matrix of dark and light modules, where size and error correction decide whether it scans.",
+  "example": "The share card ships a code 256 pixels square at error correction level M, with a margin of four modules on every side. The dark modules are near-black rather than a brand colour, and the field behind them stays light. At 120 pixels on a projected slide it still reads, because the margin was never cropped and the polarity was never flipped.",
+  "summary": "A code needs room around it and enough pixels inside it: four modules of margin on all sides, a level that matches how dirty the surface gets, and dark modules on a light field.",
+  "prompts": {
+    "vague": "Generate a QR image and drop it on the page. It scans, does it not?",
+    "precise": "Goal: add one scannable code to a share page. Boundaries: display and download only, no scan analytics, never smaller than 160 pixels. Acceptance: the margin is intact on all four sides and not cropped by a card; a light field sits under dark modules even in a dark theme; clicking enlarges the code and offers a download; the short link next to it can be copied."
+  },
+  "points": [
+    {
+      "title": "The margin is part of the code",
+      "body": "The clear area around a symbol is not padding for looks. A QR code requires a four module wide margin on every side, which the decoder uses to find the edges of the symbol. Drop the code into a rounded card and crop it flush to the border and the margin is gone, so a camera that captured it perfectly still fails. Hold the space with inner padding on a light plate rather than with an outer border, and keep the crop away from all four edges."
+    },
+    {
+      "title": "Pick a level that suits the surface",
+      "body": "Four error correction levels are available, and raising the level restores more damage at the cost of a denser symbol, since the same data now needs more modules. Level M restores about 15 percent of the codewords and is the level most often chosen, which makes it the sane default for a screen. A code headed for a factory floor, a sticker on a crate or a poster in weather should go higher. Going higher for a crisp screen is spending pixels that make the code harder to capture."
+    },
+    {
+      "title": "Keep dark on light, and add a text path",
+      "body": "A dark theme tempts a designer to invert the code so it matches the page, and an inverted symbol is the variant most likely to be refused by a camera pipeline built around dark modules on a light field. Give the code its own light plate with rounded corners and leave the theme outside it. Then add the human fallback: a short link beside the code with a copy button, because the person reading the screen usually wants a link they can click on the device already in their hand."
+    }
+  ],
+  "flow": {
+    "title": "Four parameters of a scannable code",
+    "steps": [
+      {
+        "label": "Size on screen",
+        "caption": "160 pixels at the smallest."
+      },
+      {
+        "label": "Error correction",
+        "caption": "M for a screen, higher for print."
+      },
+      {
+        "label": "Margin and contrast",
+        "caption": "Four modules that must not be cropped."
+      },
+      {
+        "label": "A light plate",
+        "caption": "Dark modules stay dark in any theme."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the safest way to show a code on a dark theme page?",
+    "options": [
+      "Invert it, so the light modules sit on the dark page",
+      "Sit it on a white plate, keeping dark modules on light",
+      "Lay a translucent veil over it to soften the brightness"
+    ],
+    "answer": 1,
+    "explain": "Invert it, so the light modules sit on the dark page produces the one variant most camera pipelines are not built for, so the code can look correct on screen and still refuse to scan on a phone. Lay a translucent veil over it to soften the brightness drops the contrast between modules and field, which is the signal the decoder reads, and a softened edge is what turns a clean symbol into a maybe. A light plate keeps the polarity the format expects and costs one rounded rectangle of white in the layout."
+  }
+}

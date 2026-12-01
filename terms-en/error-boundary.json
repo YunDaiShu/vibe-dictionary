@@ -1,0 +1,56 @@
+{
+  "slug": "error-boundary",
+  "question": "One small component throws and the whole page goes white. Can the damage stay inside that one block?",
+  "definition": "An error boundary catches an error raised by the components below it and replaces only that part of the interface.",
+  "example": "A dashboard with a chart, a table and a filter bar. The chart throws while rendering. Without a boundary the whole tree unmounts and the visitor gets an empty page with nothing to click, so a rendering bug in one panel costs the session. With a boundary wrapped around the chart, that panel shows that it failed to load and offers a retry, while the table keeps its rows and the filter bar keeps working. The page lost one panel, not its reason to exist.",
+  "summary": "Wrap each block that could be used on its own, catch what rendering throws, and put a retry in the fallback, remembering that events and timers throw outside its reach.",
+  "prompts": {
+    "vague": "One module dies and the whole page goes blank, the visitor cannot do anything. How do I keep the failure inside one block?",
+    "precise": "Goal: keep a component failure local and leave a way back. Boundaries: rendering errors only, no change to the data layer, the recovery control must be clickable. Acceptance: the note says what a boundary catches and what it does not, the fallback carries one plain sentence and a retry, and a demo shows the rest of the page working while one block fails."
+  },
+  "points": [
+    {
+      "title": "It catches rendering, and little else",
+      "body": "A boundary works during render, in lifecycle methods and in constructors, which is the path where a component's own code runs while the tree is being built. An event handler runs after that path has finished, and a timer callback runs on its own, so an error thrown in either of them reaches the window and no boundary sees it. Those need a try and catch of their own, which means the honest description of a boundary is partial coverage with a very useful shape."
+    },
+    {
+      "title": "A fallback needs a way out",
+      "body": "Something went wrong is a status, not a recovery. The fallback should say which block failed, in words a person outside the team can act on, and offer the one control that could plausibly help: retry re-renders that block and leaves the rest alone, and a link back covers the case where retrying will never work. A fallback with no control leaves the visitor refreshing the page, which throws away everything that was still fine."
+    },
+    {
+      "title": "One boundary per block",
+      "body": "A boundary wrapped around the page root catches every error and replaces the whole page, which is the white screen again with extra machinery behind it. Boundaries belong at the seams between blocks that can be used independently: the chart, the table, the filter bar. Where those seams are is the same question as which parts of the page have their own loading and empty states, so the existing structure usually answers it."
+    }
+  ],
+  "flow": {
+    "title": "Where the error gets stopped",
+    "steps": [
+      {
+        "label": "A component throws",
+        "caption": "The exception comes out during rendering and travels up."
+      },
+      {
+        "label": "No boundary in the way",
+        "caption": "The tree unmounts and the page is empty."
+      },
+      {
+        "label": "A boundary in the way",
+        "caption": "Only that block is replaced; the rest keeps working."
+      },
+      {
+        "label": "The fallback offers a retry",
+        "caption": "One press re-renders that block and nothing else."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which error will an error boundary catch?",
+    "options": [
+      "An exception thrown by a child while it renders",
+      "An exception inside a click handler",
+      "An exception inside a setTimeout callback"
+    ],
+    "answer": 0,
+    "explain": "The boundary sits on the rendering path, so an exception thrown by a child while it renders is exactly what it is placed to intercept. An exception inside a click handler runs after the render finished, when there is no boundary in the call stack, so it goes to the window unless the handler catches it. An exception inside a setTimeout callback runs later still, on a fresh stack with nothing around it, which is why timers need their own handling rather than a wrapper component."
+  }
+}

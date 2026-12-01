@@ -1,0 +1,56 @@
+{
+  "slug": "cost-per-call",
+  "question": "The bill never matches my own arithmetic. What does one conversation actually cost?",
+  "definition": "Cost per call is the input and output token charge for one request, plus every retry and tool round that request set off.",
+  "example": "A question that reads two thousand words, writes five hundred, and then retries once is billed as two rounds, not one. Count the failed round as free and the answer lands well under the invoice.",
+  "summary": "Price the request, not the reply: retries and tool rounds are separate charges, history is re-read every turn, and the unit that matters is one finished task.",
+  "prompts": {
+    "vague": "My bill at the end of the month is well above what I worked out myself. What am I leaving out?",
+    "precise": "Goal: cost one real request rather than one model reply. Boundaries: this chain only, no server or staff cost, no averages standing in for actual values. Acceptance: list the parts the cost is built from; show how retries and tool rounds are counted; name two cases where an estimate built on average tokens comes out low."
+  },
+  "points": [
+    {
+      "title": "Retries and tools are billed twice",
+      "body": "A failed attempt is retried by sending the whole input again, and every tool round is another input plus another output. Build the estimate on one successful answer and it usually comes out more than twenty percent under the invoice, further under the longer the chain gets. The error is not a rounding slip; it is a category that was left out of the sum."
+    },
+    {
+      "title": "Longer history, higher price",
+      "body": "Every turn re-reads the whole conversation, so by the tenth turn most of the input is turns one to nine being read again. Trimming history, summarising the older part, or caching the prompt prefix usually buys more than switching to a cheaper model, because it shrinks the thing being multiplied rather than the rate it is multiplied by."
+    },
+    {
+      "title": "Divide by task, not by request",
+      "body": "Three tenths of a cent per call sounds cheap until a user finishing one job makes four to six calls: 0.003 times 5 is 0.015 for the task. Whether a price covers costs is decided at the task, not at the request, and the two differ by the number of calls nobody counted when the price was set."
+    }
+  ],
+  "flow": {
+    "title": "How many charges sit inside one request",
+    "steps": [
+      {
+        "label": "Input tokens",
+        "caption": "System prompt, history, retrieved material, re-read on every round."
+      },
+      {
+        "label": "Output tokens",
+        "caption": "Every token the model writes is billed, including the tools' arguments."
+      },
+      {
+        "label": "Retries and tools",
+        "caption": "One retry is the whole input again; each tool round is a call of its own."
+      },
+      {
+        "label": "Per finished task",
+        "caption": "Divide by the calls one user needs, or the price means nothing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does an estimate built on one successful answer come out low?",
+    "options": [
+      "The model's real rate is higher than the listed price",
+      "Exchange rates move between the estimate and the invoice",
+      "Retries and tool rounds are left out of the count"
+    ],
+    "answer": 2,
+    "explain": "The model's real rate is higher than the listed price is not an estimation error at all: the listed rate is what gets billed, and a figure taken from some other rate is a different mistake with a different fix. Exchange rates move between the estimate and the invoice belongs to currency, and an invoice in the same currency would show the same gap. What is missing is the rest of the chain: a retry reads the entire input again, and a tool round adds an input plus an output, so a request billed once can be three billed rounds."
+  }
+}

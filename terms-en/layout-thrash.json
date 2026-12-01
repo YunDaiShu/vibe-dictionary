@@ -1,0 +1,56 @@
+{
+  "slug": "layout-thrash",
+  "question": "Scrolling a long list feels sticky and the code looks fine. Where is the problem?",
+  "definition": "Layout thrashing is alternating style reads and writes, which makes the browser recompute layout over and over.",
+  "example": "A grid of 200 product cards whose loop body reads offsetWidth and then writes style.width. On a desktop nothing shows. On a mid-range Android the first screen takes over three seconds to settle, and the Recalculate Style bar in Performance is sliced into hundreds of pieces, because one layout became 200.",
+  "summary": "A write only marks layout as invalid, a read demands the answer now, and alternating the two turns one layout into hundreds.",
+  "prompts": {
+    "vague": "The list gets sticky once there are many items, and shortening the loop did not help.",
+    "precise": "Goal: turn one read-write loop into reads first and writes after, with a timing comparison that can be repeated. Boundaries: that render path only, no change to the data shape or the API, page layout stays as it is. Acceptance: layout recalculations for the block drop from about two hundred to one in the Performance panel; before and after timings are taken on the same machine with the same amount of data."
+  },
+  "points": [
+    {
+      "title": "Reading a size settles the bill",
+      "body": "No guesswork needed. Record the first screen in the Performance panel and the Recalculate Style block on the main thread is the layout work: it is cut into as many slices as the loop performed reads. A cheaper probe is a pair of performance.now() calls around the loop. Tens of milliseconds of difference means the loop body is the cost, and measuring again after the rewrite puts two numbers side by side, which is the whole return on the change."
+    },
+    {
+      "title": "The slow part has no name",
+      "body": "The odd feature of this failure is what the profile does not show: no slow function anywhere, the time spread across layout steps with no function names attached. 200 cards, each read then written, runs at full frame rate on a desktop and past thirty milliseconds per frame on a mid-range phone, where the list feels sticky and a button takes half a second to answer. Run the same code on a low-end device and the symptom grows until nobody can ignore it."
+    },
+    {
+      "title": "Not every property triggers it",
+      "body": "Colour, opacity and transform change paint or compositing; width, top and font-size mark layout as invalid, and the next read is what forces the calculation. The order is layout, then paint, then composite, and each step is cheaper than the one before it, so moving a property later in that sequence changes the price by an order of magnitude. Animating transform: translateX instead of left moves the same pixels without re-laying out the page."
+    }
+  ],
+  "flow": {
+    "title": "What one read-write alternation does",
+    "steps": [
+      {
+        "label": "Write a style",
+        "caption": "Layout is marked invalid; nothing is computed yet."
+      },
+      {
+        "label": "Read a size",
+        "caption": "An accurate number is required, so the layout is computed right now."
+      },
+      {
+        "label": "Write and read again",
+        "caption": "Every iteration pays for the layout again."
+      },
+      {
+        "label": "Separate the two",
+        "caption": "Read everything first, then write, and layout runs once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a loop that reads a size and then writes a style so expensive?",
+    "options": [
+      "Each read forces the browser to compute layout right away",
+      "The loop itself is slow at two hundred iterations",
+      "Reading a property allocates a lot of memory each time"
+    ],
+    "answer": 0,
+    "explain": "The loop itself is slow at two hundred iterations does not survive the comparison: two hundred empty iterations cost nothing measurable, and what drags is the forced layout in the body. Reading a property allocates a lot of memory each time points at the wrong cost, since offsetWidth returns a number and there is no object to allocate; the time goes into the layout calculation behind it. A write only marks layout invalid, a read demands the answer immediately, and one of each per iteration is what multiplies a single layout into two hundred."
+  }
+}

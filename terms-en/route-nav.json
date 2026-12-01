@@ -1,0 +1,56 @@
+{
+  "slug": "route-nav",
+  "question": "Coming back from a detail page puts the list at the top again. Why does the position not survive the round trip?",
+  "definition": "Route navigation decides how the page stack changes, and therefore whether the page underneath still exists when the user comes back to it.",
+  "example": "A list scrolled to the fortieth entry opens a detail page and returns to the same position, because the list was never destroyed: it is still in the stack, one level down. The version that navigated with a replacing call sends the user straight back to the home page on return, since the list had already been thrown away at the moment of the jump.",
+  "summary": "The navigation call decides whether the previous step still exists: pushing keeps it, replacing erases it, relaunching clears everything. Count the depth before designing a chain of links, because the stack stops at ten.",
+  "prompts": {
+    "vague": "The back button sometimes needs several presses and sometimes exits straight away.",
+    "precise": "Goal: choose the right navigation call per entry by asking whether the current page should survive. Boundaries: routing calls and depth control only, no page content changes, no router library. Acceptance: a list to detail round trip keeps the scroll position, a detail to home return leaves no intermediate page behind, and deep chains never exceed ten levels."
+  },
+  "points": [
+    {
+      "title": "The stack has a hard ceiling",
+      "body": "The page stack is not something you can keep pushing onto. The documentation states that the page stack holds at most ten layers, so the eleventh push does not open a page at all and returns a failure callback, and from the user's side nothing happened when they tapped. A chain designed to go on, list to detail to related to related, has to be counted in advance, and one of those layers replaced rather than pushed so the depth stops growing."
+    },
+    {
+      "title": "Depth is one line away",
+      "body": "The current depth is available wherever the code runs: log getCurrentPages().length next to the route that was just taken, and a bug report saying the back button needs five presses arrives with a per-step record attached. The same log replays a reported problem, since following the sequence in it reconstructs the shape of the stack without guessing which jump pushed an extra layer."
+    },
+    {
+      "title": "A replacing call eats the previous step",
+      "body": "The cost of replacing shows up on the back button and nowhere else. Open the detail page by replacing the list and the back press lands on whatever was below the list, most often the home page, because the page the user thinks of as the previous step was destroyed at the moment of the jump. The opposite failure is a detail page whose related links push one after another, so back has to be pressed as many times as the user tapped, and the app feels like it has swallowed them."
+    }
+  ],
+  "flow": {
+    "title": "The call decides what back does",
+    "steps": [
+      {
+        "label": "Push",
+        "caption": "The current page stays in the stack and back returns to it."
+      },
+      {
+        "label": "Replace",
+        "caption": "The current page is gone, so back skips past it."
+      },
+      {
+        "label": "Switch tab",
+        "caption": "Every non-tab page is closed on the way."
+      },
+      {
+        "label": "Keep the page alive",
+        "caption": "Only a page that still exists can keep its scroll position."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The back button should return to the list page. Which call does that?",
+    "options": [
+      "navigateTo, which leaves the list in the stack below",
+      "redirectTo, which swaps the list out for the detail",
+      "reLaunch, which closes every page before opening"
+    ],
+    "answer": 0,
+    "explain": "\"redirectTo, which swaps the list out for the detail\" destroys the list at the moment of the jump, so back has nothing to return to and the user lands on an earlier page instead, which is exactly the complaint that back jumps too far. \"reLaunch, which closes every page before opening\" goes further and empties the stack down to the target, leaving back with nowhere at all to go. Only a push keeps the current page alive underneath, and that is also why the scroll position is still there when the user comes back."
+  }
+}

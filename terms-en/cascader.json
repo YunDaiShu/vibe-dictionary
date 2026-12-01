@@ -1,0 +1,56 @@
+{
+  "slug": "cascader",
+  "question": "Province, city and district: how do I pick an address without three separate boxes?",
+  "definition": "A cascader opens one level at a time, and each level offers only what the level above it allows.",
+  "example": "Pick the province and a panel opens the cities inside it; pick the city and the districts open; the third press completes the address. The path stays visible as a breadcrumb, so the reader can see which level is being chosen and step back to any of them. The value that leaves the control is the whole path, Zhejiang then Hangzhou then Xihu, because a district on its own identifies nothing.",
+  "summary": "Three dependent levels, one press each, and a path to step back through. What gets submitted and what gets announced is the whole path, not the last level.",
+  "prompts": {
+    "vague": "Build me a province, city and district picker, three levels that follow each other, and let me fix a mistake.",
+    "precise": "Goal: a three-level address picker with dependent panels. Boundaries: single choice, three levels, no library, no free-text entry. Acceptance: picking a level opens the next one without another press; any level can be revisited; arrow keys move through the options; the finished value reads as a full path; one control clears everything; Escape closes the panel."
+  },
+  "points": [
+    {
+      "title": "Stepping back beats starting over",
+      "body": "Most of the cost of a three-level picker is the correction rather than the selection. If the only way to fix a wrong city is to clear the field and pick three times again, a reader who was one press from finished is sent back to the beginning, and the faster they are working the more that costs. A breadcrumb with every level still pressable turns a full restart into one press on the level that was wrong."
+    },
+    {
+      "title": "Each level opens on its own",
+      "body": "Choosing a province should open its cities immediately; a second press to confirm that you meant the first one is a press that teaches nothing. Expensive motion is worse than none here, because the reader is already moving faster than a half-second panel sliding in, and a queue of three of those turns a snappy picker into a slow one. Open fast and keep the panel open until the last level is chosen, so a stray press outside does not wipe two levels of work."
+    },
+    {
+      "title": "The submitted value is the whole path",
+      "body": "The form needs Zhejiang then Hangzhou then Xihu, the trigger has to show all three, and a screen reader has to hear all three, because a district on its own identifies nothing. Showing only the last level is the common shortcut and it works right up to the moment two districts in different provinces share a name. Store the path, render the path, announce the path, and let the display wrap or truncate from the middle rather than dropping the level that says which province this is."
+    }
+  ],
+  "flow": {
+    "title": "Three levels inside one control",
+    "steps": [
+      {
+        "label": "Pick the first level",
+        "caption": "The province list is open and nothing below it is shown."
+      },
+      {
+        "label": "Next level opens",
+        "caption": "Its cities appear without a second confirming press."
+      },
+      {
+        "label": "Pick through to the end",
+        "caption": "The third choice completes the value and closes the panel."
+      },
+      {
+        "label": "The path stays pressable",
+        "caption": "Any level can be reopened to change just that branch."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The wrong city has been picked at the second of three levels. What should the control offer?",
+    "options": [
+      "Clear everything and start the address again",
+      "Submit the half-filled address and edit it later",
+      "Step back one level and change that branch"
+    ],
+    "answer": 2,
+    "explain": "Reopening the second level keeps the province the reader already chose and asks for the one thing that was wrong, which is the smallest possible correction and the reason the breadcrumb stays pressable. \"Clear everything and start the address again\" throws away a correct choice to fix an incorrect one, and it charges the reader three presses for a mistake that costs one. \"Submit the half-filled address and edit it later\" moves the correction into a separate flow, so the wrong value gets stored first and the reader has to find the edit screen before the data is even right."
+  }
+}

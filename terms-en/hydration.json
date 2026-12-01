@@ -1,0 +1,56 @@
+{
+  "slug": "hydration",
+  "question": "The page content is on screen, but clicking a button does nothing. What is stuck?",
+  "definition": "Hydration attaches event handlers to server-rendered HTML so that a page which only looks finished becomes interactive.",
+  "example": "Visible is not the same as usable. What the server sends is a laid-out HTML document with its text, images and structure in place, and no listeners on the buttons, so between seeing and clicking there is a whole client-side JavaScript download. React documents this step under hydrateRoot: hydration turns the HTML snapshot from the server into an app that actually runs in the browser. A button that does not answer during that window is not broken, because nothing has been attached yet.",
+  "summary": "The server ships the structure and the client attaches the behaviour, with a window between them where the page is visible and inert. To close it, send less JavaScript, hydrate what is in view first, and keep randomness out of the first render.",
+  "prompts": {
+    "vague": "The server-rendered page appears, but the buttons do nothing for a while before they start working.",
+    "precise": "Goal: explain why the page is not interactive during hydration and how to shorten that window. Boundaries: one page only; no change of data source; measure hydration cost first. Acceptance: describe the event difference before and after hydration; name two ways of shortening it; identify the typical symptom of a hydration failure."
+  },
+  "points": [
+    {
+      "title": "Looking finished is not being finished",
+      "body": "The check is simpler than it sounds: turn JavaScript off in the browser and reload the same page. The text and images are still there and the layout is intact, and every button does nothing, which is the pre-hydration state stretched across the whole page. Turn it back on, throttle the network to Slow 3G and watch again, and that window grows until it is plainly visible. In development, open the console as well: whenever the server's first render and the client's first render disagree, React warns about a hydration mismatch, and that warning is the evidence that the two trees are not the same."
+    },
+    {
+      "title": "Less code closes it faster",
+      "body": "Over the same window the two strategies diverge. Full hydration has to walk the entire component tree before anything on the page counts as usable, while selective hydration attaches handlers only to the components in the viewport a reader is likely to press and leaves the rest static. The difference shows directly: scroll a button from below the fold into view, and under full hydration it works immediately, while under selective hydration it takes a moment to respond. The first pays with a longer wait before anything works, the second with one more lazy load, and which you want depends on whether a reader arrives to read or to press."
+    },
+    {
+      "title": "A mismatch means a rebuild",
+      "body": "The react.dev documentation is blunt about this requirement: what the server renders has to match what the client renders first, and where they differ, attribute differences are not guaranteed to be patched up, with a warning in development. The result is not a cosmetic gap but that piece of the tree being thrown away and rebuilt. The three usual culprits are a random value, the current time, or a branch that reads from localStorage in the first render, all of which the server and the client compute differently by construction. Move any such value into an effect that runs after hydration."
+    }
+  ],
+  "flow": {
+    "title": "The gap between visible and interactive",
+    "steps": [
+      {
+        "label": "HTML arrives",
+        "caption": "Content is visible, but nothing is attached."
+      },
+      {
+        "label": "JavaScript downloads",
+        "caption": "The size of the component code sets how long this takes."
+      },
+      {
+        "label": "Handlers attach",
+        "caption": "Listeners are bound to nodes that already exist."
+      },
+      {
+        "label": "Interactive",
+        "caption": "Only now does a click get an answer."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A page looks normal but clicks do nothing. Which explanation holds?",
+    "options": [
+      "The HTML is on screen but the listeners are not attached yet",
+      "JavaScript has been disabled in the browser",
+      "The HTML the server returned is malformed"
+    ],
+    "answer": 0,
+    "explain": "JavaScript has been disabled in the browser turns a client setting into the default state, and in that case the window never closes, so the page stays inert permanently; the symptom matches but the mechanism is entirely different. The HTML the server returned is malformed blames the static structure for an interaction problem, and a malformed document would be obvious because the layout would be broken, whereas here it is perfectly fine. The one fact that explains it is that the structure came from the server and the behaviour has not arrived from the client yet."
+  }
+}

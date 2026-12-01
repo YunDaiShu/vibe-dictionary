@@ -1,0 +1,56 @@
+{
+  "slug": "fallback-ui",
+  "question": "The API is down: should the page keep spinning, or say something a person can act on?",
+  "definition": "A fallback UI is a usable substitute for a feature that failed, not a blank box and not a spinner.",
+  "example": "The recommendation service fails and the block becomes a static popular list, so the items can still be opened. One line above it says recommendations are unavailable, and a retry button sits next to that line.",
+  "summary": "Replace the broken block with something real and say what state it is in; a spinner is not a fallback, it is a delay.",
+  "prompts": {
+    "vague": "When our API falls over the whole block goes white and users think the site is gone. How do we patch that?",
+    "precise": "Goal: a usable retreat for every block that can fail. Boundaries: front-end only, no new endpoints, no invented data. Acceptance: say which blocks need a fallback and which can be collapsed; give three substitutes and where each fits; explain what fake data costs once somebody clicks it."
+  },
+  "points": [
+    {
+      "title": "Collapse it when nothing usable is left",
+      "body": "A module whose only surviving content is its heading is worse than no module: it advertises a hole. Collapse the whole block and the rest of the page keeps working, which is the difference between one broken feature and a broken site. The test is whether the module still has real content, not whether it still has a frame."
+    },
+    {
+      "title": "Substitute with something true",
+      "body": "Invented recommendations get clicked, and the click proves they were invented. Use yesterday's cache, the list computed nightly, the reader's own history: all of it is older and all of it is real. Trust is spent once, and a single fake result is enough to spend it, because the person who clicked cannot tell afterwards which other numbers on the page were also made up."
+    },
+    {
+      "title": "Say what state it is in",
+      "body": "A degraded block has to say it is not current, or somebody acts on yesterday's price. One sentence plus a retry beats an elegant empty state, because the sentence is what stops the wrong decision and the retry is what ends the incident for that user. Fallback without a label is misinformation with better visual design. The retry deserves the same care as the substitute: re-running the same request keeps whatever the reader had typed or scrolled to, while reloading the whole page throws it away, and a page that clears the form to fix a broken sidebar will not get a second attempt."
+    }
+  ],
+  "flow": {
+    "title": "Three routes after a failure",
+    "steps": [
+      {
+        "label": "Notice the failure",
+        "caption": "A timeout or an error, not an endless skeleton."
+      },
+      {
+        "label": "Judge the scope",
+        "caption": "This block is broken; can the rest of the page still be used?"
+      },
+      {
+        "label": "Swap in a substitute",
+        "caption": "Cache, a static list, or read-only, whichever is real."
+      },
+      {
+        "label": "Name the state",
+        "caption": "The reader has to know which part is not up to date."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The recommendation endpoint times out. Which response leaves the page usable?",
+    "options": [
+      "Keep the skeleton spinning until the endpoint answers",
+      "Render a few invented recommendations for the empty slot",
+      "Render a static popular list and label it as a fallback"
+    ],
+    "answer": 2,
+    "explain": "Keep the skeleton spinning until the endpoint answers spends the whole page on one broken module: the usable content below is pushed out of view and the site reads as down. Render a few invented recommendations for the empty slot fails at the first click, and whoever clicks learns that the page makes things up. A static list is real content with a plain label, so the page keeps working and the reader keeps their bearings."
+  }
+}

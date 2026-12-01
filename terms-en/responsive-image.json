@@ -1,0 +1,56 @@
+{
+  "slug": "responsive-image",
+  "question": "My phone downloaded a desktop-sized image. Is that just wasted data on every visit?",
+  "definition": "Responsive images ship several sizes of one picture and let the browser choose for the screen and pixel density.",
+  "example": "The phone gets the four hundred pixel version and the desktop gets the sixteen hundred pixel one. Same picture, same quality on each device, and a fraction of the bytes over the network: the byte count follows the area of the picture, so a quarter of the width is far less than a quarter of the file.",
+  "summary": "Ship a few widths, declare how wide the picture is displayed, and let the browser pick the smallest one that still looks right.",
+  "prompts": {
+    "vague": "Our site is slow on phones and I think the images are too big, but I am afraid compressing them will make them look soft.",
+    "precise": "Goal: prepare several widths of one image and let the browser choose. Boundaries: the image tags and the files only, no layout changes, and no script swapping sources. Acceptance: what the width descriptors and the size hint each do; a version that can be copied as is; what goes wrong when the size hint is left out."
+  },
+  "points": [
+    {
+      "title": "Fewer bytes without a worse picture",
+      "body": "The usual arrangement is three widths: four hundred, eight hundred and sixteen hundred pixels. It looks like more work, and it removes the trade-off people are afraid of, because nothing is being compressed harder. The phone takes the small file, which is not a degraded version of anything, it is the correct size for a screen that cannot show more detail than that. The desktop takes the large one and looks exactly as it did before. Mobile data and the time to first paint both fall, and picture quality stays where it was."
+    },
+    {
+      "title": "Do not leave out the size hint",
+      "body": "Candidates alone tell the browser what is available but not what it is for. The sizes attribute is the hint that says how wide the picture will actually be displayed, and MDN describes it as the width of the slot the image will fill. Without it the browser has no idea how large the slot is and has to guess conservatively, which usually means fetching a heavier candidate than the screen needs. The line takes ten seconds to write and it is the line that turns a set of files into a saving."
+    },
+    {
+      "title": "Reserve the space before it arrives",
+      "body": "An image with no width and height is zero pixels tall until it loads, and then it takes up room and moves everything below it. Someone reaching for a button as the page settles presses the wrong thing. Declaring the dimensions, or a container with a fixed aspect ratio, reserves the space from the first paint so the layout is already final when the picture appears. The declared size should match the intrinsic size of the largest candidate, so the aspect ratio the browser reserves is the one the picture actually has."
+    }
+  ],
+  "flow": {
+    "title": "How the browser picks one",
+    "steps": [
+      {
+        "label": "List the candidates",
+        "caption": "One picture in several widths, described in the source set."
+      },
+      {
+        "label": "Say how wide the slot is",
+        "caption": "Without this hint the browser has to guess and guesses big."
+      },
+      {
+        "label": "Let it choose",
+        "caption": "Screen width and pixel density decide which file is fetched."
+      },
+      {
+        "label": "Measure it on a device",
+        "caption": "Check the bytes over a real network, not on the office laptop."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "You ship the candidates but leave out the sizes attribute. What happens?",
+    "options": [
+      "The browser guesses the slot and fetches a heavier file",
+      "The page errors and shows no image at all",
+      "The images are rendered in greyscale instead of colour"
+    ],
+    "answer": 0,
+    "explain": "'The browser guesses the slot and fetches a heavier file' is what the missing hint costs, since the browser has to assume a wider display slot than the real one and picks the bigger candidate to be safe, which quietly undoes the work. 'The page errors and shows no image at all' would be easier to notice: nothing errors, the image loads and looks correct, and only the number of bytes transferred shows the mistake. 'The images are rendered in greyscale instead of colour' has nothing to do with source selection, since colour comes from the file and the styling, and no amount of choosing the wrong width removes chroma."
+  }
+}

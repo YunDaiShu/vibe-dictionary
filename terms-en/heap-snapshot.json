@@ -1,0 +1,56 @@
+{
+  "slug": "heap-snapshot",
+  "question": "Memory climbs for half an hour on the page. How do I find what is not being released?",
+  "definition": "A heap snapshot records every object and every reference at one instant, which is what makes a leak traceable.",
+  "example": "One snapshot cannot answer what grew, only what exists. Two can. Take one after the home page has finished initialising, toggle the same dialog twenty times, take a second, then sort the Comparison view by Delta and the class at the top is the suspect. Open it, read Retainers, walk up the holding chain until a line of your own code appears. The order matters, because guessing at objects first is a search across several thousand constructors, while the Delta column points at one.",
+  "summary": "The difference between two snapshots says what stayed, and the Retainers chain says whose line of code is holding it.",
+  "prompts": {
+    "vague": "The page gets slower the longer people use it and the heap keeps climbing, but I have no idea which part of the code does it.",
+    "precise": "Goal: locate the holding chain and the line of code behind a leak, using two snapshots. Boundaries: diagnosis only, no opportunistic refactor, one action per run, nothing that touches production traffic. Acceptance: state the basis for comparing two snapshots; explain how to read Retainers; give a reproducible command with its expected output."
+  },
+  "points": [
+    {
+      "title": "Only the comparison carries information",
+      "body": "The browser panel is not always available, and on the server the command is short: node --expose-gc with a script that calls global.gc, writes v8.writeHeapSnapshot to a first file, allocates 200,000 objects, calls gc again, and writes a second file. On one machine the two files came out at 4,890,255 bytes and 44,120,178 bytes, just over nine times apart, and the 200,000 extra objects are visible in the second file with nothing of them in the first. Any single file leaves the question open, because objects that were always there and objects that just arrived sit in the same view at the same weight."
+    },
+    {
+      "title": "Walk retainers backwards",
+      "body": "An object being alive means something points at it, not that the pointer is yours. The Retainers panel gives the holding chain, and direction decides whether the reading is worth anything: started from a detached DOM node, the chain often ends at a closure or an array parked on window, and those are the places worth opening. Started from that array instead, all it shows is a run of numeric indices. Find the object that should be gone, walk up until a line of your own code appears, and change that line. A sudden jump in the Distance column usually marks where the holding began."
+    },
+    {
+      "title": "The snapshot costs memory too",
+      "body": "Taking a snapshot when the heap is already high is how the tab dies, because serialising allocates memory close to the heap size at the worst possible moment. The scene is familiar: opening the panel to find out why memory is high is what kills the page, and the evidence dies with it, leaving a report that says the app felt slow. Take the snapshots on a path you can reproduce, before the heap has grown. For a server, write the file to disk and analyse it offline rather than competing with the process for the memory it is already short of."
+    }
+  ],
+  "flow": {
+    "title": "From a suspicious action to a holding chain",
+    "steps": [
+      {
+        "label": "Baseline snapshot",
+        "caption": "Right after initialisation, before the suspect action."
+      },
+      {
+        "label": "Run one action only",
+        "caption": "Toggle the same dialog twenty times, nothing else."
+      },
+      {
+        "label": "Second snapshot, sort Delta",
+        "caption": "Comparison view, then the #Delta column."
+      },
+      {
+        "label": "Walk Retainers up",
+        "caption": "From the survivor to the line that holds it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The heap is flat after load and rises again each time a dialog is opened and closed. What comes next?",
+    "options": [
+      "Raise the heap cap so this build survives",
+      "Sort one snapshot by size and read the top",
+      "Take two snapshots and sort the Delta column"
+    ],
+    "answer": 2,
+    "explain": "Raise the heap cap so this build survives postpones the crash and leaves the growth rate untouched, so the same leak reaches a user device with less memory than the machine you just raised the limit on. Sort one snapshot by size and read the top mixes objects that were always there with objects that just arrived, and the list is long enough that reading it by eye answers nothing. The one step that produces a direction is the second snapshot, taken after the repeat, compared against the first."
+  }
+}

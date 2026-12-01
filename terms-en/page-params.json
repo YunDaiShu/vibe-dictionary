@@ -1,0 +1,56 @@
+{
+  "slug": "page-params",
+  "question": "When the list opens the detail page, whose job is it to carry the id across?",
+  "definition": "Page params are the values a navigation writes into the address, and the target page reads them once at load.",
+  "example": "The list pushes /pages/detail/detail?id=7 and the detail page takes id out of the options it is handed at load. A recommendation slot in the same code base went the other way, stuffing the whole product object into a global before navigating. The day someone opened the shared card from a chat, the detail page came up empty: on a cold start the global was undefined and the address carried no id to fall back on.",
+  "summary": "Params live in the address, so a rebuild, a forward and a cold start all still have them; params in memory survive exactly one navigation.",
+  "prompts": {
+    "vague": "I put the data in a global before jumping to the next page, and it is gone after a refresh.",
+    "precise": "Goal: put identifiers like id into the address and read them at load. Boundaries: the two navigation points and the read, no API changes, no state library. Acceptance: a refresh still shows the content; forwarding the link opens the same page; a value with a slash and a question mark arrives intact and is decoded once."
+  },
+  "points": [
+    {
+      "title": "The address survives the three rebuilds",
+      "body": "A page object kept in a global or an event bus fails in the same three places every time: the user pulls to refresh, someone opens a shared link from a chat, and the operating system reclaims the app and restores it from the background. In all three the target page is created new and the object from the previous page is not there, so the page renders its shell with no data and no error. A param in the address exists before the page does, and the read happens in one place, because the options argument arrives once, at load, and never changes afterwards."
+    },
+    {
+      "title": "Encode on the way in",
+      "body": "encodeURIComponent turns the string a/b?x=1 into a%2Fb%3Fx%3D1, which is the whole argument in one line: the slash and the question mark both become escapes. Concatenated raw, the slash reads as a path separator and the question mark as the start of the query, so the page either fails to resolve or arrives holding half the value. Decode once, at the reading end only. Decoding on both sides mangles content that legitimately contains a percent sign, and a stray partial escape throws URIError."
+    },
+    {
+      "title": "Ids travel, objects do not",
+      "body": "Passing an id and passing the whole object differ by more than length. With an id the target page fetches, so the data is whatever is current and the link stays short enough to paste into a chat. With a serialised object the address is a wall of escapes that a messaging client may truncate, and the payload is frozen at the moment the link was built, so a price change never reaches it. The working rule is simple: if a reader cannot parse the value at a glance, or it runs past a sentence, send the id and let the target page look the rest up."
+    }
+  ],
+  "flow": {
+    "title": "A param walking from the list into the detail page",
+    "steps": [
+      {
+        "label": "Build the address",
+        "caption": "id in the query, encode anything unusual."
+      },
+      {
+        "label": "Navigate",
+        "caption": "Open the page with exactly that address."
+      },
+      {
+        "label": "Read once at load",
+        "caption": "Options arrive once, at page creation."
+      },
+      {
+        "label": "Still works on reload",
+        "caption": "The address holds it, not the memory."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where should the detail page read the id out of the address?",
+    "options": [
+      "In onLoad, from the options it is handed",
+      "In onShow, every time the page reappears",
+      "In onUnload, just before the page is destroyed"
+    ],
+    "answer": 0,
+    "explain": "In onShow, every time the page reappears fires on each return to the foreground and hands over nothing, because the params arrive once at page creation and do not change afterwards. In onUnload, just before the page is destroyed runs while the page is being torn down, so the value has nowhere left to go. onLoad is the right place for a reason beyond habit: it is the only lifecycle step that receives the options, and it runs again on a cold start."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "descriptions",
+  "question": "An order page is a wall of label-and-value pairs. What layout makes it readable at a glance?",
+  "definition": "A description list shows each label next to its value, so the pair is read as one item.",
+  "example": "Order number, placed at, paid with, shipping to, one row each. The labels sit in a fixed-width left column in muted text, the values in a darker right column, and both columns share a baseline. Long values wrap; labels never do. On a narrow screen the pair stacks, label above value, and nothing is squeezed sideways.",
+  "summary": "Labels in one column and values in the other, folded to a single column on a phone, with the pairing carried in the markup rather than in the styling.",
+  "prompts": {
+    "vague": "Build me an order detail page with the order information on it, and make it readable on a phone.",
+    "precise": "Goal: one order description list. Boundaries: six pairs only, two columns on wide screens, no libraries. Acceptance: each label is associated with its value; the label column keeps a stable width; the layout stacks to one column on narrow screens; a screen reader reads the pairs together; contrast passes."
+  },
+  "points": [
+    {
+      "title": "Line the columns up",
+      "body": "A fixed width for the label column and a shared left edge for the values lets the eye run down the labels, then across, then down again. It sounds like a detail and it decides whether the block can be skimmed. With ragged left edges the reader restarts at a different point on every row and the same six facts take twice as long to check, which is exactly what someone does when they are comparing an order against a bank statement."
+    },
+    {
+      "title": "Fold to one column when narrow",
+      "body": "Two columns do not fit on a phone, and the three bad answers are all variations on squeezing: shrink the type, clip the value, or let the row scroll sideways. Stacking the label above the value keeps the type at a readable size and keeps every value whole. Readability outranks density here, because a detail page is read once and carefully rather than scanned for a target, and a value the reader has to drag into view is a value they will read wrong."
+    },
+    {
+      "title": "Keep the pairing in the markup",
+      "body": "Use a description list, or the definition list elements, and each label is programmatically tied to its value. A screen reader then announces them as one item, which is the same relationship the two columns show visually. Build the rows out of plain division elements and what gets announced is a line of text, then another line of text, with nothing saying which one explains the other. Nothing looks wrong on screen, and the whole block reads as a list of unrelated strings for anyone using assistive technology."
+    }
+  ],
+  "flow": {
+    "title": "One pair of label and value",
+    "steps": [
+      {
+        "label": "Pair them",
+        "caption": "Each label is bound to exactly one value, in structure and not just in position."
+      },
+      {
+        "label": "Place them",
+        "caption": "Label column left with a stable width, values left-aligned beside it."
+      },
+      {
+        "label": "Respond to width",
+        "caption": "Narrow screens stack the pair instead of compressing it."
+      },
+      {
+        "label": "Announce them",
+        "caption": "Assistive technology reads label and value as one item."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right layout for a description list on a phone?",
+    "options": [
+      "Keep the two columns and reduce the font size",
+      "Stack the label above the value in one column",
+      "Let the whole list scroll sideways to fit"
+    ],
+    "answer": 1,
+    "explain": "'Stack the label above the value in one column' keeps every value whole and the type at a size people can read without leaning in. 'Keep the two columns and reduce the font size' trades the one thing that cannot be traded: at phone width, two columns plus a smaller type means both the label and the value are hard to read, and the pair stops being recognisable as a pair. 'Let the whole list scroll sideways to fit' preserves the type and hides the layout, since a value outside the viewport is a value the reader has to hunt for, and two-finger dragging on a detail page is not a pattern anyone expects.'"
+  }
+}

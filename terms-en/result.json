@@ -1,0 +1,56 @@
+{
+  "slug": "result",
+  "question": "A form was submitted. Which screen counts as closing the loop?",
+  "definition": "A result page reports what happened, the details of the outcome, and where to go next.",
+  "example": "A successful payment lands on a page with a check mark, the words payment complete, and the order number with the amount. The primary button opens the order; the secondary one goes home. The failure variant keeps the same shape: the reason (the request timed out), a retry button, and the order number if one was created, so the person can act instead of guessing what state they are in.",
+  "summary": "A result page answers three questions in that order: did it work, what is the reference, and what now. Failure gets a cause and a retry rather than a verdict.",
+  "prompts": {
+    "vague": "After the form submits, show a confirmation or something.",
+    "precise": "Goal: build one result page for a submitted form. Boundaries: success and failure states only, no library. Acceptance: the outcome is unmistakable at a glance; failure names a cause and offers a retry; both states carry a next step; a screen reader announces the outcome; going back does not submit again."
+  },
+  "points": [
+    {
+      "title": "The outcome comes first",
+      "body": "The first thing on the page has to answer whether it worked, before any detail competes for attention. An icon plus a short heading does that in one glance. The order number, the amount, the timestamp and the account all belong after it, because they describe an outcome the reader has not yet accepted. This ordering is also how component libraries model the page: a fixed set of states, success and error among them, each one driving the icon and the colour rather than leaving them to the caller."
+    },
+    {
+      "title": "There has to be a next step",
+      "body": "A result page without an exit leaves someone standing in a corridor. Offer the action this outcome makes possible, such as opening the order, retrying, returning to the list or going home, and decide which of them is primary rather than presenting four equal buttons. Libraries make that slot explicit: the result component reserves its action area for exactly the buttons that follow the outcome. The test is whether a reader who arrived from a task can get back into the product without using the browser's back button."
+    },
+    {
+      "title": "Failure gets a cause, not a verdict",
+      "body": "Operation failed is a verdict with no way forward, and it invites a support ticket that opens with what does that mean. Say what happened, in words the reader can act on: the connection timed out, the card was declined, the file was too large. Then put the retry where the failure is described, and keep whatever was typed so the retry does not start over. A failure screen that explains and offers a retry leaves people willing to try again, which is the only thing it can usefully do."
+    }
+  ],
+  "flow": {
+    "title": "Closing one action",
+    "steps": [
+      {
+        "label": "Outcome",
+        "caption": "Success or failure, said plainly."
+      },
+      {
+        "label": "Reference",
+        "caption": "Order number and amount visible."
+      },
+      {
+        "label": "Next step",
+        "caption": "One primary action, not four."
+      },
+      {
+        "label": "Failure path",
+        "caption": "A cause and a retry, kept warm."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which two things must a result page carry above all else?",
+    "options": [
+      "A brand icon and a matching illustration for the outcome",
+      "An entrance animation and a palette that matches the theme",
+      "The outcome itself, plus a way to continue from it"
+    ],
+    "answer": 2,
+    "explain": "A brand icon and a matching illustration for the outcome decorates a page whose reader is looking for one fact, and an illustration says nothing about whether the order exists. An entrance animation and a palette that matches the theme spends the first second on motion at the exact moment someone wants to stop reading and start acting. The outcome and the continuation are what the page is for: everything else on it either supports those two or gets in their way."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "floating-action-button",
+  "question": "The round button in the corner. When does it help, and when is it just in the way?",
+  "definition": "A floating action button is a round primary action pinned to a corner, usually one per screen.",
+  "example": "The note list pins a create button to the bottom right: 56 pixels across, 16 pixels clear of the safe area. It holds still while the list scrolls and sinks out of sight near the end, so it cannot sit on the delete action on the last row. The list also carries 72 pixels of bottom padding, which keeps that last row reachable whether or not the button is showing.",
+  "summary": "One round button per screen, large enough for a thumb, out of the way at the end of a list, and carrying a name rather than only a plus sign.",
+  "prompts": {
+    "vague": "A round button in the bottom corner looks good. I will add one, that should be fine.",
+    "precise": "Goal: add a create button to a note list. Boundaries: it serves the create action only, no nested menu, one per page. Acceptance: a 56 pixel target sitting 16 pixels from the safe area; the last row of the list stays fully visible and clickable while scrolling; the button has a readable name; it can be reached by keyboard and fires on Enter."
+  },
+  "points": [
+    {
+      "title": "One per screen",
+      "body": "Two round buttons side by side force a decision about which one is the main action before the main action can be taken, which is the opposite of what a primary control is for. Keep the second action in a long press menu on the row, or in the header, and let the round button own the single path this screen exists for. The size matters as much as the count: 56 pixels across is comfortable for a thumb, 44 pixels is the floor for a touch target, and a 24 pixel icon in the corner is a miss waiting to happen."
+    },
+    {
+      "title": "Get out of the way at the end",
+      "body": "The last row of a list is often delete, or load more, and a pinned button lands on top of it. Two fixes work. Watch the scroll position and let the button sink below the edge as the end approaches, or reserve the space up front with bottom padding on the list, 72 pixels being enough for a 56 pixel button plus its gap. Doing neither is the version that ships: the button looks fine, and the person who scrolls to the end taps delete and gets create."
+    },
+    {
+      "title": "A plus sign is not a name",
+      "body": "A white plus on a coloured circle is announced as button, and that is all the information a screen reader gets. Give it a label that states the action, such as new note, and let the label show as text when the button expands. The same label helps everyone else: a plain plus could mean create, share, attach or upload, and the difference is a guess until something tells the reader which one this is."
+    }
+  ],
+  "flow": {
+    "title": "Four boundaries for a corner button",
+    "steps": [
+      {
+        "label": "One only",
+        "caption": "Two round buttons means no primary."
+      },
+      {
+        "label": "Do not cover",
+        "caption": "Reserve room at the end of the list."
+      },
+      {
+        "label": "Big enough",
+        "caption": "44 pixels is the floor, 56 is comfortable."
+      },
+      {
+        "label": "Named",
+        "caption": "The plus sign says what it creates."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should the round button do when the list reaches its final row?",
+    "options": [
+      "Stay where it is, because a fixed position is the whole point of it",
+      "Shrink into a dot but keep showing in the same corner of the screen",
+      "Sink away, or leave reserved space at the bottom of the list for it"
+    ],
+    "answer": 2,
+    "explain": "Stay where it is, because a fixed position is the whole point of it treats the position as the goal rather than the means, and a control that covers the delete action on the last row converts a tap into the wrong action. Shrink into a dot but keep showing in the same corner of the screen makes the target smaller exactly where the finger is least precise, so the last row is still covered by something harder to hit. Either sinking the button or reserving the space keeps the final row whole, which is the one thing the corner button must not break."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "label-in-name",
+  "question": "The button on screen says Send, the code calls it submit, and voice input will not find it. Why not?",
+  "definition": "Label in name is the rule that a control's accessible name must contain the text shown on its face.",
+  "example": "A button whose visible text is Send carries an aria-label of Submit form. A screen reader announces Submit form, which is coherent enough on its own; a speech user says click Send and nothing happens, because the string they can see is not inside the name the system holds. Change the label to Send message and both work. The visible word is contained, and the extra word names the object the button acts on.",
+  "summary": "The visible text has to appear inside the accessible name, so an icon button gains the object it acts on and a prefix like Link: gets taken away.",
+  "prompts": {
+    "vague": "A more detailed aria-label cannot hurt, the screen reader just reads something nicer?",
+    "precise": "Goal: audit the accessible names on the icon buttons. Boundaries: names only, no change to visible copy or layout, and the visible text must sit inside each name. Acceptance: every button name contains its visible text, icon-only buttons name the object they act on, speaking the visible word finds the control, and no prefix is left in a name."
+  },
+  "points": [
+    {
+      "title": "Longer is fine, different is not",
+      "body": "Visible Send with the name Send message is correct: the extra word adds the object, and the visible word is still the beginning of what the system knows. Visible Send with the name Submit form breaks the link, because the word the visitor can see appears nowhere in the string the browser matches against. The rule is short enough to check by eye once somebody is looking for it, which is why this one is worth a pass over every icon-only button on the site."
+    },
+    {
+      "title": "An icon needs its object",
+      "body": "A plus sign, a bin, a chevron: the shape says the verb and says nothing about the thing. New note, Delete this comment and Expand the section are names a speech user can read out and a screen reader user can act on with confidence about what will happen. A name of Button or Add is technically present and practically useless, since it distinguishes nothing from the four other buttons nearby that also add something."
+    },
+    {
+      "title": "Do not read out the annotation",
+      "body": "Prefixes such as Link: or Button: were written for a design file, where the role needs a label, and they leak into the accessible name when the annotation is copied across as text. The result is a screen reader announcing the role twice, since the element already reports it, and a name that no longer begins with the visible word. The name keeps the action and the object. The role is the element's job, and the element is already doing it."
+    }
+  ],
+  "flow": {
+    "title": "Four checks on one name",
+    "steps": [
+      {
+        "label": "Start from the visible text",
+        "caption": "Whatever is printed on the control is the baseline."
+      },
+      {
+        "label": "Put it inside the name",
+        "caption": "The name may be longer, and may not replace it."
+      },
+      {
+        "label": "Name the object for icons",
+        "caption": "A plus sign becomes New note, not Add."
+      },
+      {
+        "label": "Drop the prefix",
+        "caption": "No Link: or Button:, the role is already announced."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A button reads Save on screen and its aria-label says Save draft. Is that allowed?",
+    "options": [
+      "Yes, the visible text only has to sit inside the name",
+      "No, the two strings have to be identical",
+      "No, aria-label is only for translating the visible text"
+    ],
+    "answer": 0,
+    "explain": "The requirement is containment rather than equality, and Save draft contains Save, so a screen reader user gets the object and a speech user saying click Save still matches. No, the two strings have to be identical sets a stricter rule than the one written and would forbid the extra context on every control, which is the opposite of helpful. No, aria-label is only for translating the visible text turns the attribute into a translation slot, while its actual job is to give a control the name it needs, in the same language and with the visible words inside it."
+  }
+}

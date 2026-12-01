@@ -1,0 +1,56 @@
+{
+  "slug": "combobox",
+  "question": "That dropdown you can also type into, how is the keyboard supposed to work?",
+  "definition": "A combobox merges a text field and a list of candidates into one control: type to filter, arrows to move, Enter to take.",
+  "example": "A city field. Typing one character narrows the list and highlights the first candidate; the down arrow moves the highlight without dragging the page along with it; Escape closes the list and leaves the typed character exactly where it was. If focus leaves with text in the field and nothing chosen, a line under the field says to pick from the list rather than waiting for the form to fail three screens later.",
+  "summary": "Three things carry a combobox: filtering as the reader types, arrow keys that scroll the list and not the page, and a message at the moment they leave without choosing.",
+  "prompts": {
+    "vague": "Just make a dropdown you can search in. It pops a list up, that is enough, right?",
+    "precise": "Goal: a city combobox with typing to filter and full keyboard selection. Boundaries: single choice, no free-text creation, and when there are more than 60 candidates render only the first 20. Acceptance: candidates appear within 300 milliseconds of a keystroke; arrows move the highlight without scrolling the page; Escape closes the list and keeps the typed text; leaving the field with no choice raises a message right there."
+  },
+  "points": [
+    {
+      "title": "Typing survives Escape, only a choice replaces it",
+      "body": "Somebody types two characters, sees the list is wrong, and presses Escape. The field should still read those two characters, because Escape dismisses the popup and not the input. Clearing the field on Escape is the small bug people remember, since the reader assumes they hit something by accident and then treats the control carefully for the rest of the session. Give clearing its own affordance and let the list close on its own terms, so the two actions are not the same keystroke."
+    },
+    {
+      "title": "Moving the highlight must not move the page",
+      "body": "Arrow keys walk the candidates, and the scrolling that follows belongs to the list box alone; the document underneath stays where it is. When the list is inline and the page scrolls with it, the reader gets halfway down a set of options and finds the form has left the screen, then has to scroll back before daring to keep choosing. Scroll the highlighted row into view inside the list and leave the viewport alone, which is one call on the right element rather than on the window."
+    },
+    {
+      "title": "Say something when nothing was chosen",
+      "body": "A typo in the field with no candidate taken means the control submits empty, and the reader is told to fill in the city, which is not what went wrong. The error belongs at the moment of leaving the field: text present, no selection, so say to choose one from the list. That is the nearest possible point to the mistake and also the point at which the reader still remembers what they meant to type, which is what makes the message useful rather than merely correct."
+    }
+  ],
+  "flow": {
+    "title": "The four moves of a combobox",
+    "steps": [
+      {
+        "label": "Type and filter",
+        "caption": "One character narrows the list, and the first candidate is highlighted."
+      },
+      {
+        "label": "Arrow down the list",
+        "caption": "The highlight moves inside the list while the page stays put."
+      },
+      {
+        "label": "Escape and leaving",
+        "caption": "The list closes on Escape and the typed text stays; leaving without a choice raises a message."
+      },
+      {
+        "label": "Announce the count",
+        "caption": "A screen reader needs to hear how many candidates the filter left."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should Escape do inside a combobox?",
+    "options": [
+      "Close the list and leave the typed text in place",
+      "Take the highlighted candidate as the answer",
+      "Clear the field back to the placeholder"
+    ],
+    "answer": 0,
+    "explain": "Take the highlighted candidate as the answer is Enter's job, and giving it to Escape as well means the reader can no longer dismiss a list they are not ready to choose from, so the two keys stop being distinguishable. Clear the field back to the placeholder discards work the reader did and reads as a malfunction rather than a decision, which is exactly the moment people stop trusting a control. Escape cancels the popup, so the popup goes and the characters stay."
+  }
+}

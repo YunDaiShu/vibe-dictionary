@@ -1,0 +1,56 @@
+{
+  "slug": "closure",
+  "question": "Every interview asks about closures. What problem do they actually solve?",
+  "definition": "A closure is a function together with the variables of the scope it was created in, which keep their values after that scope is gone.",
+  "example": "counter returns an inner function that increments n. The outer call has returned, its frame is finished, and n is still there because the returned function refers to it, so next gives 1, then 2, then 3 out of one variable rather than out of anything stored on the page. Call counter a second time and the second next counts from 0 on its own, because a fresh call made a fresh n.",
+  "summary": "A returned function that still remembers the variable it was built around. That is private state with no global, and it is also why a var in a loop hands every callback the same final value.",
+  "prompts": {
+    "vague": "I know a closure is a function inside a function, but I could not say what it is for. My loop handlers all fire with the last value, is that the same thing?",
+    "precise": "Goal: a counter that keeps its state through a closure, plus an explanation of why a var in a loop hands every callback the same value. Boundaries: no class rewrite, no framework, function scope only. Acceptance: two runnable snippets, the counter and the loop; the reason the first keeps state after the outer call returns; the two ways to fix the second, let and an immediately invoked function."
+  },
+  "points": [
+    {
+      "title": "State that never becomes global",
+      "body": "A counter built this way keeps n inside counter. Nothing on the page can read it or overwrite it, and the only door is the function that was handed back, which is a contract the rest of the codebase cannot accidentally break. Putting the same number in a page-level variable is shorter to write and impossible to trust, because any other script can assign to it, and the debugging session that follows begins with finding out which one did. The closure buys privacy for a few characters of syntax."
+    },
+    {
+      "title": "The loop trap is a shared binding",
+      "body": "var is function scoped, so a loop over i produces exactly one variable and every callback closes over that same one. By the time the callbacks run, the loop has finished and i holds its final value, which is why a loop to three logs 3, 3, 3 and not 0, 1, 2. Switching to let gives each iteration its own binding, so each callback closes over a different variable, and the timer was never the problem in either direction."
+    },
+    {
+      "title": "A closure extends a variable's life",
+      "body": "The frame that would have been collected when counter returned stays alive for as long as something refers to n. That is the feature and the leak at the same time: build a thousand closures into a list that is recreated on every keystroke and a thousand sets of retained state sit behind nodes nobody kept. The useful question about a long-lived closure is what it holds, not how large it is, because the retention is invisible in the code that created it."
+    }
+  ],
+  "flow": {
+    "title": "The variable outlives the function that made it",
+    "steps": [
+      {
+        "label": "The outer call runs",
+        "caption": "counter creates a local n set to 0 and does nothing else."
+      },
+      {
+        "label": "It hands back a function",
+        "caption": "The returned function refers to n from the outer scope."
+      },
+      {
+        "label": "The outer call ends",
+        "caption": "Normally n goes away here; the reference is what keeps it."
+      },
+      {
+        "label": "Every call shares it",
+        "caption": "next reads and writes the same n, so the count continues."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A loop binds three timers with var and all three log the same final number. Why?",
+    "options": [
+      "Each callback gets its own copied value",
+      "The timer keeps only the newest callback",
+      "Every callback shares one var binding"
+    ],
+    "answer": 2,
+    "explain": "var is scoped to the function rather than to the loop body, so the three callbacks close over the same variable, and by the time any of them runs the loop is over and that variable holds its last value. \"Each callback gets its own copied value\" describes what let does after the fix, not what happens before it, which is why the same code with let logs 0, 1 and 2. \"The timer keeps only the newest callback\" would mean two of the three never fire at all, yet three lines appear in the console, and a scheduling explanation cannot account for the number they all agree on."
+  }
+}

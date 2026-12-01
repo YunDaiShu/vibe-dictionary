@@ -1,0 +1,56 @@
+{
+  "slug": "real-device-debug",
+  "question": "Everything works in the developer tools, then the phone shows a blank screen. Where do I start?",
+  "definition": "Real device debugging runs the build on an actual phone and streams its logs back, which is what exposes the problems a desktop simulator hides.",
+  "example": "A dozen taps in the tools all behave. Scan the code onto a phone and the first screen is white. The fastest move is not to edit anything but to list the differences: did the requests in the tools actually go over the network, was domain validation on, and is the code loaded from source files or from compiled output plus separately downloaded subpackages. If any one of the three differs, working in the tools is not evidence of anything.",
+  "summary": "The tools and a phone run two sets of network rules and two loading paths, which is where the blank screen comes from. On a device, first ask whether the request was even sent, then read the first red line rather than the last one.",
+  "prompts": {
+    "vague": "It is fine on my machine but white on the phone. Can you look at it and tell me what is broken?",
+    "precise": "Goal: find the cause of the blank first screen on a device rather than guessing at the code. Boundaries: no code changes until the two environments are compared; the checks are the network path, domain validation, and the loading path. Acceptance: whether the request left the device at all, from the remote log; the first error in the log, quoted, with the ones after it identified as consequences; the loading path on each side; a second device tried before the cause is written down."
+  },
+  "points": [
+    {
+      "title": "The simulator does not check domains",
+      "body": "A request that works in the tools and dies on a phone usually has one cause: the two run on different network rules. A mini program may only call domains configured on the platform, and the developer tools ship with a switch that skips that validation, checked by default, so the tools never exercise it. The symptom misleads, because the request was never sent, so there is no status code and no entry in the network panel, and hunting for a 4xx or a 5xx finds nothing. Go to the remote log instead and look for wording about the domain not being on the list."
+    },
+    {
+      "title": "Read the first error, not the latest",
+      "body": "Remote logs stream back live and the view scrolls itself, so the eye ends up parked on the last line, which is almost always noise. Stop the auto-follow as soon as the session connects, then read from the first red line at the top. The first entry is usually the cause, a module that was not found or a provider that was never registered, and the ten after it are the same failure arriving through different call sites. Error counts measure how many pages complained, not how badly things are broken."
+    },
+    {
+      "title": "Two runtimes, not one",
+      "body": "The tools run in their own process, load source files piece by piece, refresh on a save, and let you set a breakpoint anywhere. A phone runs inside the client, loads compiled output, and downloads subpackages separately. That single difference explains two kinds of bug the tools cannot show: a blank page from a subpackage that did not finish downloading, where the device offers no retry button and the only move is to kill the app and reopen, and memory or rendering faults that depend on a heap and a graphics path the desktop process does not share. Passing in the tools is not proof; the reverse also holds, and most device bugs can be reproduced in the tools once the build matches the device."
+    }
+  ],
+  "flow": {
+    "title": "Four checks, cheapest first",
+    "steps": [
+      {
+        "label": "Did the request go out",
+        "caption": "No request in the remote log means it stopped earlier: domain, permission, module."
+      },
+      {
+        "label": "Read from the first red line",
+        "caption": "The ten after it are usually consequences, and the middle ones are noise."
+      },
+      {
+        "label": "Compare the loading paths",
+        "caption": "Source files in the tools, compiled output on the phone, subpackages fetched separately."
+      },
+      {
+        "label": "Try a second device",
+        "caption": "Rules out the model and the system version before the code takes the blame."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Requests work in the tools and none leave the device. What do you check first?",
+    "options": [
+      "The configured server domains and the tools' domain check",
+      "The iOS or Android version installed on the phone",
+      "The field names in the JSON the endpoint returns"
+    ],
+    "answer": 0,
+    "explain": "A request that never left has not reached an endpoint at all, so the domain list and the tools switch that skips validation are the only two things that decide whether it goes out, and the switch being on by default is what hides the difference. \"The iOS or Android version installed on the phone\" would show up as a runtime error after the request, not as a missing request. \"The field names in the JSON the endpoint returns\" can only matter once a response exists, and there is no response to read."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "collapse",
+  "question": "Fifteen answers all open at once. How does anyone find the one they came for?",
+  "definition": "A collapse panel is a heading that expands to reveal content, usually used in a group.",
+  "example": "Each question is one row. Click the heading and the answer expands underneath, click again and it closes. Several rows can stay open, so two answers sit side by side for comparison. The animation touches height only, and when it ends the text is fully readable, with no fade or slide running over the paragraph itself. The whole heading row is the target, and the arrow at its end is decoration.",
+  "summary": "A collapse panel is storage, not a hiding place: the heading has to carry the content, several panels have to open at once, and the state has to be readable by a screen reader.",
+  "prompts": {
+    "vague": "Make me a collapse, click the heading to open the content, and I want a few open at the same time.",
+    "precise": "Goal: build one group of five collapsible panels. Boundaries: five items only, several open at once, no library. Acceptance: clicking the heading toggles the panel; the expanded state is announced by a screen reader; Enter on a focused heading toggles it; the animation does not delay the text becoming readable; contrast meets the standard on both the heading and the body."
+  },
+  "points": [
+    {
+      "title": "The heading is the content",
+      "body": "How do I get a refund tells a reader what is inside without opening anything, and Question 1 does not, so a heading written as the question removes most of the need to expand at all. The heading row should also be the click target in full, with the arrow treated as decoration, because a 16 pixel triangle is a small thing to aim at. Use the summary element where the markup allows it: it is what gives the group an announced label and what makes the row focusable without extra script."
+    },
+    {
+      "title": "Several open at once",
+      "body": "In a FAQ two answers are constantly compared, and an exclusive accordion forces a close before every open. The details element supports exactly this distinction: on its own each panel is independent, while giving several details elements the same name value groups them so only one stays open. Knowing that the exclusive behaviour is a choice and not a default is what keeps it out of the FAQ, where the reader set the order of reading and the interface should not override it."
+    },
+    {
+      "title": "The state has to be readable",
+      "body": "An arrow that rotates carries the state for sighted readers and nothing for anyone else. The disclosure needs to expose whether it is open, either through the native details element or through an explicit expanded attribute on a button, and the accessible name should be the heading text so the announcement reads as the question plus its state. One detail worth knowing when writing the open attribute by hand: it is a boolean, so open equals false still opens the panel, and only removing the attribute closes it."
+    }
+  ],
+  "flow": {
+    "title": "One open and close",
+    "steps": [
+      {
+        "label": "Recognise",
+        "caption": "The heading states the question."
+      },
+      {
+        "label": "Open",
+        "caption": "Click or Enter expands the answer."
+      },
+      {
+        "label": "Read",
+        "caption": "Text is complete when the height settles."
+      },
+      {
+        "label": "Close",
+        "caption": "Neighbours keep their state."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "For a FAQ, how many panels should be allowed to stay open at the same time?",
+    "options": [
+      "One, so the page never grows longer than a screen or two",
+      "As many as the reader opens, so two answers can be compared",
+      "All of them by default, so nothing is hidden from anybody"
+    ],
+    "answer": 1,
+    "explain": "One, so the page never grows longer than a screen or two buys a shorter page with a tax on every comparison, since two answers then require closing one to open the other, and the reader loses the sentence they were holding. All of them by default, so nothing is hidden from anybody removes the reason the block exists, which is to keep fifteen answers from burying the one being looked for. Letting the reader open what they need keeps the page short by default and still allows a comparison, which is the shape a FAQ actually gets used in."
+  }
+}

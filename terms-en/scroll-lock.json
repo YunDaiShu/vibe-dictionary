@@ -1,0 +1,56 @@
+{
+  "slug": "scroll-lock",
+  "question": "The page behind the dialog still scrolls. What is the right way to stop it?",
+  "definition": "Scroll lock freezes the page behind an overlay while the overlay is open, and puts it back where it was on close.",
+  "example": "A full-size image preview opens over a list. The list does not move while the preview is up, the preview itself scrolls because the image is long, and closing returns to the scroll position the reader left rather than to the top. On mobile, where the usual technique is a fixed position with a negative top value, the offset has to be written down and restored on release, or closing the preview throws the page back to the start.",
+  "summary": "Freeze the background and not the overlay, pad away the missing scrollbar so nothing shifts sideways, remember the offset and restore it, and stop touch scrolling from leaking through.",
+  "prompts": {
+    "vague": "Opening the dialog and setting overflow hidden on the body locks it, does it not?",
+    "precise": "Goal: scroll locking for the image preview and the drawer. Boundaries: the background only, the overlay keeps scrolling, and the lock must not shift the page sideways. Acceptance: the list behind does not move while the overlay is open; the offset is restored on close; repeated open and close does not drift; touch scrolling does not pass through on iOS."
+  },
+  "points": [
+    {
+      "title": "Lock the background, not the overlay",
+      "body": "Freezing the body and the overlay together means a long image cannot be scrolled and the feature stops working. The lock belongs on the background container, the overlay keeps its own scroll container live, and that needs a structural decision rather than a clever selector: the overlay hangs off the body instead of inside the scrolling container, so freezing one does not freeze the other. Every implementation that tries to do it with a rule alone ends up fighting the stacking and the scroll container at the same time."
+    },
+    {
+      "title": "Pad away the scrollbar",
+      "body": "A desktop scrollbar is usually 15 to 17 pixels wide, and hiding it gives that space back to the content, so the whole page jumps sideways at the moment the dialog opens. Add the same width as padding for as long as the lock is on and remove it when the lock lifts, and the page stays perfectly still, which also means nothing behind the dialog looks like it moved because of the click. Measure the width rather than assuming it, since overlay scrollbars occupy nothing at all."
+    },
+    {
+      "title": "Closing has to restore the offset",
+      "body": "The mobile technique is a fixed position with a negative top, and the offset is the only record of where the reader was. Lose it and the page returns to the top, so a reader ten screens in has to find their place again. Store the offset before locking, write it back after unlocking, and then clear the stored value, because a value that survives the unlock accumulates a drift of a few dozen pixels per open and close cycle until the page no longer lands where it started."
+    }
+  ],
+  "flow": {
+    "title": "Four traps inside one lock",
+    "steps": [
+      {
+        "label": "Freeze the background",
+        "caption": "The list stops moving while the overlay itself keeps its own scrolling."
+      },
+      {
+        "label": "Pad the scrollbar",
+        "caption": "The width the scrollbar gave back becomes padding, so nothing shifts."
+      },
+      {
+        "label": "Remember the offset",
+        "caption": "The scroll position is stored before the lock and written back after it."
+      },
+      {
+        "label": "Stop the leak",
+        "caption": "A touch that runs out of overlay must not carry on into the page behind."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the easiest side effect of a scroll lock to overlook?",
+    "options": [
+      "The page jumps sideways as the scrollbar disappears",
+      "The font size of the page drops a step",
+      "Images in the list stop loading"
+    ],
+    "answer": 0,
+    "explain": "The font size of the page drops a step is not something a scroll lock touches, since hiding overflow changes the width available and nothing about type. Images in the list stop loading would be a different bug entirely: the lock changes the scroll container, and images already in the document keep their requests, so a break there points at the overlay markup rather than at the lock. The width is the real trap, because a scrollbar 15 to 17 pixels wide disappears, content reclaims it, and the page shifts at the exact moment the reader is watching."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "copy-button",
+  "question": "The copy button was pressed. Should it change, and how else would the visitor know it worked?",
+  "definition": "A copy button writes a piece of text to the clipboard and then says, briefly, what happened.",
+  "example": "An API key sits in a field with a copy button beside it. Press once and the label becomes Copied for 1.6 seconds before returning, while a live region announces the same thing for anyone not looking at the button. Where the browser refuses clipboard access, the key unfolds in a field that can be selected by hand, because a copy that failed in silence is worse than one that never ran: the visitor pastes the old key into a chat window and sends it.",
+  "summary": "Write on the press, say so on the button, reset the label after 1.6 seconds, and unfold the text when the clipboard is refused instead of failing quietly.",
+  "prompts": {
+    "vague": "The copy button does nothing visible when pressed, the visitor will click it twice, right?",
+    "precise": "Goal: a copy button for the API key, covering success and refusal. Boundaries: copy only, no key generation or rotation, no global toast for the success state. Acceptance: Copied appears within 1.6 seconds, a refusal unfolds text that can be selected by hand, and every state change is announced in a live region."
+  },
+  "points": [
+    {
+      "title": "The state has to reset itself",
+      "body": "Copied is a temporary answer to a temporary question, so it goes back to Copy after about 1.6 seconds and the visitor can see the button is ready again. A label that stays on Copied until the page reloads reads as a control that has finished its one job, and somebody who wants to copy a second field has no way to tell whether this one will still work. The timer is short enough to feel like an answer and long enough to be read."
+    },
+    {
+      "title": "Silence is the worst failure",
+      "body": "Clipboard access is refused routinely, in an embedded frame or on a page that is not served over a secure context, and the rejection arrives as a promise that rejects rather than as anything on screen. If nothing handles it, the visitor believes the copy worked and pastes whatever was on the clipboard before, which in a key panel means the old credential goes out. Unfolding the text with the selection already made turns a dead button into a slower one."
+    },
+    {
+      "title": "Say what is being copied",
+      "body": "A panel can hold a key, a command and an endpoint, each with its own copy button, and three buttons that all say Copy force the visitor to check which row they belong to before pressing. Copy key, copy command, copy link, or a button placed on the same line as its target, remove the check. The label is doing double duty here, since it is also the accessible name that a screen reader user hears before deciding to press."
+    }
+  ],
+  "flow": {
+    "title": "One copy, four moments",
+    "steps": [
+      {
+        "label": "Write on the press",
+        "caption": "The clipboard call happens in the same turn as the click."
+      },
+      {
+        "label": "Show the success",
+        "caption": "The label becomes Copied, so the eye can confirm."
+      },
+      {
+        "label": "Unfold on refusal",
+        "caption": "A refused clipboard leaves selectable text instead."
+      },
+      {
+        "label": "Announce it once",
+        "caption": "A live region carries the same news to a screen reader."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should happen to the button after a successful copy?",
+    "options": [
+      "It stays on Copied until the page is reloaded",
+      "A confirmation dialog opens over the page",
+      "Copied shows, then Copy returns after 1.6 seconds"
+    ],
+    "answer": 2,
+    "explain": "A short success state confirms the result and keeps the button usable, which is the whole requirement. It stays on Copied until the page is reloaded leaves a control that looks spent, and the visitor cannot tell a finished button from one that is still processing. A confirmation dialog opens over the page answers a one-line action with a modal interruption, right before the visitor wants to paste, which costs a dismissal for no information the label could not carry."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "local-storage",
+  "question": "Can I just park the cart in local storage and load it back when the tab reopens?",
+  "definition": "Local storage keeps a small amount of data on the device, and it is still there after a reload or a restart.",
+  "example": "The cart keeps three things per line: the sku, the quantity, and when it was last changed. Writing means one JSON.stringify of the whole object into one key, and reading means one parse back, with no field-by-field patching in between, because a half-written update that loses power leaves a string that will not parse. The part that actually bites is the write failing: a full quota, a page running from file, or a user who has switched off site data all make setItem throw, and an uncaught throw turns one add-to-cart click into a button that appears dead.",
+  "summary": "It stores strings only, it bills by UTF-16 code units, and a failed write arrives as an exception rather than a return value. Put things there that can be lost and recomputed, and keep tokens in a cookie the server sets.",
+  "prompts": {
+    "vague": "Save the shopping cart in local storage so it survives a reload. It is just a couple of items, so it should be simple.",
+    "precise": "Goal: a cart that survives a reload without ever corrupting itself or failing silently. Boundaries: one key holding the whole cart, no per-field writes, no token or personal data in it, and the storage wrapper must not swallow errors. Acceptance: a reload restores the cart; a quota failure still lets the user check out; a page served from file does not throw out of the click handler; the key carries a version number so an old shape is discarded rather than parsed."
+  },
+  "points": [
+    {
+      "title": "Billed by UTF-16 code units",
+      "body": "The keys and the values in local storage are UTF-16 strings, as the reference documentation states, so a Chinese character takes two bytes and an ASCII character takes two bytes as well. Run it once and the gap is plain: a 200-line cart with a sku and a short title per line serialises to 7191 characters, which is 14.0 KB counted as UTF-16 and 8.6 KB written as UTF-8. Same data, six tenths more on the storage side. The quota is charged on the first number, so 8.6 KB of data is already 14.0 KB to the browser."
+    },
+    {
+      "title": "Writes fail by throwing",
+      "body": "Three situations raise an exception rather than returning an error. A page on file or data has no valid scheme, host and port, so the call throws a SecurityError. A user who has blocked cookies and site data is usually read by the browser as forbidding persistent storage. A full quota raises the quota error. What makes this awkward is that setItem returns nothing at all, so a successful write and a silent no-op look the same from the outside, and only the throw tells you. Wrap it in try and catch, and give the catch branch something useful to do: keep the most recent line only, or tell the user plainly that the cart will not be kept after they leave."
+    },
+    {
+      "title": "No token, and mind the protocol",
+      "body": "Any script on the origin can read the whole store, including a third-party analytics tag that arrived through a dependency, and one getItem call takes everything. An HttpOnly cookie closes that half of the door because scripts cannot read it, and local storage has no equivalent switch. So the contents should be things you can afford to lose and recompute: drafts, the last set of filters, which panels were collapsed. The other trap is quieter: the store is scoped by protocol, so the same domain over http and https keeps two separate copies, which shows up as a login that works while the saved state seems to have vanished."
+    }
+  ],
+  "flow": {
+    "title": "Four steps that keep the cart intact",
+    "steps": [
+      {
+        "label": "Serialise it",
+        "caption": "The store takes strings, so the object becomes JSON on the way in."
+      },
+      {
+        "label": "Write one key",
+        "caption": "Replace the whole cart each time rather than appending a field at a time."
+      },
+      {
+        "label": "Catch the throw",
+        "caption": "Full quota, file pages and blocked site data all raise instead of returning."
+      },
+      {
+        "label": "Check the shape on read",
+        "caption": "A version mismatch is treated as empty, so an old object cannot break the page."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is the right thing to keep in local storage?",
+    "options": [
+      "The image the user just uploaded",
+      "The filter the user chose last time",
+      "The sign-in token for the account"
+    ],
+    "answer": 1,
+    "explain": "A chosen filter is small, replaceable, and cheap to recompute, which is the profile of data that belongs in a store any script on the page can read and any quota can wipe. \"The image the user just uploaded\" is far past the size this store is built for, and losing it on a quota error means losing the file itself rather than a setting. \"The sign-in token for the account\" is the one item that must not go there, since one getItem call from an injected script hands it over, while an HttpOnly cookie keeps it out of reach of scripts entirely."
+  }
+}

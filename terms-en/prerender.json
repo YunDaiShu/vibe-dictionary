@@ -1,0 +1,56 @@
+{
+  "slug": "prerender",
+  "question": "The next page only starts loading after the click. Can it be ready before the click happens?",
+  "definition": "Prerendering builds the next page in the background before anyone asks for it, so the press lands on something already made.",
+  "example": "A list page holds 40 links. Resting the pointer on one for 100 milliseconds starts a prefetch, and by the time the reader presses, the markup and the stylesheet are already local, which removes a whole round trip. The same rest is also how a pointer crosses three rows on the way to something else, and three requests go out for pages nobody opens.",
+  "summary": "Prefetch moves the files to the door; prerender turns the light on behind it. The second one is faster and costs more, so it belongs behind a fine pointer, on a connection that can afford it, and cancelled the moment the intent goes away.",
+  "prompts": {
+    "vague": "I heard prefetching makes navigation faster, so I put a hover prefetch on every link across the site.",
+    "precise": "Goal: speculation on the detail links of a list page, with the misfires controlled. Boundaries: the list page and its link hints only, routing untouched, no site-wide sweep. Acceptance: the network panel shows requests carrying Sec-Purpose; moving the pointer away cancels them; touch devices and data-saver sessions get no speculation at all."
+  },
+  "points": [
+    {
+      "title": "Read the headers before believing the win",
+      "body": "Do not count progress bars. Open the network panel and find Sec-Purpose in the request headers: a prefetch sends Sec-Purpose: prefetch and a prerender sends Sec-Purpose: prefetch;prerender, and treating those as the same event turns a downloaded file into a claim that the page is ready. To ask whether the current document is being prerendered, read document.prerendering, which returns a boolean and settles the question in one line of a log."
+    },
+    {
+      "title": "A prerendered page really runs",
+      "body": "Prerendering does not stop at pulling bytes. The target page is executed in the background with its timers, its requests and its scripts all live, and several at once is several pages' worth of memory and network. Capability is limited while that happens: dialog APIs do not open, alert returns immediately, and navigating anywhere else discards the page. So a page that pops something up on load has that work thrown away every time it is prerendered."
+    },
+    {
+      "title": "On a phone, be stingy",
+      "body": "Cellular data and memory are both tight, and indiscriminate speculation spends a reader's allowance on pages they never open while the system may discard the work anyway. Put the condition in the trigger: speculate on hover only where the pointer is fine, fall back to loading on press for touch, and switch the path off under data saver or a metered connection. Losing 180 milliseconds of gain is a better trade than a bill nobody expected at the end of the month."
+    }
+  ],
+  "flow": {
+    "title": "From a resting pointer to a page that is already there",
+    "steps": [
+      {
+        "label": "The pointer rests on a link",
+        "caption": "Intent, but no press yet."
+      },
+      {
+        "label": "A request goes out",
+        "caption": "It carries Sec-Purpose, so the server can tell what it is for."
+      },
+      {
+        "label": "The press arrives",
+        "caption": "The page renders from what is already local."
+      },
+      {
+        "label": "The pointer leaves",
+        "caption": "The speculation is cancelled, not left to finish."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How does prerendering differ from prefetching, in what each one actually does?",
+    "options": [
+      "Prerender runs the page in the background; prefetch only moves files",
+      "Prerender saves bandwidth because the press skips rendering",
+      "Prerender happens on the server, so the browser stops asking"
+    ],
+    "answer": 0,
+    "explain": "The two sit at different points on the same path: a prefetch puts the documents on disk and leaves the work of building the page until the press, while a prerender runs the page in the background and has the first frame painted before anyone asks, which is faster and considerably more expensive. \"Prerender saves bandwidth because the press skips rendering\" confuses rendering with downloading, since the prerendered page still made its own requests and did its own rendering, just earlier and without being watched. \"Prerender happens on the server, so the browser stops asking\" moves the work to the wrong machine: prerendering runs in the browser's background, and the request it sends merely carries a header that tells the server what the visit is for."
+  }
+}

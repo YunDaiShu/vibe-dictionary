@@ -1,0 +1,56 @@
+{
+  "slug": "name-role-value",
+  "question": "Someone built a switch out of divs. What does a screen reader actually hear?",
+  "definition": "Name, role and value are the three things assistive technology needs from a control: what it is called, what it is, and its state.",
+  "example": "A hand-built night mode switch drawn with divs and styling is announced as a group and nothing more. Give it a switch role, an aria-checked state and the name Night mode, and the announcement becomes Night mode, switch, on, which is what a native control would have said all along.",
+  "summary": "A control has to announce its name, its role and its current value, and the role is a promise: claim to be a switch and the state has to travel with it.",
+  "prompts": {
+    "vague": "The switch is drawn with styles and looks like a switch, so does it matter what a screen reader says?",
+    "precise": "Goal: give three hand-built controls all three parts. Boundaries: add role, name and state only; do not change how anything looks; prefer native elements. Acceptance: each control announces a name, a role and a value; state changes reach the aria attributes at once; the keyboard can operate them; they still work with CSS disabled."
+  },
+  "points": [
+    {
+      "title": "A name has to name the thing",
+      "body": "Names like button or group tell a screen reader user nothing, and a page full of unnamed controls can only be navigated by counting positions. The name should carry the object and the action: night mode, delete this comment, expand the filters, so that hearing it settles both which control this is and what pressing it will do."
+    },
+    {
+      "title": "A role is a promise",
+      "body": "Put a button role on a div and skip the space key, and the user presses space, gets nothing and concludes the control is broken. Claiming switch means carrying aria-checked and keeping it current; claiming link means the enter key has to fire it. A role is not a label for the styling, it is a contract about which keys and which states the control supports."
+    },
+    {
+      "title": "Keep the state on one source",
+      "body": "Flip the switch to the right and leave aria-checked at false, and the screen reader reports the opposite of what the screen shows. Drive the visual state and the state attribute from the same value inside the same handler, so a change cannot land in one place and miss the other, because a control that says on to one user and off to another is worse than one that says nothing."
+    }
+  ],
+  "flow": {
+    "title": "The three things a control owes a screen reader",
+    "steps": [
+      {
+        "label": "Name: what it is called",
+        "caption": "Night mode, not button."
+      },
+      {
+        "label": "Role: what kind of thing",
+        "caption": "Switch, tab, dialog."
+      },
+      {
+        "label": "Value: its state now",
+        "caption": "On, off, item two of five."
+      },
+      {
+        "label": "Prefer the native element",
+        "caption": "If the platform has one, do not rebuild it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A hand-built switch carries no aria-checked. What breaks?",
+    "options": [
+      "A screen reader cannot say whether it is on or off",
+      "Clicking the switch stops working",
+      "The styling collapses at some widths"
+    ],
+    "answer": 0,
+    "explain": "Clicking the switch stops working confuses a missing state attribute with missing behaviour, and the click handler is untouched, which is why the control feels fine to whoever is testing it with a mouse. The styling collapses at some widths is a layout concern with no connection to an ARIA attribute, since attributes carry no geometry. The position of a switch is invisible to a screen reader except through aria-checked, so without it the user hears night mode, switch and then has no way to tell where it is set."
+  }
+}

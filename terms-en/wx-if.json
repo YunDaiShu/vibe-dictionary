@@ -1,0 +1,56 @@
+{
+  "slug": "wx-if",
+  "question": "Hiding a block with hidden and deleting it with a conditional both make it disappear. Which one, and when?",
+  "definition": "Conditional rendering adds or removes the node; hidden only switches visibility while the node stays.",
+  "example": "The same dialog, once with the condition false: it is gone from the page, the node is destroyed, and form values, scroll offset and loaded images go with it, so the next open starts from nothing. hidden cuts the paint and leaves the tree in place, so values survive and images are not fetched twice. Which one to use is a frequency question: how many times does this block switch in a day?",
+  "summary": "A conditional is a real delete and hidden is a blindfold. How often the block switches decides whether the cost is paid in nodes or in paint.",
+  "prompts": {
+    "vague": "Part of a list shows and hides. Should I use hidden or the conditional, and does the difference matter for speed?",
+    "precise": "Goal: explain the rendering and teardown difference between the two and give a rule for choosing. Boundaries: only this one block, no data model change, no animation on the frequent path. Acceptance: say which one actually destroys the node; give the choice for a frequently switched block and for a rare one; show how the node count changes after a switch."
+  },
+  "points": [
+    {
+      "title": "The difference is existence, not visibility",
+      "body": "A conditional changes whether the node exists, so everything the node held is gone with it: the value typed into an input, the scroll position, the event listeners bound at creation. hidden changes whether the node is painted, and the tree underneath keeps all of that. The platform documentation is explicit about the cost too, noting that creating and destroying nodes is often slower than switching a node's visibility with a WXSS display change, and that a node which has to change visibility very often is better switched that way."
+    },
+    {
+      "title": "Watch the node count change",
+      "body": "Open the developer tools panel that lists the rendered nodes, switch the block off, and look at what happens. A whole branch that disappears means a conditional; a node that stays with a different visibility marker means hidden. Then count the switches per minute on a real device. A layer that opens and closes three times a second pays the create-and-destroy cost three times a second, which is where the jank in list scrolling comes from, while a panel opened once per session pays it once."
+    },
+    {
+      "title": "A conditional resets the state it deletes",
+      "body": "The common damage: a signup form sits inside a conditional, the reader types a name and a phone number, switches to the terms and comes back to two empty inputs. The node was destroyed once, so the values do not return by themselves. Either lift the draft into page data and refill it on rebuild, or leave that block on hidden. The rule for choosing is one question: if this input is lost, does the reader curse?"
+    }
+  ],
+  "flow": {
+    "title": "Two ways to make a block disappear",
+    "steps": [
+      {
+        "label": "hidden",
+        "caption": "Node stays, paint stops."
+      },
+      {
+        "label": "Conditional false",
+        "caption": "Node is destroyed with its state."
+      },
+      {
+        "label": "Switched often",
+        "caption": "Repeated teardown is the expensive one."
+      },
+      {
+        "label": "Shown once",
+        "caption": "A conditional keeps memory tidy."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A layer opens and closes three times a second. Which approach fits?",
+    "options": [
+      "The conditional form, so the memory of the closed layer is released while it is gone",
+      "Either one, since both stop painting the layer whenever it is closed",
+      "hidden, so nothing is created and destroyed on each of those switches"
+    ],
+    "answer": 2,
+    "explain": "The conditional form, so the memory of the closed layer is released while it is gone saves a block of memory that costs more than it saves, since three switches a second means three teardowns and three rebuilds, each with fresh listener binding, and the reclaimed memory is a fraction of that work. Either one, since both stop painting the layer whenever it is closed ignores the difference the question is about: one stops the paint, the other ends the node, and only the first is cheap to repeat. Keeping the node and switching visibility is what the platform documentation recommends once the switch rate is high."
+  }
+}

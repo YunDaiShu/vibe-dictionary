@@ -149,6 +149,8 @@ for (const t of terms) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.updated))) { updatedBad++; problems.push('updated 不是 YYYY-MM-DD：' + t.slug + ' = ' + t.updated); continue; }
   if (t.updated > localToday) { updatedBad++; problems.push('updated 是未来日期：' + t.slug + ' = ' + t.updated + '（本地今天 ' + localToday + '）'); }
 }
+let updatedMissing = 0;
+for (const t of terms) if (!t.updated) { updatedMissing++; problems.push('缺少 updated 字段：' + t.slug); }
 say('更新日期（updated）', updatedBad === 0 ? '无未来日期（本地今天 ' + localToday + '）' : updatedBad + ' 处问题');
 
 // 拼接痕迹守卫：summary 曾被系统性地拼进重复片段（53 条出现「。，」+ 上一句尾巴重复），
@@ -160,6 +162,7 @@ for (const t of terms) {
     if (typeof s !== 'string') continue;
     if (/[。！？]\s*，/.test(s)) { spliceBad++; problems.push('拼接痕迹（句号后紧跟逗号）：' + t.slug + '.' + key); }
     if (/[。！？]{2,}/.test(s)) { spliceBad++; problems.push('拼接痕迹（连续句号）：' + t.slug + '.' + key); }
+    if (/[。！？][ \t]/.test(s)) { spliceBad++; problems.push('拼接痕迹（句号后跟空格）：' + t.slug + '.' + key); }
     // 相邻两句完全相同（去标点后比较）也算拼接
     const parts = s.split(/(?<=[。！？])/).map(x => x.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '')).filter(Boolean);
     for (let i = 1; i < parts.length; i++) {

@@ -1,0 +1,56 @@
+{
+  "slug": "flex-basis",
+  "question": "Three cards in one row, all given the same width, and one still comes out narrower. Why?",
+  "definition": "flex-basis is the size an item starts from before the leftover space is handed out.",
+  "example": "Set the basis to thirty percent and allow shrinking, and the three cards start from the same point and scale down together as the window narrows. Set the basis to auto instead and the width is whatever the content inside each card needs, so the card with the longer heading is the wide one.",
+  "summary": "It is where the item begins, not where it ends up; grow and shrink decide the rest, and the content sets a floor underneath all three.",
+  "prompts": {
+    "vague": "I gave three cards the same width and one of them is always squeezed. What am I missing?",
+    "precise": "Goal: get the cards in a row to divide the width as intended. Boundaries: flex properties only, no structural changes, no hardcoded pixel widths. Acceptance: what basis, grow and shrink each control; a version that survives a long unbroken word; why the content's minimum width breaks an even split."
+  },
+  "points": [
+    {
+      "title": "A starting point, not a width",
+      "body": "The browser lays the items out at their basis first, then divides whatever is left according to the grow factors. Give all three the same basis and different grow values and the final widths still differ, because the extra space is being shared unevenly rather than the starting point. That is why the three properties have to be read together. A basis on its own answers only where the item began, and the question being asked on screen is always where it ended up."
+    },
+    {
+      "title": "Content pushes the basis open",
+      "body": "A flex item carries a minimum size derived from its content, and one long word or a run of digits with no break opportunity raises that floor. Below it the item will not go, whatever the basis says, so a basis of thirty percent quietly becomes something wider for that card alone. The two fixes are to let the content break, or to drop the floor: allowing wrapping lowers the minimum, and setting the minimum width to zero lets shrinking actually reach the basis you asked for. Both belong on the item, not on its parent."
+    },
+    {
+      "title": "Equal cards need all three equal",
+      "body": "If the three cards must always be the same width, the basis, the grow factor and the shrink factor all have to match. Changing only the basis and leaving shrink at its default is the version that looks correct on a wide window and drifts on a narrow one, because shrink then works from content-dependent minimums and the cards stop agreeing. The visible symptom is a row that lines up at the top of a page and stops lining up at the bottom of the same page, which is the sort of bug that gets reported as a rendering glitch rather than as three mismatched values."
+    }
+  ],
+  "flow": {
+    "title": "Measure first, then divide what is left",
+    "steps": [
+      {
+        "label": "Measure the content",
+        "caption": "What sits inside sets a minimum the item cannot go below."
+      },
+      {
+        "label": "Give each item a basis",
+        "caption": "Thirty percent is where the item starts, not where it lands."
+      },
+      {
+        "label": "Share the leftover space",
+        "caption": "The grow factors decide who takes more of it."
+      },
+      {
+        "label": "Stop at the floor",
+        "caption": "Shrinking halts where the content min width begins."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A card has a basis but a long unbroken word pushes it wider. What is the most direct fix?",
+    "options": [
+      "Allow the content to wrap, or set the minimum width to zero",
+      "Delete the basis value and set a fixed pixel width instead",
+      "Take the card out of the flow and position it absolutely"
+    ],
+    "answer": 0,
+    "explain": "'Allow the content to wrap, or set the minimum width to zero' lowers or removes the floor that the word raised, so the basis and the shrink factor start applying again. 'Delete the basis value and set a fixed pixel width instead' does not touch the floor at all: the item still refuses to go narrower than its content, so the card keeps overflowing while you lose the flexibility that the basis was giving you. 'Take the card out of the flow and position it absolutely' abandons the row: the card stops taking part in the layout, the other two close the gap, and the width is now something you have to compute by hand."
+  }
+}

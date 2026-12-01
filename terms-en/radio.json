@@ -1,0 +1,56 @@
+{
+  "slug": "radio",
+  "question": "The options are meant to be mutually exclusive, so why can the reader end up with two of them selected?",
+  "definition": "A radio button is the round control for one choice out of several, and picking one clears the rest of its group.",
+  "example": "Three payment methods. Choosing WeChat clears Alipay, because the three inputs share one name and the browser keeps that promise without any script. One of them is preselected so a reader can submit without deciding anything, and the arrow keys move between the three and select as they go, without leaving the group or needing a Tab press per option.",
+  "summary": "One name per group is what makes them exclusive, the arrow keys move and select inside the group while Tab enters and leaves it, and a default is worth having only when it is a true one.",
+  "prompts": {
+    "vague": "Make me a few options where you can only pick one, and picking one clears the others.",
+    "precise": "Goal: one group of payment method radios. Boundaries: three options, mutually exclusive, no library. Acceptance: only one can be selected at a time; a sensible option is preselected; arrow keys move within the group; the whole label row is clickable; the selected state is announced; contrast passes."
+  },
+  "points": [
+    {
+      "title": "Exclusivity is the shared name",
+      "body": "Inputs with the same name form one group and the browser enforces the rest: pick one and the others lose their checked state. When mutual exclusion breaks it is nearly always a name that differs by a suffix, a group assembled from a component library that invented its own attributes, or a build step that stripped the name out. The reader sees two selections and stops trusting the form. It is one attribute to check first, and it explains the whole class of bug rather than the one instance."
+    },
+    {
+      "title": "The arrow keys move, Tab does not",
+      "body": "A radio group is a single stop in the tab order. Tab brings the reader into the group, the arrow keys move between options and select as they go, which matches the convention of the platform and saves a keyboard user a press per option. Making each option its own Tab stop breaks one group into unrelated controls, and the semantics the screen reader announces no longer match what the keyboard does, so a reader is told about a group that the keys treat as a list."
+    },
+    {
+      "title": "A default has to be true",
+      "body": "Where there is a sensible default, preselecting it saves a decision and is honest about doing so. Where there is not, leave the group empty and let validation fail rather than filling it with the first option, because a preselected value nobody looked at is the one kind of wrong answer a form produces silently. A fake default is worse than no default, since it attributes a decision to a person who never made it."
+    }
+  ],
+  "flow": {
+    "title": "One selection inside a group",
+    "steps": [
+      {
+        "label": "Round means one",
+        "caption": "The shape of the control is the promise that only one of these can hold."
+      },
+      {
+        "label": "Pick an option",
+        "caption": "Clicking the label counts, and so does an arrow key once focus is in the group."
+      },
+      {
+        "label": "The rest clear",
+        "caption": "Same name, so the browser unchecks the others rather than leaving two."
+      },
+      {
+        "label": "The form carries one value",
+        "caption": "The group submits a single value, or nothing when no default was set."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How does the keyboard work inside a radio group?",
+    "options": [
+      "Tab stops on each option in turn",
+      "The arrow keys move and select within the group",
+      "The space bar toggles the option under the cursor"
+    ],
+    "answer": 1,
+    "explain": "Tab stops on each option in turn cuts one group into three unrelated stops and makes a keyboard user press Tab as many times as there are options, which is the behaviour the group semantics exist to avoid. The space bar toggles the option under the cursor borrows a checkbox habit into a control with no off state, since a group with a selection always has exactly one. Tab enters the group, the arrow keys move and select inside it, and Tab leaves for the next field."
+  }
+}

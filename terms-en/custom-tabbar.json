@@ -1,0 +1,56 @@
+{
+  "slug": "custom-tabbar",
+  "question": "The built-in bottom bar cannot be talked into a badge or a sliding indicator. What breaks first when you write your own?",
+  "definition": "A custom tab bar replaces the platform's tab bar with a page component, trading built-in state handling for control over style and animation.",
+  "example": "The tabBar list in app.json takes at least 2 entries and at most 5, and in the native bar those five slots cannot change: a badge that follows the cart count and a slider that animates to the selected item both have to be drawn by hand. Once the bar is custom, which item is selected stops being a single piece of state the platform owns and becomes five copies, one drawn inside each tab page. Most of the trouble starts with those five copies.",
+  "summary": "The bar becomes a component, the styling is yours, and the price is that every tab page has to tell the bar which item is selected.",
+  "prompts": {
+    "vague": "The built-in bottom bar will not take our styling. I am writing one with a badge instead.",
+    "precise": "Goal: swap the bottom bar for a component and keep the selection correct across page switches. Boundaries: the bar and the routing calls only, no changes to the business pages, no third-party UI library. Acceptance: four entries switched back and forth, the first frame of every entry shows the right selection, the return from a detail page uses the tab switch call, and every page can obtain the component instance."
+  },
+  "points": [
+    {
+      "title": "Every page syncs the selection",
+      "body": "Whether the sync exists can be settled without a device: run getCurrentPages().pop().getTabBar() in the console of one tab page, read the selected value off the instance, then switch to another tab page and run it again. Two different values mean the sync was written into one page and not the others. The fix is to fetch the instance in onShow on every tab page and set the selected value there. An instance that comes back undefined usually means the page directory and the custom-tab-bar/ directory disagree about the path the framework expects."
+    },
+    {
+      "title": "A tab page needs the tab call",
+      "body": "A detail page is not a tab page, so the way back to the home tab has to go through the tab switch call. Written as an ordinary navigation call, the return button does nothing at all when pressed, and the reason is in the documentation: an ordinary call keeps the current page and cannot open a tab bar page, so the call lands in the failure callback instead of on screen. The way to stop this repeating is to put routing behind one function, where a tab page takes the switch call and everything else takes the ordinary one, so no call site writes its own rules."
+    },
+    {
+      "title": "Flicker is a timing problem",
+      "body": "Drawing the first item and correcting it afterwards differs from the alternative by exactly one frame, the one the user sees. A page that renders item 0 on entry and then fixes the selection inside some asynchronous callback shows the highlight on the wrong item, then jumps. The same onShow can avoid it: work out the target index, assign it once, and the write happens before the first frame is painted. What matters is not how many times the value is set but whether it is already right the first time it is drawn."
+    }
+  ],
+  "flow": {
+    "title": "From the native bar to a component",
+    "steps": [
+      {
+        "label": "Declare it in app.json",
+        "caption": "Set custom to true and keep the list, which the framework still reads."
+      },
+      {
+        "label": "Check the component path",
+        "caption": "If custom-tab-bar/ and the page directory disagree, no instance comes back."
+      },
+      {
+        "label": "Sync on show",
+        "caption": "The bar is drawn per page, so a page that says nothing keeps the default item."
+      },
+      {
+        "label": "Route through the tab call",
+        "caption": "A destination that is a tab page rejects an ordinary navigation call."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can a custom bar not use an ordinary navigation call to reach another tab page?",
+    "options": [
+      "An ordinary call renders twice each time, so the screen blanks during the switch",
+      "An ordinary call into a tab page fails outright and never opens the page",
+      "The tab switch call caches the pages, so state never refreshes on the way back"
+    ],
+    "answer": 1,
+    "explain": "\"An ordinary call renders twice each time, so the screen blanks during the switch\" turns a hard failure into a performance story: both calls return in milliseconds, and the button does nothing because the call was rejected, not because it was slow. \"The tab switch call caches the pages, so state never refreshes on the way back\" gets the meaning backwards, since switching to a tab closes every non-tab page, so the stack gets shorter rather than longer and whether a page is rebuilt is up to its own lifecycle. The actual reason is that an ordinary navigation call does not support tab bar pages, and the attempt returns a failure callback."
+  }
+}

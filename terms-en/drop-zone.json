@@ -1,0 +1,56 @@
+{
+  "slug": "drop-zone",
+  "question": "People keep dragging files onto the page and nothing happens. Where did it go?",
+  "definition": "A drop zone accepts files or elements dragged onto it, and it has to say clearly, while the drag is overhead, that this is a place they can land.",
+  "example": "At rest the upload area is a dashed border with one line of text: drag files here, or click to choose. Drag a file into the window and the border goes solid, the background lightens, and the text becomes release to upload 3 files. Leave or drop and it returns to rest within 200 milliseconds. Anything over 20 MB is flagged red on the spot, with the limit stated next to it.",
+  "summary": "Three states, each of which says something: what this is at rest, that it will take the file on hover, and what happened after the drop. Stop the page-level default, and keep click and keyboard working so dragging is not the only way in.",
+  "prompts": {
+    "vague": "Add drag and drop to the upload page, the designers put a dotted box in the mockup and it looked easy enough.",
+    "precise": "Goal: an upload area that takes files by drag, by click and by keyboard, with one set of rules behind all three. Boundaries: no more than one behaviour change in scope, dragging outside the area must not navigate anywhere, and the size limit is stated where the file is rejected. Acceptance: the area responds while a file is overhead; after a drop the outcome is visible without a reload; dropping outside it leaves the page untouched; the same file is accepted or rejected identically on all three paths."
+  },
+  "points": [
+    {
+      "title": "All three states have to be visible",
+      "body": "At rest the area says how to use it, on hover it says it will take the file, and after the drop it says what happened. Miss the third and the most common failure appears: the file is already uploading while the person concludes it did not land and drags it again. Miss the second and every drag feels like a gamble. A dashed border that never changes is how a working feature gets reported as broken."
+    },
+    {
+      "title": "Stop the page from opening the file",
+      "body": "Leave dragover's default alone and the browser opens the dropped file, replacing the form somebody was halfway through filling in. Listen for drop and dragover on the page, call preventDefault on both, and accept the file only inside your own area. Nearly every upload screen has hit this once, and the fix is small, which is why it is worth writing down rather than rediscovering."
+    },
+    {
+      "title": "Dragging is not the only way in",
+      "body": "Drag and drop does not exist on a touch screen or from a keyboard, so the area itself has to be clickable, focusable and openable with Enter. All three paths should then run through one validation and one preview, because a drag path that quietly skips the size check is how a 30 MB file gets in through the back door while the picker refuses it at the front."
+    }
+  ],
+  "flow": {
+    "title": "One area, four moments",
+    "steps": [
+      {
+        "label": "Say what it does",
+        "caption": "A dashed border and one sentence: drop files here, or click to choose."
+      },
+      {
+        "label": "Answer the drag at once",
+        "caption": "Border goes solid and the text changes to what will happen on release."
+      },
+      {
+        "label": "Report the drop",
+        "caption": "A preview on success, the reason and the limit on failure."
+      },
+      {
+        "label": "Keep the other two paths",
+        "caption": "Click and Enter open the picker, with the same rules applied."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A file is dragged across the page and released outside the upload area. What should happen?",
+    "options": [
+      "Nothing at all, the page stays as it was",
+      "The upload page opens by itself",
+      "The browser opens the file instead"
+    ],
+    "answer": 0,
+    "explain": "A drop outside the area was not an instruction to do anything, so the page holds still and the form underneath keeps its contents, which is what stopping the default at page level buys you. \"The upload page opens by itself\" turns an accidental release into a navigation and loses whatever was typed, which is the same trap in a different shape. \"The browser opens the file instead\" is exactly the default you are overriding, and it is how a dropped file replaces the form somebody was filling in."
+  }
+}

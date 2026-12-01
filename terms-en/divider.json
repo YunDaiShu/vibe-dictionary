@@ -1,0 +1,56 @@
+{
+  "slug": "divider",
+  "question": "That line between two blocks of content, when does it earn its place and when is it just clutter?",
+  "definition": "A divider separates groups of content with a visual boundary while carrying no meaning of its own.",
+  "example": "A menu puts a rule between Copy and Rename on one side and Delete on the other. The rule is decoration: it never takes focus, the arrow keys cross it as though it were not there, and the screen reader does not announce an item for it. Its colour comes from the border token, so it never drifts darker than the rest of the surface around it.",
+  "summary": "Try whitespace first and draw a line only when spacing runs out. A rule is decoration that skips the screen reader, and the one place it is genuinely needed is between a dangerous action and a harmless one.",
+  "prompts": {
+    "vague": "Add a separator line between these two blocks, keep it simple.",
+    "precise": "Goal: add a divider to a menu where the group boundary is real. Boundaries: decoration only, never focusable, no effect on arrow key navigation. Acceptance: the rule separates the destructive group only, the screen reader does not announce it, and its colour matches the border token."
+  },
+  "points": [
+    {
+      "title": "Spacing before rules",
+      "body": "If whitespace can separate two groups, a line is not doing any work. Adjust the spacing first and treat the rule as the fallback for when spacing has already been used up, because a page with a line under every row reads as though it were cut into strips. The eye uses proximity before it uses borders, and the borders only help where proximity genuinely cannot carry the grouping."
+    },
+    {
+      "title": "A rule is decoration",
+      "body": "A divider conveys nothing, so the screen reader should never say the word. Build it as a plain CSS border, or as an hr with aria-hidden on it, and both navigation and the accessibility tree will skip it; it addresses the eye and nobody else. Anything inside it that can take focus is a defect, because the keyboard user then stops on a thing that has no action and no name."
+    },
+    {
+      "title": "Separate the dangerous group",
+      "body": "The case that justifies a rule is Delete sitting next to actions that are reversible. Space plus a line there is a guard against a mis-tap with a high price, and it is the one grouping the interface should make unmistakable. Elsewhere the same rule adds nothing that the padding was not already saying."
+    }
+  ],
+  "flow": {
+    "title": "What one line is responsible for",
+    "steps": [
+      {
+        "label": "Check the grouping",
+        "caption": "Two groups only count as separate if the difference is real."
+      },
+      {
+        "label": "Place it between them",
+        "caption": "A rule inside a group splits what belongs together."
+      },
+      {
+        "label": "Keep it out of the way",
+        "caption": "No focus, no announcement, no interaction."
+      },
+      {
+        "label": "Stop when spacing works",
+        "caption": "Enough padding and the line is not needed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is a divider, semantically?",
+    "options": [
+      "A kind of heading that names the group below it",
+      "Pure decoration that cannot take focus",
+      "An interactive control that groups items"
+    ],
+    "answer": 1,
+    "explain": "\"A kind of heading that names the group below it\" would make it part of the outline, and a rule names nothing: headings are announced, appear in a list of headings and can be navigated between, none of which a line can do. \"An interactive control that groups items\" gives it behaviour it does not have, and putting focus on it strands a keyboard user on something with no action attached and no label to explain it. A divider is a visual boundary and nothing more, which is exactly why assistive technology should skip it."
+  }
+}

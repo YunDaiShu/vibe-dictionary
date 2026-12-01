@@ -1,0 +1,56 @@
+{
+  "slug": "diff-viewer",
+  "question": "Two versions sit side by side. How does a reader see which sentences actually changed?",
+  "definition": "A diff viewer shows two versions side by side and marks added and removed lines one by one.",
+  "example": "Reviewing a prompt revision, the left column holds v3 and the right holds v4. The sentence that was dropped is red with a strikethrough, the sentence that was added is green with a plus. Line numbers run continuously on each side and the two columns scroll together. Unchanged paragraphs are folded by default, which takes the page from 42 lines down to 9.",
+  "summary": "A diff viewer aligns lines first, then marks them with more than colour. Fold what did not change and the three lines that did change stop hiding in the scrollbar.",
+  "prompts": {
+    "vague": "Put the two texts next to each other and colour the parts that differ. That should be enough, right?",
+    "precise": "Goal: build a side by side diff view for two versions of a prompt. Boundaries: display and line highlighting only, no in-place merge editing, unchanged paragraphs folded by default. Acceptance: additions and removals carry a mark besides colour; both columns scroll in sync; a very long line does not burst the column; a folded block expands in one click."
+  },
+  "points": [
+    {
+      "title": "Colour alone is not a mark",
+      "body": "Red against green is the pair most often lost to colour vision deficiency, so a diff that speaks only in those two tones is unreadable for a slice of the audience and unreadable in a black and white printout for everyone. Give the same fact at least two more carriers: the plus and minus prefixes that plain diff output has used as its default indicators, and a bar down the left edge of the changed row. The colour then helps, rather than doing all the work."
+    },
+    {
+      "title": "Fold what did not change",
+      "body": "A real revision touches three or five lines inside two hundred. Spread those two hundred across the screen and the five that matter end up somewhere in the middle of a scrollbar. Fold the unchanged blocks, keep three context lines around every change, and the whole revision fits in one screen. Context is not decoration: three lines on each side is the default the command line tools settled on, and it is enough to see what a changed line now sits inside."
+    },
+    {
+      "title": "Both columns scroll as one",
+      "body": "Half a line of drift between the columns and the reader starts doing the alignment arithmetic in their head, which is exhausting inside two minutes. Tie the scroll offsets together in both directions and give the rows a shared anchor, so line 42 on the left is level with line 42 on the right. Long lines need their own answer as well: wrap them inside the column, because a single 300 character sentence that widens the layout pushes the other column off screen."
+    }
+  ],
+  "flow": {
+    "title": "Four passes over a diff",
+    "steps": [
+      {
+        "label": "Align the lines",
+        "caption": "Pair rows before discussing colour."
+      },
+      {
+        "label": "Mark twice",
+        "caption": "Colour plus a sign, not colour alone."
+      },
+      {
+        "label": "Fold the rest",
+        "caption": "Three context lines around each change."
+      },
+      {
+        "label": "Sync and wrap",
+        "caption": "One scroll, long lines kept inside."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most reliable way to mark an added line?",
+    "options": [
+      "Colour plus a plus sign and a bar along the left edge",
+      "A green background, since green already means added everywhere",
+      "Bold weight on the added line, keeping the page visually quiet"
+    ],
+    "answer": 0,
+    "explain": "A green background, since green already means added everywhere assumes a reader who sees that hue, and the red and green pair is the one colour vision deficiency most often removes, so the same page can show no difference at all. Bold weight on the added line, keeping the page visually quiet is too weak a change at a single font size, especially in a dense column of text where every line is already close to the same shade. Adding a sign and a bar puts the same information on three carriers, so the row still reads as added in greyscale."
+  }
+}

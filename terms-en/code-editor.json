@@ -1,0 +1,56 @@
+{
+  "slug": "code-editor",
+  "question": "What does the box people write code in do that a plain textarea cannot, and is it worth building one?",
+  "definition": "A code editor is a multi-line code input with syntax colouring, automatic indentation and bracket pairing.",
+  "example": "Paste a block of JSON into a config panel and the editor reindents it to two spaces, lines the colons up and colours the strings. Tab inserts an indent instead of leaving the field, typing an opening brace adds the closing one and both undo together, and the line numbers scroll in step with the text.",
+  "summary": "The value is in indentation, paired brackets, honest line numbers and formatting on paste; the colouring is only the surface of it.",
+  "prompts": {
+    "vague": "Give me a box where people can write code. Coloured text would be enough, right?",
+    "precise": "Goal: a code input that handles JSON and YAML. Boundaries: editing and colouring only, no code execution, and Tab must indent rather than move focus. Acceptance: brackets close and undo as a pair; line numbers match the real line count; pasted content is formatted without pushing the container sideways."
+  },
+  "points": [
+    {
+      "title": "Indentation is a hand thing",
+      "body": "Two spaces or one tab matters far less than the whole product agreeing on one of them, and than Tab actually inserting it. An editor that moves focus to the next field on Tab makes anyone writing code slow down and relearn the same movement on every line, which they will notice immediately and complain about later. The same instinct covers the pair of braces: typing one and getting both back is helpful only if one undo takes both away again, because a closing bracket you did not type and cannot remove as a unit is worse than no help at all."
+    },
+    {
+      "title": "Line numbers have to be honest",
+      "body": "An error report says line 17 and the editor highlights line 17, and that small contract is what makes the numbers worth printing. Break it once and users start counting rows by eye, with the scrollbar as an unreliable ruler. Collapsing a block is where it usually breaks: the numbers must keep referring to the original file rather than renumbering from one, because the error message on the other side of the screen knows nothing about which sections are folded on this side."
+    },
+    {
+      "title": "Keep the colouring small",
+      "body": "Five or more colours at once and nobody can tell which one carries meaning any more. Four roles cover almost every config file: keys, strings, numbers and comments, each with a fixed colour. Over-emphasis does more damage than it looks, because a variable name rendered in the same hue as a keyword suggests a grammar relationship that does not exist, and the reader spends attention on a distinction the file never made. Fewer colours also survive a theme change and a dark mode without a second round of review."
+    }
+  ],
+  "flow": {
+    "title": "What actually separates it from a textarea",
+    "steps": [
+      {
+        "label": "Colour by role",
+        "caption": "Keys, strings, numbers and comments read apart at a glance."
+      },
+      {
+        "label": "Indent and pair",
+        "caption": "Tab indents, and an opening bracket brings its partner."
+      },
+      {
+        "label": "Number the lines",
+        "caption": "The numbers have to match the line an error mentions."
+      },
+      {
+        "label": "Format on paste",
+        "caption": "Whatever came in gets tidied before the user reads it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Inside a code editor, what should the Tab key do?",
+    "options": [
+      "Move focus along to the next field",
+      "Insert an indent and leave the caret where it is",
+      "Insert a tab character and show a short hint"
+    ],
+    "answer": 1,
+    "explain": "'Insert an indent and leave the caret where it is' keeps the rhythm of writing a line intact and keeps the caret inside the block being written. 'Move focus along to the next field' is the browser default and the wrong one here: it interrupts every single line, and the user has to find their way back into the editor before they can type the next one. 'Insert a tab character and show a short hint' puts the right character in but mixes tabs into a file that may already be indented with spaces, which is how the indentation of one block ends up disagreeing with the rest of the file."
+  }
+}

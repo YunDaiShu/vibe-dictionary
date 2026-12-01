@@ -1,0 +1,56 @@
+{
+  "slug": "focus-trap",
+  "question": "A dialog is open and Tab still walks out into the page behind it. How do I stop that?",
+  "definition": "A focus trap keeps keyboard focus cycling inside one container and hands it back to whatever opened the container.",
+  "example": "Open a delete confirmation. Tab moves between Cancel and Delete and never reaches the list behind it; Escape closes the dialog and focus lands back on the delete button that opened it, so the next Tab continues from where the reader was rather than from the top of the document. Focus enters the dialog on open, first stop on Cancel, so the Enter key is not already pointed at the destructive choice.",
+  "summary": "Four parts: focus enters on open, Tab cycles at the ends instead of escaping, the background goes inert so it can be neither reached nor read, and closing returns focus to the trigger.",
+  "prompts": {
+    "vague": "When the dialog opens users will just click with the mouse, so why bother about the Tab key?",
+    "precise": "Goal: a focus trap for the delete confirmation dialog. Boundaries: this dialog only, no global Tab order takeover, focus returns to the trigger on close. Acceptance: Tab and Shift Tab cycle inside the dialog; the content behind cannot be focused and cannot be read; Escape closes and focus returns to where it was; the first focusable element takes focus automatically."
+  },
+  "points": [
+    {
+      "title": "Cycle at the ends instead of slipping out",
+      "body": "Moving focus into the dialog when it opens is only the first half of the job. Press Tab six times and focus leaves the container, walks the browser chrome and drops back into the page behind, which is the same as having no trap at all. Handle Tab on the last focusable element and Shift Tab on the first, send focus to the opposite end, and the container becomes a loop; a dialog with three controls is then three stops rather than an escape route back into the document."
+    },
+    {
+      "title": "The background has to be genuinely inert",
+      "body": "A backdrop covers the page visually and changes nothing else: the screen reader still reads the list behind it and the keyboard still tabs into it. The inert attribute on the background container takes it out of the accessibility tree and out of the tab order in one move, which is what gives the trap something to be the boundary of. aria-hidden alone covers the reader and leaves the keyboard working, so the pair is safer than either one on its own, and the pair is what makes the dialog the only thing in play."
+    },
+    {
+      "title": "Closing returns focus where it came from",
+      "body": "A dialog that closes and drops focus at the start of the document makes a keyboard user tab a dozen times to get back to the row they were on, and if they just confirmed a deletion that row is gone as well. Save the element that opened the dialog and focus it on close, which is one line of code and most of the difference between a usable keyboard flow and an unusable one. When the trigger no longer exists, focus the nearest sensible neighbour rather than the top of the page."
+    }
+  ],
+  "flow": {
+    "title": "Four rules inside one dialog",
+    "steps": [
+      {
+        "label": "Focus enters",
+        "caption": "The first control takes focus on open, so nothing is typed into the page behind."
+      },
+      {
+        "label": "Tab cycles",
+        "caption": "The last element sends Tab to the first, and Shift Tab goes the other way."
+      },
+      {
+        "label": "The background goes inert",
+        "caption": "Neither the pointer, the keyboard nor the screen reader can reach it."
+      },
+      {
+        "label": "Closing returns focus",
+        "caption": "Focus goes back to the control that opened the dialog, not to the top."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The dialog closes. Where should focus go?",
+    "options": [
+      "Back to the control that opened it",
+      "To the top heading of the page",
+      "Nowhere, it can stay where it is"
+    ],
+    "answer": 0,
+    "explain": "To the top heading of the page resets reading progress for a keyboard user who was somewhere specific, and it is the behaviour that makes people give up on the keyboard and reach for a mouse. Nowhere, it can stay where it is cannot happen in practice: the element holding focus is being removed from the document, so the browser drops focus to the start, which is the same outcome by a less predictable route. Returning focus to the trigger continues exactly where the reader was before the dialog opened."
+  }
+}

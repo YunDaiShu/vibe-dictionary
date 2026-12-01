@@ -1,0 +1,56 @@
+{
+  "slug": "pin-input",
+  "question": "Six boxes for a verification code, and people keep getting stuck at the fourth. What is wrong?",
+  "definition": "A PIN input splits a six digit code across six boxes, advances on its own, and takes a whole paste in one go.",
+  "example": "The code 841302 arrives by text. Pasting it fills all six boxes and submits straight away. Typing one digit jumps to the next box, backspace walks back one, a digit inserted in the middle shifts the rest along instead of overwriting them, and a paste carrying spaces is still accepted.",
+  "summary": "Codes are pasted, not typed: accept a whole paste, let backspace and insert move by position, submit once, and announce progress as one field.",
+  "prompts": {
+    "vague": "Six inputs in a row, type a digit and jump to the next one, that is all it needs, right?",
+    "precise": "Goal: a six digit code field. Boundaries: input and auto-submit only, no resend timer, digits only. Acceptance: one paste fills all six boxes; backspace returns to the previous box; an insert in the middle does not scramble the digits after it; filling the last box submits exactly once; a screen reader can tell how many digits are in."
+  },
+  "points": [
+    {
+      "title": "Paste is the main path",
+      "body": "Codes are copied out of a message, so the fastest route is the whole string at once. With auto-advance and no paste handler, six digits arrive in the first box and are cut down to one; the person then types the remaining five by hand, which is fifteen seconds and five chances to misread a digit. Handle the paste, strip anything that is not a digit, and spread the characters across the boxes."
+    },
+    {
+      "title": "Backspace and insert move, not reset",
+      "body": "Backspace in the third box goes back to the second and clears one digit, not all six. A digit typed into the first box pushes the rest along rather than replacing what was there. Get these two wrong and the six boxes behave like six unrelated inputs, where correcting a single digit means retyping the tail, and the tail is exactly where the next mistake hides."
+    },
+    {
+      "title": "One field, not six tabs",
+      "body": "Six separate inputs are announced as text field 1 of 6, text field 2 of 6, so the position is re-established on every move and the person never learns how much is left. One group with a live announcement, 4 of 6 digits entered, carries the state once. It also avoids the empty-string bug where a box holding a space counts as filled, and the submit button stays alive with an incomplete code."
+    }
+  ],
+  "flow": {
+    "title": "Four rules for six boxes",
+    "steps": [
+      {
+        "label": "Advance alone",
+        "caption": "One digit and the cursor moves to the next box."
+      },
+      {
+        "label": "Take a whole paste",
+        "caption": "Six digits should never be pasted six times."
+      },
+      {
+        "label": "Walk back",
+        "caption": "Backspace clears this digit and returns to the previous box."
+      },
+      {
+        "label": "Submit once",
+        "caption": "Full set of digits fires the check exactly one time."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A six digit code pasted into the first box leaves one digit in it. What is missing?",
+    "options": [
+      "The message arrived in an encoding the field cannot read",
+      "No paste handler, so the value is truncated to one box",
+      "The boxes are too narrow to hold more than one digit"
+    ],
+    "answer": 1,
+    "explain": "The message arrived in an encoding the field cannot read would show garbled characters rather than a clean first digit, and the digit that did arrive is correct. The boxes are too narrow to hold more than one digit mixes up width and value: a one-character box still receives the whole pasted string, and the code decides what to keep. A paste arrives as a complete string, so the control has to split it across the boxes itself; with no handler it keeps one character and drops the rest."
+  }
+}

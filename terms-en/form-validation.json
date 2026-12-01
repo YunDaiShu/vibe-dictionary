@@ -1,0 +1,56 @@
+{
+  "slug": "form-validation",
+  "question": "Our form checks every field as you type. Do we still need the same checks on the server?",
+  "definition": "Form validation runs twice by design: in the browser so the reader waits less, and on the server because that is where the checks actually hold.",
+  "example": "The email field turns red the moment the at sign goes missing, and the submit button stays disabled until the shape looks right. The same request sent from a script with the field set to a single space is refused by the server, which checks the type, the length and the permission on the record before writing anything.",
+  "summary": "Client-side checks are a courtesy to the reader, since anyone can send the request without ever loading the page. The server repeats the checks because it is the only one that can, and the error it returns belongs on the field that failed.",
+  "prompts": {
+    "vague": "The form already validates everything on the client. Can we skip the server-side checks and save the duplication?",
+    "precise": "Goal: one form whose rules are enforced in the browser for speed and on the server for safety, without the two drifting apart. Boundaries: every field rule exists in both places; the server treats every incoming value as untrusted; no rule may exist only in the browser. Acceptance: the same invalid payload is rejected when sent directly to the endpoint; each failure names the field and the reason; the two rule sets are generated or listed from one source."
+  },
+  "points": [
+    {
+      "title": "The browser half is about waiting",
+      "body": "Checking in the browser saves a round trip, so a typo gets flagged while the reader is still in the field rather than after a spinner. That is the whole value and it is worth having. What it cannot be is a gate, because the code runs on a machine you do not control and the page can be skipped entirely. Read the browser check as a message, not as a door."
+    },
+    {
+      "title": "The server half is the actual boundary",
+      "body": "OWASP puts the same point plainly: client-side validation is bypassable, so validate on the server even when the browser checks the same fields. Type, length, permission and business rules all get re-checked where the data crosses into your system. This is not distrust of your own front end, it is the observation that the endpoint is reachable whether or not your front end was involved, and that every value arrives from outside."
+    },
+    {
+      "title": "An error belongs on a field",
+      "body": "Submit failed tells the reader nothing they can act on, and they end up scanning a form of twenty inputs for the one that broke. Name the field, say what was wrong with the value, and put it next to the input, both for a browser check and for a server response. A form that names its failures is used; one that does not gets abandoned, or worse, gets submitted five more times."
+    }
+  ],
+  "flow": {
+    "title": "Two checks, in this order",
+    "steps": [
+      {
+        "label": "Check as they type",
+        "caption": "A format error shows immediately, with no request in flight."
+      },
+      {
+        "label": "The request can still be forged",
+        "caption": "Built by hand, the page never runs and the browser check never happens."
+      },
+      {
+        "label": "Check again on the server",
+        "caption": "Type, length, permission and business rules, on every incoming value."
+      },
+      {
+        "label": "Return the error to its field",
+        "caption": "Name the input that failed. A whole-form message cannot be acted on."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does the server have to validate what the browser has already checked?",
+    "options": [
+      "Because browser code often runs too slowly to be dependable",
+      "Because a request can be built directly, skipping the page",
+      "Because browsers rewrite field values before sending them"
+    ],
+    "answer": 1,
+    "explain": "The endpoint does not know whether your page was involved at all, so any payload can arrive from a script, a replay, or a client ten versions old, which is why OWASP calls client-side validation bypassable. \"Because browser code often runs too slowly to be dependable\" muddles speed with trust: the check is fast enough, and the reason it cannot be the gate has nothing to do with how long it takes. \"Because browsers rewrite field values before sending them\" invents a transformation that does not happen, and the payload reaches you as JSON written by whoever made the request."
+  }
+}

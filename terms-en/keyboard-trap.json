@@ -1,0 +1,56 @@
+{
+  "slug": "keyboard-trap",
+  "question": "Someone on the team tabbed into the editor and could not get out. Can that really happen on a normal page?",
+  "definition": "A keyboard trap is a defect where focus enters an area and cannot leave it, so a keyboard user stops being able to use anything else.",
+  "example": "A rich text editor claims Tab for indentation, so pressing Tab adds spaces inside the document and never reaches the save button below it. The fix is a key combination that gets out, plus a line of visible text above the editor saying press Esc then Tab to leave. Both parts matter: the exit, and the note that tells anyone it exists.",
+  "summary": "A component may take the Tab key if it also provides a way out that does not need a mouse, and if it says on screen what that way is. The second half of the job is keeping things that are visually gone out of the focus order.",
+  "prompts": {
+    "vague": "The editor needs Tab for indentation, so we let it use Tab. Is there anything else to sort out?",
+    "precise": "Goal: keyboard access through and out of the editor without breaking indentation. Boundaries: Tab stays bound to indentation inside the editor, no change to how the editor renders text, and nothing else on the page may lose focus handling. Acceptance: a documented key combination leaves the area; that combination is written above the editor; hidden panels are unreachable by Tab; a keyboard-only pass from the top of the page to the footer ends somewhere visible."
+  },
+  "points": [
+    {
+      "title": "An area may take Tab, but must give it back",
+      "body": "The accessibility guidance on this is unusually direct: focus counts as trapped when there is no keyboard-only way out, so a component that claims Tab has to offer an exit as well. Esc then Tab, or a paired key combination, both work; the choice matters less than the fact that one exists. Picking the combination is the easy part, and it is the part teams stop at."
+    },
+    {
+      "title": "Invisible things must leave the focus order",
+      "body": "Close a drawer or a popover by setting opacity to zero and the element is still focusable, so Tab keeps stopping in a place nobody can see and the reader concludes the keyboard is broken. Take it out of the focus order properly, with display none, the inert attribute, or the hidden attribute. The test is simple: hide the panel, then Tab through the page and count the stops that show nothing."
+    },
+    {
+      "title": "One pass with the mouse unplugged",
+      "body": "Clicking around with a mouse will never find a trap, because the mouse always has a way out. Unplug it, tab from the first control to the last, and watch two things: whether the focus ring is visible at every stop, and whether any region refuses to let go. The pass takes about ten minutes and it finds a good half of the focus defects on a page, which is a better return than most testing of this kind offers."
+    }
+  ],
+  "flow": {
+    "title": "How the trap gets built",
+    "steps": [
+      {
+        "label": "Tab gets claimed",
+        "caption": "The editor uses it for indentation, which is reasonable on its own."
+      },
+      {
+        "label": "Hidden but focusable",
+        "caption": "A closed panel is faded out rather than removed, so Tab still lands in it."
+      },
+      {
+        "label": "No way out",
+        "caption": "Nothing in the area releases focus, so the next control is unreachable."
+      },
+      {
+        "label": "Focus circles",
+        "caption": "Tab moves between the same two elements, and the page is out of reach."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An editor has to keep Tab for indentation. What is the correct handling?",
+    "options": [
+      "Leave it, people can click elsewhere with the mouse",
+      "Rebind Tab so it always inserts four spaces",
+      "Provide a way out that needs no mouse, and say so"
+    ],
+    "answer": 2,
+    "explain": "A keyboard-only exit, written on screen so it can be found, is what separates a component that claims Tab from a trap, since focus counts as trapped when nothing but a mouse releases it. \"Leave it, people can click elsewhere with the mouse\" is the trap described out loud: keyboard users have no mouse, and the exit they need does not exist for them. \"Rebind Tab so it always inserts four spaces\" removes indentation from anyone who tabs through the page and still offers no way out of the area, so it changes the symptom and keeps the defect."
+  }
+}

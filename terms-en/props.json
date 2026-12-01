@@ -1,0 +1,56 @@
+{
+  "slug": "props",
+  "question": "A component needs data from outside itself. Does it all have to be handed down, and what are those inputs called?",
+  "definition": "Props are the data a parent passes into a child component, and the child reads them without changing them.",
+  "example": "A product card receives title and price as props. Two call sites with different values render two different cards from one component, and a missing field falls back to a default instead of throwing.",
+  "summary": "Data travels down and the child does not write back; props are read-only, and a default value doubles as documentation.",
+  "prompts": {
+    "vague": "I hard-coded the data inside the component, so showing a second product means copying the whole thing. How do I let it take data from outside?",
+    "precise": "Goal: let this card receive title, price and cover as props. Boundaries: no state manager, safe defaults when a field is missing, the child does not modify what it receives. Acceptance: three different inputs render three different cards; a missing field shows a placeholder without an error; two call sites prove the reuse."
+  },
+  "points": [
+    {
+      "title": "One direction only",
+      "body": "Values move down, and the child does not write back into the parent's data. When the card needs a new price the parent sets it, and the new value arrives as a new prop, so there is exactly one place the number can change. That single direction is what makes a disagreement between the screen and the data model a finite search instead of a hunt through every component on the page."
+    },
+    {
+      "title": "Props are read-only",
+      "body": "The React documentation calls props read-only snapshots in time and says plainly that props cannot be changed. Mutating the object itself often appears to work, because the value inside it really does change, but the reference is the same one the framework already rendered, so nothing re-renders. The screen and the data now disagree, and every line involved looks correct, which is what makes this the hardest kind of bug to find."
+    },
+    {
+      "title": "A default is documentation",
+      "body": "A prop can be absent, and the child should not fall over when it is. Writing function Card({ size = 'md' }) does two jobs at once: it keeps a half-filled call site from crashing, and it tells whoever reads the signature that size is optional and what the page looks like when it is left out. The second job is the one that saves the argument in review."
+    }
+  ],
+  "flow": {
+    "title": "Data flows down, never back up",
+    "steps": [
+      {
+        "label": "The parent holds the value",
+        "caption": "The page component owns name and price."
+      },
+      {
+        "label": "Pass it in",
+        "caption": "The child reads it as an input, it does not copy it."
+      },
+      {
+        "label": "Child wants a change",
+        "caption": "It reports upward; the parent updates and passes the new value down."
+      },
+      {
+        "label": "Mutating it directly",
+        "caption": "The data moves, the view may not, and the bug is nearly invisible."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A child component writes into the object a parent passed as a prop. What goes wrong?",
+    "options": [
+      "The data changes but the view may not, which is hard to trace",
+      "The view re-renders at once and the new value is saved",
+      "The browser throws and blocks the assignment"
+    ],
+    "answer": 0,
+    "explain": "The view re-renders at once and the new value is saved assumes the framework notices, and it does not: the reference is unchanged, so nothing triggers a render. The browser throws and blocks the assignment describes a guard that does not exist for a plain object, which is precisely why the mutation succeeds and the bug ships. What is left is a disagreement between data and screen, and it is hard to trace because every line involved looks correct."
+  }
+}

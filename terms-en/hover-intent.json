@@ -1,0 +1,56 @@
+{
+  "slug": "hover-intent",
+  "question": "The pointer crosses the nav bar and menus flash open one after another. What fixes that?",
+  "definition": "Hover intent adds a delay and a direction test to hover, so passing over something does not open it.",
+  "example": "A top-level item waits 120 milliseconds before its submenu opens. If the pointer cuts diagonally across the bar, the angle between its path and the submenu is too wide and nothing opens. Moving from the item down into the submenu keeps it open across the 8 pixel gap between them, because the trigger area is a triangle covering the path a hand actually takes. Leaving then closes it after 200 milliseconds.",
+  "summary": "Hover intent separates passing through from stopping: 120 milliseconds of delay, a direction test for the diagonal case, and a triangle that fills the gap between the two menu levels.",
+  "prompts": {
+    "vague": "The menu opens as soon as I hover. Opening faster must be better, so why would I wait?",
+    "precise": "Goal: add hover intent to a desktop submenu. Boundaries: this one menu only, touch keeps its tap behaviour, delay fixed at 120 milliseconds. Acceptance: sweeping past does not open it; moving from the item into the submenu without closing; the menu closes 200 milliseconds after the pointer leaves; keyboard focus opens it too."
+  },
+  "points": [
+    {
+      "title": "The delay filters traffic",
+      "body": "A pointer travelling from the top of the page to the body crosses the whole nav bar on the way, and every one of those crossings is a hover. At zero delay each crossing counts as intent, so the menus open and close and open again while the cursor moves, which reads as a flicker rather than a menu. A delay of 120 milliseconds covers most of a horizontal sweep while staying under the threshold where a deliberate stop feels slow. A leave that happens inside the window cancels the timer."
+    },
+    {
+      "title": "Fill the diagonal gap",
+      "body": "There is an 8 pixel gap between the top level item and the submenu, and a pointer moving diagonally must cross it. With a rectangular trigger area that crossing lands in dead space and closes the menu the reader was on the way to use. Widen the trigger into a triangle whose long edge follows the diagonal path between the two, and every pixel on that route stays inside a live area. It is the difference between a menu that stays open and one that vanishes just before the click."
+    },
+    {
+      "title": "Touch has no hover",
+      "body": "A finger cannot hover, so the same interaction has to become a tap or a long press on a touch screen. Gate the hover behaviour behind a media query that asks for a hover capable, fine pointer, and let coarse pointers open on tap instead. Skip that and the phone gets the awkward two step path where the first tap only opens the menu and the second one actually enters an item, which reads to the user as a broken link."
+    }
+  ],
+  "flow": {
+    "title": "How one crossing is judged",
+    "steps": [
+      {
+        "label": "Wait one beat",
+        "caption": "120 milliseconds filters the sweep."
+      },
+      {
+        "label": "Read the direction",
+        "caption": "A diagonal cut does not open."
+      },
+      {
+        "label": "Fill the triangle",
+        "caption": "The path into the submenu stays live."
+      },
+      {
+        "label": "Leave a keyboard path",
+        "caption": "Focus opens it, no delay."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why fill the 8 pixel gap between two menu levels with a triangle?",
+    "options": [
+      "So the pointer stays inside a live area on its way to the submenu",
+      "So the corners of the menu look rounded instead of cut square",
+      "So the browser has fewer layers to paint while the page scrolls"
+    ],
+    "answer": 0,
+    "explain": "So the corners of the menu look rounded instead of cut square is a cosmetic explanation for a shape that is invisible on screen, since nobody sees the trigger area, and rounding a menu is done with a radius rather than with a hit region. So the browser has fewer layers to paint while the page scrolls confuses a hit area with compositing: the triangle adds painted pixels rather than removing them, and the menu is closed at the moment scrolling happens. The gap sits directly on the diagonal route a hand takes, so covering it is what keeps the menu from closing mid journey."
+  }
+}

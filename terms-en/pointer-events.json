@@ -1,0 +1,56 @@
+{
+  "slug": "pointer-events",
+  "question": "A translucent scrim covers the page. Can it block the view without blocking the finger?",
+  "definition": "pointer-events decides whether an element can become the target of a pointer event.",
+  "example": "Set the decorative layer to receive nothing and a click lands on whatever sits underneath it. The gradient still paints, the watermark still shows, and the button below behaves as if the layer were not there. The thing to remember is that the property is inherited, so switching it off on a parent switches it off for every child that does not switch it back on.",
+  "summary": "Turn event receiving off on decoration only, remember the value is inherited so children need their own, and check the stacking order before reaching for the property at all.",
+  "prompts": {
+    "vague": "I put a transparent layer over the page as a hint and now the buttons under it do nothing. How do I get around it?",
+    "precise": "Goal: make one layer visual only, so it stops intercepting clicks. Boundaries: adjust that layer's interaction, do not reorder the stack, do not let a real button lose its events. Acceptance: explain where a click lands once the layer stops receiving; give the styling for a decorative layer that passes through and a button that does not; name what breaks in the children when the parent is switched off."
+  },
+  "points": [
+    {
+      "title": "It switches off the whole subtree",
+      "body": "Turning event receiving off on a parent turns it off for its descendants too, because the property is inherited rather than scoped to one element. A button written inside that layer stops responding even though nothing about the button changed. The fix is a second declaration on the child that restores receiving, which is the shape of the whole pattern: the layer receives nothing, and the one thing inside it that must stay clickable receives again. Elements that receive nothing can still be reached with the Tab key, so keyboard users keep a path that a mouse user loses, which is one more reason to scope the change to decoration."
+    },
+    {
+      "title": "Only decoration should pass through",
+      "body": "A scrim that must hold someone in place, such as a consent panel over the page, is doing real work and must keep receiving events, or the person reaches the button behind it and skips the step. The test is a question about intent rather than about CSS: is this layer supposed to intercept. A glow, a gradient, a grain texture and a watermark are decoration. A modal backdrop, a loading overlay and a forced agreement are not, and their interaction with the page below is the point of them existing."
+    },
+    {
+      "title": "Passing through is not always the answer",
+      "body": "A control that cannot be clicked is sometimes not an event problem at all. It can be a stacking order mistake, where a later sibling with a transparent background sits on top, or a parent with a height of zero, or a wrapper that grew over the target at a different breakpoint. Inspect what is actually on top of the point being clicked before adding a declaration: a layer that should not be there wants removing, and switching off its events instead leaves an invisible thing in the layout for the next person to find."
+    }
+  ],
+  "flow": {
+    "title": "Which layer does the click reach",
+    "steps": [
+      {
+        "label": "Add a layer",
+        "caption": "A gradient, a glow, a watermark."
+      },
+      {
+        "label": "It eats the click",
+        "caption": "The pointer hits it, not the button."
+      },
+      {
+        "label": "Switch receiving off",
+        "caption": "The layer becomes pure paint."
+      },
+      {
+        "label": "Restore the button",
+        "caption": "Children need their own value."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The mask now receives nothing, and a button inside it stopped responding. Why?",
+    "options": [
+      "The property is inherited, so the button needs its own receiving value",
+      "The button sits on a lower layer, so the mask still covers it",
+      "Browsers do not allow interactive elements inside a mask"
+    ],
+    "answer": 0,
+    "explain": "The button sits on a lower layer, so the mask still covers it describes a stacking problem, and the mask here has already been taken out of hit testing, so there is nothing left for it to cover. Browsers do not allow interactive elements inside a mask states a restriction that does not exist, since the markup is untouched and the same button worked before the declaration. Inheritance is the mechanism: the value reaches the child automatically, and the child is the one place that can opt back in."
+  }
+}

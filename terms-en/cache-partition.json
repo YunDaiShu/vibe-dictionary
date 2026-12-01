@@ -1,0 +1,56 @@
+{
+  "slug": "cache-partition",
+  "question": "A library my site loads from a public host used to be free on the next site. Why is it downloaded again?",
+  "definition": "Cache partitioning gives each top-level site its own share of the HTTP cache, so one site cannot see what another has already stored.",
+  "example": "Two sites load the same build of the same library from the same host. A visitor who already has it on the first site still pays for the full download on the second, and a file the browser held a minute ago arrives as a fresh request. Nothing about the file changed; the entry is simply filed under a different site, so the second site reads its own partition and finds it empty.",
+  "summary": "A shared cache was a good speed trick and a working cross-site probe at the same time. Partitioning closes the probe and takes the shared hit rate with it, which leaves serving the file from your own origin as the reliable way to keep a common library fast.",
+  "prompts": {
+    "vague": "Libraries from the public host used to be reused between sites and now they are not. Did something break?",
+    "precise": "Goal: an explanation of what partitioning buys and what it costs. Boundaries: browser caching only, no change to which resources the site loads, no guessing at one engine's internals. Acceptance: the risk it removes; the effect on first load; the arrangement that still shares a cache, which is serving the file from your own origin."
+  },
+  "points": [
+    {
+      "title": "Privacy paid for in hit rate",
+      "body": "Before partitioning, whether a resource was in the cache was a fact about the visitor's browsing that any site could read: request a well-known URL, time the answer, and learn whether the visitor had been somewhere that loads it. Filing entries by top-level site cuts that channel, and the cost lands on the only thing the shared cache was good at, which is one copy of a popular file serving every site at once. The trade is real in both directions and it was not optional."
+    },
+    {
+      "title": "Your own origin sidesteps the rule",
+      "body": "An entry filed under your site is the entry your pages read. Serving the library from your own domain puts it inside your partition, keeps it under your cache headers, and removes a third-party request from the critical path, which is a short first visit and a warm second one. It also means the version you pinned is the version you ship, something a public host never quite promised, since its copy can be updated out from under your markup."
+    },
+    {
+      "title": "Do not budget on a cross-site hit",
+      "body": "A performance plan that assumes a visitor arrives with a popular library already cached is planning on something the browser will not hand over. Measure the first load against an empty cache, because that is the state a new visitor is actually in, and treat a warm cache as a bonus that may still pay off on the second page inside the same site. Budgets built on the old assumption never fail loudly, they simply come in slower than the document said they would."
+    }
+  ],
+  "flow": {
+    "title": "How one shared cache became one cache per site",
+    "steps": [
+      {
+        "label": "One copy for everyone",
+        "caption": "A popular file is stored once and reused by every site that asks."
+      },
+      {
+        "label": "Reuse becomes a probe",
+        "caption": "Timing the same URL tells a site where the visitor has been."
+      },
+      {
+        "label": "Storage splits by site",
+        "caption": "Each top-level site gets its own partition of the cache."
+      },
+      {
+        "label": "Reuse stops at the border",
+        "caption": "The same file is downloaded again on the next site."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What did browser cache partitioning actually trade away?",
+    "options": [
+      "It speeds up first loads and gives up some privacy",
+      "It blocks cross-site probing and costs cache reuse",
+      "It only affects images, never scripts or fonts"
+    ],
+    "answer": 1,
+    "explain": "Splitting the cache by top-level site removes the channel that let one site time a well-known URL and learn where the visitor had been, and the price is that a shared library is now stored once per site, so the second site starts cold. \"It speeds up first loads and gives up some privacy\" inverts both sides of the trade: a first load gets slower rather than faster, and privacy is the thing being bought, not spent. \"It only affects images, never scripts or fonts\" is wrong about the mechanism, which is the cache itself and makes no distinction between resource types, so a script and a stylesheet are partitioned exactly as an image is."
+  }
+}

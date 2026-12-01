@@ -1,0 +1,56 @@
+{
+  "slug": "optimistic-ui",
+  "question": "The star fills the instant it is tapped. If the request then fails, was the visitor not just shown a lie?",
+  "definition": "An optimistic update renders the success state first, waits for the server afterwards, and rolls back with an explanation if it refuses.",
+  "example": "Saving an entry fills the star the moment the finger lifts and moves the count from 128 to 129, while the request goes out behind it. If the server answers 500, the star goes back within 1.2 seconds and a line appears saying the save did not stick, with a retry next to it. The interface was ahead of the server for about a second, and that is the price. What it must never do is stay ahead and keep pretending.",
+  "summary": "Only actions that roll back cleanly, a rollback inside a second or so, one plain sentence of reason, and a retry so the visitor does not have to guess again.",
+  "prompts": {
+    "vague": "Just light the star up on tap, waiting for the request feels slow and clunky.",
+    "precise": "Goal: optimistic update on the save button, with a rollback when it fails. Boundaries: that one action only, debounce repeated taps on the same entry, no full-screen overlay. Acceptance: feedback within 100 milliseconds, a rollback within 1.2 seconds with a retry, and repeated taps producing one request."
+  },
+  "points": [
+    {
+      "title": "Only roll back what can be rolled back",
+      "body": "Saving, liking and toggling a switch are one or two steps backwards, so the interface can promise them and undo the promise cheaply. Placing an order, moving money and deleting an account cannot be undone by a state change, so they wait for the server to say yes, because the alternative is an interface that announced something that never happened. The test is simple: could the failure be explained in one sentence and reversed in one frame? If not, do not render the success early."
+    },
+    {
+      "title": "Roll back fast and explain short",
+      "body": "A rollback that lands after three seconds finds the visitor already reading the next screen, and the star quietly going out reads as their own mis-tap rather than as a failed save. Doing it within about 1.2 seconds, while they are still looking at the thing they pressed, keeps cause and effect together. One sentence for the reason and one retry for the next attempt is the whole message. Anything longer competes with the action it is trying to save."
+    },
+    {
+      "title": "Taps must not become concurrent writes",
+      "body": "Five taps on the star means five requests in flight, and the server may apply them in any order, so the final state on the server is whichever arrived last rather than what the visitor meant. Debouncing to the last intent and sending one request keeps the two ends in step: the interface follows the final state the visitor chose, and the request asks for that state instead of for a toggle. A 500 millisecond window is enough to collapse a burst of taps without feeling unresponsive."
+    }
+  ],
+  "flow": {
+    "title": "One save, four moments",
+    "steps": [
+      {
+        "label": "Render at once",
+        "caption": "The star fills and the count moves before any request."
+      },
+      {
+        "label": "Request behind it",
+        "caption": "In flight, with no blocker and no overlay."
+      },
+      {
+        "label": "Roll back and explain",
+        "caption": "A failure reverses the state inside 1.2 seconds and says why."
+      },
+      {
+        "label": "Offer the retry",
+        "caption": "One press, so the visitor does not have to guess again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these is a good fit for an optimistic update?",
+    "options": [
+      "Submitting an order and paying",
+      "Deleting the account",
+      "The save button on an entry"
+    ],
+    "answer": 2,
+    "explain": "A failed save costs the visitor a second press, so the interface can afford to run ahead and fall back. Submitting an order and paying moves money on a promise, and a rollback after the fact still leaves a charge to explain, so the interface waits for a confirmed answer. Deleting the account destroys data the rollback cannot restore, which means the only honest interface is one that reports the server's answer rather than predicting it."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "bfcache",
+  "question": "The back button sometimes returns instantly and sometimes reloads the page from scratch. What decides which?",
+  "definition": "The back/forward cache holds a whole page in memory so back and forward restore it without another round trip.",
+  "example": "Come back and the scroll position is where you left it, the half-filled form still has its text, no request went out and none of your scripts ran a second time. That is a hit. If the page flashes white, re-renders and refetches, it did not qualify and was loaded again from the network.",
+  "summary": "A page either gets frozen in memory and restored whole, or it gets rebuilt from scratch, and a handful of habits on your side decide which.",
+  "prompts": {
+    "vague": "People keep saying the back button reloads the page and wipes what they typed.",
+    "precise": "Goal: find what is keeping one page out of the back/forward cache. Boundaries: one page only, no business logic changes, verify in the browser developer tools. Acceptance: say how it differs from the ordinary HTTP cache; list three habits that block it; show a before and after where back returns instantly."
+  },
+  "points": [
+    {
+      "title": "It is not the HTTP cache",
+      "body": "The HTTP cache stores responses. This stores the live page, with its DOM, its scroll offset and everything the user has typed into it. The difference shows up in what runs on the way back. A cached response still has to be parsed and every script still has to execute again, so your startup code pays its cost twice. A restored page runs none of that; it fires pageshow with persisted set to true and nothing else. Watch that flag instead of the network panel, because the network panel looks identical in both cases when the round trip comes back from the HTTP cache."
+    },
+    {
+      "title": "unload keeps the page out",
+      "body": "Register an unload listener and the page stops being eligible, even when the listener is an empty function that does nothing at all. MDN states the reason plainly: the event is not compatible with the back/forward cache, because pages using it assume the page will not continue to exist afterwards, and some browsers will not place a page in the cache if it has unload listeners. The replacement is the pagehide event, which fires in both cases and tells you which one you are in. Polling and open connections should be stopped there rather than in unload."
+    },
+    {
+      "title": "Listeners come in pairs",
+      "body": "Clean up in pagehide, restore in pageshow, and make the two write the same story from both ends: clear the timers, drop the connections and remove the listeners on the way out, then bring back whatever has to be live again on the way in. Doing only half of it is a specific bug rather than a vague worry. The old timer never stopped, so after the return there are two of them refreshing the same block of data, the request count doubles and the numbers on screen flicker between two answers."
+    }
+  ],
+  "flow": {
+    "title": "Where the page comes from when you press back",
+    "steps": [
+      {
+        "label": "You leave the page",
+        "caption": "The browser decides whether this page can be frozen whole."
+      },
+      {
+        "label": "Eligible pages are kept",
+        "caption": "Page and state stay in memory instead of being discarded."
+      },
+      {
+        "label": "You press back",
+        "caption": "It is restored as it was, with no request and no script run."
+      },
+      {
+        "label": "Ineligible pages reload",
+        "caption": "Network, parse and startup code all over again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these most reliably keeps a page out of the back/forward cache?",
+    "options": [
+      "An unload listener on the page, even one that does nothing",
+      "A page carrying a large amount of CSS",
+      "A page that contains an iframe"
+    ],
+    "answer": 0,
+    "explain": "'An unload listener on the page, even one that does nothing' is what stops the page being frozen, because the browser reads the listener as a statement that the page expects to be gone for good after the event. 'A page carrying a large amount of CSS' is a rendering cost and nothing more: heavy stylesheets slow the first paint and never show up as a blocking reason, so deleting them would cost you the design and buy back no instant return. 'A page that contains an iframe' is not the rule either, since frames can sit inside a page that restores instantly, while the reason listed in the panel names a listener or a live connection."
+  }
+}

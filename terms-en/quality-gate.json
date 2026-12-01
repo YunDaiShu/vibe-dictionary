@@ -1,0 +1,56 @@
+{
+  "slug": "quality-gate",
+  "question": "The automated checks in front of a merge look fine until someone merges straight through them. How do I set them up so they hold?",
+  "definition": "A quality gate is a set of automated checks that a change has to pass before it is allowed to merge.",
+  "example": "Four checks run on every merge request: the test suite is green, coverage has not dropped, static analysis reports zero new findings, and the build produces usable output. Any one of them red keeps the merge closed. Keep the whole chain under ten minutes, because a gate that takes half an hour is a gate people learn to route around. Put the pass rate and the exemption rate on a dashboard anyone can open, and keep the gate script in the same repository as the code, so a rule change shows up in review like every other change.",
+  "summary": "A red light has to stop the merge, an exemption has to carry a name, and the whole chain has to finish in minutes. Anything weaker is advice, not a gate.",
+  "prompts": {
+    "vague": "Add a few checks before merge so bad code stops getting in.",
+    "precise": "Goal: design a quality gate for merges. Boundaries: four checks only, and no new platform to run them. Acceptance: every check runs without a human; a failure blocks the merge; each exemption is recorded; the chain stays inside the time budget; pass and exemption rates are visible; the rules are versioned with the code."
+  },
+  "points": [
+    {
+      "title": "Nothing that depends on remembering",
+      "body": "Whatever a reviewer has to ask for is not part of the gate. A check either runs on every merge request by itself or it does not exist, and the first week tells you which. Open the last twenty merge requests and count how many carry a result from each check. A gate that needs someone to remember fails on the first busy Friday, and once a green run is assumed rather than read, the results stop being looked at even when they are right."
+    },
+    {
+      "title": "A red result has to close the door",
+      "body": "The entire value of the gate sits in the merge button staying disabled. One merge through a red check teaches the team that the light is a suggestion, and from then on the next red check gets argued with instead of fixed. Fix and re-run is the only path out. If a check is genuinely wrong, fix the check, because one that gets bypassed twice will be bypassed every time after that, and the people who set it up will be the ones explaining why it does nothing."
+    },
+    {
+      "title": "An exemption needs a name and a date",
+      "body": "Some changes really cannot wait, and pretending otherwise just pushes the bypass off the record. Let an exemption exist and make it cost something: an approver, a ticket, and a date by which it is reverted. Then count them. A gate whose exemption rate reads two percent on the dashboard is working. A gate whose exemptions nobody can enumerate has a back door, and the only open question is who has already used it and whether the next person will find it before the audit does."
+    }
+  ],
+  "flow": {
+    "title": "One change, four checks, one verdict",
+    "steps": [
+      {
+        "label": "Open the merge request",
+        "caption": "The gate starts on its own, not when someone remembers to ask."
+      },
+      {
+        "label": "Run the four checks",
+        "caption": "Tests, coverage, static analysis, build, in that order."
+      },
+      {
+        "label": "Verdict",
+        "caption": "All four green, or the merge stays closed."
+      },
+      {
+        "label": "Exemption",
+        "caption": "Approver, ticket and revert date, all on the record."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A merge request went in with a failing test and nothing in the process objected. What was missing?",
+    "options": [
+      "The gate script drifted out of date",
+      "Nothing blocked the merge on red",
+      "The check list was too short"
+    ],
+    "answer": 1,
+    "explain": "The gate script drifted out of date breaks the check rather than passing it, and a broken check fails loudly on the next run, so it does not open a door. The check list was too short is a different gap: this test was already in the list and it did fail, so adding more checks would not have changed the outcome. What was missing is the consequence, because with nothing attached to a red result the merge button stays available and the gate turns into a report nobody has to read."
+  }
+}

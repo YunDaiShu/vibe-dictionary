@@ -1,0 +1,56 @@
+{
+  "slug": "http2",
+  "question": "Why do sprites and numbered bundle files stop making sense on a modern site?",
+  "definition": "HTTP/2 carries many requests at once over a single connection, which removes the queue that a high request count used to create.",
+  "example": "Dozens of streams share one connection, so a request no longer waits for the reply in front of it. The check is a few lines of script: connect with the http2 module, print alpnProtocol off the socket, and h2 says the connection negotiated HTTP/2. A client that reports 1.1 from -w '%{http_version}' is not proof the server lacks support, because the client in hand may simply have been built without it.",
+  "summary": "One connection runs dozens of streams, so the request count stops being expensive. The protocol fixes connections, not bytes: compression and loading on demand are still yours to do.",
+  "prompts": {
+    "vague": "Every old article says to merge files and cut requests. Do we still do that?",
+    "precise": "Goal: say which optimisations HTTP/2 changed. Boundaries: protocol behaviour only, no server configuration, HTTP/3 out of scope. Acceptance: explains what multiplexing removed, names three optimisations that are now obsolete, and names two that still earn their place."
+  },
+  "points": [
+    {
+      "title": "Sprites mostly outlived their reason",
+      "body": "A sprite existed to stop one extra request from costing one extra turn in a queue, and it paid for that with cache granularity: replacing one small icon meant downloading the welded image again. Multiplexing removed the first half of the trade and left the second, so what still earns a merge is narrow now, dozens of icons at the 1KB scale that genuinely appear together on every page. Everything else is better off as its own reasonably cached file."
+    },
+    {
+      "title": "Domain sharding has to go",
+      "body": "Look for the leftovers by printing the unique hosts of the assets a page loads: the same icons spread across img1, img2 and static are sharding that nobody removed. Each extra host costs another TLS handshake and another connection state, so a connection that could have run a dozen streams is split into three connections with three certificate chains, and the parallelism that was bought is handed back as handshake time."
+    },
+    {
+      "title": "Bytes still need shrinking",
+      "body": "The most common illusion after moving to HTTP/2 is that the first screen is still slow, and the cause turns out to be a 3MB visualisation library in the main bundle that a secondary page uses once. Multiplexing fixed too many requests and did nothing about one large file: the protocol compresses headers and connection overhead, not business logic. Compression and loading on demand treat that other illness and remain as necessary as they were."
+    }
+  ],
+  "flow": {
+    "title": "One connection, several requests at once",
+    "steps": [
+      {
+        "label": "HTTP/1.1 serialises",
+        "caption": "Each connection handles one request at a time."
+      },
+      {
+        "label": "Multiplexing",
+        "caption": "Many streams share the same connection."
+      },
+      {
+        "label": "Header compression",
+        "caption": "Repeated headers travel once as a delta."
+      },
+      {
+        "label": "Merging gets worse",
+        "caption": "A welded file coarsens the cache, so small files on demand win."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Under HTTP/2, which optimisation has largely lost its reason to exist?",
+    "options": [
+      "Packing twenty small images into one sprite file",
+      "Compressing text assets before they are sent",
+      "Setting cache headers on static files"
+    ],
+    "answer": 0,
+    "explain": "\"Compressing text assets before they are sent\" confuses two different compressions: the header compression in HTTP/2 applies to request and response headers, and the body still has to be compressed on its own, so neither replaces the other. \"Setting cache headers on static files\" is not even in this argument, because caching decides whether a request is sent and multiplexing decides how requests queued once sent, and the sprite saved requests when request count was the expensive thing. What lost its premise is trading twenty small requests for one large image."
+  }
+}

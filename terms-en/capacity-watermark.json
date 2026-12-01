@@ -1,0 +1,56 @@
+{
+  "slug": "capacity-watermark",
+  "question": "CPU is sitting at forty percent and the service is already slow. Which reading should the expansion decision follow?",
+  "definition": "Capacity watermark is the share of what a service can carry that is currently in use, the ratio that decides when to add capacity.",
+  "example": "Cap concurrency at 4, fire 40 requests that each occupy 50ms, and time submission to response. One machine returned a 515ms wall clock, an end-to-end p50 of 310ms and a p95 of 514ms, while process.cpuUsage() reported 0.0ms of process CPU time. Every request was waiting and none was computing, so the CPU panel called the machine idle and the last user in the queue waited half a second.",
+  "summary": "Forty percent CPU is not the same as headroom: 40 requests queued behind 4 concurrency slots, p95 waited 514ms, and the process spent 0.0ms on CPU.",
+  "prompts": {
+    "vague": "CPU is only at forty percent but the service has got slow. Which metric is the expansion supposed to watch?",
+    "precise": "Goal: pick the watermark that reflects the real bottleneck. Boundaries: one service only, no architecture change, a day of measurement first. Acceptance: says why a single metric is not enough, gives three things to judge by, and states how the expansion gets verified afterwards."
+  },
+  "points": [
+    {
+      "title": "Low CPU can still be overloaded",
+      "body": "Measure waiting and computing apart. A script that caps concurrency at 4, fires 40 requests of 50ms each and reads process.cpuUsage() alongside the wall clock separates the two: p95 514ms against a wall clock of 515ms, with 0.0ms of CPU, means the requests sat in a queue and never competed for compute. The same reading works in production, comparing access-layer end-to-end latency with process CPU time. When the ratio tilts that far, more CPU has nothing to fix."
+    },
+    {
+      "title": "Scale before the peak arrives",
+      "body": "The usual failure has a recognisable shape. Traffic climbs, the watermark only crosses the threshold at 100 percent, and the expansion then needs minutes to schedule, pull an image, pass health checks and warm a cache. Through those minutes the new instances take no traffic and the old ones have started timing out, so users get 502s. Several platforms also hold a cooldown after a scale-out, during which no second trigger fires while the traffic keeps climbing. Watch the slope instead: an hour-on-hour rise is the signal to act before the peak, not the instantaneous reading at the moment it hurts."
+    },
+    {
+      "title": "Expansion is not the only answer",
+      "body": "Adding instances helps only where the bottleneck is per-instance: stateless compute, connection counts, memory. A shared resource ignores instance count, so a database connection limit, a lock on one hot row or a downstream quota stays exactly as narrow with eight instances as with four, and the queue is merely rearranged into more lines of the same length. The one question worth asking first is whether the bottleneck improves linearly with instance count. Only a yes makes expansion the right move."
+    }
+  ],
+  "flow": {
+    "title": "From watermark to a scaling decision",
+    "steps": [
+      {
+        "label": "Find the real bottleneck",
+        "caption": "Process CPU time far below wall clock puts the bottleneck somewhere other than the CPU."
+      },
+      {
+        "label": "Read the trend",
+        "caption": "The hourly slope is the signal, not the current dial."
+      },
+      {
+        "label": "Act before the peak",
+        "caption": "The expansion itself takes minutes, so leave room for them."
+      },
+      {
+        "label": "Verify afterwards",
+        "caption": "End-to-end p95 and the error rate have to actually come down."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "CPU looks low but the service has slowed. What should you look at first?",
+    "options": [
+      "How long a request takes from submission to response",
+      "The remaining free space on the data disk",
+      "The CPU temperature, since throttling slows the clock"
+    ],
+    "answer": 0,
+    "explain": "\"The remaining free space on the data disk\" treats storage headroom as processing capacity: a full disk fails requests outright, which is a separate failure with no causal link to how long a request sits in a queue. \"The CPU temperature, since throttling slows the clock\" mistakes thermal throttling for a capacity problem, and the measurement rules it out, because process CPU time at 0.0ms against a 515ms wall clock puts the delay in waiting rather than computing, where a cooler machine would not shorten it by a millisecond. End-to-end time is the only one of the three that counts the queue and the work together."
+  }
+}

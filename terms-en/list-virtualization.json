@@ -1,0 +1,56 @@
+{
+  "slug": "list-virtualization",
+  "question": "Four thousand rows scroll like a slideshow. Does the list have to show fewer of them?",
+  "definition": "List virtualization renders only the rows inside the viewport and holds the scrollbar with a computed height.",
+  "example": "A list of 4,000 terms renders the 14 visible rows plus 6 buffered above and below, so 26 nodes exist at any moment. Each row is 64 pixels, so the container is 4000 times 64, which is 256,000 pixels tall, and the scrollbar thumb has the right length for the content behind it. First paint falls from 1.8 seconds for the full list to 120 milliseconds, and rows are recycled rather than created while scrolling.",
+  "summary": "Virtualization keeps about 30 nodes alive, holds the scrollbar with a total height that has to be exact, and recycles rows instead of building them.",
+  "prompts": {
+    "vague": "Lists are slow, so just paginate them. Twenty at a time loads faster, does it not?",
+    "precise": "Goal: virtualize a 4,000 row term list. Boundaries: vertical and fixed row height only, no dynamic height, no horizontal scrolling, render the visible window plus a buffer. Acceptance: DOM node count stays under 30; scrollbar length matches the real content; fast scrolling shows no blank area longer than one frame; a search filter resets the scroll position to the top."
+  },
+  "points": [
+    {
+      "title": "The total height has to be exact",
+      "body": "The scrollbar, the scroll position and the jump to row N are all derived from one number: rows times height. Guess 2 pixels wrong per row and 4,000 rows land 8,000 pixels off, so dragging to the bottom shows blank space instead of the end of the list. A fixed row height avoids the problem completely, since the arithmetic is exact. Variable heights need measuring each row on its first render and caching the result, and the cache is the part that has to survive a filter change."
+    },
+    {
+      "title": "Size the buffer to the scroll",
+      "body": "With no buffer, a fast scroll outruns the render and a white band flickers through the viewport. With too much buffer the list is back to building hundreds of rows, which is what virtualization was for. Six rows above and below covers an inertial flick at typical speeds, and the count can be raised while the pointer moves fast and dropped again when it settles. The interleaved case to watch is a row whose height changes after render, which invalidates every offset computed after it."
+    },
+    {
+      "title": "Do not delete the semantics",
+      "body": "Rendering only what is visible tells a screen reader that the list holds 26 items, because 26 is what exists in the document, and the rows that were recycled cannot be read at all. Restore the count to the container and the position to each row, so assistive technology knows it is at item 1,432 of 4,000 rather than at item 12 of 26. A list that scrolls smoothly for one reader and lies about its own size to another has traded one accessibility failure for another."
+    }
+  ],
+  "flow": {
+    "title": "Four parts of a virtual list",
+    "steps": [
+      {
+        "label": "Total height",
+        "caption": "Rows times height holds the scrollbar."
+      },
+      {
+        "label": "Visible window",
+        "caption": "14 rows on screen is enough."
+      },
+      {
+        "label": "Buffer both sides",
+        "caption": "6 rows above and below, no white band."
+      },
+      {
+        "label": "Recycle the nodes",
+        "caption": "Reuse the row, do not build a new one."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which quantity breaks the whole list when it is wrong?",
+    "options": [
+      "The font stack, which decides how wide each row ends up rendering",
+      "The total height, which anchors the scrollbar and every scroll position",
+      "The row background colour, which changes how fast the list feels"
+    ],
+    "answer": 1,
+    "explain": "The font stack, which decides how wide each row ends up rendering changes the look of a row and, with a fixed row height, not even the arithmetic of the list. The row background colour, which changes how fast the list feels is perception rather than measurement, and no colour makes a scrollbar land in the wrong place. The total height is the single number the scrollbar, the drag position and the jump to row N are computed from, which is why a small per-row error turns into thousands of pixels of blank space at the end."
+  }
+}

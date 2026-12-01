@@ -1,0 +1,56 @@
+{
+  "slug": "async-await",
+  "question": "There is async and await all over the codebase. What breaks if I drop them?",
+  "definition": "async makes a function return a Promise; await pauses inside that function until the Promise settles.",
+  "example": "await fetch(url) holds the next line until the request comes back. Without the await you are holding a Promise, so reading data.items gives undefined, and the page neither throws nor shows anything, which reads like a backend that returned nothing and is really one missing word on the client.",
+  "summary": "It rewrites nested callbacks as code that reads top to bottom. It changes the shape of the code, not the scheduling: every await is still a place where the current task stops and waits.",
+  "prompts": {
+    "vague": "I wrote an API call with await and it errors because there is no async. Do the two have to be used together, and how do I stop the page going blank when the call fails?",
+    "precise": "Goal: explain how async and await depend on each other and show how failure is handled. Boundaries: do not change the API; add no request library; edit only the call site. Acceptance: give an example wrapped in try/catch; describe what happens without the await; demonstrate a failing request being caught instead of blanking the page."
+  },
+  "points": [
+    {
+      "title": "async is a declaration",
+      "body": "It makes the function return a Promise unconditionally and permits await inside the body. Without it, await is not legal syntax: delete the async, run the file again, and Node throws await is only valid in async functions and the top level bodies of modules. So when that message appears there is no need to open the documentation, because the declaration is simply missing a word."
+    },
+    {
+      "title": "await waits, it does not become synchronous",
+      "body": "It makes asynchronous code read like sequential code while leaving it asynchronous underneath. The lines after an await are the body of a callback, so the synchronous run has to finish before they get a turn. To see it, log before the await, log after it, and put one plain log in between. The order comes out before, middle, after, and not top to bottom."
+    },
+    {
+      "title": "Failure needs two layers",
+      "body": "With no try/catch the failure becomes an unhandled Promise rejection, the page stops halfway and the user gets no message at all. A second difference is easy to miss: fetch rejects only when the network itself fails, and a 404 or 500 from the server still resolves as a success with res.ok set to false. So handle failure in two places, a catch for the network and a check on res.ok for the answer."
+    }
+  ],
+  "flow": {
+    "title": "What await actually changes",
+    "steps": [
+      {
+        "label": "Without await",
+        "caption": "You hold a Promise, not the data."
+      },
+      {
+        "label": "With await",
+        "caption": "Execution resumes once the result arrives."
+      },
+      {
+        "label": "Wrap it in try/catch",
+        "caption": "A failure is caught instead of swallowed."
+      },
+      {
+        "label": "Run independent calls together",
+        "caption": "Anything that can run in parallel should not queue."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An async function is called without await. What comes back?",
+    "options": [
+      "A syntax error from the browser",
+      "A Promise rather than the value",
+      "Nothing, the function never runs"
+    ],
+    "answer": 1,
+    "explain": "A syntax error from the browser is wrong on the facts, since leaving out await is perfectly legal, which is exactly why the bug survives review and only surfaces when data.items reads back as undefined. Nothing, the function never runs inverts what happens, because the function runs to completion and only its result goes unclaimed. An async function always returns a Promise, so skipping the await hands you that Promise in place of the data."
+  }
+}

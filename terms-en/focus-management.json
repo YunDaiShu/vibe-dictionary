@@ -1,0 +1,56 @@
+{
+  "slug": "focus-management",
+  "question": "A dialog opens and the keyboard user is still tabbing around the page behind it. How does focus get taken there and handed back?",
+  "definition": "Focus management keeps keyboard focus inside the region being worked in, and returns it to where it came from when that region closes.",
+  "example": "The confirm dialog for deleting an order is open, and one press of Tab lands on the export button behind it. The overlay covers the page while the tab order keeps running underneath. Dismiss the dialog, press Tab once and focus is in the address bar, with a half-filled note field to be found again by hand. Both are one defect: nothing was responsible for moving focus in, and nothing for putting it back.",
+  "summary": "Focus is a keyboard user's pointer: move it into the dialog when it opens, keep it there while it is open, and send it back to the trigger on close. A background hidden with aria-hidden still takes Tab stops, which is what inert exists to fix.",
+  "prompts": {
+    "vague": "The dialog looks fine but the keyboard focus goes wherever it likes.",
+    "precise": "Goal: focus enters the dialog on open, returns to the trigger on close, and the background is unreachable while it is open. Boundaries: the dialog component and its trigger only, no page structure changes, no focus library. Acceptance: keyboard only can reach both buttons in the dialog, Esc puts focus back on the button that opened it, and Tab never reaches a background element while it is open."
+  },
+  "points": [
+    {
+      "title": "Opening has to move focus",
+      "body": "Press Tab once after opening and watch where the ring lands; landing on the first operable item inside the dialog is the pass. When the ring is hard to follow, type document.activeElement in the console, which names the element holding focus, and the frame after opening should never be body. Focus staying on the trigger is not an accident of the browser but the absence of a focus() call, and the keyboard user then cycles through the page behind an overlay they cannot see past."
+    },
+    {
+      "title": "Closing has to put it back",
+      "body": "Focus falling to body on close is the most common way this ends, and the cost lands on the next keystroke: a screen reader starts reading from the top of the document again, a keyboard user tabs in from the first link, and the note half written before the dialog opened has to be found again. Store the trigger element when opening and call focus() on it in the close handler, with the outside-click path running the same handler, or only the users who pressed Esc get looked after."
+    },
+    {
+      "title": "The background needs inert",
+      "body": "inert and aria-hidden are often treated as the same thing and differ by an entire focus path. aria-hidden makes assistive technology skip a subtree while leaving it in the tab order, so Tab still walks into content that cannot be seen. inert removes the element and its descendants from the tab sequence and the accessibility tree and blocks pointer events as well, which is one attribute for the whole background instead of a hand-written Tab loop. The documentation also warns against aria-hidden=\"true\" on anything focusable, which is the compromise aria-hidden would force here."
+    }
+  ],
+  "flow": {
+    "title": "The focus path through an open dialog",
+    "steps": [
+      {
+        "label": "Open",
+        "caption": "Focus moves to the first operable item inside."
+      },
+      {
+        "label": "Tab around",
+        "caption": "The cycle stays in the top layer and does not escape."
+      },
+      {
+        "label": "Close",
+        "caption": "Esc returns focus to the button that opened the dialog."
+      },
+      {
+        "label": "Seal the background",
+        "caption": "inert removes it from the tab order; aria-hidden does not."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where should focus go once a dialog closes?",
+    "options": [
+      "To the top of the page, so the user starts from a known place",
+      "To the browser address bar, outside the document",
+      "To the control that opened the dialog"
+    ],
+    "answer": 2,
+    "explain": "\"To the top of the page, so the user starts from a known place\" resets rather than restores: a screen reader begins the document again and a keyboard user needs a dozen Tab presses to get back to where they were, which is the interruption the dialog already caused, paid twice. \"To the browser address bar, outside the document\" is not a target the page can reach, since script can only move focus within the document and the address bar belongs to the browser. Returning to the trigger is what lets the person carry on with the task the dialog interrupted."
+  }
+}

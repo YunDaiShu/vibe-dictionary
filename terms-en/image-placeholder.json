@@ -1,0 +1,56 @@
+{
+  "slug": "image-placeholder",
+  "question": "The moment an image lands, the text under it jumps down. How do I stop that?",
+  "definition": "An image placeholder reserves the space an image will occupy, so nothing moves when the image finally arrives.",
+  "example": "A list page with twenty covers at 640 by 360. With width and height written into the markup, the browser lays out twenty 16:9 boxes before a single byte of image arrives. Without them all twenty heights start at 0, each arrival pushes every card below it down once, and the finger is already on the item that moved.",
+  "summary": "Tell the browser how much room the image needs before it loads; every other fix shortens the wait and leaves the jump alone.",
+  "prompts": {
+    "vague": "The page shifts down as it loads and users say it feels broken. Is it the images?",
+    "precise": "Goal: no layout shift when images arrive. Boundaries: the image containers only, no new assets, stay responsive. Acceptance: show the width and height or the ratio box; show how lazy loading keeps its reserved space; demonstrate that element positions are identical before and after the load."
+  },
+  "points": [
+    {
+      "title": "Write width and height",
+      "body": "The width and height attributes are not styling. They are the raw numbers the browser uses to work out a ratio, and MDN states it plainly: including height and width lets the browser calculate the aspect ratio before the image is loaded, and that ratio is used to reserve the space it needs. A CSS height can also hold a hole open, but only once the final rendered size is known, while in a responsive layout the width comes from the container and only the attribute pair scales with it."
+    },
+    {
+      "title": "A ratio box is more flexible",
+      "body": "To find which images shift, record one page load in the Performance panel and read the Experience track: every layout shift entry points at the element that pushed the rest down. The cruder test is more reliable. Throttle to Slow 4G, disable the cache, reload, and watch the image slots collapse to a line and then spring open: that is a missing placeholder, seen rather than inferred."
+    },
+    {
+      "title": "Keep the placeholder close to the page",
+      "body": "The tone of the placeholder is what the eye registers as a flash. A dark grey box replaced by a white product shot moves from dark to light in a few hundred milliseconds, and the reader takes that for a broken image and reloads. Take the card's own background, or fade out a layer of the same tone: a placeholder's job is to pretend it is already the image."
+    }
+  ],
+  "flow": {
+    "title": "With a placeholder, and without one",
+    "steps": [
+      {
+        "label": "No size given",
+        "caption": "The browser has no height to reserve, so it starts at zero."
+      },
+      {
+        "label": "The image lands",
+        "caption": "Height appears at once and everything below is shoved down."
+      },
+      {
+        "label": "Size declared",
+        "caption": "The space is held before the download begins."
+      },
+      {
+        "label": "Ratio for responsive",
+        "caption": "aspect-ratio keeps the shape when the width changes."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which change stops images from pushing the text below them around?",
+    "options": [
+      "Serving the images from a faster CDN edge",
+      "Giving each image a width and height or a ratio box",
+      "Compressing every cover down to a smaller file"
+    ],
+    "answer": 1,
+    "explain": "Serving the images from a faster CDN edge shortens the wait and leaves the geometry of the wait untouched: the element still has no height until the bytes land, so the layout still moves, only sooner. Compressing every cover down to a smaller file does the same thing one layer along, trading bytes for time while the reserved space stays at zero. Both of them optimise when the image arrives; the jump comes from nobody having claimed the room before it did."
+  }
+}

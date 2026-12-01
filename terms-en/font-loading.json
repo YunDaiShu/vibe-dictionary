@@ -1,0 +1,56 @@
+{
+  "slug": "font-loading",
+  "question": "I added a nice Chinese typeface and the first screen flashes blank text. Can that be fixed?",
+  "definition": "Font loading decides what readers see before the font file arrives, which sets how the first screen feels.",
+  "example": "font-display: swap paints the system face immediately and replaces it when the file lands. The default behaviour is the other way round, holding text invisible until the font is ready, and that invisible stretch is the flash being complained about.",
+  "summary": "Decide what the text looks like while the file is still coming, instead of leaving readers in front of a blank block. For a Chinese face that starts with shipping far fewer glyphs.",
+  "prompts": {
+    "vague": "I used a web font and the text goes blank for a moment when the page opens, which looks bad. Can I get rid of the flash?",
+    "precise": "Goal: remove text that stays invisible because the font is still downloading. Boundaries: keep the same typeface; add no third-party service; the Chinese font must be subset. Acceptance: compare the font-display values before and after; state the size the subset brings the file down to; give a number for when the first-screen text becomes visible."
+  },
+  "points": [
+    {
+      "title": "Readable first, pretty second",
+      "body": "The order is text that can be read at once and the intended face a moment later. Reversed, the reader waits in front of blank space, and on a slow connection that wait is long enough to lose them. That is the whole argument for swap: the page is legible in the system face from the first paint."
+    },
+    {
+      "title": "A Chinese font has to be subset",
+      "body": "A complete Chinese serif runs to about 8 MB, and on a mobile connection that file does not finish arriving before the reader has given up. Subset it to the glyphs the page actually uses and the download falls to around 200 KB, which is the difference between a font that loads and a font that decorates a spinner."
+    },
+    {
+      "title": "Match the fallback metrics",
+      "body": "When the fallback face and the target face disagree about character width, the swap reflows whole paragraphs at once, and a block of text that jumps is worse to read than one that was briefly in the wrong font. Compare the two, then adjust size or letter spacing on the fallback until the line lengths land close enough that the swap is a quiet change rather than a jolt."
+    }
+  ],
+  "flow": {
+    "title": "What the reader sees while the font downloads",
+    "steps": [
+      {
+        "label": "Default",
+        "caption": "Text stays invisible until the font arrives."
+      },
+      {
+        "label": "Switch to swap",
+        "caption": "The system face shows first, then the real one."
+      },
+      {
+        "label": "Subset it",
+        "caption": "Keep only the glyphs in use: 8 MB becomes around 200 KB."
+      },
+      {
+        "label": "Preload",
+        "caption": "Start the critical font downloading earlier."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the main problem with shipping a full Chinese font as one file?",
+    "options": [
+      "It is far too large for the first screen to wait on",
+      "Browsers refuse to render CJK glyphs",
+      "Font weight can no longer be set"
+    ],
+    "answer": 0,
+    "explain": "Browsers refuse to render CJK glyphs is not how browsers behave, since a complete Chinese face has always rendered fine everywhere; what it does is arrive late. Font weight can no longer be set confuses file size with the variable font features, which are unrelated to subsetting, and weight works on a subsetted face as well as a full one. Size is the whole problem: several megabytes on a mobile connection means the reader waits out the entire file, either in front of blank text or in the system face until it snaps over."
+  }
+}

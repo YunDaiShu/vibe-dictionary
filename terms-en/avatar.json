@@ -1,0 +1,56 @@
+{
+  "slug": "avatar",
+  "question": "What shows when a user has never uploaded a picture, and what shows when the picture fails to load?",
+  "definition": "An avatar stands in for a person with a picture or with their initials, and falls back to initials whenever the picture cannot be used.",
+  "example": "Nothing uploaded yet, so the circle shows the first character of the name on a background colour derived from that name. The image request fails and the same initials appear, so nothing about the row changes shape. Sizes are fixed per context: 32 pixels in a list, 40 in a comment thread, 64 on a profile page, and avatars that overlap in a stack carry a negative margin so each face stays readable.",
+  "summary": "The fallback matters more than the photograph: initials centred in the circle, a background colour hashed from the name, and repeated avatars in a row hidden from the screen reader so a list does not turn into a wall of controls.",
+  "prompts": {
+    "vague": "Add an avatar, the round kind. If the user uploaded a picture then show it, otherwise whatever is easiest.",
+    "precise": "Goal: one avatar component. Boundaries: round only, fixed sizes, initials as the only fallback, no upload flow. Acceptance: a failed image shows initials rather than a broken icon; the initial comes from the name; a decorative avatar in a list is hidden from assistive technology with an empty alt; the background colour stays the same for the same person from one day to the next."
+  },
+  "points": [
+    {
+      "title": "Initials, not the broken icon",
+      "body": "A name written in Latin letters contributes its first letter, so Ada Lovelace becomes A, and a name written in Chinese characters contributes its first character, which is the surname. Two characters at most, centred, sized relative to the circle so the fallback looks composed rather than patched on. The broken image icon is the browser's default failure state and the least useful one available: it says a request failed while hiding the only thing the circle was for, which is who this row belongs to."
+    },
+    {
+      "title": "A decorative avatar must not take focus",
+      "body": "Thirty rows with a focusable avatar each means thirty extra presses of Tab before the first piece of content. When the same avatar repeats down a thread, mark it aria-hidden with an empty alt and keep one instance with a readable name near the top, because the picture is decoration in that position and the name beside it is the information. The avatar is not the control; the row is, and one target per row is what a keyboard user can move through."
+    },
+    {
+      "title": "Hash the background colour from the name",
+      "body": "One grey circle for everyone turns a page of rows into a page of identical circles. Hashing the name into a hue gives each person a colour with no storage and no extra request, and the hash has to be deterministic: the same person cannot be blue on Monday and orange on Tuesday, or the colour stops being a cue and becomes noise. Fix the lightness on that hue instead of picking colours by eye, so the initials keep their contrast against whatever the hash produces."
+    }
+  ],
+  "flow": {
+    "title": "The fallback chain behind one circle",
+    "steps": [
+      {
+        "label": "Request the image",
+        "caption": "The markup points at a URL that may or may not answer."
+      },
+      {
+        "label": "Image arrives",
+        "caption": "The picture fills the circle and nothing else is shown."
+      },
+      {
+        "label": "Request fails",
+        "caption": "The initials render in the same circle at the same size."
+      },
+      {
+        "label": "No name either",
+        "caption": "A neutral silhouette, so the layout never collapses."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The image behind an avatar fails to load. What should the circle show instead?",
+    "options": [
+      "The initials taken from the person's name",
+      "The browser's own broken image icon",
+      "Nothing, with the whole avatar removed"
+    ],
+    "answer": 0,
+    "explain": "The circle exists to answer who this row belongs to, and initials answer that without another request, which is why the letter or character is the fallback the component is built around. \"The browser's own broken image icon\" is the default state nobody chose, and it reports a failed request while displaying less than the initials did, on a circle that is already the right size for them. \"Nothing, with the whole avatar removed\" turns a recoverable failure into missing information: the row loses its identity marker and the list loses the alignment the fixed sizes were there to hold."
+  }
+}

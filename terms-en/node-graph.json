@@ -1,0 +1,56 @@
+{
+  "slug": "node-graph",
+  "question": "The workflow builder is basically a canvas with boxes and lines. Is that all a node graph is?",
+  "definition": "A node graph is an editing canvas where nodes stand for processing steps and the lines between them carry data from one step to the next.",
+  "example": "A three-step workflow is drawn as three nodes: fetch data, clean fields, call the model. A dependency is made by dragging from an output port onto an input port. Clicking a node opens its parameters in a panel on the right. When a connection breaks, the node turns red at once and names the input that is missing.",
+  "summary": "Typed ports are what keep the canvas honest, a broken edge has to be reported where it can be seen, and the same graph needs a list view so it can be edited without dragging anything.",
+  "prompts": {
+    "vague": "We want a canvas where people drag boxes around and connect them. Can you build the drag part first and we will see how it feels?",
+    "precise": "Goal: a workflow editor where steps are nodes and connections are typed edges over one shared data model. Boundaries: any output may not connect to any input, unconnected required inputs must be visible before a run, and every node stays reachable without a pointer. Acceptance: an invalid connection is refused while it is being dragged, with the reason shown; a missing input marks the node and names it; each node can be selected and edited from a list as well as from the canvas."
+  },
+  "points": [
+    {
+      "title": "Ports need types",
+      "body": "If any output can be dropped on any input, the canvas turns into decoration: it looks like a program while accepting drawings that cannot run. Tag each port with a type, accept text into text only, and refuse the rest at the moment the connection is drawn, with the reason attached to the refusal. Finding out on the canvas costs a second; finding out from a failed run costs the walk back to work out which of nine edges was wrong."
+    },
+    {
+      "title": "A broken edge says so where it broke",
+      "body": "Learning about a missing input halfway through a run is the most irritating version of the news, because the evidence is already several steps away from the drawing that caused it. Mark the node the instant an edge is removed, name the input that is now unconnected, and say which upstream node could supply it. That moves the error to the moment the canvas is in front of the person, and the search drops from minutes to seconds."
+    },
+    {
+      "title": "The canvas cannot be the only door",
+      "body": "Past a few dozen nodes, positioning things by dragging becomes manual labour, and for anybody on a keyboard or a screen reader the canvas is not available at all. Give every node a row in a list view that offers the same selection, the same parameters, and a text description of what it connects to. The canvas then becomes one rendering of the data rather than the only way to reach it, which is also what makes the feature testable."
+    }
+  ],
+  "flow": {
+    "title": "From empty canvas to a runnable graph",
+    "steps": [
+      {
+        "label": "Drop a node",
+        "caption": "Dragged from the sidebar onto empty canvas, parameters still unset."
+      },
+      {
+        "label": "Connect ports",
+        "caption": "An output dragged onto an input of the same type makes the dependency."
+      },
+      {
+        "label": "Say what broke",
+        "caption": "A severed edge marks the node and names the input that is missing."
+      },
+      {
+        "label": "Edit without dragging",
+        "caption": "The list view selects nodes and edits parameters from the keyboard."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What do port types do for a node graph?",
+    "options": [
+      "They give each connection a colour to match",
+      "They cut down the number of nodes needed",
+      "They refuse an invalid connection as it is drawn"
+    ],
+    "answer": 2,
+    "explain": "A type is a rule enforced at the moment of the drag, so a text output cannot be wired into an image input and the person sees why before the graph ever runs. \"They give each connection a colour to match\" describes the visible side effect rather than the job, and colour alone refuses nothing if the drop still succeeds. \"They cut down the number of nodes needed\" counts the wrong thing, since types constrain edges while the step count is set by the work itself."
+  }
+}

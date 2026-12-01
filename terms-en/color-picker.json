@@ -1,0 +1,56 @@
+{
+  "slug": "color-picker",
+  "question": "Somebody has to choose a theme colour. How do you lay out the swatches so the decision does not stall?",
+  "definition": "A colour picker is the control used to choose a colour, usually a preset set of swatches with a free-form value beside it.",
+  "example": "Twelve preset swatches with the current one carrying both a check and a ring, a hex field next to them for anything the palette does not cover, and a live preview on a button and a link so the choice is visible before it is saved. Arrow keys move between swatches, Enter takes one, Esc closes the panel, and the screen reader announces the colour by name rather than as six hex digits.",
+  "summary": "Presets first and the palette second, a selection that is marked rather than merely coloured, and a contrast warning before the colour is used on text.",
+  "prompts": {
+    "vague": "Build me a colour picker for the theme colour, with good colours in it.",
+    "precise": "Goal: a theme colour picker with presets and a hex field. Boundaries: no library, presets and manual entry only. Acceptance: every swatch is reachable by keyboard, the current colour carries a mark, a pasted hex value parses, contrast is flagged when it fails, and Esc closes the panel. Each swatch needs a readable name so the screen reader announces the colour rather than the code."
+  },
+  "points": [
+    {
+      "title": "Presets carry most of the work",
+      "body": "Twelve named colours are faster to choose from than a full spectrum, because the decision is between things that already work together rather than between sixteen million possibilities. The custom field belongs beside them as the advanced path for anyone who arrives with a hex value, and the order inside the palette should group warm against cool with the theme-relevant brand colours first, since that is where most choices actually land."
+    },
+    {
+      "title": "A selection needs a mark",
+      "body": "Colour alone does not say which swatch is current. A check and a ring survive greyscale, colour blindness and a bad monitor, and the announcement does the same job for anyone not looking at all: brand orange, selected. The alternative, where the only difference between chosen and unchosen is a shade, asks the user to compare two swatches from memory."
+    },
+    {
+      "title": "Warn before the colour is used",
+      "body": "A colour chosen here ends up as text or as the ground behind it, so contrast is part of the decision rather than a review note later. Surface the ratio next to the swatch and say plainly when a pairing fails, because a colour that cannot be read is a colour that cannot be used, however well it matches the brand."
+    }
+  ],
+  "flow": {
+    "title": "One round of choosing",
+    "steps": [
+      {
+        "label": "Open",
+        "caption": "The panel appears next to the control that owns the colour."
+      },
+      {
+        "label": "Browse",
+        "caption": "Arrow keys walk the swatches; the name is announced as they go."
+      },
+      {
+        "label": "Confirm",
+        "caption": "Enter takes the swatch, Esc leaves without changing anything."
+      },
+      {
+        "label": "Write back",
+        "caption": "The value fills the field and the preview updates at once."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the best default shape for a theme colour picker?",
+    "options": [
+      "A preset palette with a custom field beside it",
+      "A random colour generated on each opening",
+      "A full spectrum picker with every hue open"
+    ],
+    "answer": 0,
+    "explain": "\"A random colour generated on each opening\" is uncontrollable and unrepeatable: a brand colour has to survive a reload, a redesign and a second person's opinion, and a generator supplies none of those. \"A full spectrum picker with every hue open\" is the professional mode, and it turns a choice twelve swatches already answer into an open-ended one that most people abandon at the default. Presets with an escape hatch beside them settle the common case in one click and still leave the exact value available."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "media-permission",
+  "question": "The first tap on record fails for some users. Is the permission being asked for at the wrong time?",
+  "definition": "Media permission should be requested inside a user action, and a refusal needs a route back to a working feature.",
+  "example": "The record button asks for the microphone on the tap, not during page load. Granted, recording starts. Refused, the button turns into a short explanation plus a link into the browser or system settings for this site, so the user has a way back instead of a feature that looks broken. Before deciding which of those two states the page is in, read it from navigator.permissions.query with the microphone name rather than remembering what happened last time.",
+  "summary": "Ask on the tap, keep a refusal recoverable, read the permission state instead of assuming it, and stop the tracks the moment recording ends.",
+  "prompts": {
+    "vague": "Some users can never get the recording feature to work. It just says permission denied.",
+    "precise": "Goal: ask for the microphone at the right moment and handle a refusal. Boundaries: the recording feature only, no login changes, keep a recovery path. Acceptance: explain why page load is the wrong moment; give the guidance after a refusal; say how the permission state is read rather than guessed."
+  },
+  "points": [
+    {
+      "title": "The prompt needs a moment",
+      "body": "A permission prompt that appears during page load arrives with no context: the user has not tried to record anything, so the question reads as a demand from a page they have not used yet. That is how an origin ends up with a blocked permission it cannot ask about again, while a prompt raised from a tap arrives attached to a button the user just pressed and gets answered in a second. The permission state also outlives the page, which is why the wrong moment in the first session can cost the feature in every session after it."
+    },
+    {
+      "title": "A refusal needs a way out",
+      "body": "Handling the error is where most implementations stop, with a message that says permission denied and no next step. The user now knows the feature exists, does not know whether it can be fixed, and reasonably concludes the app is broken. Say it in two parts: this needs the microphone, and here is where it gets turned back on, with a link or a described path for the browser actually in use. Offering the alternative in the same breath, such as uploading an audio file instead, keeps the task alive for someone who will never change a setting."
+    },
+    {
+      "title": "Release the device when done",
+      "body": "Recording that stops in the interface but not in the media layer leaves the microphone held by a page that is no longer using it, and other applications see a device that is busy. On a phone this is the user walking around with an indicator light on and no recording, and the conclusion they draw is that the hardware failed. Stop every track of the stream when recording ends, handle the ended event for interruptions that come from outside the page, and stop on the way out of the view as well."
+    }
+  ],
+  "flow": {
+    "title": "From a tap to a recording",
+    "steps": [
+      {
+        "label": "The tap starts the ask",
+        "caption": "The gesture comes first, the request second."
+      },
+      {
+        "label": "The system asks",
+        "caption": "Allow or block, in a dialog nobody can skip."
+      },
+      {
+        "label": "A block needs guidance",
+        "caption": "Settings or an alternative, not just an error line."
+      },
+      {
+        "label": "Released when done",
+        "caption": "Stop the tracks, then close the stream."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why should the record button ask for the microphone on the tap rather than at page load?",
+    "options": [
+      "Because the request slows down first paint",
+      "Because the prompt lands with no context, and a block sticks",
+      "Because the browser hides the API until a click"
+    ],
+    "answer": 1,
+    "explain": "Because the request slows down first paint is not the issue at all: the page has to be interactive before the button can be tapped, and a permission call opens a dialog rather than downloading anything. Because the browser hides the API until a click is not true either, since navigator.mediaDevices exists as soon as the document does in a secure context, and what the gesture changes is the answer rather than the interface. The reason is the answer that arrives attached to nothing, because a blocked permission stays blocked for the origin."
+  }
+}

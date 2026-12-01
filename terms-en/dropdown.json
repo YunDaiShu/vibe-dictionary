@@ -1,0 +1,56 @@
+{
+  "slug": "dropdown",
+  "question": "What is the real difference between a dropdown, a select box and a right-click menu?",
+  "definition": "A dropdown menu is a trigger that opens a set of actions, and picking one runs it and closes the menu again.",
+  "example": "An export control in a table toolbar opens three items: CSV, Excel and PDF. The trigger reports whether it is open, Enter runs the highlighted item, and the panel disappears with an announcement that the CSV export has started. Near the bottom of the viewport the panel opens upward instead of down, and its width lines up with the trigger rather than with the window.",
+  "summary": "Actions belong in a menu and values belong in a select. The trigger has to admit whether it is open, and the result of an item has to be announced, because a menu that closes in silence looks like nothing happened.",
+  "prompts": {
+    "vague": "Add a dropdown to that button. Click it, a few options appear, then they go away again.",
+    "precise": "Goal: an export menu with three formats. Boundaries: three items only, keyboard navigation, closes on an outside press, no library. Acceptance: the trigger exposes its open state; arrow keys reach every item; choosing one closes the menu and reports the result; Escape closes it and returns focus to the trigger."
+  },
+  "points": [
+    {
+      "title": "The trigger has to admit whether it is open",
+      "body": "A menu button that looks pressed, or does not, is the only signal many readers get, so the open state has to live in the markup rather than in a class that only paints. aria-expanded on the trigger carries it to a screen reader, a chevron turns, and both change together because they come from the same value. Without it the control is a button that may or may not have done something, and that is the worst of the states it could be in."
+    },
+    {
+      "title": "Actions go in a menu, values go in a select",
+      "body": "A menu item is a command: pick it, something happens, and the menu closes because there is nothing left to do with it. A select is a form field: the choice becomes part of what gets submitted, and the control stays on screen holding the current value so it can be changed or read back. Building a value picker out of menu items loses the form semantics and the keyboard behaviour that come with them, and building a command list out of a select leaves a field that submits nothing and never closes."
+    },
+    {
+      "title": "Closing in silence is not closing",
+      "body": "When the panel vanishes after a press, the reader who can see the new file appear knows it worked, and the reader who cannot is told nothing at all. Confirming where the action happened, one line saying the CSV export has started, closes that loop with a sentence. The same line doubles as the record for the person who pressed the wrong item and now has to find out what they just did, which is a question the menu itself can no longer answer."
+    }
+  ],
+  "flow": {
+    "title": "One menu, four moments",
+    "steps": [
+      {
+        "label": "Open it",
+        "caption": "A press on the trigger opens the panel and reports the state."
+      },
+      {
+        "label": "Move through it",
+        "caption": "Arrow keys walk the items and the highlight follows."
+      },
+      {
+        "label": "Run one",
+        "caption": "Enter runs the item, closes the panel and reports the result."
+      },
+      {
+        "label": "Leave it",
+        "caption": "Escape or an outside press closes it and returns focus."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What separates a dropdown menu from a select box, underneath the styling?",
+    "options": [
+      "A menu runs commands and a select picks a value",
+      "A menu holds fewer options than a select does",
+      "There is no real difference, only styling"
+    ],
+    "answer": 0,
+    "explain": "The two controls sit on different sides of a line: a menu item is a command that acts and closes the panel, while a select is a form field whose chosen value stays in the form and gets submitted. \"A menu holds fewer options than a select does\" describes a habit rather than a difference, since a menu of two items and a select of two items still behave nothing alike, and an export menu with twenty entries is as much a menu as one with three. \"There is no real difference, only styling\" is the assumption that produces a menu built out of select markup, which loses keyboard handling, the announced open state and the form semantics in one move."
+  }
+}

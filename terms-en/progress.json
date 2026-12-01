@@ -1,0 +1,56 @@
+{
+  "slug": "progress",
+  "question": "An upload sits at 99 percent and stops moving. What went wrong, and how would you tell?",
+  "definition": "A progress bar shows how much of a task is done, either as a measured value or as an indeterminate sign of work.",
+  "example": "A file upload counted in bytes: the width of the bar is the transferred bytes over the total bytes, so it moves because data arrived rather than because time passed. While the server processes the file the bar becomes a looping animation with no number on it, since nothing at that point knows how long it will take. If the transfer dies, the bar stops where it was and says so, which is the one thing that separates a failed upload from a slow one.",
+  "summary": "Count bytes when the total is known, animate without a number when it is not, expose the value to assistive tech, and stop in place with a message on failure.",
+  "prompts": {
+    "vague": "Add a progress bar for me, and make it move.",
+    "precise": "Goal: a progress bar for the upload. Boundaries: the determinate form only, the percentage computed from bytes, no invented numbers. Acceptance: the value can be read out, completion gives a result, the unknown stages show an animation instead of a figure, assistive tech receives the value, and a failure stops the bar where it was with an error."
+  },
+  "points": [
+    {
+      "title": "A stuck 99 percent is usually fictional",
+      "body": "Progress estimated from stages rather than from the work itself has to guess, and the guesses are worst at the end, so the bar crawls into the nineties and waits there while the last large chunk finishes. Byte counters do not guess: transferred over total is a division, and it lands at 100 when the last byte lands. Where the transfer is genuinely not the whole story, the honest answer is to end the determinate bar at its last real value and switch the bar to the indeterminate form for the wait that follows."
+    },
+    {
+      "title": "Unknown duration means no number",
+      "body": "Some work has no measurable total, and a percentage invented for it is a promise the interface cannot keep. A looping animation says work is happening and says nothing about when it will finish, which is exactly what is known. The invented number buys a few seconds of reassurance and then costs the visitor's trust in every other bar on the site, since a bar that stopped at 99 once is a bar nobody believes later."
+    },
+    {
+      "title": "The value has to be readable",
+      "body": "A coloured bar is a picture of a number, and a picture is not a value: a screen reader has nothing to announce unless the current value is exposed on the element, which is what makes the control report sixty percent when it reaches sixty. The visual and the exposed value come from the same source, so they can never disagree. That also makes the bar testable without looking at it, since the number can be read out at any point of a run."
+    }
+  ],
+  "flow": {
+    "title": "One upload, start to failure",
+    "steps": [
+      {
+        "label": "Start at zero",
+        "caption": "The task is created and the value begins empty."
+      },
+      {
+        "label": "Advance on real work",
+        "caption": "Bytes transferred over total bytes, updated as data arrives."
+      },
+      {
+        "label": "Finish with a result",
+        "caption": "Reaching the end shows an outcome rather than just a full bar."
+      },
+      {
+        "label": "Stop in place on failure",
+        "caption": "The bar keeps its value and the error is written next to it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The task has no known duration. How should the bar behave?",
+    "options": [
+      "Loop an animation to show work in progress",
+      "Pick a percentage and keep raising it",
+      "Show nothing until the task returns"
+    ],
+    "answer": 0,
+    "explain": "A looping animation is the honest form when the total is unknown: it claims work and claims no deadline. Pick a percentage and keep raising it invents a schedule, which is what produces the crawl into the nineties and the loss of trust that follows when the number stops. Show nothing until the task returns leaves a frozen screen that a visitor cannot tell apart from a crash, so they reload and start the work again."
+  }
+}

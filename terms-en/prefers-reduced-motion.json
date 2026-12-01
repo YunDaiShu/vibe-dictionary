@@ -1,0 +1,56 @@
+{
+  "slug": "prefers-reduced-motion",
+  "question": "An entrance animation makes some people dizzy. How does the page find out, short of telling them to endure it?",
+  "definition": "Reduced motion is a system setting that an interface is expected to read and answer by softening or replacing its animation.",
+  "example": "A card that slides up 24 pixels over 320 milliseconds is the house style. With the setting on, the same card appears with no transform and a 120 millisecond fade, the progress bar drops its moving stripes for a solid fill, and the parallax keeps 8 pixels of travel. Nothing is missing: the content and the ways in are all still there, which is the point. The setting asks for less movement, not for a page that has stopped responding.",
+  "summary": "Replace displacement with a fade or a colour change, keep every piece of information outside the animation, and never answer the setting by switching the interface off.",
+  "prompts": {
+    "vague": "The animations look good, who really goes and turns that system switch on?",
+    "precise": "Goal: make the whole site respect the reduced motion setting. Boundaries: degrade the animation only, remove no content and no feature, and add no switch that kills all motion. Acceptance: with the setting on, displacement stays under 10 pixels, nothing becomes invisible because an animation stopped, and changing the setting takes effect without a reload."
+  },
+  "points": [
+    {
+      "title": "Movement is the part that hurts",
+      "body": "Slides, scaling, parallax and spinning carry the view through space, and that is the class of motion that triggers vestibular discomfort. Fades, colour transitions and opacity changes convey the same state change without moving anything, which is why the fix is a substitution rather than a deletion. Drop the transform to none and keep the fade, and the page still says the card has arrived while the visitor stops being carried across the screen."
+    },
+    {
+      "title": "Do not switch everything off",
+      "body": "Deleting all animation sounds like compliance and reads as a broken product: the progress bar freezes, the skeleton blocks sit there unmoving, and the visitor cannot tell a quiet page from a hung one. The setting asks for less movement, not for silence. Solid fills instead of flowing stripes, a static skeleton with a line of text beside it, an instant state change with a visible result. The feedback survives, the movement does not."
+    },
+    {
+      "title": "Nothing may live only inside the animation",
+      "body": "A success message written into the callback that fires when a transition ends disappears the moment the transition is dropped or shortened to nothing, and the reduced motion setting is exactly the condition that finds it. Any animation is decoration on top of a state that exists on its own: the text is in the document because the state says so, and the animation merely arrives late. This rule costs nothing to follow and is the one the setting tests first."
+    }
+  ],
+  "flow": {
+    "title": "One setting, four layers of motion",
+    "steps": [
+      {
+        "label": "Read the preference",
+        "caption": "The media query answers reduce before anything animates."
+      },
+      {
+        "label": "Drop the displacement",
+        "caption": "Transforms go to none, since travel is the part that hurts."
+      },
+      {
+        "label": "Keep the end state visible",
+        "caption": "Whatever the animation revealed is on screen either way."
+      },
+      {
+        "label": "A site switch follows along",
+        "caption": "A local toggle may add motion, never override the system."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The visitor has reduced motion switched on. What is the right response?",
+    "options": [
+      "Play as usual, animation does not affect anyone",
+      "Swap displacement for a fade and keep all the content",
+      "Remove every animation so that nothing moves"
+    ],
+    "answer": 1,
+    "explain": "The setting is about avoiding the discomfort of movement, so the movement goes and the state change stays. Play as usual, animation does not affect anyone ignores a preference the operating system is relaying on the visitor's behalf, and it is the one setting they had to go and find. Remove every animation so that nothing moves overcorrects into a page where a loading skeleton and a frozen progress bar look identical to a crash, which costs more than the animation did."
+  }
+}

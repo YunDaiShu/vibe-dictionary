@@ -1,0 +1,56 @@
+{
+  "slug": "notification",
+  "question": "When should a system message interrupt, and when should it wait quietly in a corner?",
+  "definition": "A notification reports something the reader needs to know, more formally than a toast, and it can carry its own actions.",
+  "example": "A new comment arrives and a card appears in the corner with a line of the comment and two buttons, view and close. It stays for 10 seconds, can be closed by hand at any point, and keyboard focus never leaves the field that was being typed in. The same words travel to a screen reader through a live region, so the announcement arrives whether or not anyone is looking at that corner.",
+  "summary": "Interrupt only for what the reader needs to know, keep focus where it was, and always offer three exits: open it, close it, or let it go on its own.",
+  "prompts": {
+    "vague": "Add a message alert that pops up whenever something new comes in, so people notice it.",
+    "precise": "Goal: one notification for a new comment. Boundaries: a single notification, manually closable, no library, no sound. Acceptance: keyboard focus does not move when it appears; the text is readable at a glance; there is a way to open it and a way to close it; it disappears on its own and can also be dismissed by hand; the content reaches a screen reader."
+  },
+  "points": [
+    {
+      "title": "Interruption is a budget",
+      "body": "Every message that appears is a claim on attention, and a system that makes that claim for routine successes teaches its readers to dismiss everything without reading, including the one that mattered. A reply, a finished job and anything with a deadline are worth the interruption; saved and copied are not, and they belong in a line that fades on its own. Splitting the two is the whole job, because a loud channel that is loud about everything is a channel nobody listens to."
+    },
+    {
+      "title": "It must not take the keyboard",
+      "body": "A notification that takes focus lands in the middle of a sentence someone is writing, and the next keystroke goes into the card instead of the text. Focus stays where it was, the card appears beside the work rather than over it, and a polite live region carries the same words to a screen reader without cutting into what is being read aloud. Two channels, one message, and nothing in progress gets interrupted to deliver it."
+    },
+    {
+      "title": "Three exits, or it is a sticker",
+      "body": "A card with no close button sits on the screen until the timer runs out, which is the behaviour of a note stuck to a monitor rather than of an interface. Opening, dismissing and expiring cover the reader who acts now, the one who has decided not to, and the one who never looked. Keep the automatic expiry even with a close button present, because a stack of cards somebody forgot to dismiss is a page with no room left on it."
+    }
+  ],
+  "flow": {
+    "title": "One notification from trigger to gone",
+    "steps": [
+      {
+        "label": "Something happens",
+        "caption": "An event worth telling the reader about, not every event."
+      },
+      {
+        "label": "It appears",
+        "caption": "A corner card, arriving without touching the keyboard focus."
+      },
+      {
+        "label": "It waits",
+        "caption": "About 10 seconds, enough to read a line and decide."
+      },
+      {
+        "label": "It leaves",
+        "caption": "By timer, by the close button, or by being opened."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What makes a notification different from the light message that reports a save?",
+    "options": [
+      "A notification only differs from a toast in colour",
+      "A notification carries actions and holds a real event",
+      "A notification always opens in the middle of the screen"
+    ],
+    "answer": 1,
+    "explain": "The difference is what the message is for: a notification reports an event the reader needs to know about and offers the next step inside itself, which is why it can hold a view button and a close button and stay until it is dealt with. \"A notification only differs from a toast in colour\" reduces a difference in weight and interaction to styling, and the two controls then get built from the same component with the same missing actions. \"A notification always opens in the middle of the screen\" describes a dialog, which blocks the page and demands an answer, and turning a passing event into a modal is how a routine comment starts interrupting real work."
+  }
+}

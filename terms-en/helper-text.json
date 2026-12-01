@@ -1,0 +1,56 @@
+{
+  "slug": "helper-text",
+  "question": "That small line under an input: is it a hint, or is it an error message?",
+  "definition": "Helper text sits under a field all the time, stating the required format and the consequence of filling it in.",
+  "example": "Under the phone field, permanently: used for the code, never shown publicly. When the entry is wrong, the same line becomes the phone number should be 11 digits, currently 8, and the border turns with it inside 300 milliseconds, so one sentence and one outline land in the same place.",
+  "summary": "One line in one slot: the rule is always there, the error replaces it in place, and both are bound to the field for a screen reader.",
+  "prompts": {
+    "vague": "Just put a hint under the input, nobody reads those anyway.",
+    "precise": "Goal: helper text for the five fields of a sign-up form. Boundaries: hints and errors only, no live scoring, one line per field. Acceptance: the hint is permanent and an error replaces it instead of adding a second line; the error states the actual rule; text and border change together; the text is attached with describedby."
+  },
+  "points": [
+    {
+      "title": "One slot, one sentence",
+      "body": "A hint and an error stacked in the same slot force the reader to work out which of the two is current, and the answer is not visible from the words alone. Replace in place instead: same position, same line height, so the form does not move by a line the instant validation fires. A form that jumps under the cursor is a form where the next click lands somewhere else."
+    },
+    {
+      "title": "Write the rule, not a verdict",
+      "body": "Format error says nothing a user can act on, so the next attempt has the same shape and the same failure. The phone number should be 11 digits, currently 8 carries the rule and the gap in one line, which turns three attempts into one. Naming the current value is the part that is usually left out, and it is the part that answers how far off am I."
+    },
+    {
+      "title": "Bind it to the field",
+      "body": "Visually attached and semantically unrelated is the common miss: the line is under the box on screen, and a screen reader announces the box as an unlabelled text field. aria-describedby points from the input at the help text, so the sentence is read when the field takes focus, and in the error state aria-invalid marks the field as well, so nobody has to go hunting for the line."
+    }
+  ],
+  "flow": {
+    "title": "Four ways to write one line",
+    "steps": [
+      {
+        "label": "Hint on standby",
+        "caption": "The format and the consequence, written while nothing is wrong."
+      },
+      {
+        "label": "Error replaces it",
+        "caption": "Same slot, same height, a different sentence."
+      },
+      {
+        "label": "State the rule",
+        "caption": "11 digits, and you have 8, rather than the entry is invalid."
+      },
+      {
+        "label": "Attach to the field",
+        "caption": "Read out when the field is reached, not left floating."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An error appears while the permanent hint is still under the field. What belongs there now?",
+    "options": [
+      "Keep the hint and add the error as a second line below it",
+      "Drop the text entirely and let a red border carry the message",
+      "Replace the hint in place, keeping the same position and height"
+    ],
+    "answer": 2,
+    "explain": "Keep the hint and add the error as a second line below it pushes the form down a line and leaves two sentences competing to describe the same field. Drop the text entirely and let a red border carry the message throws away the only part that can say what to change, and colour alone reaches a reader with a colour vision deficiency with nothing at all. Replacing in place keeps the layout still and leaves exactly one sentence that is true right now."
+  }
+}

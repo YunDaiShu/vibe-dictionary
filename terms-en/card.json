@@ -1,0 +1,56 @@
+{
+  "slug": "card",
+  "question": "When does a block of information belong inside a card, and when should it just sit on the page?",
+  "definition": "A card is a bounded container for one group of related content and actions, treated as a single unit.",
+  "example": "A dictionary entry drawn as a card: a heading, a one-line description, a small demo. The whole card opens the detail page and a save button in the corner takes its own press, so the two actions never compete for the same tap. The heading is an h3 because the section above it is an h2, chosen from the page outline rather than from the size that looked good. A hairline border and a shadow faint enough to almost disappear are all that separate it from the page.",
+  "summary": "One group of content, one primary action, a couple of secondary ones, and a boundary that reads as a single object. Stretch the main link across the card, lift secondary buttons above it, and take the heading level from the page outline.",
+  "prompts": {
+    "vague": "Make me a card. It just needs a title and a description, and please make it look nice.",
+    "precise": "Goal: one card whose whole surface opens the detail page. Boundaries: a single main link plus one save button, no nested links, no second clickable region in the body. Acceptance: the card opens from a press anywhere on it; the save button still takes its own press; the heading level matches the page outline; the border and shadow stay quiet enough to read as one object."
+  },
+  "points": [
+    {
+      "title": "A stretched link, never a link inside a link",
+      "body": "If the whole card opens something, the body must not hold other links: an anchor cannot contain an anchor, the parser breaks the markup apart, and a screen reader is left with a nesting that no longer matches anything. The reliable pattern is one real link on the title, stretched over the card with a pseudo-element pinned at inset 0, while the save button sits at z-index 2 and keeps receiving its own presses. Two actions, two hit areas, one card."
+    },
+    {
+      "title": "A shadow marks a layer, not a mood",
+      "body": "The card needs to separate from the page, and a border plus a shadow shallow enough that nobody notices it at first does that job. Push the shadow until it is obvious and every card starts hovering off the surface, the page reads as a pile of stickers, and the one element that really is raised, a dragged row or an open menu, has no headroom left to claim. Reserve the weight for things that move."
+    },
+    {
+      "title": "The heading level comes from the page",
+      "body": "A card title looks right at eighteen pixels, and picking h4 because it renders at that size breaks the document outline that a screen reader user navigates by. Walk the page instead: a section heading is an h2, so a card inside that section is an h3, and the size comes from a class rather than from the tag. Skipping to h4 costs nothing visually and quietly removes the card from the structure someone was using to find it."
+    }
+  ],
+  "flow": {
+    "title": "What a card is made of",
+    "steps": [
+      {
+        "label": "Title",
+        "caption": "One line saying what this is, at the right heading level."
+      },
+      {
+        "label": "Description",
+        "caption": "The detail the title had no room for, not a repetition of it."
+      },
+      {
+        "label": "Primary action",
+        "caption": "The stretched link, covering the whole card with one hit area."
+      },
+      {
+        "label": "Secondary action",
+        "caption": "The save button, lifted above the link and pressed on its own."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A card opens on click and also carries a save button. Where does the save button go?",
+    "options": [
+      "Put the secondary button inside the main link",
+      "Lift the secondary button above the stretched link",
+      "Drop the stretched link and make the card a button"
+    ],
+    "answer": 1,
+    "explain": "A pointer landing on the save button has to reach the save button, and a real link sitting on top of the card would swallow it, so the secondary control needs a higher stacking position than the stretched link, which is what a z-index of 2 on that button buys. \"Put the secondary button inside the main link\" produces markup the parser will tear apart, because an anchor cannot contain another anchor, and the two controls end up either invalid or merged into a single target that a screen reader announces as one link with the wrong name. \"Drop the stretched link and make the card a button\" trades a nested-link bug for a worse one: a button element cannot hold a link, so the save control becomes a button inside a button, and the card stops being a link that can be opened in a new tab, copied, or reached by the browser's own link navigation."
+  }
+}

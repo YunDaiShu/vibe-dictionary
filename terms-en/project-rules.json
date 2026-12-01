@@ -1,0 +1,56 @@
+{
+  "slug": "project-rules",
+  "question": "When an agent edits code, how do I stop it from redesigning the architecture or slipping in extras?",
+  "definition": "Project rules constrain what an agent may do inside a repository, and they live in a config file that loads with every session.",
+  "example": "The rules say read the rules file before touching a component, and never edit a test assertion. The agent walks the file before each edit. There is one file at the repository root, one entry point, read by the agent and by people. A rule change goes through review, and a rule change means re-running the check script.",
+  "summary": "A rule has to be checkable, a ban has to carry its reason, and fifty hard rules beat a hundred soft ones.",
+  "prompts": {
+    "vague": "Write me a few rules so the agent stops doing whatever it likes in this repo.",
+    "precise": "Goal: a rule set that constrains an agent's work in this repository. Boundaries: hard rules only, no new tooling, one entry point. Acceptance: every rule can be verified by a script; each ban states its reason; the set stays under fifty rules; a violation makes the check fail."
+  },
+  "points": [
+    {
+      "title": "A rule you cannot check is a wish",
+      "body": "Code should be good cannot be verified, so it can be ignored for free. Run node tools/check.mjs after every edit can be verified: a violation comes back as a failing exit code. The check script is what gives a rule teeth. Without it the file still reads like a requirement, which is worse than a suggestion, because nobody treats it as one."
+    },
+    {
+      "title": "Write the reason next to the ban",
+      "body": "Every ban should carry its because. Ban the edit, then say what the edit would cost: an assertion changed to match a bug hides the bug for good. A rule with a motive is much harder to route around cleverly, because the shortest path that satisfies the letter of the rule usually fails the reason. A list of bare prohibitions invites exactly that path."
+    },
+    {
+      "title": "Fifty hard rules, not a hundred soft ones",
+      "body": "Under fifty, every line is a constraint someone can hold in mind. A hundred soft suggestions is the same as none: the agent cannot weigh them, a reviewer cannot either, and the file turns into background noise that gets read as enthusiasm rather than law. Few and hard survives contact with a real diff; many and soft survives nothing."
+    }
+  ],
+  "flow": {
+    "title": "How one rule takes effect",
+    "steps": [
+      {
+        "label": "Write it",
+        "caption": "State the rule so a script can decide whether it was broken."
+      },
+      {
+        "label": "Load it",
+        "caption": "The file sits in config, so every session starts with it."
+      },
+      {
+        "label": "Follow it",
+        "caption": "The agent reads the rules before the first edit, not after."
+      },
+      {
+        "label": "Check it",
+        "caption": "A failing check is the verdict; the review is only the second opinion."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which property makes a project rule actually bind an agent?",
+    "options": [
+      "Rules long enough to cover every edge case",
+      "A rule that a script can verify and fail on",
+      "Rules rewritten from scratch each week"
+    ],
+    "answer": 1,
+    "explain": "Rules long enough to cover every edge case grow the wrong way: the longer the file, the less of it anyone holds, and length says nothing about whether a violation is detectable. Rules rewritten from scratch each week trade one strength for churn, since a rule written last Monday has not yet met a diff it might have caught. What binds is verifiability. node tools/check.mjs either passes or it does not, and a rule with a failing exit code behind it cannot be talked around."
+  }
+}

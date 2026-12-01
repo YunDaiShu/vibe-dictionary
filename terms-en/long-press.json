@@ -1,0 +1,56 @@
+{
+  "slug": "long-press",
+  "question": "Hold a message on a phone and a menu appears. How long is too long, and how short is too short?",
+  "definition": "A long press is a hold of roughly 500 milliseconds that triggers a secondary action, and it needs a threshold, visible progress and an escape.",
+  "example": "Hold one message in a thread for 500 milliseconds and it lifts slightly while a menu offers copy, forward and delete. Move the finger more than 10 pixels before the timer finishes and the press is cancelled as the list starts scrolling, so a reader flicking through a conversation does not delete something on the way past. The same three items are reachable from a right-click or from Shift and F10 on a desktop.",
+  "summary": "Around 500 milliseconds with something visible happening, a 10-pixel tolerance that hands the gesture back to scrolling, and an equivalent entry point on a desktop where holding a mouse button means nothing.",
+  "prompts": {
+    "vague": "Long press should open the menu. A second or so sounds about right, does it not?",
+    "precise": "Goal: a long-press menu on a message list. Boundaries: one message at a time, copy, forward and delete only, no multi-select, threshold fixed at 500 milliseconds. Acceptance: something visible happens during the hold; moving past 10 pixels cancels it; releasing outside the menu closes it; the same items open from a keyboard and from a right-click."
+  },
+  "points": [
+    {
+      "title": "500 milliseconds is where the hand lands",
+      "body": "300 is too eager: a scroll that begins with a firm thumb fires the menu before the list has moved, so the reader gets a menu where they meant to flick. 1000 is too slow: nothing appears, the reader decides the press did nothing, and the menu opens after they have lifted off. Around 500 milliseconds, with something visible during the hold, a light lift or a deepening shadow, is short enough to feel like a response and long enough to be deliberate."
+    },
+    {
+      "title": "A drifting finger means the reader changed their mind",
+      "body": "Once the hold starts, a small slide usually means the intent has turned into a scroll, and a timer that ignores it keeps a promise made to a reader who is no longer there. A tolerance of about 10 pixels absorbs the tremor of a thumb resting on glass while staying small enough that a real swipe breaks it immediately. Cancelling is not a failure state; it is how two gestures share the same rectangle of screen without either of them misfiring."
+    },
+    {
+      "title": "A desktop needs the same menu somewhere",
+      "body": "Holding a mouse button has no meaning, and a keyboard has no equivalent of pressure, so a feature built only on touch leaves two kinds of reader without the commands entirely. The context menu on right-click and the one on Shift and F10 already exist for exactly this purpose, and pointing both at the same list of items costs one handler. Without that, a menu that works beautifully on a phone reads as a missing feature for the same account in a browser."
+    }
+  ],
+  "flow": {
+    "title": "The life of one press",
+    "steps": [
+      {
+        "label": "Press and start counting",
+        "caption": "500 milliseconds on one message, with no scrolling yet."
+      },
+      {
+        "label": "Show progress",
+        "caption": "A small lift or a shadow, so the hold feels alive."
+      },
+      {
+        "label": "Cancel on drift",
+        "caption": "Past 10 pixels the gesture becomes a scroll again."
+      },
+      {
+        "label": "Open, or use the desktop route",
+        "caption": "Menu on release, same items from right-click or F10."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In the middle of a long press, the finger slides past the tolerance. What should happen?",
+    "options": [
+      "Keep counting and open the menu on release",
+      "Show a prompt asking what the reader meant",
+      "Cancel the press and hand the gesture to scrolling"
+    ],
+    "answer": 2,
+    "explain": "The slide is the reader telling the interface that the intent changed from holding to moving, so the honest response is to stop the timer and let the list move, which is the only arrangement where both gestures can live on one screen. \"Keep counting and open the menu on release\" delivers a menu in the middle of a flick, which is how a reader ends up deleting the row they were trying to scroll past. \"Show a prompt asking what the reader meant\" replaces a gesture that was working with a question, and a question in the middle of a scroll costs more attention than the menu would have."
+  }
+}

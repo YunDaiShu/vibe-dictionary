@@ -1,0 +1,56 @@
+{
+  "slug": "cursor",
+  "question": "A hand here, a text bar there, a blocked circle somewhere else. What is the pointer telling the visitor?",
+  "definition": "The cursor is the pointer shape shown on hover, and it advertises what the thing underneath will do.",
+  "example": "Four controls in a row. A link shows a hand, a search field shows a text bar, a drag handle shows grab until it is being dragged and grabbing while it moves, and a greyed button shows the blocked circle. None of that is decoration. Each shape is a claim about what happens on a click, and the greyed button is the one that has to change its shape, because a hand over a control that does nothing is a promise the interface made and did not keep.",
+  "summary": "Three shapes cover nearly everything: the hand for clickable, the text bar for typable, the blocked circle for unavailable, with the system cursors left as they are.",
+  "prompts": {
+    "vague": "Tidy up the mouse styles for me.",
+    "precise": "Goal: one cursor rule for the whole interface. Boundaries: three cursor kinds only, no library, no custom pointer images. Acceptance: clickable elements show the hand, text areas show the text cursor, disabled controls show the blocked cursor, no image cursor is used, and nothing changes on a touch screen."
+  },
+  "points": [
+    {
+      "title": "A cursor is a claim about the click",
+      "body": "The pointer sits exactly where the visitor is about to act, which makes it the most specific hint on the page and the cheapest to get right. Hand means a click does something, text bar means a click places a caret, blocked circle means nothing will happen. When the shape disagrees with the behaviour, the visitor learns to stop trusting the pointer, and every hover on that page becomes something to verify rather than something to read."
+    },
+    {
+      "title": "Disabled means a different shape",
+      "body": "The hand is bound to clickable, so a disabled control that still shows it is telling the visitor to press something that will not answer. Switching to the blocked circle makes the refusal visible before the attempt, which is a small kindness that saves a wasted click and a doubt about whether the click registered. The visual greyed state and the cursor have to change together: one without the other is a control arguing with itself."
+    },
+    {
+      "title": "Leave the system shapes alone",
+      "body": "A custom pointer image arrives late, may not match the visitor's screen density, and has to be recognised before it can be used, which is a cost paid on every hover for a look nobody asked for. The built-in set is a language people already speak. Cases that genuinely need a custom shape are rare, and where one is unavoidable, it still has to keep the meaning of the shape it replaces."
+    }
+  ],
+  "flow": {
+    "title": "One hover, three outcomes",
+    "steps": [
+      {
+        "label": "The pointer arrives",
+        "caption": "The visitor is over one element, and only one."
+      },
+      {
+        "label": "Read the affordance",
+        "caption": "Clickable, typable, draggable or unavailable."
+      },
+      {
+        "label": "Show the matching shape",
+        "caption": "Hand, text bar, grab or blocked circle."
+      },
+      {
+        "label": "Touch has none of this",
+        "caption": "A finger has no hover, so nothing may depend on it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A button is disabled and cannot be pressed. What should the pointer show over it?",
+    "options": [
+      "The hand, because it is still a button element",
+      "The text bar, because the button carries a label",
+      "The blocked circle, matching the greyed state"
+    ],
+    "answer": 2,
+    "explain": "The pointer should agree with the outcome, and here the outcome is that nothing happens, which is what the blocked circle says. The hand, because it is still a button element confuses the markup with the behaviour: what an element is in the document does not change what a click will do, and the visitor reads the pointer rather than the source. The text bar, because the button carries a label mistakes a label for editable text, and would suggest a caret placement in a control that accepts no typing at all."
+  }
+}

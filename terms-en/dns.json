@@ -1,0 +1,56 @@
+{
+  "slug": "dns",
+  "question": "We moved the site to a new server, and some people still reach the old one. How long does that last, and can I hurry it?",
+  "definition": "DNS resolution turns a name into an address, and every layer that performs it keeps a copy of the answer for a while.",
+  "example": "Run nslookup -debug -type=A developer.mozilla.org twice. Under ANSWERS the ttl read 595, and twenty-five seconds later the same command read 570. That number is a countdown on a copy already sitting in a cache, not the value anybody typed into a control panel. It is also why the question of how long a change takes has no single answer: the wait is whatever time remains on each copy that somebody is still holding.",
+  "summary": "TTL is how long a record may stay cached, not a promise about when the whole internet will see a change; to shorten the window, lower it a full old cycle before the switch.",
+  "prompts": {
+    "vague": "We changed the server IP and some users still land on the old one. How long do we wait, and can we nudge it along?",
+    "precise": "Goal: explain why old and new addresses coexist after a change. Boundaries: the DNS layer only; no server reconfiguration; no promise that a change is instant. Acceptance: the relationship between the cache layers and the TTL is described; the order of operations for lowering the TTL in advance is given; the reason no update can be forced on every user is stated."
+  },
+  "points": [
+    {
+      "title": "Lower the TTL before the move, not during it",
+      "body": "Measure first: nslookup -debug -type=A <your domain>, and read the ttl line under ANSWERS. It is a remaining lifetime, so run the same command twenty-odd seconds later and watch it fall. Treat that number as the shortest wait rather than the number configured in the panel, because a large ttl means a cache pulled the record fresh a moment ago, and lowering the setting on the authoritative server at that instant only restarts a countdown nobody downstream is watching."
+    },
+    {
+      "title": "There is more than one cache, and none of them is named",
+      "body": "RFC 1035 defines the field as the time interval that the resource record may be cached before the source of the information should again be consulted, and adds that a zero value may only be used for the transaction in progress and must not be cached. Not one cache is named in that definition, which is the whole difficulty: the browser, the operating system resolver and the recursive resolver each keep a legal copy of the same value. A single lookup travels from the machine out to the authority, and any layer holding an unexpired copy answers with the old address."
+    },
+    {
+      "title": "The TTL is a ceiling, not a guarantee",
+      "body": "Lowering the TTL on the day of the switch is the common mistake and the hardest to see while it is happening: the control panel returns the new value immediately, while copies already in circulation keep counting down from the old one, because nothing discards a copy early out of politeness. On the real timeline one user is through in ten minutes and another is still failing the next day, and the only thing that differs is which layer each of them hit. The action that genuinely shortens the window is lowering the TTL one full old cycle before the switch and waiting for that cycle to finish."
+    }
+  ],
+  "flow": {
+    "title": "One lookup through four layers",
+    "steps": [
+      {
+        "label": "The browser cache",
+        "caption": "The browser checks its own recent answers before asking anyone."
+      },
+      {
+        "label": "The system resolver",
+        "caption": "The operating system and its local resolver keep a copy too."
+      },
+      {
+        "label": "The recursive resolver",
+        "caption": "A carrier or public resolver walks root, then top level, then authority."
+      },
+      {
+        "label": "The authoritative server",
+        "caption": "The only place holding the final answer, and the one that carries the TTL."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A day after the change, some people still get the old address. What is the most likely reason?",
+    "options": [
+      "The authoritative server refuses to store the new record",
+      "Browsers do not cache DNS at all",
+      "An old copy is still in some cache with time left on it"
+    ],
+    "answer": 2,
+    "explain": "The authoritative server refuses to store the new record puts the fault at the wrong end, since that is the server that was edited, and querying it directly returns the new address, which is how you know the change landed. Browsers do not cache DNS at all removes a layer that is very much present, and every layer dropped from the model makes the mixed reports harder to explain rather than easier. One old copy with time remaining accounts for both halves at once, the person who is through and the person who is not."
+  }
+}

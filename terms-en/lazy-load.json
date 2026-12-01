@@ -1,0 +1,56 @@
+{
+  "slug": "lazy-load",
+  "question": "An article with twenty images downloads all of them the moment it opens. Can they wait until I scroll near them?",
+  "definition": "Lazy loading defers a resource until it reaches the viewport, or gets close to it.",
+  "example": "Put loading=\"lazy\" on the images below the fold and they start downloading when they come near, not when the page opens. The first image stays eager, because it is the one the visitor is looking at. Every image keeps its width and height attributes so the browser reserves the box before the bytes arrive.",
+  "summary": "Scroll near it before downloading it, with the first screen left eager and every image given its size in advance.",
+  "prompts": {
+    "vague": "My pages have a lot of images and they all download on open, which is slow and expensive on mobile data. Can I load them as I scroll?",
+    "precise": "Goal: lazy load the images in a long list and the secondary modules below them. Boundaries: the first image on the first screen stays eager, no third-party library, and reserved dimensions so nothing jumps. Acceptance: request counts on first load before and after; later images requested as they scroll in; no layout shift."
+  },
+  "points": [
+    {
+      "title": "Never lazy load the first one",
+      "body": "The first image on the screen is very often the largest thing painted, which makes it the element that decides when the page looks ready. Deferring it delays exactly the measurement you were trying to improve, so the version that lazy loads everything scores worse on the thing it was meant to fix. The rule is one line: eager above the fold, lazy below it, and if the layout puts two images on the first screen then both of them are eager."
+    },
+    {
+      "title": "Reserve the box or expect a jump",
+      "body": "An image with no dimensions occupies nothing until it arrives, and then it pushes everything below it down while the reader is already looking at it. MDN puts it directly: explicit width and height are recommended for all images to avoid layout shift, and are especially important for lazy-loaded ones, precisely because a deferred image arrives late and late is when a shift is most disruptive. The size also feeds the browser's choice among candidates, so leaving it out costs two things at once rather than one."
+    },
+    {
+      "title": "Use the attribute before writing script",
+      "body": "loading=\"lazy\" is implemented by the browser, which means the trigger distance, the priority and the interaction with the back button are handled for you and keep improving without a release on your side. A hand-written observer has to decide all of that itself, and it keeps deciding it after the browser has moved on. Reach for script only where the attribute cannot help: a component that must not be fetched until it is clicked, or a module whose code, not just its image, should wait."
+    }
+  ],
+  "flow": {
+    "title": "Requests on the first screen",
+    "steps": [
+      {
+        "label": "Everything eager",
+        "caption": "Twenty images start at once and the first screen waits behind them."
+      },
+      {
+        "label": "Only the first screen eager",
+        "caption": "The rest carry loading=\"lazy\" and wait their turn."
+      },
+      {
+        "label": "Sizes declared",
+        "caption": "Width and height reserve the box so nothing moves later."
+      },
+      {
+        "label": "Modules can wait too",
+        "caption": "Charts and comment blocks load when the reader gets there."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does lazy loading most often introduce?",
+    "options": [
+      "Content jumping when an image without a reserved size arrives",
+      "Images that never load at all on a normal connection",
+      "A memory leak that grows while the page stays open"
+    ],
+    "answer": 0,
+    "explain": "'Content jumping when an image without a reserved size arrives' is the classic cost: the deferred image lands late and pushes everything below it while somebody is reading or reaching for a button. 'Images that never load at all on a normal connection' describes a broken setup rather than lazy loading, since the browser requests the image as soon as the threshold is crossed and the whole point is that it does load, just later. 'A memory leak that grows while the page stays open' belongs to observers and listeners that are never disconnected, which is a reason to prefer the native attribute, not a property of deferring the download."
+  }
+}

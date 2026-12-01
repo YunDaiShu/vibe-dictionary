@@ -1,0 +1,56 @@
+{
+  "slug": "image",
+  "question": "A product photo fails to load. Should the page show a broken image icon or something the reader can act on?",
+  "definition": "An image element shows visual content, which means it needs a text alternative, a failure state and a way to be viewed larger.",
+  "example": "A failed product photo leaves a placeholder frame with a reload button, so the reader knows the picture exists and can ask for it again. Pressing the photo opens it full size, Escape or a press on the overlay closes it, and arrow keys walk to the neighbouring shots instead of forcing a close and reopen for each one. The layer is a dialog, so focus stays inside it until it closes and then returns to the photo that opened it.",
+  "summary": "Alt text is the floor, a placeholder with a retry is the failure state, and a preview has to close as easily as it opens. A broken icon tells the reader nothing and a hidden image leaves a hole.",
+  "prompts": {
+    "vague": "Drop a few photos on the page, they should open bigger when clicked, and if one breaks let me retry it.",
+    "precise": "Goal: a product image component with a preview. Boundaries: single image plus preview, no library, no gallery reordering. Acceptance: every image has a text alternative; a failed load shows a placeholder and a retry; pressing the image opens a preview; Escape and an overlay press close it; a decorative image is skipped by the screen reader; the preview holds focus while open and returns it on close."
+  },
+  "points": [
+    {
+      "title": "The alt is the floor, not the finish",
+      "body": "Alt text is the part that survives everything else: it is what a screen reader says, what appears when the request fails, and what a search engine reads when the picture is invisible to it. Write it about the thing in the picture, leave it empty for pictures that only decorate, and one attribute does both jobs without a second mechanism. Everything else in this entry is a fallback built around a sentence that should already be right before any of it matters."
+    },
+    {
+      "title": "A failed image is a recoverable state",
+      "body": "The browser's broken icon is a rendering accident rather than a design, and it says nothing about whether the picture was worth waiting for. A placeholder frame with a retry button says three things at once: the picture belongs here, the request failed, and here is the way back. A full-width hole says only that something is broken, which is why treating failure as a state with its own look is what makes a weak connection survivable rather than embarrassing."
+    },
+    {
+      "title": "A preview that cannot close is a trap",
+      "body": "Opening a larger view is a real need on a phone, where the whole product is decided by a detail the thumbnail cannot show. A layer with no exit is the fastest way to make someone leave the page, so Escape, an overlay press and focus returned to the image that opened it cover the keyboard and the sighted case together. When six photos sit in a row, arrow keys move between them inside the open preview, because closing and reopening for each one is six times the work for the same look."
+    }
+  ],
+  "flow": {
+    "title": "From request to preview",
+    "steps": [
+      {
+        "label": "The request goes out",
+        "caption": "The browser asks for the file named in the markup."
+      },
+      {
+        "label": "It arrives",
+        "caption": "The picture fills its box without shifting the layout."
+      },
+      {
+        "label": "It fails",
+        "caption": "A placeholder and a retry replace it; the alt still reads."
+      },
+      {
+        "label": "It is opened",
+        "caption": "A press opens the preview as a dialog, closable two ways."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A product photo does not load. What is the best thing to leave in its place?",
+    "options": [
+      "Hide the image and leave the space empty",
+      "A placeholder frame with a reload button",
+      "The browser's broken image icon"
+    ],
+    "answer": 1,
+    "explain": "A placeholder holds the layout, states that a picture belongs here, and offers the one action that can fix it, so a slow connection becomes a second chance rather than a dead end. \"Hide the image and leave the space empty\" removes the evidence that anything is missing, which leaves a gap in the page and no way for the reader to ask for the picture again. \"The browser's broken image icon\" is the state that made the reader wonder whether the site was broken, and it carries neither the size of what is missing nor any action at all."
+  }
+}

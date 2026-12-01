@@ -1,0 +1,56 @@
+{
+  "slug": "hook",
+  "question": "Someone told me to add a hook here. What is a hook, and why can it not sit inside an if?",
+  "definition": "A hook is a function whose name starts with use and gives a function component state or lifecycle access.",
+  "example": "useState keeps a value between renders, useEffect runs the side effect after the render commits. Wrapping a subscription in a custom hook means two components can share that logic without sharing the code by copy and paste.",
+  "summary": "Those use-prefixed functions that let a plain function component hold state, and the reason their call order has to stay fixed.",
+  "prompts": {
+    "vague": "I put useState inside an if branch and now the data goes wrong sometimes and sometimes it throws about the number of hooks. How does that work and how should I write it?",
+    "precise": "Goal: move a conditional hook up to the top of the component and let the condition choose the returned value instead of choosing whether the hook runs. Boundaries: change the call site only, keep the behaviour, and do not wrap hooks in try/catch. Acceptance: renders stop throwing the hook order error on both branches; test each of the two starting conditions; confirm the error is gone."
+  },
+  "points": [
+    {
+      "title": "It recognises hooks by position",
+      "body": "Nothing on the call carries a name the framework could look up. State is matched to a hook by the order the calls happen in on each render, so the third hook on this render is handed the third slot from the last one. That is the entire mechanism, and it explains both the design and the failure: change the number or the order of calls between one render and the next and every slot after the change receives somebody else's value. The types still line up often enough that nothing throws, which is why the symptom is wrong data rather than a crash."
+    },
+    {
+      "title": "Top level, every time",
+      "body": "No hooks inside an if, a loop or a nested function, because all three make the call count depend on something that varies between renders. When a condition seems to be needed, the condition belongs inside the hook or in what the component returns, so the calls themselves stay unconditional. A guard that returns early before the hooks has the same effect as an if, and it is the version people write by accident when they add a loading check above a component body that already had hooks in it."
+    },
+    {
+      "title": "A custom hook is still a function",
+      "body": "Pulling a group of hooks into something named useSomething buys reuse of logic, not an exemption from the rule. The custom hook runs wherever it is called from, so its own calls land in the caller's sequence, and calling it conditionally moves the same problem one level up the stack. The naming convention exists to make that visible: a function starting with use is a signal to the linter and to the next reader that this call participates in the order, and that it may only be called from a component or from another hook."
+    }
+  ],
+  "flow": {
+    "title": "Why the call order has to hold",
+    "steps": [
+      {
+        "label": "First render",
+        "caption": "The calls are recorded in sequence, first to last."
+      },
+      {
+        "label": "A state update",
+        "caption": "The next render hands the saved values back in that same order."
+      },
+      {
+        "label": "One call skipped",
+        "caption": "Everything after the gap shifts up by one and reads the wrong slot."
+      },
+      {
+        "label": "The fix",
+        "caption": "Call at the top level and let the condition decide the values."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can useState not be called inside an if statement?",
+    "options": [
+      "It makes each render slower than calling it at the top",
+      "The browser rejects it as a syntax error before it runs",
+      "It breaks the call order that state is matched against"
+    ],
+    "answer": 2,
+    "explain": "'It breaks the call order that state is matched against' is the whole mechanism: one render with the branch taken and one without shifts every later hook by a slot, so values land on the wrong state. 'It makes each render slower than calling it at the top' mistakes a correctness rule for a performance one, and a hook that runs conditionally is not slower, it is reading the wrong slot. 'The browser rejects it as a syntax error before it runs' is wrong about who is objecting: it is valid syntax and it parses fine, and the complaint comes from the framework at render time, not from the parser."
+  }
+}

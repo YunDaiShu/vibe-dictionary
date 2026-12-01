@@ -1,0 +1,56 @@
+{
+  "slug": "command-palette",
+  "question": "One shortcut pops up a search box. How is that better than clicking through the menus?",
+  "definition": "A command palette is a keyboard-summoned overlay that searches the whole product, running a command or jumping to a page from a single input.",
+  "example": "Ctrl+K opens the palette, and typing export immediately lists Export as Markdown and Export as PDF with each shortcut beside its name. Enter runs the highlighted row, and Esc closes the overlay and puts focus back on the button that had it before, without scrolling the page to the top.",
+  "summary": "A command palette compresses a name you already know into one query and one Enter. The cost of each result belongs on its row, and focus has to go back where it came from.",
+  "prompts": {
+    "vague": "Can I just add a search box and call it a command palette, since both let you type?",
+    "precise": "Goal: build a global command palette with fuzzy matching and keyboard execution. Boundaries: executable commands and page jumps only, no content creation; at most 8 results on screen. Acceptance: Ctrl+K opens it from any page with focus in the input; arrow keys and Enter work; Esc returns focus to where it was; an empty result shows a written empty state."
+  },
+  "points": [
+    {
+      "title": "One entry point instead of a menu tree",
+      "body": "As a product grows its menus grow three levels deep, and finding one item costs three clicks. The palette serves the case where the user already knows what the feature is called: one query and one Enter, and an experienced user never looks away from the keyboard. This is a gain for people who know the vocabulary and no help at all to someone who does not, which is why the menu stays."
+    },
+    {
+      "title": "Put the cost on the row",
+      "body": "A command name on its own is not enough to choose with. Export as PDF followed by about 8 seconds helps more than either half alone, because the palette can lay shortcut, duration and blast radius side by side on one line and let the choice happen before the command runs rather than after."
+    },
+    {
+      "title": "The empty state is content",
+      "body": "Search for bulk delete, find nothing, and the panel should say there is no matching command and suggest export or switch theme, instead of leaving a blank rectangle. A blank panel reads as a broken palette, and the user's next move is usually to press the shortcut again, certain it did not register the first time."
+    }
+  ],
+  "flow": {
+    "title": "The path through a command palette",
+    "steps": [
+      {
+        "label": "Summon",
+        "caption": "One shortcut, available on any page."
+      },
+      {
+        "label": "Fuzzy match",
+        "caption": "A few characters are enough to hit the command."
+      },
+      {
+        "label": "Enter runs it",
+        "caption": "The highlighted row takes effect at once."
+      },
+      {
+        "label": "Focus returns",
+        "caption": "Closing puts focus back where it started."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The palette has just run a command. Where should focus land?",
+    "options": [
+      "The first input at the top of the page",
+      "The palette input, ready for the next command",
+      "Back on the element that opened the palette"
+    ],
+    "answer": 2,
+    "explain": "The first input at the top of the page resets the reader's position in the document, so a keyboard user working halfway down has to navigate back to where they were. The palette input, ready for the next command leaves a screen reader announcing that it is still inside an overlay which has closed. Returning focus to whatever opened the palette is what lets the keyboard carry on from the exact place it left."
+  }
+}

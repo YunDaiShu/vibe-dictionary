@@ -1,0 +1,56 @@
+{
+  "slug": "micro-frontend",
+  "question": "Three teams share one admin console and nobody can ship without waiting for the others. Should we split it up?",
+  "definition": "A micro frontend splits one application into pieces that are built, tested and released separately.",
+  "example": "The orders team changes its page and ships it the same afternoon, instead of waiting for the billing team to finish its build so the two can go out together. Both pieces mount inside the same shell, behind the same navigation and the same login.",
+  "summary": "Several teams releasing on their own schedule, assembled by a shell thin enough to stay out of their way.",
+  "prompts": {
+    "vague": "Three of our teams are stuck in one repository and every release means everyone waits. Can we split it?",
+    "precise": "Goal: decide whether to split and how fine the split should be. Boundaries: frontend decomposition only, backend interfaces untouched, and no splitting for its own sake. Acceptance: where the boundary between sub-apps sits; two common ways to mount them and what each costs; what happens when shared styles and the login state get copied into every piece."
+  },
+  "points": [
+    {
+      "title": "Split by release cadence",
+      "body": "The reason to split is who needs to ship alone, not which layer looks cleaner in a diagram. Teams that already release together, split into three applications, end up with three builds, three deployment pipelines and three times the cost of testing a change that crosses a boundary. The question to ask is what actually blocks a release today. If the answer is a shared build, the split addresses it. If the answer is a shared decision that takes a week, the split changes nothing and adds machinery."
+    },
+    {
+      "title": "One copy of the shared things",
+      "body": "Styles, the login state and the analytics call, copied into each sub-application, turn one change into three and one button into three slightly different buttons on the same screen. Collecting them into the shell or into a shared package is what decides whether the split survives its first year. The failure is gradual rather than loud: the drift starts with a padding here and a colour there, and by the time someone notices, the console looks like three products stitched together and nobody can say which copy is correct."
+    },
+    {
+      "title": "Keep the shell thin",
+      "body": "A shell that accumulates business logic grows back into the thing you split up to escape, and the waiting returns with it, because now every team's change touches the shared layer again. Routing, the login state and the mount point are the whole job. Everything that renders a screen belongs to a sub-application, even when it is small and even when it feels convenient, because a shell is the one piece nobody can release independently."
+    }
+  ],
+  "flow": {
+    "title": "One shell, several applications",
+    "steps": [
+      {
+        "label": "Keep a thin shell",
+        "caption": "Navigation, login and the mount point, with no business logic."
+      },
+      {
+        "label": "Build each piece alone",
+        "caption": "Its own repository, its own pipeline, its own release day."
+      },
+      {
+        "label": "Mount by route",
+        "caption": "The path decides which piece is loaded into the shell."
+      },
+      {
+        "label": "Collect what is shared",
+        "caption": "Styles, login and reporting exist once, not once per piece."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three teams share one console, all release on the same day, and the frontend is twenty thousand lines. What is the right call?",
+    "options": [
+      "Split it into three sub-applications now",
+      "Keep it as one application for the moment",
+      "Split the frontend into ten small services"
+    ],
+    "answer": 1,
+    "explain": "'Keep it as one application for the moment' follows from what the split is for: it solves teams waiting on each other, and these teams already ship together, so the split would add builds and cross-application testing without removing a single wait. 'Split it into three sub-applications now' produces exactly that overhead while the codebase is still small enough to hold in one head, and the boundaries would be guessed rather than observed. 'Split the frontend into ten small services' confuses the frontend with the backend; ten deployables in code this size mainly multiplies the coordination it was supposed to reduce."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "component-library",
+  "question": "Could we skip building our own pieces and just install a component library? The demo looked great.",
+  "definition": "A component library gives you reusable interface parts, and the price of that shortcut is that its styling and its release schedule now shape yours.",
+  "example": "Drop the library's modal in and it works the same afternoon. Then the design review asks for a 4 pixel radius instead of the library's 12, and the only way through is to override class names inside the component you did not write. The change ships, and it now sits between your stylesheet and the library's next major version.",
+  "summary": "A library is cheap at the default and expensive at the edges. Count how many of its components you expect to restyle before choosing, because every override is a coupling point that the next upgrade will test.",
+  "prompts": {
+    "vague": "The library's buttons and modals look fine. Can we just use them everywhere and stop arguing about our own components?",
+    "precise": "Goal: decide between a component library and a small in-repo set for this product, with the decision written down. Boundaries: no more than three components may need styling beyond a colour or spacing token; nothing may override a library's internal class names; behaviour changes count as customisation. Acceptance: the list of components we would restyle and how deeply; the upgrade path for each override; a rule for which components stay in the library and which get written here."
+  },
+  "points": [
+    {
+      "title": "Look at how deep the customisation goes",
+      "body": "If the design sits close to the library's defaults, taking it is the better deal by a wide margin, since a working modal in an afternoon beats a week of one. Once nearly every component needs its padding, its radius and its open animation changed, the library stops being a shortcut and becomes a set of defaults to fight. The question to answer before choosing is not whether the library is good, it is how far from it the design actually is."
+    },
+    {
+      "title": "An override is a coupling",
+      "body": "Reaching into a component's internal class names to change how it looks makes your stylesheet depend on markup you do not own and cannot see in review. Each override works until the release that renames a wrapper, and then they fail together, which is why an upgrade becomes a week of visual regression rather than a version bump. Prefer the documented hooks: a token, a CSS custom property, a slot. Where only an override will do, write down that it is one."
+    },
+    {
+      "title": "Your own set grows slower than you think",
+      "body": "A product built this way usually ends up with a few dozen components in a year, not a few hundred, because most screens are arrangements of the same handful. Keeping them in your own repository means the styling rules are yours to set and no upgrade can break them, and the whole set stays small enough that one person can read it. The cost is real but it is paid once, per component, instead of on every major version."
+    }
+  ],
+  "flow": {
+    "title": "The four costs, weighed in order",
+    "steps": [
+      {
+        "label": "Build it here",
+        "caption": "Slower at the start, and the styling and behaviour stay entirely yours."
+      },
+      {
+        "label": "Take the library",
+        "caption": "Usable today, with its look imposed and its behaviour fixed."
+      },
+      {
+        "label": "Count the overrides",
+        "caption": "Every customisation point is a knot between your styles and its internals."
+      },
+      {
+        "label": "Price the upgrade",
+        "caption": "On a major version, the overrides are the first thing to break."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When is writing your own components the better deal than adopting a library?",
+    "options": [
+      "When nobody on the team has built a component before",
+      "When nearly every component needs heavy styling and behaviour changes",
+      "When the project only has three screens to build"
+    ],
+    "answer": 1,
+    "explain": "Customisation depth is the deciding force: if the design sits far from the library's defaults, every component turns into an override and the shortcut becomes a maintenance cost that lands on each upgrade. \"When nobody on the team has built a component before\" argues the other way, since inexperience makes a library's tested behaviour more valuable rather than less. \"When the project only has three screens to build\" points at a short deadline, which favours the library, because the upgrade you would pay for later may never arrive."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "currying",
+  "question": "Why do some libraries make you call f(a)(b) instead of just f(a, b)?",
+  "definition": "Currying rewrites a function that takes several arguments into a chain that takes them one at a time.",
+  "example": "Split it apart and the first thing you can check is the argument count. A two-argument add reports a length of 2; the curried form a => b => a + b reports 1, the function returned by add(1) reports 1, and so does the one from add.bind(null, 1). All three roads produce 11. The difference is that how many arguments are still to come becomes something the code can ask, instead of something a reader has to count from a comment.",
+  "summary": "One argument per layer, so fixing the leading argument yields a specialised function; two or three layers is the useful range, past that it is a reading tax.",
+  "prompts": {
+    "vague": "I keep seeing f(a)(b) in library code. Why not just f(a, b), and what do I actually gain?",
+    "precise": "Goal: explain what currying is for and what it costs. Boundaries: rewriting a function only, no business logic changes, no functional utility library. Acceptance: show one two-argument function rewritten as a chain; name the situation where it helps; say when it makes code harder to read."
+  },
+  "points": [
+    {
+      "title": "The value is reuse",
+      "body": "A logger that always writes the same level prefix is the clean case. Call add with the level once and it hands back a function that wants only the message, so every call site after that passes one argument instead of two and nobody can forget the prefix. The check that the first argument really was captured is the same one from the example: the specialised function reports a length of 1 rather than 2. A dropped or reordered argument then shows up at the moment of creation instead of in the log output three services downstream."
+    },
+    {
+      "title": "A missing parenthesis fails quietly",
+      "body": "Layers are cheap to add and expensive to read. The typical accident throws nothing at all: a total comes back as a function, console.log prints that function, it goes into a response body, and the JSON serialiser turns it into an empty object, so the client reads a pair of braces and concludes there is no data. Nothing along the chain objected, and the bug surfaces two hours later in integration with no stack trace to point at. Past three layers, flatten it back into an ordinary function that takes several arguments."
+    },
+    {
+      "title": "It is syntax, not magic",
+      "body": "Two roads reach the same place: a => b => a + b, and add.bind(null, 1). Both hand back a function of length 1, both return 11, and neither depends on this. The difference is placement, because bind fixes arguments by position from the left while a chain can take them in whatever order suits the caller. Underneath, a closure holds the earlier argument in both cases, which is also why the answer to should we rewrite the library function is usually no: wrap it from the outside and leave the original alone."
+    }
+  ],
+  "flow": {
+    "title": "Arguments, one at a time",
+    "steps": [
+      {
+        "label": "One function, two arguments",
+        "caption": "add(a, b), length 2."
+      },
+      {
+        "label": "Return a function instead",
+        "caption": "a => b => a + b, length 1."
+      },
+      {
+        "label": "Fill the second layer",
+        "caption": "Only the last call produces a value."
+      },
+      {
+        "label": "Fix the leading argument",
+        "caption": "add(1) becomes a function with one job."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does currying actually buy you?",
+    "options": [
+      "Faster calls, because each carries fewer arguments",
+      "A function with the leading argument already fixed",
+      "Less memory, because one closure is shared"
+    ],
+    "answer": 1,
+    "explain": "Faster calls, because each carries fewer arguments does not follow, since every layer adds one more function call and one more closure, so the work goes up rather than down. Less memory, because one closure is shared is the opposite of what happens: a three-layer chain allocates three function objects where a plain function allocated one, and the length moving from 2 to 1 is evidence of that extra object rather than of a saving. What is left is the reuse, one function per caller with the shared argument captured once."
+  }
+}

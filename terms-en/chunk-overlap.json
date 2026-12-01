@@ -1,0 +1,56 @@
+{
+  "slug": "chunk-overlap",
+  "question": "The passages my search keeps handing back stop halfway through a sentence. Am I cutting the document too fine?",
+  "definition": "Chunk overlap makes two neighbouring chunks share a stretch of text, so a sentence on the boundary survives on both sides.",
+  "example": "A refund policy split every 500 characters with 80 characters of overlap. The line about the seven-day window falls across a cut, so the chunk that ends at the cut carries the first half of it and the chunk that starts after the cut carries the second half. Whichever one comes back from the search arrives with the whole rule attached. Without the overlap the retriever returns a passage that says submit within seven days and stops, which is a deadline with no subject and no object.",
+  "summary": "Overlap is a patch over a bad cut point: 10 to 20 percent of the chunk length covers a split sentence without copying the document into the index twice.",
+  "prompts": {
+    "vague": "I split the document by character count and the pieces that come back are always missing half a sentence, which looks silly.",
+    "precise": "Goal: settle a set of chunking parameters that carries the context inside each chunk. Boundaries: chunk length and overlap only, no model change, no change to the index structure. Acceptance: state the band the overlap ratio should sit in; name the two costs of an overlap that is too large; give the reason for cutting along structure before length."
+  },
+  "points": [
+    {
+      "title": "Keep the overlap under a fifth",
+      "body": "10 to 20 percent of the chunk length is the band that shows up again and again in practice. Below it, a split sentence is still broken: the retriever hands back a fragment and the model fills the missing half from imagination, confidently. Above it, the same text is stored many times over, index size and embedding cost rise together, and one query returns the same paragraph from two neighbouring chunks, which then has to be de-duplicated before it is worth reading. At 500 characters, 80 characters of overlap is 16 percent, inside the band."
+    },
+    {
+      "title": "Cut on structure before length",
+      "body": "A document already carries boundaries: headings, sections, paragraphs, list items. Cutting along them costs nothing and keeps one topic inside one chunk, because the author put the break there for a reason that the character count cannot see. The character cap then has one job left, which is the paragraph that runs to three thousand characters and has to be broken somewhere; inside that paragraph, break at sentence ends rather than at the cap."
+    },
+    {
+      "title": "The cut point is the fix, the overlap is dressing",
+      "body": "Overlap buys tolerance for a boundary that was drawn in the wrong place, and it never makes the boundary right. Move the cut to the end of a section and the run-over becomes unnecessary, results stop arriving twice, and the passage the model reads starts where the author started. Keep a small overlap as insurance for the long paragraphs that had to be broken inside, and treat every overlap increase as a symptom worth looking at once rather than a dial to turn up."
+    }
+  ],
+  "flow": {
+    "title": "Putting the cut outside the sentence",
+    "steps": [
+      {
+        "label": "Find the boundaries",
+        "caption": "Headings, sections and paragraphs already say where one topic ends."
+      },
+      {
+        "label": "Cut only what is too long",
+        "caption": "The character cap applies to the paragraph that ignores it."
+      },
+      {
+        "label": "Leave a run-over",
+        "caption": "80 characters on a 500 character chunk carries a split sentence across the cut."
+      },
+      {
+        "label": "Try real questions",
+        "caption": "Five questions whose answers you know, then look at whether the passage arrives whole."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The overlap is set to half the chunk length. What does that cost first?",
+    "options": [
+      "The index grows and one passage can come back twice",
+      "The model stops needing the surrounding context",
+      "Each search returns fewer documents than before"
+    ],
+    "answer": 0,
+    "explain": "The model stops needing the surrounding context inverts the mechanism: overlap exists to give the model more context around a boundary, and a chunk with half its length duplicated still has edges, so context does not become unnecessary. Each search returns fewer documents than before describes a different setting entirely, since the number of results is the top-k parameter and doubling the overlap leaves it untouched while doubling how much text each result carries. What overlap really does is copy text, so the index grows, the embedding bill grows with it, and one sentence becomes a hit in two neighbouring chunks."
+  }
+}

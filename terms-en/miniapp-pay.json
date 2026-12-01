@@ -1,0 +1,56 @@
+{
+  "slug": "miniapp-pay",
+  "question": "Payment fails with a signature error. Is the client wrong or the server?",
+  "definition": "Mini program payment runs in three steps: the server creates and signs the order, the client opens the cashier, the platform confirms by callback.",
+  "example": "The server posts to /v3/pay/transactions/jsapi and gets a prepay_id back. The client takes the parameters returned with it and opens the cashier, and that is the whole of its job. The order changes state only when the platform callback arrives, carries a valid signature, and turns out not to be a repeat of one already handled. The client's success screen is a display, never evidence.",
+  "summary": "Three parties, three jobs: the server signs because it holds the key, the client only opens the cashier, and the platform callback is the only thing that may change the order.",
+  "prompts": {
+    "vague": "We are integrating payments and keep getting signature failures or orders that never update. No idea which step breaks.",
+    "precise": "Goal: split payment into three steps and name the owner of each. Boundaries: one payment scenario, no new provider, get the sandbox working first. Acceptance: state which side generates the signature; state when the order status changes; name the two things the callback handler must do."
+  },
+  "points": [
+    {
+      "title": "The key lives on the server",
+      "body": "Anything packaged into the client can be pulled back out of it, so a merchant key shipped inside a mini program is a key that has already leaked. Signing therefore belongs to the server, which is also where the request header carrying the signature is built: the create order call is a POST to /v3/pay/transactions/jsapi whose Authorization header carries a value beginning WECHATPAY2-SHA256-RSA2048. The client receives a prepay_id and parameters, and gains no ability to sign anything. A signature error is therefore almost always a server side problem, and the first place to look is the key and certificate pair on that server, not the client code."
+    },
+    {
+      "title": "The callback decides the status",
+      "body": "A success result on the client can be forged, and it also cannot report the case where the network died between the payment and the screen. Only the platform's server callback is authoritative, which makes two actions mandatory in the handler: verify the signature so a stranger cannot post a paid order, and only then update the local order. Compare the amount and the merchant order number against what was stored before marking anything paid, since a callback that passes verification can still be about a different order than the one on screen."
+    },
+    {
+      "title": "The callback repeats",
+      "body": "The platform resends notifications, sometimes within seconds, so a handler that adds a credit each time it is called will add it several times. Deduplicate on the merchant order number, which is defined as 6 to 32 characters and unique within one merchant account, and return success for a repeat rather than an error, because an error invites another retry. Record the receipt time as well: when a reconciliation query later disagrees with the local state, that timestamp is the only way to tell a late callback from a lost one."
+    }
+  ],
+  "flow": {
+    "title": "One payment in three steps",
+    "steps": [
+      {
+        "label": "Server creates and signs",
+        "caption": "The key never leaves the server."
+      },
+      {
+        "label": "Client opens cashier",
+        "caption": "It passes parameters, nothing more."
+      },
+      {
+        "label": "Platform notifies",
+        "caption": "Verified callback changes the order."
+      },
+      {
+        "label": "Client shows only",
+        "caption": "The success screen is not proof."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which source settles whether an order was actually paid?",
+    "options": [
+      "The success screen the client shows after the cashier closes",
+      "The platform callback on the server, verified before the order is updated",
+      "The buyer confirming that the money left their own account"
+    ],
+    "answer": 1,
+    "explain": "The success screen the client shows after the cashier closes is produced by the client, so it can be forged and it cannot report a payment that completed while the network was down. The buyer confirming that the money left their own account is a statement about a different account, with no order number attached, and it cannot be reconciled months later. Only the server side callback from the platform carries the order identity and a signature that can be checked, which is why it is the one source that may change the stored status."
+  }
+}

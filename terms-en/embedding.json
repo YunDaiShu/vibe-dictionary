@@ -1,0 +1,56 @@
+{
+  "slug": "embedding",
+  "question": "Someone searches for a phrase about money and every result is about payments, with no word in common. How?",
+  "definition": "An embedding turns text into a list of numbers, in a space where close meanings land close together.",
+  "example": "Two documents describe the same situation, one written as refund, one as money back. They share no token, so a keyword index scores the second at zero for a query that mentions the first. Pass both through an embedding model and the distance between the two vectors is small, which is enough to put the second document in the top few results. The distance is a number that can be printed, so a match is inspectable instead of a claim.",
+  "summary": "Text goes in and a few hundred numbers come out; near numbers mean near meanings, and the model that produced them has to stay the same for the index to stay valid.",
+  "prompts": {
+    "vague": "I want semantic search, people phrase things differently and get nothing back. How far do I need to understand this?",
+    "precise": "Goal: explain what vectors do in search. Boundaries: no vector database, validate on a small sample first, leave the existing search logic alone. Acceptance: say what vectors and keywords are each good at, show one synonym rewrite that still matches, and name a case where a vector search will miss."
+  },
+  "points": [
+    {
+      "title": "Semantics is not a replacement",
+      "body": "A vector represents meaning, and meaning is the wrong thing to compare when the query is a symbol. An order number, an error code, a function name: these are strings where the exact characters carry the whole answer, and a vector search happily returns the neighbourhood instead. The rule that saves a support tool is dull and reliable: if the query is a string somebody will copy and paste, that string needs a keyword index in front of it."
+    },
+    {
+      "title": "Run both and merge",
+      "body": "Vectors find documents that mean the same thing in other words; keywords hold the exact matches that vectors smear. Merging the two result sets and ranking them together is a page of work and usually beats either path alone by a wide margin, because the failures barely overlap. Matching numbers are not the target, coverage is: the vector path covers the paraphrase, the keyword path covers the identifier, and the reader only ever sees the merged list."
+    },
+    {
+      "title": "A new model means a new index",
+      "body": "Two embedding models do not share a vector space, so a distance computed across them is noise dressed as a score. Swap the model and every stored document has to be run through the new one before a single query is honest, which makes the model a decision with a migration attached rather than a setting to try. Embeddings are typically a few hundred to about a thousand numbers per document, so the rebuild is a job to schedule, not a page reload."
+    }
+  ],
+  "flow": {
+    "title": "From a sentence to a ranked list",
+    "steps": [
+      {
+        "label": "Text into a model",
+        "caption": "One sentence, one call, no index involved yet."
+      },
+      {
+        "label": "Numbers out",
+        "caption": "A few hundred to about a thousand dimensions describe the meaning."
+      },
+      {
+        "label": "Compare the distance",
+        "caption": "Closer vectors mean closer meanings, and the number can be printed."
+      },
+      {
+        "label": "Rank by nearness",
+        "caption": "The nearest few come back as the results, usually merged with keywords."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An order number returns nothing while the documents clearly contain it. What is the likely cause?",
+    "options": [
+      "The order number is too long for the query field",
+      "Vectors are weak on exact symbols, so keywords have to be in the mix",
+      "The embedding model is too small to hold digits"
+    ],
+    "answer": 1,
+    "explain": "An embedding compresses meaning, and a long random string of digits has almost none to compress, so the vector lands near other orders rather than on the one asked for. The order number is too long for the query field is a length problem that would show up as a truncated input, not as a confident wrong list. The embedding model is too small to hold digits treats capacity as the issue, but a larger model of the same kind still compares meanings, and a copied identifier needs an exact comparison rather than a better approximation."
+  }
+}

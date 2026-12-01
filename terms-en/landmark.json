@@ -1,0 +1,56 @@
+{
+  "slug": "landmark",
+  "question": "What does the page look like to someone using a screen reader, and how do they reach the article in one move?",
+  "definition": "Landmarks are the named regions of a page, so assistive technology can jump between them instead of reading line by line.",
+  "example": "A conventional page has five: header at the top, nav for the main menu, main for the article, complementary for the sidebar, contentinfo for the footer. A screen reader user opens the landmark list, picks main out of five entries, and is past the entire navigation in two keystrokes. Nothing about the visual design has to change for that to work; the same boxes only have to be the right elements.",
+  "summary": "One main, a distinct name on every nav, and a skip link for the people who reach the page with a keyboard rather than a screen reader.",
+  "prompts": {
+    "vague": "Nested divs lay out fine. Are semantic tags only there for search engines?",
+    "precise": "Goal: fill in the landmark regions of a document page. Boundaries: container semantics and aria labelling only, no visual changes, exactly one main. Acceptance: one each of header, nav, main, complementary and contentinfo; every extra nav carries a readable name; the regions can be listed and jumped to; the order still reads without styles."
+  },
+  "points": [
+    {
+      "title": "One main, always",
+      "body": "The jump to main content command is a shortcut because there is exactly one destination. Add a second main for a drawer or a dialog and the shortcut now has two candidates, so the user tries one, backs out, and tries the other, which costs more than the shortcut saved. Secondary structures belong in the page without claiming to be the page's main content: a dialog is a dialog, and its contents become reachable when it opens. The uniqueness is not a style preference, it is the thing that makes the command work."
+    },
+    {
+      "title": "Every nav needs its own name",
+      "body": "A page often carries three: the main menu, the footer links, and an on-page table of contents. Announced without names they are three entries reading navigation, and choosing between them is a guess. One aria-label each, main navigation, footer navigation, on this page, turns the same list into something a user can pick from on the first attempt. The rule generalises past nav: any landmark used more than once needs a name, because the list of landmarks is itself the navigation."
+    },
+    {
+      "title": "A landmark is not a skip link",
+      "body": "Landmarks are the shortcut inside assistive technology. A keyboard user needs a different one: a link as the first focusable element, moved off screen until it receives focus, that jumps to the main content. Screen reader users get the landmark list, keyboard users get the visible link, and people who use both get two routes to the same place. Shipping only the landmarks leaves the keyboard user tabbing through the whole menu on every page load, which is the exact cost the shortcut was meant to remove."
+    }
+  ],
+  "flow": {
+    "title": "Five regions, one page",
+    "steps": [
+      {
+        "label": "header and nav at the top",
+        "caption": "One of each, in that order."
+      },
+      {
+        "label": "One main for the article",
+        "caption": "The primary content, wrapped once."
+      },
+      {
+        "label": "complementary for the sidebar",
+        "caption": "Related material, announced as an aside."
+      },
+      {
+        "label": "contentinfo for the footer",
+        "caption": "Legal notices and subscription links live here."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How many main landmarks should one page have?",
+    "options": [
+      "None, since a div wrapper renders the same",
+      "One per section, so each one is jumpable",
+      "One, wrapped around the primary content"
+    ],
+    "answer": 2,
+    "explain": "None, since a div wrapper renders the same is true about rendering and false about everything else, because a wrapper announces nothing and leaves the shortcut with no destination. One per section, so each one is jumpable breaks the same shortcut from the other side: the command now has eight candidates and the reader tries them in turn, on a page whose main content has stopped being identified. The single main is what makes the jump land where the reader already expects it."
+  }
+}

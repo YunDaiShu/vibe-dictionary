@@ -1,0 +1,56 @@
+{
+  "slug": "response-speed",
+  "question": "One answer arrives at once and the next crawls. What actually decides how fast a model responds?",
+  "definition": "Response speed is the time a model takes between the request and the answer, and it moves with the model, the load and the length of the output.",
+  "example": "A first token at 300ms and the full answer at 2s is an ordinary reading. A long output slows the total in proportion to its length, peak hours roughly double the wait, and most of that doubling is queueing rather than generation. Streaming does not make generation faster: it puts something on screen at 300ms instead of leaving the reader staring at nothing for two seconds.",
+  "summary": "First token and full text are two different numbers, queueing is the larger half of a slow answer, and length slows the tail linearly. Push the first token down first, and measure with fixed inputs so the numbers can be compared later.",
+  "prompts": {
+    "vague": "The model answers slowly. Have a look and see where it can be sped up.",
+    "precise": "Goal: locate the bottleneck in response speed. Boundaries: measurement only, no new dependencies. Acceptance: separates first token from total time, lists the factors, names streaming and caching as the two levers, and produces numbers that can be reproduced."
+  },
+  "points": [
+    {
+      "title": "Two numbers, not one",
+      "body": "A reader notices the first token and only then the total. If nothing is on screen, the wait is unbroken and the app looks broken; once text starts, the remaining time reads as progress. That makes first token latency the number to attack, and it is also the number most often left out of a report that only quotes an average total. Measure both, and hold the input and the parameters fixed so a change can be attributed to whichever number moved."
+    },
+    {
+      "title": "Queueing is the larger half",
+      "body": "A slow answer during peak hours is usually waiting for a slot rather than generating slowly, so switching to a smaller model at the right moment or moving the job off-peak can recover most of the delay without touching the prompt. A cache hit skips the queue and the generation both, which makes a repeated question the cheapest one to answer. The distinction matters when deciding what to buy: more generation capacity does nothing for time spent in a queue that is really contention for something else."
+    },
+    {
+      "title": "Length slows the tail",
+      "body": "Output length drives total time almost linearly, because tokens come out one after another. Asking for the short answer, cutting the elaboration nobody reads, or splitting a long job into steps that each return early all shorten the wait directly, and the shorter output is cheaper as well. Streaming changes what the reader sees during that time without changing how long it takes, so it complements the length work rather than replacing it."
+    }
+  ],
+  "flow": {
+    "title": "Where a slow answer spends its time",
+    "steps": [
+      {
+        "label": "Request",
+        "caption": "The client sends it and waits."
+      },
+      {
+        "label": "Queue",
+        "caption": "Server-side scheduling is where peak hours go."
+      },
+      {
+        "label": "Generate",
+        "caption": "Tokens come out one at a time."
+      },
+      {
+        "label": "Return",
+        "caption": "The result travels back, streamed or whole."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which number does a reader notice first when the model is slow?",
+    "options": [
+      "The total time until the last token arrives",
+      "The width of the pipe between client and server",
+      "The gap before the first token appears"
+    ],
+    "answer": 2,
+    "explain": "\"The total time until the last token arrives\" is felt only after the first token has already set the expectation: once text is appearing the remaining time reads as progress, and while nothing has appeared the screen looks broken. \"The width of the pipe between client and server\" is a throughput property that barely enters a conversation stream, since the payload is small and arrives incrementally; a faster link changes almost nothing about when the first character shows up. The gap before any output is the whole of the perceived wait, which is why streaming feels faster without generating a single token sooner."
+  }
+}
