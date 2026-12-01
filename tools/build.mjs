@@ -140,7 +140,9 @@ const UI_STRINGS = {
         brandTag: '术语词典', navAria: '站点导航', searchAria: '搜索术语', langSwitch: '语言切换',
         toTop: '回到顶部',
         accentMenu: '切换主题色', accentGroup: '主题色', accentPrefix: '主题色：', accentCustom: '自定义', accentHue: '自定义主题色：色相',
-        footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码' },
+        footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码',
+        // 收藏页空态的第二句：收藏为 0 时这页只有一句话，看不出它已经支持分类分组与筛选
+        savedEmptyHint: '收藏多了以后，这一页会按分类分组，左侧可以直接跳到某一类。' },
   en: { brand: 'Vibe Dictionary', navTerms: 'All terms', navAll: 'All', navFav: 'Saved', navTopics: 'Topics', navStyles: 'Styles',
         skip: 'Skip to content', searchPh: 'Search a term, try "cache" or "closure"…', theme: 'Toggle dark mode', langLabel: 'Language',
         what: 'What it is', pre: 'Prerequisites', prompts: 'Prompt for your AI', flow: 'Step by step', points: 'Three key points',
@@ -159,6 +161,7 @@ const UI_STRINGS = {
         savedTitle: 'Saved', savedEmptyTitle: 'No saved terms yet',
         savedLede: 'Everything you save stays in this browser: nothing is uploaded and nothing is synced.',
         savedEmptyText: 'The English term rows do not have a save button yet. Terms you save on the Chinese pages show up here.',
+        savedEmptyHint: 'Once you have a few, this page groups them by category and the sidebar jumps straight to one.',
         savedBrowse: 'Browse terms', allByCat: 'All terms by category', allGrouped: 'terms in English, grouped by category',
         termsInEnglish: 'terms in English', zhPage: 'Chinese version →',
         // C 档散文页（about / support / start）的导航文案：只加英文键，zh 侧一个键都没动
@@ -648,7 +651,10 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
     + item('motion/index.html', '动效', 'motion')
-    + item('changelog.html', '更新日志', 'log');
+    + item('changelog.html', '更新日志', 'log')
+    // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点。
+    // 英文分支不加：英文站没有 support 页，加了就是死链（英文的 about/support/start 在页脚「更多」栏）。
+    + item('support.html', '支持作者', 'support');
 }
 
 /* 语言菜单的两个落点：「另一种语言的本页对应页」，两个方向都优先用本页 build 期算好的 opts.altPath
@@ -683,7 +689,10 @@ function layoutNav(opts, t, locale) {
   // 否则 /en/favorites.html 永远匹配不上「收藏」那一项
   const p = String(opts.path || '/');
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
-  const cur = rel === '/changelog.html' ? 'log' : rel === '/favorites.html' ? 'fav' : (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
+  // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
+  // support 只对中文站成立：英文站没有 support 页，导航里也没有这一项。
+  const cur = rel === '/changelog.html' ? 'log' : rel === '/favorites.html' ? 'fav' : (rel === '/support.html' && !en) ? 'support'
+    : (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
@@ -719,7 +728,7 @@ function layoutMain(opts) {
    动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。
    英文页同理只留落点：分类栏指向 10 个英文分类页，更多栏只列真有英文页的项
    （风格库 / 动效 / 更新日志 / RSS 只在中文站存在，英文页脚不渲染；起步路线 / 关于 / 支持
-   已有英文散文页，按中文页脚的先后顺序补齐——中文侧「关于本站」「支持本站」本来就在「更多」栏，
+   已有英文散文页，按中文页脚的先后顺序补齐——中文侧「关于本站」「支持作者」本来就在「更多」栏，
    主导航保持「全部词条 + 收藏」的浏览型入口，不把说明页塞进主导航）。 */
 function footHtml(base, locale) {
   if (locale === 'en') {
@@ -761,7 +770,7 @@ function footHtml(base, locale) {
     ['风格库', base + 'styles/index.html', String(STYLE_COUNT)],
     ['动效', base + 'motion/index.html', String(MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0))],
     ['关于本站', base + 'about.html', ''],
-    ['支持本站', base + 'support.html', ''],
+    ['支持作者', base + 'support.html', ''],
     ['更新日志', base + 'changelog.html', ''],
     ['RSS 订阅', base + 'rss.xml', ''],
     ['站点地图', base + 'sitemap.xml', ''],
@@ -2199,17 +2208,13 @@ function groupChips(groups, total, label) {
 }
 
 /* ── 风格库的分组维度：52 份风格 JSON 里没有分类字段（tag 全是「设计风格」），
-   所以从每份的 tokens 里取两个本来就存在的数：底色亮度（深底 / 浅底）与圆角像素值（方直 / 微圆 / 大圆角）。
-   这两件事正好是读者挑视觉方向时最先定的两件事，且两个数都能回到 styles/<slug>.json 里复核，不新增任何数据。 ── */
-const STYLE_SHARP_MAX = 4;   // radius ≤ 4px：方直
-const STYLE_ROUND_MIN = 14;  // radius ≥ 14px：大圆角（中间是微圆）
+   所以从每份的 tokens 里取一个本来就存在的数：底色亮度（浅色系 / 深色系）。
+   这是读者挑视觉方向时最先定的一件事，且这个数能回到 styles/<slug>.json 里复核，不新增任何数据。
+   圆角不参与分组：按圆角切出来的 6 组每组首屏只摆得出 4 张，剩下 29 张要滚到页面最底才补齐，
+   与「固定就看到 4 个」是同一个毛病。两组、全量服务端渲染才是这页该有的样子。 ── */
 const STYLE_GROUPS = [
-  { key: 'light-sharp', title: '浅底 · 方直' },
-  { key: 'light-soft', title: '浅底 · 微圆' },
-  { key: 'light-round', title: '浅底 · 大圆角' },
-  { key: 'dark-sharp', title: '深底 · 方直' },
-  { key: 'dark-soft', title: '深底 · 微圆' },
-  { key: 'dark-round', title: '深底 · 大圆角' },
+  { key: 'light', title: '浅色系' },
+  { key: 'dark', title: '深色系' },
 ];
 /* tokens.bg 是渐变时取里面第一个颜色（y2k 就是 linear-gradient），据此算感知亮度 */
 function styleBgDark(s) {
@@ -2221,13 +2226,8 @@ function styleBgDark(s) {
   const lum = 0.2126 * ch(0) + 0.7152 * ch(2) + 0.0722 * ch(4);
   return lum < 0.35;
 }
-function styleShape(s) {
-  const px = parseFloat(String((s.tokens || {}).radius || '').replace(/[^0-9.]/g, ''));
-  if (!isFinite(px)) return 'soft';
-  return px <= STYLE_SHARP_MAX ? 'sharp' : px >= STYLE_ROUND_MIN ? 'round' : 'soft';
-}
 function styleGroupKey(s) {
-  return (styleBgDark(s) ? 'dark-' : 'light-') + styleShape(s);
+  return styleBgDark(s) ? 'dark' : 'light';
 }
 /* 空分组不渲染（一个分组都没有的风格不该在侧栏留一行空标题） */
 function styleGroupsOf(styles) {
@@ -2241,25 +2241,18 @@ function styleGroupsOf(styles) {
   }));
 }
 
-/* 每组首屏给几张，其余进 data/cards-styles.json 由滚动哨兵补齐（与分类页 SUB_CARDS 同一套用法） */
-const STYLE_CARDS = 4;
-
+/* 52 张卡片全部服务端渲染：这一页的分组只剩两组，卡片是要按分组看齐的正文，
+   留一个滚动哨兵只会让第二组的前几张也躲在页面最底下，所以这一页不再有渐进补齐。 */
 function stylesIndex(styles, groups, base) {
   const dims = styleGroupsOf(styles);
-  let shown = 0;
-  const sections = dims.map((g) => {
-    const cap = Math.min(g.list.length, STYLE_CARDS);
-    shown += cap;
-    return '<section class="block" id="' + esc(g.id) + '" data-cat-section="' + esc(g.key) + '">'
+  const sections = dims.map((g) => '<section class="block" id="' + esc(g.id) + '" data-cat-section="' + esc(g.key) + '">'
       + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.list.length + ' 种</span></h2>'
-      + '<ul class="grid">' + g.list.slice(0, cap).map((s) => styleCard(s, base)).join('') + '</ul></section>';
-  }).join('');
-  const sentinel = shown < styles.length ? catSentinel('styles', base, styles.length) : '';
+      + '<ul class="grid">' + g.list.map((s) => styleCard(s, base)).join('') + '</ul></section>').join('');
   const inner = crumbHtml(base, [{ label: '风格库' }])
     + '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
     + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>'
     + '<style>' + styleSheet(styles) + '</style>'
-    + sections + sentinel;
+    + sections;
   const body = catalogWrap(groups, base, inner, {
     chips: groupChips(dims, styles.length, '风格分组'),
     side: groupSubNav(dims, '目录', '风格分组'),
@@ -2719,9 +2712,9 @@ function aboutPage(terms, groups, base) {
       '词条页左侧有本页目录，右上角可以把整条词条复制成 Markdown。全站支持暗色模式，动效遵循系统的减少动效设置。想订阅更新可以加 <a href="' + base + 'rss.xml">RSS</a>，完整页面清单在 <a href="' + base + 'sitemap.xml">站点地图</a>。')
     + sec('feedback', '06', '反馈与许可',
       '发现错误、想加词条，都可以到 <a href="https://github.com/YunDaiShu/vibe-dictionary/issues">GitHub Issues</a> 提，改动规范见仓库里的 CONTRIBUTING.md。',
-      '代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。这个站不接广告，要花的也只是一条条写词条的时间，成本与「不做什么」都写在 <a href="' + base + 'support.html">支持本站</a>。')
+      '代码用 MIT 许可，词条与风格数据用 CC BY 4.0，转载或改编需要署名并链回本站。这个站不接广告，要花的也只是一条条写词条的时间，成本与「不做什么」都写在 <a href="' + base + 'support.html">支持作者</a>。')
     + '</article>';
-  return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + total + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', base, body, wide: false, page: 'home' });
+  return layout({ title: '关于本站 · ' + SITE_NAME, desc: 'Vibe 术语词典是什么，' + total + ' 条词条的标准、作者与制作方式，以及反馈和许可说明。', path: '/about.html', altPath: '/en/about.html', base, body, wide: false, page: 'home' });
 }
 
 /* 收藏页展示数据（favorites-data.json）：风格卡要的 slug/中文名/英文名/分类标签/详情 URL，
@@ -2780,6 +2773,8 @@ function favoritesPage(terms, base, locale) {
     + '<div class="grid"><div class="fav-empty" id="favEmpty" hidden>'
     + '<p class="fav-empty__title">还没有收藏</p>'
     + '<p class="fav-empty__text">在任意卡片或词条页点右上角的星标就能收藏，风格与动效也支持收藏。</p>'
+    // 空态第二句：收藏为 0 时看不出这页已经支持分类分组与筛选，这句把能力说出来
+    + '<p class="fav-empty__hint">' + esc(ui('zh').savedEmptyHint) + '</p>'
     + '<p class="fav-empty__actions">'
     + '<a class="fav-browse-btn is-primary" href="' + base + 'index.html">浏览术语</a>'
     + '<a class="fav-browse-btn" href="' + base + 'styles/index.html">风格库</a>'
@@ -3009,10 +3004,10 @@ function startPage(data, terms, base) {
     + startGapHtml(data.gaps, nameOf, numbers, base)
     + '</article>';
   // page 取 home：顶栏、页脚、暗色变量都按 data-page="home" 出样式，换成新值会整块失样式
-  return layout({ title: data.pageTitle + ' · ' + SITE_NAME, desc: data.pageDesc, path: '/start.html', base, body, wide: false, page: 'home' });
+  return layout({ title: data.pageTitle + ' · ' + SITE_NAME, desc: data.pageDesc, path: '/start.html', altPath: '/en/start.html', base, body, wide: false, page: 'home' });
 }
 
-/* ───────────────────── 支持本站页（/support.html） ─────────────────────
+/* ───────────────────── 支持作者页（/support.html） ─────────────────────
    这一页要讲清五件事：为什么做、谁在维护、成本是什么、钱会花在哪、不做什么。
    钱的事只写能核实的：GitHub Pages 免费、没有后端，所以不存在服务器账单，成本是时间；
    不写任何金额、笔数、进度百分比与支持者人数——这些现在都是零，写上去就是编的。
@@ -3044,72 +3039,16 @@ const SUPPORT_ISSUES_URL = REPO_URL + '/issues';
    带 {count} 的地方在构建期换成真实词条数（与 /start.html 同一套 fillNumbers，不写死 720 这类会变的数字）。
    身份信息里的「（待填）」是占位，每项上一行的 TODO 就是以后一行替换的位置。 */
 const SUPPORT_COPY = {
-  crumb: '支持本站',
-  eyebrow: '支持本站',
-  pageDesc: '支持本站：这个站没有服务器账单，成本是一条条写词条与校对的时间。页面写明为什么做、谁在维护、钱会花在哪、不做什么，以及另外几种帮忙方式。',
+  crumb: '支持作者',
+  eyebrow: '支持作者',
+  pageDesc: '支持作者：这个站没有服务器账单，成本是一条条写词条与校对的时间。页面写明为什么做、谁在维护、钱会花在哪、不做什么，以及另外几种帮忙方式。',
   h1: '这个站的成本是时间，不是服务器',
-  lede: '它没有后端、没有数据库，托管在免费的 GitHub Pages 上，所以不存在「服务器快到期了」这件事。要花的是写词条和校对的工夫。这一页按顺序写：为什么做、谁在维护、成本是什么、钱会花在哪、不做什么，最后是收款入口和另外几种帮忙方式。',
+  lede: '它没有后端、没有数据库，托管在免费的 GitHub Pages 上，所以不存在「服务器快到期了」这件事。要花的是写词条和校对的工夫。这一页开头就放收款入口和另外几种帮忙方式，给愿意再帮一把的人；后面依次写为什么做、谁在维护、成本是什么、钱会花在哪、不做什么。',
   meta: '不接广告 · 不卖词条位置 · 不做付费墙 · 内容仍按 CC BY 4.0 发布',
-  why: {
-    id: 'why',
-    num: '01',
-    title: '为什么会有这个站',
-    paragraphs: [
-      'AI 说「这里加个兜底」「这是乐观更新」，很多人不敢直接照着改。上网搜，拿到的是英文文档和只讲概念的文章，看完还是不知道手上该怎么写。',
-      '所以每条词条都按同一个顺序回答：这个词指什么，它在页面上长什么样，你要跟 AI 说什么它才做得对。正文是中文，例子和演示都是本地 HTML，断网也能读。',
-      '这类内容没有一步能靠批量生成糊过去：例子要真跑得起来，演示要为这个概念单独设计，外链要核对还在不在。攒得越久越有用，这就是值得支持的那一面。',
-    ],
-  },
-  who: {
-    id: 'who',
-    num: '02',
-    title: '谁在维护',
-    paragraph: '一个人维护。GitHub 上是 YunDaiShu 这一个账号：仓库、Issues 和每一次提交都挂在它下面，可以直接点开核对。',
-    identity: [
-      { label: 'GitHub', value: 'github.com/YunDaiShu', url: SUPPORT_ACCOUNT_URL },
-      // TODO 真名：核实后替换成 { label: '真名', value: '…' }，没核实过就留「（待填）」
-      { label: '真名', value: '真名（待填）' },
-      // TODO 邮件地址：核实后替换成 { label: '邮件地址', value: '…' }，没有公开邮箱就留「（待填）」
-      { label: '邮件地址', value: '邮件地址（待填）' },
-      // TODO 头像：要放头像时替换这一行（value 改指 assets/ 下的图片路径），没有就留「（待填）」
-      { label: '头像', value: '头像（待填）' },
-    ],
-    note: '这几行身份信息只写能公开核实的东西，没核实过的就留「（待填）」，不编。想联系，直接在 Issues 里说，比发私信更容易被看到，也方便别人一起跟进。',
-  },
-  cost: {
-    id: 'cost',
-    num: '03',
-    title: '成本结构',
-    paragraphs: [
-      '托管在 GitHub Pages，免费。没有后端、没有数据库、没有第三方依赖，也没有统计脚本。所以这个站没有服务器账单，不会有续费提醒，也不会因为没人付钱就关掉。',
-      '真实的成本是时间。一条词条要写完这些：正文不少于 600 汉字；一个具体到能照着做的例子；两档提示词，左边是新手容易说错的口语版，右边按做什么、边界、验收三段写；一套为这个概念单独设计的 HTML 演示；3 到 6 步的流程；三条要点各配一个内联演示；一道三选一自测和一段解析；再加几个官方一手外链。',
-      '现在有 {count} 条。其中一部分初稿由 AI 起草，正在逐条人工校对。一次校对通常是：读一遍，把说错的地方改对，把例子换成能跑起来的，再点一遍外链看还在不在。这类活儿没有捷径，只能一条一条来。',
-    ],
-  },
-  spend: {
-    id: 'spend',
-    num: '04',
-    title: '钱会花在哪',
-    paragraphs: [
-      '如果以后开始收到支持，只用在两件事上：一是校对时间，把 AI 起草的初稿逐条过人工，包括重写例子和核对官方外链；二是补齐后续词条。',
-      '这一节现在没有金额、笔数、进度条，因为这些都还是零，写上去就是编的。等真有支持进来，这里会换成能对上账的记录。',
-    ],
-    more: { label: '缺口列在「从这里开始」那三条路线里', href: 'start.html' },
-  },
-  wont: {
-    id: 'wont',
-    num: '05',
-    title: '不做什么',
-    items: [
-      '不接广告。捐赠和广告是两件不同的事：广告是拿版面换钱，看页面的人要付注意力；捐赠是读者自愿给的，页面不该因此改版。这个站现在没有广告位，以后也不会因为有支持就加。',
-      '不卖词条位置，不卖排序，也不接受用钱换收录。',
-      '不做付费墙，不把任何一条现有词条改成收费内容。',
-      '许可不变：词条与风格数据仍按 CC BY 4.0 发布，代码仍按 MIT。有没有人支持，都不影响你在许可范围内转载、改编和商用。',
-    ],
-  },
+  // 节序：打赏在最前（01），其余五节顺延。顺序改在数据里，渲染函数只按 pay→why→who→cost→spend→wont 依次出。
   pay: {
     id: 'pay',
-    num: '06',
+    num: '01',
     title: '收款入口',
     intro: '两张都是能直接扫的收款码，指向同一个人，扫哪个都行。',
     qrLabel: '打赏二维码',
@@ -3128,6 +3067,63 @@ const SUPPORT_COPY = {
       },
       { title: '纠一条错', before: '错别字、别扭的句子、跑不起来的例子都算。改对一条，比转发十条有用。' },
       { title: '转发给需要的人', before: '把具体某一条词条发给正为它犯难的人，比发首页有用。' },
+    ],
+  },
+  why: {
+    id: 'why',
+    num: '02',
+    title: '为什么会有这个站',
+    paragraphs: [
+      'AI 说「这里加个兜底」「这是乐观更新」，很多人不敢直接照着改。上网搜，拿到的是英文文档和只讲概念的文章，看完还是不知道手上该怎么写。',
+      '所以每条词条都按同一个顺序回答：这个词指什么，它在页面上长什么样，你要跟 AI 说什么它才做得对。正文是中文，例子和演示都是本地 HTML，断网也能读。',
+      '这类内容没有一步能靠批量生成糊过去：例子要真跑得起来，演示要为这个概念单独设计，外链要核对还在不在。攒得越久越有用，这就是值得支持的那一面。',
+    ],
+  },
+  who: {
+    id: 'who',
+    num: '03',
+    title: '谁在维护',
+    paragraph: '一个人维护。GitHub 上是 YunDaiShu 这一个账号：仓库、Issues 和每一次提交都挂在它下面，可以直接点开核对。',
+    identity: [
+      { label: 'GitHub', value: 'github.com/YunDaiShu', url: SUPPORT_ACCOUNT_URL },
+      // TODO 真名：核实后替换成 { label: '真名', value: '…' }，没核实过就留「（待填）」
+      { label: '真名', value: '真名（待填）' },
+      // TODO 邮件地址：核实后替换成 { label: '邮件地址', value: '…' }，没有公开邮箱就留「（待填）」
+      { label: '邮件地址', value: '邮件地址（待填）' },
+      // TODO 头像：要放头像时替换这一行（value 改指 assets/ 下的图片路径），没有就留「（待填）」
+      { label: '头像', value: '头像（待填）' },
+    ],
+    note: '这几行身份信息只写能公开核实的东西，没核实过的就留「（待填）」，不编。想联系，直接在 Issues 里说，比发私信更容易被看到，也方便别人一起跟进。',
+  },
+  cost: {
+    id: 'cost',
+    num: '04',
+    title: '成本结构',
+    paragraphs: [
+      '托管在 GitHub Pages，免费。没有后端、没有数据库、没有第三方依赖，也没有统计脚本。所以这个站没有服务器账单，不会有续费提醒，也不会因为没人付钱就关掉。',
+      '真实的成本是时间。一条词条要写完这些：正文不少于 600 汉字；一个具体到能照着做的例子；两档提示词，左边是新手容易说错的口语版，右边按做什么、边界、验收三段写；一套为这个概念单独设计的 HTML 演示；3 到 6 步的流程；三条要点各配一个内联演示；一道三选一自测和一段解析；再加几个官方一手外链。',
+      '现在有 {count} 条。其中一部分初稿由 AI 起草，正在逐条人工校对。一次校对通常是：读一遍，把说错的地方改对，把例子换成能跑起来的，再点一遍外链看还在不在。这类活儿没有捷径，只能一条一条来。',
+    ],
+  },
+  spend: {
+    id: 'spend',
+    num: '05',
+    title: '钱会花在哪',
+    paragraphs: [
+      '如果以后开始收到支持，只用在两件事上：一是校对时间，把 AI 起草的初稿逐条过人工，包括重写例子和核对官方外链；二是补齐后续词条。',
+      '这一节现在没有金额、笔数、进度条，因为这些都还是零，写上去就是编的。等真有支持进来，这里会换成能对上账的记录。',
+    ],
+    more: { label: '缺口列在「从这里开始」那三条路线里', href: 'start.html' },
+  },
+  wont: {
+    id: 'wont',
+    num: '06',
+    title: '不做什么',
+    items: [
+      '不接广告。捐赠和广告是两件不同的事：广告是拿版面换钱，看页面的人要付注意力；捐赠是读者自愿给的，页面不该因此改版。这个站现在没有广告位，以后也不会因为有支持就加。',
+      '不卖词条位置，不卖排序，也不接受用钱换收录。',
+      '不做付费墙，不把任何一条现有词条改成收费内容。',
+      '许可不变：词条与风格数据仍按 CC BY 4.0 发布，代码仍按 MIT。有没有人支持，都不影响你在许可范围内转载、改编和商用。',
     ],
   },
 };
@@ -3226,6 +3222,8 @@ function supportPage(terms, base) {
     + '<p class="support__lede">' + esc(fillNumbers(c.lede, numbers)) + '</p>'
     + '<p class="support__meta">' + esc(c.meta) + '</p>'
     + '</header>'
+    // 打赏放在第一节：愿意帮一把的人第一屏就能扫到码，不必先读完五节说明
+    + supportSecHtml(c.pay, supportPayBlockHtml(c.pay, base) + supportHelpHtml(c.pay))
     + supportSecHtml(c.why, supportParagraphsHtml(c.why.paragraphs, numbers))
     + supportSecHtml(c.who,
       '<p>' + esc(c.who.paragraph) + '</p>'
@@ -3236,10 +3234,9 @@ function supportPage(terms, base) {
       supportParagraphsHtml(c.spend.paragraphs, numbers)
       + '<p class="support__more"><a href="' + base + esc(c.spend.more.href) + '">' + esc(c.spend.more.label) + '</a></p>')
     + supportSecHtml(c.wont, supportWontHtml(c.wont.items))
-    + supportSecHtml(c.pay, supportPayBlockHtml(c.pay, base) + supportHelpHtml(c.pay))
     + '</article>';
   // page 取 home：与 /start.html、/about.html 一致，顶栏、页脚、暗色变量都按 data-page="home" 出样式
-  return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, page: 'home' });
+  return layout({ title: '支持作者 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', altPath: '/en/support.html', base, body, wide: false, page: 'home' });
 }
 
 /* ─────────────── 英文站散文页（/en/about、/en/support、/en/start） ───────────────
@@ -3598,7 +3595,7 @@ export /* 渐进渲染片段：每类一份全量卡片 HTML 数组（与页内�
    perCat × 分类数 张」排在数组前面，offset 才能直接当切片下标用。JSON 由 JSON.stringify 产出，无时间戳。 */
 const CARD_DATA_DIR = 'data';
 function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-' + slug + '.json'); }
-function writeCardFragments(terms, styles) {
+function writeCardFragments(terms) {
   fs.mkdirSync(path.join(ROOT, CARD_DATA_DIR), { recursive: true });
   const cats = dirCats(terms);
   for (const c of cats) {
@@ -3616,13 +3613,6 @@ function writeCardFragments(terms, styles) {
   const fragAll = JSON.stringify(rendered.concat(rest));
   recordCssUsage('catalog', fragAll);
   fs.writeFileSync(cardFragmentFile('all'), fragAll);
-  // 风格库同理：分组顺序与服务端渲染一致，前端按「本组已有几张」切片；卡片自带 data-cat。
-  // 片段只在 /styles/index.html 这一处用，链接按该目录相对路径生成（去掉 styles/ 前缀），
-  // 否则补进来的卡片会指到 /styles/styles/<slug>.html。
-  const styleFrag = JSON.stringify(styleGroupsOf(styles)
-    .flatMap((g) => g.list.map((s) => styleCard(s, '').split('href="styles/').join('href="'))));
-  recordCssUsage('styles', styleFrag);
-  fs.writeFileSync(cardFragmentFile('styles'), styleFrag);
 }
 
 function build() {
@@ -3691,7 +3681,7 @@ function build() {
   // 404 页的 base 是站点子路径（不是 ''）：这页在任意深度的 URL 上返回，链接必须从站点根算起
   emitPage('404.html', notFoundPage(SITE_PATH));
   emitPage('index.html', homePage(terms, groups, ''));
-  writeCardFragments(terms, styleList);
+  writeCardFragments(terms);
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), sitemap(terms, groups));
   fs.writeFileSync(path.join(ROOT, 'rss.xml'), feed(terms));
   // IndexNow 验证文件：文件名与内容都等于 INDEXNOW_KEY，内容不含换行

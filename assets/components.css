@@ -1832,6 +1832,18 @@ html[data-mode="dark"] .nav-circle svg:nth-of-type(2) { display: block; }
   html[data-page="home"] .search-box { height: 36px; padding-inline: 8px; }
   html[data-page="home"] .search-box input { font-size: 16px; }
 }
+/* ≤480（375 这一档）：主导航加到 6 项后，分类页首项的分类徽标 + 项间距 + 两侧内边距把 343px 撑到 406px，
+   横滚能藏住但并不等于排得下。这里去掉项间距、两侧各收 1px、窄屏不挂分类徽标（页面 h1 与面包屑已经写着分类），
+   6 项实测 333px ≤ 343px。字号与 36px 触摸高度都不动。 */
+@media (max-width: 480px) {
+  .nav-cat { display: none; }
+  .nav-primary { gap: 0; }
+  .nav-primary-item { padding-inline: 7px; }
+  html[data-page="home"] .nav-primary { gap: 0; }
+  html[data-page="home"] .nav-primary-item { padding-inline: 7px; }
+  html[data-page="term"] .nav-primary { gap: 0; }
+  html[data-page="term"] .nav-primary-item { padding-inline: 7px; }
+}
 
 /* 主题色控件（顶栏）：颜色菜单 → 自定义取色/色相条 → 纯圆纠正；自绘替代浏览器原生装饰 */
 .accent-menu { position: relative; }
@@ -2080,6 +2092,8 @@ html[data-page="term"] .toc a:focus-visible { outline: 2px solid var(--brand); o
 .fav-empty__text, .fav-empty__title { max-width: 58ch; }
 .fav-empty__title { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
 .fav-empty__text { margin: 0 0 18px; font-size: 14px; line-height: 1.75; color: var(--text-2); }
+/* 空态第二句：说明这一页已经支持分类分组与筛选。比正文小一号、淡一档，读起来是附注不是正文 */
+.fav-empty__hint { max-width: 58ch; margin: 0 0 18px; font-size: 13px; line-height: 1.7; color: var(--text-3); }
 .fav-empty__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
 /* 空态放进卡片网格：占满整行，和卡片网格同宽，不再是旧列表布局下的一条 */
 .grid > .fav-empty { grid-column: 1 / -1; }

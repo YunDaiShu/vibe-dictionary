@@ -391,7 +391,9 @@ say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + 
 const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8');
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
-const NAV_ITEM_COUNT = 5;  // 主导航固定 5 项：词条、收藏、风格库、动效、更新日志
+// 主导航固定 6 项：词条、收藏、风格库、动效、更新日志、支持作者。
+// 支持作者排在最后（读完逛完才点的落点）；英文站没有 support 页，英文导航仍是 2 项，不在本守卫范围。
+const NAV_ITEM_COUNT = 6;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
 // 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；
 // 英文页首项走 UI_STRINGS.en.navTerms（一直是对的），不在本次守卫范围
@@ -412,7 +414,7 @@ for (const rel of navPages) {
   const label = strip(anchor);
   if (label !== NAV_TERMS) { navBad++; problems.push('导航首项文案不一致：' + rel + ' 是「' + label + '」，应为「' + NAV_TERMS + '」'); }
 }
-say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 5 项' : navBad + ' 处不一致');
+say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项' : navBad + ' 处不一致');
 
 // 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
