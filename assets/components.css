@@ -178,6 +178,8 @@
   text-align: left;
 }
 .foot__inner { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 32px; max-width: 1840px; margin: 0 auto; }
+/* 英文页脚只有品牌 + All terms 两栏（分类栏在英文站没有落点），两列铺满，不留第三格空位 */
+.foot__inner--en { grid-template-columns: 1.2fr 1fr; }
 .foot__brand { margin: 0; font-family: var(--font-display); font-size: var(--fs-14); font-weight: 700; color: var(--text); }
 .foot__lede { margin: 8px 0 0; font-size: var(--fs-13); line-height: 1.7; color: var(--text-3); max-width: 32em; }
 .foot__title { margin: 0 0 12px; font-size: var(--fs-13); font-weight: 650; color: var(--text); }
@@ -423,7 +425,7 @@ html.has-cursor-fx .cursor-fx { will-change: transform; view-transition-name: vh
 
 /* ── 专题页：分类切换条 + 一句话条目列表 ── */
 .tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-.trow a { display: grid; grid-template-columns: 40px minmax(0, 1fr) 24px; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.trow a { display: grid; grid-template-columns: minmax(0, 1fr) 24px; gap: var(--sp-3); align-items: start; padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .trow a:hover { background: var(--surface-2); }
 .trow__main { display: grid; gap: 3px; }
 .trow__main b { font-size: var(--fs-16); font-weight: 600; color: var(--text); }
@@ -543,9 +545,40 @@ html.has-cursor-fx .cursor-fx { will-change: transform; view-transition-name: vh
 .enstep__no { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: var(--font-mono); font-size: 11px; }
 .enstep__main b { font-size: var(--fs-14); }
 .enstep__main p { margin: 2px 0 0; font-size: var(--fs-13); color: var(--text-2); line-height: 1.65; }
-.enquiz { margin: 0 0 var(--sp-2); padding-left: var(--sp-5); display: grid; gap: 6px; font-size: var(--fs-14); }
-.enquiz li.is-right { color: var(--accent-strong); font-weight: 600; }
-.enquiz__tag { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; }
+/* 三条要点：编号卡（参考中文侧 .distinction-card 的编号头，颜色只用 tokens.css 的全局令牌——
+   英文页没有 data-page，:is(html[data-page="term"],…) 作用域里的 --green/--bg-soft 在这里取不到值） */
+.point { padding: 12px 0; border-top: 1px solid var(--line); }
+.point:first-of-type { padding-top: 0; border-top: 0; }
+.point:last-of-type { padding-bottom: 0; }
+.point__title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-14); font-weight: 600; color: var(--text); }
+.point__no { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: var(--font-mono); font-size: 11px; }
+.point p { margin: 9px 0 0; font-size: var(--fs-13); line-height: 1.65; color: var(--text-2); }
+
+/* 自测：可真点的选项（初始 DOM 不含任何对错标记，点完才由 main.js 上色） */
+.enquiz { list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: grid; gap: 8px; font-size: var(--fs-14); }
+.enquiz__opt { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+.enquiz__opt:hover { border-color: var(--accent-line); }
+.enquiz__opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.enquiz__letter { flex: none; width: 24px; height: 24px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-3); background: var(--surface-2); transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+.enquiz__label { line-height: 1.7; }
+.enquiz__opt.is-right { border-color: var(--ok-text); background: var(--ok-soft); }
+.enquiz__opt.is-right .enquiz__letter { border-color: var(--ok-text); background: var(--ok-text); color: var(--surface); }
+.enquiz__opt.is-wrong { border-color: var(--warn-text); background: var(--warn-soft); }
+.enquiz__opt.is-wrong .enquiz__letter { border-color: var(--warn-text); background: var(--warn-text); color: var(--surface); }
+.enquiz__explain { margin: 0; padding: 12px 16px; font-size: var(--fs-13); line-height: 1.7; color: var(--text-2); background: var(--surface-2); border-radius: var(--r-2); }
+.enquiz__explain b { color: var(--text); }
+/* 重做按钮自带全套样式：.btn 的基础规则只写在 html[data-page="term"|"home"] 作用域里，
+   英文页没有 data-page，套 .btn 会得到一个无样式的裸按钮（暗色下是一块白底） */
+.enquiz__reset { margin-top: var(--sp-3); min-height: 34px; padding: 0 14px; font: inherit; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-1); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
+.enquiz__reset:hover { color: var(--accent-strong); border-color: var(--accent-line); }
+.enquiz__reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 英文页没有 data-page，参考站那套写在 html[data-page="term"|"home"] 里的覆盖在英文页取不到，
+   于是顶栏链接退回到 .nav-primary-item 的本色声明（var(--n-2)，暗色模式没有对应值）：
+   暗色下「当前项」是一块浅米底 + 浅色字，等于不可见。这里按 lang="en" 补两条状态样式，
+   用随主题切换的 --surface-2；中文页 lang="zh-CN" 不匹配，渲染结果不受影响。 */
+html[lang="en"] .nav-primary-item:hover,
+html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 
 /* ── 动效：对齐参考站的时长与曲线（160–280ms、2–20px、起步快收尾缓） ── */
 @keyframes cardEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -1886,9 +1919,8 @@ html[data-page="home"] .fav-more { margin-top: auto; font-size: 13px; font-weigh
 /* ⑲ 搜索页隐藏顶栏搜索框（页内已有搜索输入）；页脚链接触控目标 ≥24px 统一在 .foot__list a */
 html[data-search-page] .nav-search { display: none; }
 
-/* ⑳ 首页 lede 说明行与 en 页说明：15px 次级文字，亮暗对比度 ≥4.5 */
+/* ⑳ 首页 lede 说明行：15px 次级文字，亮暗对比度 ≥4.5 */
 html[data-page="home"] .catalog-lede { margin: 12px 0 20px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
-.en-note { margin: 6px 0 0; font-size: 14px; color: var(--text-2); }
 
 /* ㉑ 第三波：24 个新增动效演示（.md- 前缀，纯 CSS 为主） */
 .md-ripple { position: relative; overflow: hidden; }

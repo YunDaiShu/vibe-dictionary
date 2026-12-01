@@ -285,11 +285,43 @@
 
 .enstep__main p{ margin: 2px 0 0; font-size: var(--fs-13); color: var(--text-2); line-height: 1.65; }
 
-.enquiz{ margin: 0 0 var(--sp-2); padding-left: var(--sp-5); display: grid; gap: 6px; font-size: var(--fs-14); }
+/* 三条要点：编号卡（参考中文侧 .distinction-card 的编号头，颜色只用 tokens.css 的全局令牌——
+   英文页没有 data-page，:is(html[data-page="term"],…) 作用域里的 --green/--bg-soft 在这里取不到值） */
+.point{ padding: 12px 0; border-top: 1px solid var(--line); }
 
-.enquiz li.is-right{ color: var(--accent-strong); font-weight: 600; }
+.point:first-of-type{ padding-top: 0; border-top: 0; }
 
-.enquiz__tag{ font-family: var(--font-mono); font-size: 10px; color: var(--text-3); border: 1px solid var(--line); border-radius: 999px; padding: 1px 6px; }
+.point:last-of-type{ padding-bottom: 0; }
+
+.point__title{ display: flex; align-items: center; gap: 7px; margin: 0; font-size: var(--fs-14); font-weight: 600; color: var(--text); }
+
+.point__no{ flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: var(--font-mono); font-size: 11px; }
+
+.point p{ margin: 9px 0 0; font-size: var(--fs-13); line-height: 1.65; color: var(--text-2); }
+
+
+/* 自测：可真点的选项（初始 DOM 不含任何对错标记，点完才由 main.js 上色） */
+.enquiz{ list-style: none; margin: 0 0 var(--sp-2); padding: 0; display: grid; gap: 8px; font-size: var(--fs-14); }
+
+.enquiz__opt{ display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+
+.enquiz__opt:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.enquiz__letter{ flex: none; width: 24px; height: 24px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 50%; font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text-3); background: var(--surface-2); transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease; }
+
+.enquiz__label{ line-height: 1.7; }
+
+.enquiz__explain{ margin: 0; padding: 12px 16px; font-size: var(--fs-13); line-height: 1.7; color: var(--text-2); background: var(--surface-2); border-radius: var(--r-2); }
+
+.enquiz__explain b{ color: var(--text); }
+
+/* 重做按钮自带全套样式：.btn 的基础规则只写在 html[data-page="term"|"home"] 作用域里，
+   英文页没有 data-page，套 .btn 会得到一个无样式的裸按钮（暗色下是一块白底） */
+.enquiz__reset{ margin-top: var(--sp-3); min-height: 34px; padding: 0 14px; font: inherit; font-size: var(--fs-13); font-weight: 600; color: var(--text-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-1); cursor: pointer; transition: color 0.2s ease, border-color 0.2s ease; }
+
+.enquiz__reset:hover{ color: var(--accent-strong); border-color: var(--accent-line); }
+
+.enquiz__reset:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
 
 /* ── 词条页参照 vibe-hub：正文铺在背景上，只有功能块带边框 ── */

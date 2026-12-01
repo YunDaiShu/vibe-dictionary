@@ -158,6 +158,9 @@
 
 .foot__inner{ display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 32px; max-width: 1840px; margin: 0 auto; }
 
+/* 英文页脚只有品牌 + All terms 两栏（分类栏在英文站没有落点），两列铺满，不留第三格空位 */
+.foot__inner--en{ grid-template-columns: 1.2fr 1fr; }
+
 .foot__brand{ margin: 0; font-family: var(--font-display); font-size: var(--fs-14); font-weight: 700; color: var(--text); }
 
 .foot__lede{ margin: 8px 0 0; font-size: var(--fs-13); line-height: 1.7; color: var(--text-3); max-width: 32em; }
@@ -353,6 +356,24 @@ html.has-cursor-fx .cursor-fx{ will-change: transform; view-transition-name: vh-
 
 .pdemo--color span:nth-child(3){ background: var(--accent); }
 
+.enquiz__opt:hover{ border-color: var(--accent-line); }
+
+.enquiz__opt.is-right{ border-color: var(--ok-text); background: var(--ok-soft); }
+
+.enquiz__opt.is-right .enquiz__letter{ border-color: var(--ok-text); background: var(--ok-text); color: var(--surface); }
+
+.enquiz__opt.is-wrong{ border-color: var(--warn-text); background: var(--warn-soft); }
+
+.enquiz__opt.is-wrong .enquiz__letter{ border-color: var(--warn-text); background: var(--warn-text); color: var(--surface); }
+
+
+/* 英文页没有 data-page，参考站那套写在 html[data-page="term"|"home"] 里的覆盖在英文页取不到，
+   于是顶栏链接退回到 .nav-primary-item 的本色声明（var(--n-2)，暗色模式没有对应值）：
+   暗色下「当前项」是一块浅米底 + 浅色字，等于不可见。这里按 lang="en" 补两条状态样式，
+   用随主题切换的 --surface-2；中文页 lang="zh-CN" 不匹配，渲染结果不受影响。 */
+html[lang="en"] .nav-primary-item:hover,
+html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
+
 .cards > .card, .sgrid > .scard, .styleboxes > li{ animation: cardEnter .28s var(--ease) both; }
 
 .card__link:hover, .trow a:hover, .topiccard a:hover{ transform: translateY(-2px); }
@@ -368,6 +389,8 @@ html.has-cursor-fx .cursor-fx{ will-change: transform; view-transition-name: vh-
 .md-reveal{ display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); }
 
 .md-reveal__actions{ margin-left: auto; display: flex; gap: 6px; opacity: 0; transform: translateX(6px); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+
+.md-shared__chip.is-right{ view-transition-name: md-chip; }
 
 .md-carousel{ overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
 

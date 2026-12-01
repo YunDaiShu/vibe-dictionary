@@ -601,6 +601,36 @@ function initScrollProgress() {
   paint();
 }
 
+/* 英文词条页自测：与中文侧同机制（点选项才算、点完才显示对错与解析、可重做）。
+   中文页的这套逻辑是每页内联脚本 + .flow-practice-option；英文页 742 页共用这里一份，
+   DOM 用 [data-enquiz] 划定作用域，所以中文页（没有 data-enquiz）完全不受影响。 */
+function initEnQuiz() {
+  document.querySelectorAll('[data-enquiz]').forEach((box) => {
+    const answer = Number(box.getAttribute('data-answer'));
+    const explain = box.querySelector('[data-quiz-explain]');
+    const reset = box.querySelector('[data-quiz-reset]');
+    const opts = Array.from(box.querySelectorAll('[data-quiz-opt]'));
+    if (!opts.length) return;
+    const clear = () => opts.forEach((o) => { o.classList.remove('is-right', 'is-wrong'); o.setAttribute('aria-pressed', 'false'); });
+    opts.forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        clear();
+        btn.classList.add(i === answer ? 'is-right' : 'is-wrong');
+        btn.setAttribute('aria-pressed', 'true');
+        if (i !== answer && answer >= 0 && opts[answer]) opts[answer].classList.add('is-right');
+        if (explain) explain.hidden = false;
+        if (reset) reset.hidden = false;
+      });
+    });
+    if (reset) reset.addEventListener('click', () => {
+      clear();
+      if (explain) explain.hidden = true;
+      reset.hidden = true;
+      opts[0].focus();
+    });
+  });
+}
+
 /* 回到顶部：滚过一屏才出现 */
 function initToTop() {
   const btn = document.querySelector('[data-to-top]');
@@ -1107,6 +1137,9 @@ function initToc() {
 /* 顶部搜索：输入即出建议，不跳转页面。数据来自 index.json，只在首次聚焦时加载一次。 */
 let navIndexCache = null;
 let navActive = -1;
+// 英文页共用同一份 index.json（一份索引一个真源，不会与第二份索引漂移）：
+// 差异只在渲染侧——英文页把英文名放到主标签位、中文名降为副标签，链接一律走 en/t/。
+const isEnPage = () => document.documentElement.lang === 'en';
 
 async function ensureNavIndex(base) {
   if (navIndexCache) return navIndexCache;
@@ -1142,25 +1175,27 @@ function renderNavSuggest(input, list, base, items, keyword) {
   if (!items.length) {
     const li = document.createElement('li');
     li.className = 'suggest__empty';
-    li.textContent = '没有匹配「' + keyword + '」的词条';
+    li.textContent = isEnPage() ? 'No term matches “' + keyword + '”' : '没有匹配「' + keyword + '」的词条';
     list.appendChild(li);
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     return;
   }
+  const en = isEnPage();
   items.forEach((item) => {
     const li = document.createElement('li');
     li.className = 'suggest__item';
     li.setAttribute('role', 'option');
-    li.dataset.href = base + 't/' + item.s + '.html';
+    // 英文页：链接落到 en/t/，英文名占主位、中文名降为副标签（此前英文页返回中文主标签 + 中文页链接）
+    li.dataset.href = en ? base + 'en/t/' + item.s + '.html' : base + 't/' + item.s + '.html';
     const zh = document.createElement('span');
     zh.className = 'suggest__zh';
-    zh.textContent = item.z;
-    const en = document.createElement('span');
-    en.className = 'suggest__en';
-    en.textContent = item.e;
+    zh.textContent = en ? item.e : item.z;
+    const alt = document.createElement('span');
+    alt.className = 'suggest__en';
+    alt.textContent = en ? item.z : item.e;
     li.appendChild(zh);
-    li.appendChild(en);
+    li.appendChild(alt);
     list.appendChild(li);
   });
   list.hidden = false;
@@ -1174,7 +1209,9 @@ function searchNav(input, list, base, keyword) {
     const text = (item.z + ' ' + item.e + ' ' + (item.a || []).join(' ')).toLowerCase();
     return text.includes(key);
   });
-  hits.sort((a, b) => scoreNavTerm(b, key) - scoreNavTerm(a, key) || String(a.z).localeCompare(String(b.z)));
+  const en = isEnPage();
+  hits.sort((a, b) => scoreNavTerm(b, key) - scoreNavTerm(a, key)
+    || String(en ? a.e : a.z).localeCompare(String(en ? b.e : b.z)));
   renderNavSuggest(input, list, base, hits.slice(0, 8), keyword.trim());
 }
 
@@ -1704,6 +1741,7 @@ initPipeline();
 initDuoFocus();
 initMotionDemos();
 initToTop();
+initEnQuiz();
 initScrollReveal();
 initScrollProgress();
 initAccentMenu();

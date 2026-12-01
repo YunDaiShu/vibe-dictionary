@@ -117,6 +117,12 @@ const CATEGORY_NAMES = {
   frontend: '前端', miniprogram: '小程序', backend: '后端', tooling: '技术栈',
   ai: 'AI', product: '产品', design: '设计', git: 'Git', testing: '测试', game: '游戏',
 };
+// 英文站分类名：键与 CATEGORY_NAMES 一一对应。英文词条页头部的分类名曾直接输出原始 slug（tooling），
+// 「技术栈」的英文对应是 tech stack，不是 slug 原文。
+const CATEGORY_NAMES_EN = {
+  frontend: 'Frontend', miniprogram: 'Mini programs', backend: 'Backend', tooling: 'Tech stack',
+  ai: 'AI', product: 'Product', design: 'Design', git: 'Git', testing: 'Testing', game: 'Games',
+};
 
 // 分类展示顺序：按初学者上手顺序固定，前端在最前，避免首屏落在后端接口类内容
 // 小程序紧跟前端：两者同属「界面怎么写」，新手读完前端接着读小程序最顺
@@ -127,12 +133,27 @@ const UI_STRINGS = {
         skip: '跳到正文', searchPh: '搜索术语，试试「缓存」「闭包」…', theme: '切换暗色模式', langLabel: '语言',
         what: '它是什么', pre: '先知道', prompts: '给 AI 的提示词', flow: '分步演示', points: '三条要点',
         quiz: '理解自测', styles: '相关风格', related: '相关词条', nextup: '接下来学什么', further: '延伸阅读 · 权威出处',
-        home: '首页', all: '全部词条', count: '条词条', copy: '收藏', copyMd: '复制为 Markdown' },
+        home: '首页', all: '全部词条', count: '条词条', copy: '收藏', copyMd: '复制为 Markdown',
+        // 外壳（导航/搜索/页脚/主题色）的可见文案：全部走这里，页面里不再写死中文
+        brandTag: '术语词典', navAria: '站点导航', searchAria: '搜索术语', langSwitch: '语言切换',
+        toTop: '回到顶部', sideAria: '分类导航',
+        accentMenu: '切换主题色', accentGroup: '主题色', accentPrefix: '主题色：', accentCustom: '自定义', accentHue: '自定义主题色：色相',
+        footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码' },
   en: { brand: 'Vibe Dictionary', navTerms: 'All terms', navAll: 'All', navFav: 'Saved', navTopics: 'Topics', navStyles: 'Styles',
         skip: 'Skip to content', searchPh: 'Search a term, try "cache" or "closure"…', theme: 'Toggle dark mode', langLabel: 'Language',
         what: 'What it is', pre: 'Prerequisites', prompts: 'Prompt for your AI', flow: 'Step by step', points: 'Three key points',
         quiz: 'Check yourself', styles: 'Related styles', related: 'Related terms', nextup: 'Learn next', further: 'Further reading',
-        home: 'Home', all: 'All terms', count: 'terms', copy: 'Save', copyMd: 'Copy as Markdown' },
+        home: 'Home', all: 'All terms', count: 'terms', copy: 'Save', copyMd: 'Copy as Markdown',
+        brandTag: 'Dictionary', navAria: 'Site navigation', searchAria: 'Search terms', langSwitch: 'Switch language',
+        toTop: 'Back to top',
+        accentMenu: 'Change theme color', accentGroup: 'Theme colors', accentPrefix: 'Theme color: ', accentCustom: 'Custom', accentHue: 'Custom theme color: hue',
+        footMore: 'More', footUpdated: 'Last updated: ', footRepo: 'View the source on GitHub',
+        quizReset: 'Try again', quizCorrect: 'Correct answer' },
+};
+// 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
+const ACCENT_NAMES_EN = {
+  orange: 'Brand orange', blue: 'Sea blue', green: 'Pine green', purple: 'Iris purple', teal: 'Peacock teal',
+  rose: 'Carmine', indigo: 'Indigo', amber: 'Amber', olive: 'Olive', slate: 'Slate', plum: 'Plum', forest: 'Forest',
 };
 
 function ui(locale) { return UI_STRINGS[locale] || UI_STRINGS.zh; }
@@ -528,12 +549,11 @@ function layout(opts) {
   const locale = opts.locale === 'en' ? 'en' : 'zh';
   const t = ui(locale);
   const langAttr = locale === 'en' ? 'en' : 'zh-CN';
-  const otherBase = locale === 'en' ? '../' : 'en/';
   // 正文先成形，head 才能按本页真实出现的 class 决定要不要加载动效/风格预览两份派生 CSS
   const rest = layoutNav(opts, t, locale)
-    + layoutTotop(opts)
-    + layoutMain(opts, mainClass)
-    + layoutFoot(opts);
+    + layoutTotop(t)
+    + layoutMain(opts, mainClass, t)
+    + layoutFoot(opts, locale);
   return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
 
@@ -547,7 +567,8 @@ function layoutHead(opts, t, locale, langAttr) {
     + '<meta name="description" content="' + esc(opts.desc) + '">\n'
     + '<link rel="canonical" href="' + SITE + opts.path + '">\n'
     + seoHeadMeta({ path: opts.path, title: opts.title, desc: opts.desc, locale, altPath: opts.altPath, ogType: opts.ogType })
-    + '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n'
+    // 英文页不放 RSS 自动发现：rss.xml 只有中文内容，英文标签指向中文订阅源是把读者送错地方
+    + (locale === 'en' ? '' : '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n')
     + '<link rel="icon" href="' + opts.base + 'assets/favicon.svg" type="image/svg+xml">\n'
     + '<link rel="icon" href="' + opts.base + 'assets/icon-192.png" sizes="192x192" type="image/png">\n'
     + '<link rel="apple-touch-icon" href="' + opts.base + 'assets/apple-touch-icon.png">\n'
@@ -581,19 +602,25 @@ function cssHead(opts) {
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
-function accentMenu() {
-  const dots = ACCENTS.map(([slug, name, hex]) =>
-    '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="主题色：' + name + '" title="' + name + '" aria-pressed="false" style="--dot:' + hex + '"></button>').join('');
+function accentMenu(t, locale) {
+  const dots = ACCENTS.map(([slug, name, hex]) => {
+    const label = locale === 'en' ? (ACCENT_NAMES_EN[slug] || slug) : name;
+    return '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="' + t.accentPrefix + label + '" title="' + label + '" aria-pressed="false" style="--dot:' + hex + '"></button>';
+  }).join('');
   const custom = '<div class="accent-custom"><span class="accent-custom__preview" data-accent-preview aria-hidden="true"></span>'
-    + '<span class="accent-hue" role="slider" tabindex="0" data-accent-hue aria-label="自定义主题色：色相" aria-valuemin="0" aria-valuemax="360" aria-valuenow="24"><span class="accent-hue__thumb" data-accent-thumb></span></span>'
-    + '<span class="accent-custom__label">自定义</span></div>';
-  return '<details class="accent-menu" data-accent-menu><summary aria-label="切换主题色" title="切换主题色"></summary>'
-    + '<div class="accent-menu__panel" role="group" aria-label="主题色">' + dots + custom + '</div></details>';
+    + '<span class="accent-hue" role="slider" tabindex="0" data-accent-hue aria-label="' + t.accentHue + '" aria-valuemin="0" aria-valuemax="360" aria-valuenow="24"><span class="accent-hue__thumb" data-accent-thumb></span></span>'
+    + '<span class="accent-custom__label">' + t.accentCustom + '</span></div>';
+  return '<details class="accent-menu" data-accent-menu><summary aria-label="' + t.accentMenu + '" title="' + t.accentMenu + '"></summary>'
+    + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-function navPrimaryInner(base, cur, termsLabel, catLabel) {
+/* 主导航：全站唯一来源。英文站只有首页与词条页两类落点（B 档才补其余），
+   所以英文导航只渲染有落点的那一项——「收藏/风格库/动效/更新日志」在英文站没有落点时
+   不渲染，而不是画成跳去中文页的链接（那正是把英文读者送回中文站的 bug）。 */
+function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
+  if (locale === 'en') return item('en/index.html', homeLabel, 'home');
   return item('index.html', homeLabel, 'home')
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
@@ -601,44 +628,80 @@ function navPrimaryInner(base, cur, termsLabel, catLabel) {
     + item('changelog.html', '更新日志', 'log');
 }
 
+/* 语言菜单的两个落点：「另一种语言的本页对应页」。
+   英文页用每页已有的 opts.altPath（enTermPage 传中文词条页、enIndex 传 '/'），
+   否则从 /en/t/currying.html 点「简体中文」会掉回中文首页（P6）。
+   中文页保持原样（中文首页 / 英文首页），中文页产物因此逐字节不变。 */
+function langMenuHrefs(opts, locale) {
+  if (locale !== 'en') return { zh: opts.base + 'index.html', en: opts.base + 'en/index.html' };
+  const alt = String(opts.altPath || '');
+  const other = alt === '/' ? 'index.html' : alt.replace(/^\//, '') || 'index.html';
+  const self = String(opts.path || '/en/index.html').replace(/^\//, '');
+  return { zh: opts.base + other, en: opts.base + self };
+}
+
 function layoutNav(opts, t, locale) {
+  const en = locale === 'en';
   // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav
   const p = String(opts.path || '/');
   const cur = p === '/changelog.html' ? 'log' : p === '/favorites.html' ? 'fav' : (p.indexOf('/styles/') === 0 ? 'styles' : (p.indexOf('/motion/') === 0 ? 'motion' : 'home'));
+  const home = en ? 'en/index.html' : 'index.html';
+  const lang = langMenuHrefs(opts, locale);
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
-    + '<a class="vh-logo" href="' + opts.base + 'index.html" aria-label="' + SITE_NAME + '">' + LOGO_MARK
-    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
-    + '<nav class="nav-primary" aria-label="站点导航">'
-    + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? (CATEGORY_NAMES[opts.current] || '') : '')
+    + '<a class="vh-logo" href="' + opts.base + home + '" aria-label="' + (en ? t.brand : SITE_NAME) + '">' + LOGO_MARK
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">' + t.brandTag + '</span></span></a>'
+    + '<nav class="nav-primary" aria-label="' + t.navAria + '">'
+    + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? (CATEGORY_NAMES[opts.current] || '') : '', locale)
     + '</nav></div>'
     + '<div class="nav-right">'
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
-    + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
+    + '<input id="navSearch" type="search" placeholder="' + esc(t.searchPh) + '" autocomplete="off" aria-label="' + esc(t.searchAria) + '" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
-    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">' + (locale === 'en' ? 'English' : '简体中文') + '<i aria-hidden="true">▾</i></summary>'
+    + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="' + t.langSwitch + '">' + (en ? 'English' : '简体中文') + '<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu">'
-    + '<a href="' + opts.base + 'index.html"' + (locale === 'zh' ? ' aria-current="true"' : '') + '>简体中文</a>'
-    + '<a href="' + opts.base + 'en/index.html" hreflang="en"' + (locale === 'en' ? ' aria-current="true"' : '') + '>English</a>'
+    + '<a href="' + lang.zh + '"' + (en ? '' : ' aria-current="true"') + '>简体中文</a>'
+    + '<a href="' + lang.en + '" hreflang="en"' + (en ? ' aria-current="true"' : '') + '>English</a>'
     + '</div></details></div>'
-    + accentMenu()
-    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + accentMenu(t, locale)
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="' + t.theme + '" title="' + t.theme + '">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>\n';
 }
 
-function layoutTotop(opts) {
-  return '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
+function layoutTotop(t) {
+  return '<button type="button" class="totop" data-to-top aria-label="' + t.toTop + '" hidden>' + ICONS.top + '</button>';
 }
 
-function layoutMain(opts, mainClass) {
-  return (opts.side ? '<div class="shell"><div class="side-wrap"><aside class="side" aria-label="分类导航">' + sideNav(opts.base, opts.current) + '</aside></div><main id="main" data-base="' + opts.base + '">\n' + opts.body + '\n</main>' + (opts.extra || '') + '</div>\n' : '<main id="main" data-base="' + opts.base + '"' + (opts.wide ? ' class="wide"' : '') + '>\n' + opts.body + '\n</main>' + (opts.extra || '') + '\n');
+function layoutMain(opts, mainClass, t) {
+  return (opts.side ? '<div class="shell"><div class="side-wrap"><aside class="side" aria-label="' + t.sideAria + '">' + sideNav(opts.base, opts.current) + '</aside></div><main id="main" data-base="' + opts.base + '">\n' + opts.body + '\n</main>' + (opts.extra || '') + '</div>\n' : '<main id="main" data-base="' + opts.base + '"' + (opts.wide ? ' class="wide"' : '') + '>\n' + opts.body + '\n</main>' + (opts.extra || '') + '\n');
 }
 
 /* 页脚：三栏（品牌 / 分类 / 更多）+ 底行（最后更新 / GitHub）。
    全部数字来自构建数据，不写死：分类条数与词条总数取 terms、风格取 styles/*.json、
-   动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。 */
-function footHtml(base) {
+   动效取 MOTION_GROUPS、「最后更新」取全站词条 updated 的最大值（不是构建时间）。
+   英文页同理只留落点：分类栏在英文站没有对应页（B 档才补），故英文页脚只有品牌 + All terms，
+   不把中文分类页当成英文落点。 */
+function footHtml(base, locale) {
+  if (locale === 'en') {
+    const enMore = [['All terms', base + 'en/index.html', '']]
+      .map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
+    return '<footer class="foot">'
+      + '<div class="foot__inner foot__inner--en">'
+      + '<div class="foot__col foot__col--brand">'
+      + '<p class="foot__brand">' + UI_STRINGS.en.brand + '</p>'
+      + '<p class="foot__lede">' + EN_COUNT + ' AI and development terms, explained in plain English</p>'
+      + '</div>'
+      + '<nav class="foot__col" aria-label="' + UI_STRINGS.en.footMore + '">'
+      + '<p class="foot__title">' + UI_STRINGS.en.footMore + '</p><ul class="foot__list">' + enMore + '</ul></nav>'
+      + '</div>'
+      + '<div class="foot__bottom">'
+      + '<p class="foot__updated">' + UI_STRINGS.en.footUpdated + LAST_UPDATED + '</p>'
+      + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
+      + ' aria-label="' + UI_STRINGS.en.footRepo + '" title="' + UI_STRINGS.en.footRepo + '">'
+      + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
+      + '</div></footer>\n';
+  }
   const cats = CAT_COUNTS.map((c) => '<li><a href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a></li>').join('');
   const more = [
     ['从这里开始', base + 'start.html', ''],
@@ -659,21 +722,21 @@ function footHtml(base) {
     + '<p class="foot__brand">' + SITE_NAME + '</p>'
     + '<p class="foot__lede">' + TOTAL_COUNT + ' 条 AI 与开发术语的中文说明书</p>'
     + '</div>'
-    + '<nav class="foot__col" aria-label="分类">'
-    + '<p class="foot__title">分类</p><ul class="foot__list foot__list--cats">' + cats + '</ul></nav>'
-    + '<nav class="foot__col" aria-label="更多">'
-    + '<p class="foot__title">更多</p><ul class="foot__list">' + more + '</ul></nav>'
+    + '<nav class="foot__col" aria-label="' + UI_STRINGS.zh.footCats + '">'
+    + '<p class="foot__title">' + UI_STRINGS.zh.footCats + '</p><ul class="foot__list foot__list--cats">' + cats + '</ul></nav>'
+    + '<nav class="foot__col" aria-label="' + UI_STRINGS.zh.footMore + '">'
+    + '<p class="foot__title">' + UI_STRINGS.zh.footMore + '</p><ul class="foot__list">' + more + '</ul></nav>'
     + '</div>'
     + '<div class="foot__bottom">'
-    + '<p class="foot__updated">最后更新：' + LAST_UPDATED + '</p>'
+    + '<p class="foot__updated">' + UI_STRINGS.zh.footUpdated + LAST_UPDATED + '</p>'
     + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
-    + ' aria-label="在 GitHub 上查看本站源码" title="在 GitHub 上查看本站源码">'
+    + ' aria-label="' + UI_STRINGS.zh.footRepo + '" title="' + UI_STRINGS.zh.footRepo + '">'
     + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
     + '</div></footer>\n';
 }
 
-function layoutFoot(opts) {
-  return footHtml(opts.base)
+function layoutFoot(opts, locale) {
+  return footHtml(opts.base, locale)
     + '<script type="module" src="' + opts.base + 'src/main.js"></script>\n'
     + '</body>\n</html>\n';
 }
@@ -1439,7 +1502,7 @@ function termPagePart1(t, all, base) {
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">简体中文</a><a href="' + base + 'en/index.html" hreflang="en">English</a></div></details></div>'
-    + accentMenu()
+    + accentMenu(ui('zh'), 'zh')
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>';
 }
@@ -1839,13 +1902,16 @@ function enTermPage(zh, en, base) {
     + (i + 1) + '</span>' + esc(p.title) + '</h3><p>' + esc(p.body) + '</p></div>').join('');
   const steps = (en.flow && en.flow.steps || []).map((s, i) => '<li class="enstep"><span class="enstep__no">' + (i + 1) + '</span>'
     + '<span class="enstep__main"><b>' + esc(s.label) + '</b><p>' + esc(s.caption) + '</p></span></li>').join('');
-  const quiz = en.quiz ? '<section class="sec" id="quiz"><h2 class="block__title">' + t.quiz + '</h2>'
+  // 自测：与中文侧同机制——正确项不带任何预置标记（class 与「answer」徽章都不出现在初始 DOM），
+  // 选项是可点的按钮，点完才由 src/main.js 的 initEnQuiz() 标对错、露出解析与重做按钮。
+  const quiz = en.quiz ? '<section class="sec" id="quiz" data-enquiz data-answer="' + en.quiz.answer + '"><h2 class="block__title">' + t.quiz + '</h2>'
     + '<p class="lead">' + esc(en.quiz.question) + '</p>'
-    + '<ol class="enquiz">' + en.quiz.options.map((o, i) => '<li class="' + (i === en.quiz.answer ? 'is-right' : '') + '">'
-      + esc(o) + (i === en.quiz.answer ? ' <span class="enquiz__tag">answer</span>' : '') + '</li>').join('') + '</ol>'
-    + '<p class="block__note">' + esc(en.quiz.explain) + '</p></section>' : '';
+    + '<ol class="enquiz">' + en.quiz.options.map((o, i) => '<li><button type="button" class="enquiz__opt" data-quiz-opt="' + i + '" aria-pressed="false">'
+      + '<span class="enquiz__letter" aria-hidden="true">' + 'ABC'[i] + '</span><span class="enquiz__label">' + esc(o) + '</span></button></li>').join('') + '</ol>'
+    + '<p class="enquiz__explain" data-quiz-explain hidden><b>' + t.quizCorrect + ': ' + 'ABC'[en.quiz.answer] + '</b> · ' + esc(en.quiz.explain) + '</p>'
+    + '<button type="button" class="enquiz__reset" data-quiz-reset hidden>' + t.quizReset + '</button></section>' : '';
   const body = '<nav class="crumb" aria-label="Breadcrumb"><a href="' + base + 'en/index.html">' + t.home + '</a><span class="breadcrumb-separator">›</span><span aria-current="page">' + esc(zh.en) + '</span></nav>'
-    + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(zh.category) + '</p></header>'
+    + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(CATEGORY_NAMES_EN[zh.category] || CATEGORY_NAMES[zh.category] || zh.category) + '</p></header>'
     + '<section class="block card-block" id="what"><h2 class="block__title">' + t.what + '</h2>'
     + '<p class="lead">' + esc(en.definition) + '</p><p class="block__note">' + esc(en.example) + '</p></section>'
     + (pre ? '<section class="sec" id="pre"><h2 class="block__title">' + t.pre + '</h2><p>' + pre + '</p></section>' : '')
@@ -1857,7 +1923,8 @@ function enTermPage(zh, en, base) {
     + quiz
     + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">中文版 →</a></p>';
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
-  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: true, ogType: 'article' });
+  // side:false —— 侧栏是中文分类导航（10 个链接全指向中文分类页），英文站没有对应落点，整块不渲染
+  return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, side: false, ogType: 'article' });
 }
 
 function enIndex(terms, enMap, base) {
@@ -1868,10 +1935,9 @@ function enIndex(terms, enMap, base) {
     + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>').join('');
   const body = '<nav class="crumb" aria-label="Breadcrumb"><span aria-current="page">' + t.home + '</span></nav>'
     + '<header class="page-head"><h1>' + UI_STRINGS.en.brand + '</h1>'
-    + '<p>' + terms.length + ' terms in Chinese, ' + enMap.size + ' available in English so far</p>'
-    + '<p class="en-note">本站英文词条 ' + EN_COUNT + ' 条（中文 ' + terms.length + ' 条），正在陆续补充</p></header>'
+    + '<p>' + EN_COUNT + ' terms in English, each with a one-line summary</p></header>'
     + '<ul class="tlist">' + items + '</ul>';
-  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true, side: true });
+  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true, side: false });
 }
 
 /* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
@@ -2406,7 +2472,7 @@ function homeShellHead(terms, groups, ld) {
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
     + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">简体中文</a><a href="en/index.html" hreflang="en">English</a></div></details></div>'
-    + accentMenu()
+    + accentMenu(ui('zh'), 'zh')
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>'
     + '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
