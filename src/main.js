@@ -303,7 +303,7 @@ function mkFavRemove(key, label, card) {
   btn.className = 'favorite-button';
   btn.setAttribute('data-fav-remove', key);
   btn.setAttribute('aria-pressed', 'true');
-  btn.setAttribute('aria-label', '取消收藏 ' + label);
+  btn.setAttribute('aria-label', (isEnPage() ? 'Remove ' : '取消收藏 ') + label);
   btn.innerHTML = STAR_SVG;
   btn.addEventListener('click', (event) => {
     event.preventDefault();
@@ -320,7 +320,7 @@ function removeFav(key, card) {
   writeSet(KEY_FAV, favs);
   if (card && card.parentNode) card.parentNode.removeChild(card);
   syncFavSections();
-  toast('已取消收藏');
+  toast(isEnPage() ? 'Removed' : '已取消收藏');
 }
 
 /* 段标题「词条 N / 风格 N / 动效 N」、侧栏与胶囊上的分组计数、空态：计数只认网格里真实存在的卡片数。
@@ -392,15 +392,19 @@ function mkFavCardHead(t, withRemove, card) {
   head.className = 'card-head';
   const link = document.createElement('a');
   link.className = 'card-title-group card-title-link';
-  link.href = 't/' + t.s + '.html';
+  // 英文页的卡片链到英文词条页，标题只留英文名（中文名落在英文页就是汉字残留）
+  const en = isEnPage();
+  link.href = (en ? 'en/t/' : 't/') + t.s + '.html';
   const h3 = document.createElement('h3');
-  h3.textContent = t.z;
-  const span = document.createElement('span');
-  span.textContent = t.e;
-  h3.appendChild(span);
+  h3.textContent = en ? t.e : t.z;
+  if (!en) {
+    const span = document.createElement('span');
+    span.textContent = t.e;
+    h3.appendChild(span);
+  }
   link.appendChild(h3);
   head.appendChild(link);
-  if (withRemove) head.appendChild(mkFavRemove(t.s, t.z, card));
+  if (withRemove) head.appendChild(mkFavRemove(t.s, en ? t.e : t.z, card));
   return head;
 }
 
@@ -464,15 +468,19 @@ function mkFavFxCard(f) {
 }
 
 function mkFavCardMeta(t, card) {
-  const tagline = document.createElement('div');
-  tagline.className = 'card-tagline card-quote';
-  tagline.textContent = '「' + (t.d || '') + '」';
-  card.appendChild(tagline);
+  // 英文页不放摘要行：index.json 里的 d 是中文定义的前 40 字，贴到英文卡上就是汉字残留。
+  // 英文摘要只在服务端渲染的 en/ 页面里存在，前端拿不到，所以英文卡只出英文名 + 本机落款。
+  if (!isEnPage()) {
+    const tagline = document.createElement('div');
+    tagline.className = 'card-tagline card-quote';
+    tagline.textContent = '「' + (t.d || '') + '」';
+    card.appendChild(tagline);
+  }
   const demo = document.createElement('div');
   demo.className = 'card-demo';
   const note = document.createElement('span');
   note.className = 'cd cd--note';
-  note.textContent = (t.c || '') + ' · 收藏于本机';
+  note.textContent = isEnPage() ? 'Saved on this device' : (t.c || '') + ' · 收藏于本机';
   demo.appendChild(note);
   card.appendChild(demo);
   return card;
@@ -658,6 +666,52 @@ function initEnQuiz() {
       reset.hidden = true;
       opts[0].focus();
     });
+  });
+}
+
+/* 英文词条页的「复制为 Markdown」：中文侧是每页一段内联脚本 + 结构化字段，英文侧 742 页共用
+   这一份，直接从页面已有的区块取文本——所以不需要新写英文正文，也不会与页面漂移。
+   只在英文页生效：中文页仍走自己那段内联脚本（toast 文案与字段选取都是中文侧的历史行为）。 */
+function enTermMarkdown() {
+  const body = document.querySelector('.detail-body');
+  if (!body) return '';
+  const clean = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+  const out = [];
+  const h1 = body.querySelector('h1');
+  // h1 里的 <em> 是中文名，复制出去只留英文名
+  if (h1) {
+    const clone = h1.cloneNode(true);
+    const em = clone.querySelector('em');
+    if (em) em.remove();
+    out.push('# ' + clean(clone));
+  }
+  body.querySelectorAll(':scope > section[id]').forEach((sec) => {
+    if (sec.hasAttribute('data-enquiz')) return;
+    const title = clean(sec.querySelector('h2'));
+    if (!title) return;
+    out.push('', '## ' + title);
+    sec.querySelectorAll(':scope > .lead, :scope > .block__note').forEach((p) => out.push(clean(p)));
+    const pre = Array.from(sec.querySelectorAll(':scope > p code')).map((c) => c.textContent.trim());
+    if (pre.length) out.push(pre.join(', '));
+    sec.querySelectorAll('.enstep').forEach((s, i) => out.push((i + 1) + '. **' + clean(s.querySelector('b')) + '** — ' + clean(s.querySelector('p'))));
+    sec.querySelectorAll('.point').forEach((p) => {
+      out.push('', '### ' + clean(p.querySelector('h3')).replace(/^\d+\s*/, ''));
+      out.push(clean(p.querySelector('p')));
+    });
+    sec.querySelectorAll('.prompt2__col').forEach((c) => out.push('- **' + clean(c.querySelector('b')) + '**: ' + clean(c.querySelector('p'))));
+    const rel = Array.from(sec.querySelectorAll('.learning-links a strong')).map(clean);
+    if (rel.length) out.push(rel.map((n) => '- ' + n).join('\n'));
+  });
+  return out.join('\n').trim();
+}
+
+function initEnTermCopy() {
+  const btn = document.querySelector('[data-copy-md-term]');
+  if (!btn || !isEnPage()) return;
+  btn.addEventListener('click', async () => {
+    const md = enTermMarkdown();
+    const ok = md ? await copyText(md) : false;
+    toast(ok ? 'Copied as Markdown' : 'Copy failed — select the text and copy it manually');
   });
 }
 
@@ -1117,7 +1171,16 @@ function bindCardFav(root) {
   const buttons = Array.from((root || document).querySelectorAll('[data-fav-card]:not([data-fav-bound])'));
   if (!buttons.length) return;
   const favs = readSet(KEY_FAV);
-  const paint = (btn) => btn.setAttribute('aria-pressed', favs.has(btn.dataset.favCard) ? 'true' : 'false');
+  const en = isEnPage();
+  const paint = (btn) => {
+    const on = favs.has(btn.dataset.favCard);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // 英文页没有中文页那段内联脚本，按钮的可读标签在这里跟着状态走（中文卡片保持原样）
+    if (en) {
+      btn.setAttribute('aria-label', on ? 'Remove from saved' : 'Save this term');
+      btn.setAttribute('title', btn.getAttribute('aria-label'));
+    }
+  };
   buttons.forEach((btn) => {
     btn.setAttribute('data-fav-bound', '1');
     paint(btn);
@@ -1128,6 +1191,7 @@ function bindCardFav(root) {
       if (favs.has(slug)) favs.delete(slug); else favs.add(slug);
       writeSet(KEY_FAV, favs);
       paint(btn);
+      if (en) toast(favs.has(slug) ? 'Saved' : 'Removed');
     });
   });
 }
@@ -1772,6 +1836,7 @@ initDuoFocus();
 initMotionDemos();
 initToTop();
 initEnQuiz();
+initEnTermCopy();
 initScrollReveal();
 initScrollProgress();
 initAccentMenu();

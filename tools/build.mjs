@@ -160,12 +160,17 @@ const UI_STRINGS = {
         searchLocal: 'Search runs entirely in your browser; the keywords never leave this device.',
         savedTitle: 'Saved', savedEmptyTitle: 'No saved terms yet',
         savedLede: 'Everything you save stays in this browser: nothing is uploaded and nothing is synced.',
-        savedEmptyText: 'The English term rows do not have a save button yet. Terms you save on the Chinese pages show up here.',
+        savedEmptyText: 'Tap the star in the top bar of any English term page to save it here.',
         savedEmptyHint: 'Once you have a few, this page groups them by category and the sidebar jumps straight to one.',
+        savedNav: 'Saved by category', savedTerms: 'Terms',
         savedBrowse: 'Browse terms', allByCat: 'All terms by category', allGrouped: 'terms in English, grouped by category',
         termsInEnglish: 'terms in English', zhPage: 'Chinese version →',
         // C 档散文页（about / support / start）的导航文案：只加英文键，zh 侧一个键都没动
-        startNav: 'Start here', aboutNav: 'About', supportNav: 'Support' },
+        startNav: 'Start here', aboutNav: 'About', supportNav: 'Support',
+        // 词条页补块（目录 / 收藏 / 纠错入口）的外壳文案：同样只加英文键
+        toc: 'Contents', favAdd: 'Save this term', favRemove: 'Remove from saved',
+        issue: 'Something wrong on this page?',
+        issueLink: 'Open a prefilled issue — change two lines and submit ↗' },
 };
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
@@ -1949,8 +1954,73 @@ function readEnTerms() {
   return map;
 }
 
+/* 英文页的页间顺序：分类顺序（CAT_ORDER）→ 分类内原顺序，与中文侧同一个维度。
+   中文侧 prev/next 用 terms 的全局顺序，英文侧照抄会出现「相邻那条没有英文页」的空档，
+   所以按英文页实际集合重排一遍。 */
+let EN_TERM_ORDER = null;
+function enTermOrder() {
+  if (EN_TERM_ORDER) return EN_TERM_ORDER;
+  const left = new Map(EN_CATS.map((c) => [c.slug, c.list]));
+  const flat = [];
+  CAT_ORDER.forEach((slug) => { flat.push(...(left.get(slug) || [])); left.delete(slug); });
+  left.forEach((list) => flat.push(...list));   // 兜底：不在 CAT_ORDER 里的分类排到最后
+  EN_TERM_ORDER = flat;
+  return flat;
+}
+
+/* 英文名查表：页间导航与相关词条只显示英文名——中文名在英文页上就是汉字残留。
+   名字取自 terms/<slug>.json 的 en 字段（terms-en 只有正文，没有名字）。 */
+let EN_LABEL = new Map();
+
+/* 页内目录：只列这一页真的渲染出来的区块（main.js 的 initToc 要求每个锚点都有落点，
+   缺一个就整块不生效）。短标签是给 76px 侧轨与 375 下的横条用的：
+   条数与中文侧同为 6 条，标题区（what）不进目录——它就在页面顶部，点了也不移动。 */
+const EN_TOC_ITEMS = [['pre', 'Prereqs'], ['flow', 'Steps'], ['points', 'Points'],
+  ['prompts', 'Prompts'], ['quiz', 'Quiz'], ['related', 'Related']];
+
+/* 英文页纠错入口：与中文侧同一个 GitHub Issue 新建页，模板文字换成英文。
+   链接一律指向存在的页面，所以 slug 走的是英文页自己的地址。 */
+function enTermIssueHref(zh) {
+  const title = '[Term fix] ' + zh.en + ' (' + zh.slug + ')';
+  const body = [
+    '### What is wrong',
+    '(the number of the point, the step, or the sentence is enough)',
+    '',
+    '### How should it read',
+    '',
+    '---',
+    '- Term: ' + zh.en,
+    '- slug: ' + zh.slug,
+    '- Page: ' + SITE + '/en/t/' + zh.slug + '.html',
+  ].join('\n');
+  return REPO_URL + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+}
+
+/* 相关词条：与中文侧同一套取数（relatedTerms 的同分类 + 先知道加权），额外带上中文词条里的
+   canonical（上位概念）。每一步都要过 EN_SLUGS —— 没有英文页的 slug 一个都不渲染，
+   英文站不留死链；名字只取英文名。relatedStyles 存的是风格 slug，不是词条，过不了这一关。 */
+function enRelatedOf(zh) {
+  const out = [];
+  const add = (slug) => {
+    if (typeof slug !== 'string' || !slug || slug === zh.slug || !EN_SLUGS.has(slug)) return;
+    if (EN_LABEL.has(slug) && out.indexOf(slug) < 0) out.push(slug);
+  };
+  add(zh.canonical);
+  relatedTerms(zh, enTermOrder(), 6).forEach((x) => add(x.slug));
+  (zh.prerequisites || []).forEach(add);
+  return out.slice(0, 4);
+}
+
 function enTermPage(zh, en, base) {
   const t = ui('en');
+  const catEn = catName(zh.category, 'en');
+  const catHref = base + 'en/' + zh.category + '/index.html';
+  // 页间导航：按英文页顺序取相邻两条，只显示英文名
+  const order = enTermOrder();
+  const at = order.findIndex((x) => x.slug === zh.slug);
+  const prev = at > 0 ? order[at - 1] : null;
+  const next = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
+  const enName = (slug) => EN_LABEL.get(slug) || slug;
   const pre = (zh.prerequisites || []).map((slug) => '<code>' + esc(slug) + '</code>').join(' ');
   const points = (en.points || []).map((p, i) => '<div class="point"><h3 class="point__title"><span class="point__no">'
     + (i + 1) + '</span>' + esc(p.title) + '</h3><p>' + esc(p.body) + '</p></div>').join('');
@@ -1964,8 +2034,43 @@ function enTermPage(zh, en, base) {
       + '<span class="enquiz__letter" aria-hidden="true">' + 'ABC'[i] + '</span><span class="enquiz__label">' + esc(o) + '</span></button></li>').join('') + '</ol>'
     + '<p class="enquiz__explain" data-quiz-explain hidden><b>' + t.quizCorrect + ': ' + 'ABC'[en.quiz.answer] + '</b> · ' + esc(en.quiz.explain) + '</p>'
     + '<button type="button" class="enquiz__reset" data-quiz-reset hidden>' + t.quizReset + '</button></section>' : '';
-  const body = '<nav class="crumb" aria-label="Breadcrumb"><a href="' + base + 'en/index.html">' + t.home + '</a><span class="breadcrumb-separator">›</span><span aria-current="page">' + esc(zh.en) + '</span></nav>'
-    + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(CATEGORY_NAMES_EN[zh.category] || CATEGORY_NAMES[zh.category] || zh.category) + '</p></header>'
+  // 相关词条：只列英文页存在的 slug，链接走 /en/t/<slug>.html
+  const related = enRelatedOf(zh);
+  const relatedHtml = related.length
+    ? '<section class="learning-section" id="related"><h2 class="section-title">' + t.related + '</h2>'
+      + '<div class="learning-links">' + related.map((slug, i) => '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">'
+        + '<span>' + (i + 1) + '</span><strong>' + esc(enName(slug)) + '</strong><b>→</b></a>').join('') + '</div></section>'
+    : '';
+  // 目录项只保留这一页真的出现的区块，顺序与正文一致
+  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, related: related.length > 0 };
+  const toc = '<nav class="toc" aria-label="' + esc(t.toc) + '"><span class="toc__title">' + esc(t.toc) + '</span><ol class="toc__list">'
+    + EN_TOC_ITEMS.filter(([id]) => hasSec[id])
+      .map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
+    + '</ol></nav>';
+  // 页内顶栏：面包屑 + 收藏 + 复制 Markdown，与中文侧同一条（收藏存同一个 vd:fav 键，slug 中英相同）
+  const topbar = '<div class="detail-topbar">'
+    + '<nav class="detail-breadcrumb" aria-label="Breadcrumb">'
+    + '<a class="detail-back-button" href="' + catHref + '" aria-label="Back to ' + esc(catEn) + '">'
+    + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
+    + '<a class="breadcrumb-link" href="' + base + 'en/index.html">' + t.home + '</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<a class="breadcrumb-link" href="' + catHref + '">' + esc(catEn) + '</a>'
+    + '<span class="breadcrumb-separator">›</span>'
+    + '<span class="breadcrumb-current">' + esc(zh.en) + '</span></nav>'
+    + '<div class="detail-topbar-actions">'
+    + '<button type="button" class="favorite-button" data-fav-card="' + esc(zh.slug) + '" aria-pressed="false" aria-label="' + esc(t.favAdd) + '" title="' + esc(t.favAdd) + '">'
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
+    + '<button type="button" class="detail-copy-markdown" data-copy-md-term aria-label="' + esc(t.copyMd) + '" title="' + esc(t.copyMd) + '">'
+    + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
+    + '<span class="detail-copy-label">' + esc(t.copyMd) + '</span></button></div></div>';
+  const nav = '<nav class="detail-entry-navigation" aria-label="Adjacent terms">'
+    + (prev ? '<a class="float-nav left" href="' + base + 'en/t/' + prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(enName(prev.slug)) + '</span></a>' : '')
+    + (next ? '<a class="float-nav right" href="' + base + 'en/t/' + next.slug + '.html"><span class="fn-text">' + esc(enName(next.slug)) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + '</nav>';
+  const body = '<div class="detail">' + topbar + nav
+    + '<div class="detail-body detail-entry-' + zh.slug + '">'
+    + toc
+    + '<header class="page-head"><h1>' + esc(zh.en) + ' <em>' + esc(zh.zh) + '</em></h1><p class="block__note">' + esc(catEn) + '</p></header>'
     + '<section class="block card-block" id="what"><h2 class="block__title">' + t.what + '</h2>'
     + '<p class="lead">' + esc(en.definition) + '</p><p class="block__note">' + esc(en.example) + '</p></section>'
     + (pre ? '<section class="sec" id="pre"><h2 class="block__title">' + t.pre + '</h2><p>' + pre + '</p></section>' : '')
@@ -1975,7 +2080,11 @@ function enTermPage(zh, en, base) {
     + '<div class="prompt2"><div class="prompt2__col"><b>Vague</b><p>' + esc(en.prompts.vague) + '</p></div>'
     + '<div class="prompt2__col prompt2__col--good"><b>Precise</b><p>' + esc(en.prompts.precise) + '</p></div></div></section>'
     + quiz
-    + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">' + t.zhPage + '</a></p>';
+    + relatedHtml
+    // 纠错入口：与中文侧同一个 GitHub Issue 新建页，只是模板文字换成英文
+    + '<p class="term-issue">' + esc(t.issue) + ' <a class="term-issue__link" href="' + esc(enTermIssueHref(zh)) + '" target="_blank" rel="noopener">' + esc(t.issueLink) + '</a></p>'
+    + '<p class="block__note"><a href="' + base + 't/' + zh.slug + '.html">' + t.zhPage + '</a></p>'
+    + '</div></div>';
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: zh.en, alternateName: zh.zh, description: en.definition, url: SITE + '/en/t/' + zh.slug + '.html' };
   return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, ogType: 'article' });
 }
@@ -2069,22 +2178,46 @@ function enSearchPage(base) {
   return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, extraAttrs: ' data-search-page' });
 }
 
-/* 英文收藏页：英文词条行目前没有收藏按钮（A 档未做，加按钮属 C 档的卡片改造），
-   所以这页先只出页壳 + 空态。#favGrid 必须渲染——main.js 的 initFavoritesPage 以它为准，
-   有它才会把空态显示出来；本机若已收藏过中文页的词条，卡片也会落进这个容器。 */
+/* 英文收藏页：结构照中文收藏页——左侧栏按分类、顶部胶囊筛分类、正文按分类分格。
+   二级分类名只有中文（subcats.json），英文页不渲染中文标题，所以分组维度只到一级分类：
+   每类一个兜底格 data-fav-grid="<cat>/-"，main.js 的 cellFor 找不到二级格就落这里。
+   侧栏/胶囊的计数、空分组隐藏、空态与「一行都没有时整列收起」全部由 main.js 的
+   syncFavSections + initGroupFilter 接管，与中文页同一套。
+   data-page 取 home：中文收藏页的分组版式（.catalog-layout / .grid / .cat-title / .subsec）
+   整套写在 html[data-page="home"] 作用域里，取同一个值即与中文页同一份 CSS，不新增任何样式。 */
 function enFavoritesPage(base) {
   const t = ui('en');
-  const body = crumbHtml(base, [{ label: t.savedTitle }], { locale: 'en' })
+  const cats = EN_CATS.map((c) => ({ slug: c.slug, name: c.name, list: c.list }));
+  const ordered = CAT_ORDER.map((slug) => cats.find((c) => c.slug === slug)).filter(Boolean)
+    .concat(cats.filter((c) => CAT_ORDER.indexOf(c.slug) < 0));
+  const side = groupSubNav(ordered.map((c) => ({ key: c.slug, id: 'fav-cat-' + c.slug, title: c.name, count: 0 })), t.savedNav, t.savedNav);
+  // 胶囊与中文页同形同序（data-filter-group 由 initGroupFilter 接管），文案走英文键
+  const chip = (key, name) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">'
+    + esc(name) + '<span data-group-count="' + esc(key) + '">0</span></button>';
+  const chips = '<nav class="cat-chips cat-chips--top" aria-label="' + esc(t.savedNav) + '">'
+    + chip('all', t.navAll) + ordered.map((c) => chip(c.slug, c.name)).join('') + '</nav>';
+  // 每个分类的格子构建期就渲染好，前端只往格子里放卡片（侧栏锚点、标题、.grid 都不必运行时现造）
+  const sections = ordered.map((c) => '<section class="cat-section" id="fav-cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '" hidden>'
+    + '<div class="cat-title">' + esc(c.name) + '<span data-group-count="' + esc(c.slug) + '">0</span></div>'
+    + '<div class="grid" data-fav-grid="' + esc(c.slug) + '/-"></div></section>').join('');
+  const body = '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="' + esc(t.savedNav) + '">' + side + '</aside>'
+    + '<div class="grid-wrap">' + chips
+    + crumbHtml(base, [{ label: t.savedTitle }], { locale: 'en' })
     + enPageHead(t.savedTitle, t.savedTitle, t.savedLede)
-    + '<div class="fav-empty" id="favEmpty" hidden>'
+    + '<div class="grid"><div class="fav-empty" id="favEmpty" hidden>'
     + '<p class="fav-empty__title">' + esc(t.savedEmptyTitle) + '</p>'
     + '<p class="fav-empty__text">' + esc(t.savedEmptyText) + '</p>'
-    // 主按钮恢复 .is-primary：英文页拿到 data-page="en" 后 --brand/--brand-hover/--bg 都有值，
-    // 与中文收藏页「浏览术语」同款。上一批因为英文页没有这套令牌，这里退成了次级样式。
+    // 空态第二句：分组结构这一批补上了，这句才真的是在描述这一页
+    + '<p class="fav-empty__hint">' + esc(t.savedEmptyHint) + '</p>'
     + '<p class="fav-empty__actions"><a class="fav-browse-btn is-primary" href="' + base + 'en/index.html">' + esc(t.savedBrowse) + '</a></p>'
-    + '</div>'
-    + '<div id="favGrid" hidden></div>';
-  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', wide: true });
+    + '</div></div>'
+    // 词条段：段标题带总数，0 条时整段收起（syncFavSections 认 #favSecTerm 与 data-fav-count）
+    + '<section class="fav-sec" id="favSecTerm" hidden><div class="cat-title">' + esc(t.savedTerms)
+    + ' <span data-fav-count="term">0</span></div><div id="favGrid">' + sections + '</div></section>'
+    + '</div></div></div>';
+  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', page: 'home', wide: true });
 }
 
 /* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
@@ -3643,6 +3776,8 @@ function build() {
   if (enMap.size) {
     EN_MAP = enMap;
     EN_CATS = dirCats(terms.filter((x) => enMap.has(x.slug)), 'en');
+    // 英文名查表：related / prev / next 只显示英文名，中文名落在英文页就是汉字残留
+    EN_LABEL = new Map(terms.map((x) => [x.slug, x.en]));
     fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
     for (const zh of terms) {
       const en = enMap.get(zh.slug);
