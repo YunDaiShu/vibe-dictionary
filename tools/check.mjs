@@ -422,7 +422,8 @@ const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
 // 主导航固定 6 项：词条、收藏、风格库、动效、更新日志、支持作者。
-// 支持作者排在最后（读完逛完才点的落点）；英文站没有 support 页，英文导航仍是 2 项，不在本守卫范围。
+// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：5 项且每项都必须有英文落点，
+// 由下面的「英文导航落点」守卫逐页验（两个数字互不牵连，中文侧仍是 6 项）。
 const NAV_ITEM_COUNT = 6;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
 // 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；

@@ -170,7 +170,11 @@ const UI_STRINGS = {
         // 词条页补块（目录 / 收藏 / 纠错入口）的外壳文案：同样只加英文键
         toc: 'Contents', favAdd: 'Save this term', favRemove: 'Remove from saved',
         issue: 'Something wrong on this page?',
-        issueLink: 'Open a prefilled issue — change two lines and submit ↗' },
+        issueLink: 'Open a prefilled issue — change two lines and submit ↗',
+        // D 档：英文首页的卡片网格 + 侧栏筛选用到的键（中文侧一个键都没动，也不读这些键）
+        filterTitle: 'Filter', filterTier: 'Level', filterLetter: 'Letter', filterClear: 'Clear filters',
+        tierA: 'A · Deep dive', tierB: 'B · Standard', tierC: 'C · Contrast',
+        sideLabel: 'Filters and shortcuts' },
 };
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
@@ -645,20 +649,27 @@ function accentMenu(t, locale) {
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）与收藏页；
-   「风格库 / 动效 / 更新日志」在英文站仍无页面，继续不渲染，而不是画成跳回中文页的链接
-   （那正是把英文读者送回中文站的 bug）。 */
+/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页，以及 C 档
+   补出的三张散文页 About / Start here / Support；「风格库 / 动效 / 更新日志」在英文站仍无页面，
+   继续不渲染，而不是画成跳回中文页的链接（那正是把英文读者送回中文站的 bug）。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
-  if (locale === 'en') return item('en/index.html', homeLabel, 'home') + item('en/favorites.html', ui('en').navFav, 'fav');
+  if (locale === 'en') {
+    const et = ui('en');
+    // 5 项与中文站同样收在「读完、逛完，愿意再帮一把」才点的支持页结尾
+    return item('en/index.html', homeLabel, 'home')
+      + item('en/favorites.html', et.navFav, 'fav')
+      + item('en/about.html', et.aboutNav, 'about')
+      + item('en/start.html', et.startNav, 'start')
+      + item('en/support.html', et.supportNav, 'support');
+  }
   return item('index.html', homeLabel, 'home')
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
     + item('motion/index.html', '动效', 'motion')
     + item('changelog.html', '更新日志', 'log')
-    // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点。
-    // 英文分支不加：英文站没有 support 页，加了就是死链（英文的 about/support/start 在页脚「更多」栏）。
+    // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点
     + item('support.html', '支持作者', 'support');
 }
 
@@ -695,9 +706,11 @@ function layoutNav(opts, t, locale) {
   const p = String(opts.path || '/');
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
   // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
-  // support 只对中文站成立：英文站没有 support 页，导航里也没有这一项。
-  const cur = rel === '/changelog.html' ? 'log' : rel === '/favorites.html' ? 'fav' : (rel === '/support.html' && !en) ? 'support'
-    : (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
+  // 英文站现在也有 about / start / support 三个落点，这三页要亮自己那一项，而不是一律亮首项。
+  const navKey = en
+    ? { '/favorites.html': 'fav', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
+    : { '/favorites.html': 'fav', '/changelog.html': 'log', '/support.html': 'support' };
+  const cur = navKey[rel] || (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
@@ -2114,20 +2127,90 @@ function enTermRow(zh, en, base) {
     + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>';
 }
 
+/* 英文卡片：与中文首页 catalogCard() 同一套结构与 class（卡片标题、引言、演示区、收藏星标），
+   这样 assets/components.css 里 html[data-page="home"] 那一整套卡片规则原样复用，不新增一条样式。
+   与中文卡片的三处差别都是「英文站的数据形态」决定的：
+   · 标题英文名占主位、中文名降为 span 副标签（中文卡片是反过来的），与 enTermRow 同一取向；
+   · 引言取英文词条的 question；
+   · 只出 data-cat（subcats.json 只有中文名，英文站没有二级分类），main.js 的 initCatMore()
+     对没有 data-sub 的卡片按 c:<cat> 分桶，所以分批补齐照常落到本节网格里。 */
+function enCard(zh, en, base) {
+  const t = ui('en');
+  return '<article class="card" data-letter="' + esc(String(zh.en || '').charAt(0).toUpperCase()) + '"'
+    + ' data-cat="' + esc(zh.category || '') + '" data-tier="' + esc(zh.tier || '') + '" data-updated="' + esc(String(zh.updated || '')) + '">'
+    + '<div class="card-head">'
+    + '<a class="card-title-group card-title-link" href="' + base + 'en/t/' + zh.slug + '.html"><h3>' + esc(zh.en) + '<span>' + esc(zh.zh) + '</span></h3></a>'
+    + '<button type="button" class="favorite-button" data-fav-card="' + zh.slug + '" aria-pressed="false" aria-label="' + esc(t.favAdd) + '">'
+    + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
+    + '</div>'
+    + '<div class="card-tagline card-quote">“' + esc(en.question) + '”</div>'
+    // 缩略图不用补内容：cardDemo() 读 t.flow.mock，英文词条没有 mock、中文词条有，同一张卡显示同一张缩略图
+    + '<div class="card-demo">' + cardDemo(zh) + '</div></article>';
+}
+
+/* 英文首页的哨兵 data-base：中文侧传的是「本页目录 → 站点根」前缀，前端拿它做两件事——
+   fetch(base + 'data/cards-<cat>.json') 与把片段里的 href="t/…" 补成 base + 't/…'。
+   英文页两件事的落点不同：片段在 en/data/ 下（中文 data/ 里是中文卡片），所以 base 必须是 ''
+   让 fetch 落在本目录；链接因此不再由前端改写，片段在构建期就写成相对 en/index.html 的 ../t/。
+   传 '' 还让 main.js 的 `base ? html.split(...) : html` 走原样分支，与上面的写法是同一件事。 */
+const EN_CARD_BASE = '';
+
+/* 英文首页的一个分类节：与中文 homePageSections() 同构（.cat-section + .cat-title + .grid + 哨兵），
+   首屏每节 HOME_CARDS 张，其余交给 main.js 的 initCatMore() 按 CAT_BATCH 滚动补齐。 */
+function enCardSection(cat, enMap, base) {
+  const t = ui('en');
+  const shown = cat.list.slice(0, HOME_CARDS);
+  const cards = shown.map((zh) => enCard(zh, enMap.get(zh.slug), base)).join('');
+  const sentinel = shown.length < cat.list.length ? catSentinel(cat.slug, EN_CARD_BASE, cat.list.length) : '';
+  return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '">'
+    + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' ' + esc(t.count) + '</span></div>'
+    + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
+}
+
+/* 英文首页侧栏的「浏览 / 更多」两栏：只列英文站真的有的落点。
+   故意不放风格库、动效、更新日志、RSS——英文站没有这四类页面，挂上来就是死链，
+   或者更糟：把英文读者送回中文页（那正是 A 档删掉的那批导航项）。 */
+function enHomeSide(base) {
+  const t = ui('en');
+  return '<div class="home-side">'
+    + '<p class="home-side__title">' + esc(t.savedBrowse) + '</p>'
+    + '<ul class="home-side__list">'
+    + '<li><a href="' + base + 'en/all.html">' + esc(t.all) + '<span>' + EN_COUNT + '</span></a></li>'
+    + EN_CATS.map((c) => '<li><a href="' + base + 'en/' + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a></li>').join('')
+    + '</ul>'
+    + '<p class="home-side__title">' + esc(t.footMore) + '</p>'
+    + '<ul class="home-side__list">'
+    + '<li><a href="' + base + 'en/about.html">' + esc(t.aboutNav) + '</a></li>'
+    + '<li><a href="' + base + 'en/start.html">' + esc(t.startNav) + '</a></li>'
+    + '</ul></div>';
+}
+
+/* 英文首页：结构与中文首页同构（.catalog-layout 左栏筛选 + 顶部胶囊 + 按分类分节 + 滚动分批）。
+   data-page 取 home：中文首页那整套版式（.catalog-layout / .grid / .card / .cd 演示）
+   整块写在 html[data-page="home"] 作用域里，取同一个值即与中文页同一份 CSS，不新增任何样式
+   （en/favorites.html 已是这个做法）。筛选与分批全部由 src/main.js 的 initCatalogFilter /
+   initCatMore 接管，两者都不认语言，只认 data-* 契约。 */
 function enIndex(terms, enMap, base) {
   const t = ui('en');
-  const items = terms.filter((x) => enMap.has(x.slug)).map((x) => enTermRow(x, enMap.get(x.slug), base)).join('');
-  const body = '<nav class="crumb" aria-label="Breadcrumb"><span aria-current="page">' + t.home + '</span></nav>'
-    + '<header class="page-head"><h1>' + UI_STRINGS.en.brand + '</h1>'
-    + '<p>' + EN_COUNT + ' terms in English, each with a one-line summary</p></header>'
-    + '<ul class="tlist">' + items + '</ul>';
-  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', wide: true });
+  const mine = terms.filter((x) => enMap.has(x.slug));
+  const body = '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="' + esc(t.sideLabel) + '">'
+    + filterPanel(mine, { locale: 'en' }) + enHomeSide(base)
+    + '</aside>'
+    + '<div class="grid-wrap">'
+    + enChips(base, 'all')
+    + '<header class="catalog-heading"><h1>' + esc(UI_STRINGS.en.brand) + '</h1></header>'
+    + '<p class="catalog-lede">' + EN_COUNT + ' terms in English, each with a one-line summary</p>'
+    + EN_CATS.map((c) => enCardSection(c, enMap, base)).join('')
+    + '</div></div></div>';
+  return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', page: 'home' });
 }
 
 /* ── 英文站 B 档：中文站有、英文站缺的「机械可生成」页面（all / 10 个分类 / 搜索 / 收藏 / 404）──
-   视觉形态与 /en/index.html 完全同一套：面包屑 + .page-head + .tlist 行列表；分类之间用 .sec 分块
-   （.sec > h2 是全局规则，en/t/ 词条页的章节也用它）。英文站没有卡片演示与收藏按钮
-   （英文卡片改造属 C 档），所以不出 .card 网格——两套形态并存就是第三套样式。
+   视觉形态是面包屑 + .page-head + .tlist 行列表；分类之间用 .sec 分块（.sec > h2 是全局规则，
+   en/t/ 词条页的章节也用它）。英文首页已改造成卡片网格（见 enIndex），这里这一批仍保持行列表：
+   一行分类上百条时行列表更密，且它们的侧栏/胶囊/分块各有各的契约，不跟着首页改。
    分类名走 CATEGORY_NAMES_EN，链接一律带 en/ 前缀（base 是站点根相对，/en/<分类>/ 的 base 是 ../../）。 */
 
 /* 顶部分类胶囊：与中文目录页共用 .cat-chips--top / .catalog-filter-chip（这两条是全局规则，
@@ -2567,30 +2650,40 @@ function cardDataAttrs(t) {
     + ' data-updated="' + esc(String(t.updated || '')) + '"';
 }
 
-/* 首版筛选面板：只在 index.html 与 all.html 的侧栏顶部渲染（links 模式的页面不渲染） */
+/* 首版筛选面板：只在 index.html / all.html（中文）与 en/index.html（英文）的侧栏顶部渲染，
+   links 模式的页面不渲染。英文分支只放英文站真有的两个维度（难度、首字母），排序组不渲染：
+   中文那三个排序标签（入门优先/最近更新/字母序）在英文站没有对应文案，硬翻就是新写正文。
+   中文分支的字面量与本次改动前逐字节相同（中文产物不许受影响）。 */
 function filterPanel(terms, opts) {
   const inline = !!(opts && opts.inline);
-  const letters = [...new Set(terms.map((t) => String(t.en || '').charAt(0).toUpperCase()).filter((c) => /^[A-Z]$/.test(c)))].sort();
+  const en = !!(opts && opts.locale === 'en');
+  const t = ui(en ? 'en' : 'zh');
+  const L = en
+    ? { summary: t.filterTitle, tier: t.filterTier, tierAll: t.navAll, tierA: t.tierA, tierB: t.tierB, tierC: t.tierC,
+        letter: t.filterLetter, all: t.navAll, clear: t.filterClear, hits: terms.length + ' ' + t.count }
+    : { summary: '筛选', tier: '难度', tierAll: '全部', tierA: 'A 精讲', tierB: 'B 标准', tierC: 'C 对照',
+        letter: '首字母', all: '全部', clear: '清空筛选', hits: '命中 ' + terms.length + ' 条' };
+  const letters = [...new Set(terms.map((x) => String(x.en || '').charAt(0).toUpperCase()).filter((c) => /^[A-Z]$/.test(c)))].sort();
   const option = (name, value, label, checked) => '<label class="filter-option"><input type="radio" name="' + name + '" value="' + value + '"'
     + (checked ? ' checked' : '') + '><span>' + label + '</span></label>';
   return '<details class="filter-panel' + (inline ? ' filter-panel--inline' : '') + '" data-filter-panel>'
-    + '<summary class="filter-panel__summary">筛选</summary>'
+    + '<summary class="filter-panel__summary">' + L.summary + '</summary>'
     + '<div class="filter-panel__body">'
-    + '<fieldset class="filter-group"><legend>难度</legend><div class="filter-options">'
-    + option('tier', 'all', '全部', true) + option('tier', 'a', 'A 精讲') + option('tier', 'b', 'B 标准') + option('tier', 'c', 'C 对照')
+    + '<fieldset class="filter-group"><legend>' + L.tier + '</legend><div class="filter-options">'
+    + option('tier', 'all', L.tierAll, true) + option('tier', 'a', L.tierA) + option('tier', 'b', L.tierB) + option('tier', 'c', L.tierC)
     + '</div></fieldset>'
-    + '<fieldset class="filter-group"><legend>首字母</legend>'
-    + '<details class="filter-menu" data-filter-letter-menu><summary class="filter-menu__btn" aria-label="首字母">首字母<span data-filter-letter-label>全部</span></summary>'
-    + '<div class="filter-menu__panel" role="listbox" aria-label="首字母">'
-    + '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="all" aria-selected="true">全部</button>'
-    + letters.map((L) => '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="' + L + '" aria-selected="false">' + L + '</button>').join('')
+    + '<fieldset class="filter-group"><legend>' + L.letter + '</legend>'
+    + '<details class="filter-menu" data-filter-letter-menu><summary class="filter-menu__btn" aria-label="' + L.letter + '">' + L.letter + '<span data-filter-letter-label>' + L.all + '</span></summary>'
+    + '<div class="filter-menu__panel" role="listbox" aria-label="' + L.letter + '">'
+    + '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="all" aria-selected="true">' + L.all + '</button>'
+    + letters.map((L2) => '<button type="button" class="filter-menu__opt" role="option" data-filter-letter="' + L2 + '" aria-selected="false">' + L2 + '</button>').join('')
     + '</div></details>'
     + '</fieldset>'
-    + '<fieldset class="filter-group"><legend>排序</legend><div class="filter-options">'
-    + option('sort', 'intro', '入门优先', true) + option('sort', 'updated', '最近更新') + option('sort', 'alpha', '字母序')
-    + '</div></fieldset>'
-    + '<p class="filter-hits" data-filter-hits>命中 ' + terms.length + ' 条</p>'
-    + '<button type="button" class="filter-clear" data-filter-clear>清空筛选</button>'
+    + (en ? '' : '<fieldset class="filter-group"><legend>排序</legend><div class="filter-options">'
+      + option('sort', 'intro', '入门优先', true) + option('sort', 'updated', '最近更新') + option('sort', 'alpha', '字母序')
+      + '</div></fieldset>')
+    + '<p class="filter-hits" data-filter-hits>' + L.hits + '</p>'
+    + '<button type="button" class="filter-clear" data-filter-clear>' + L.clear + '</button>'
     + '</div></details>';
 }
 
@@ -3764,6 +3857,20 @@ function writeCardFragments(terms) {
   fs.writeFileSync(cardFragmentFile('all'), fragAll);
 }
 
+/* 英文首页的渐进渲染片段：与中文片段同一份契约（每类一份数组、元素是卡片 HTML、按网格已有张数切片），
+   但放在 en/data/ 下——中文 data/cards-<cat>.json 里是中文卡片、链接指向中文词条页，
+   英文首页拿它补出来的就是中文内容。片段里的链接在这里直接写成相对 en/index.html 的 ../t/，
+   因为哨兵的 data-base 是 ''（见 EN_CARD_BASE 注释），前端不再改写链接。 */
+function enCardFragmentFile(slug) { return path.join(ROOT, 'en', CARD_DATA_DIR, 'cards-' + slug + '.json'); }
+function writeEnCardFragments(enMap) {
+  fs.mkdirSync(path.join(ROOT, 'en', CARD_DATA_DIR), { recursive: true });
+  for (const c of EN_CATS) {
+    const frag = JSON.stringify(c.list.map((zh) => enCard(zh, enMap.get(zh.slug), '../')));
+    recordCssUsage('catalog', frag);
+    fs.writeFileSync(enCardFragmentFile(c.slug), frag);
+  }
+}
+
 function build() {
   const terms = readTerms();
   const styleList = readStyles();
@@ -3809,6 +3916,8 @@ function build() {
       fs.mkdirSync(path.join(ROOT, 'en', c.slug), { recursive: true });
       emitPage(path.join('en', c.slug, 'index.html'), categoryPage(c.slug, terms, c.list, '../../', 'en'));
     }
+    // 英文首页的滚动静态片段（卡片 HTML 数组）：中文 data/cards-<cat>.json 的英文对应物
+    writeEnCardFragments(enMap);
     // C 档散文页：中文站有关于 / 支持 / 起步路线，英文站一个都没有。这三页是写给读者看的文章，
     // 用英文重写（不是逐句翻译），外壳仍走 layout(locale:'en')，与上面 B 档页面同一层深度。
     emitPage(path.join('en', 'start.html'), enStartPage(terms, '../'));

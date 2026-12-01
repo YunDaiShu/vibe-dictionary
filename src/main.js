@@ -1235,6 +1235,25 @@ let navActive = -1;
 // 差异只在渲染侧——英文页把英文名放到主标签位、中文名降为副标签，链接一律走 en/t/。
 const isEnPage = () => document.documentElement.lang === 'en';
 
+/* 目录页（首页 / 分类页）里由 JS 写出的那几处运行时文案：筛选命中数、首字母「全部」、
+   卡片滚动补齐的三条进度。同一份 main.js 服务中英两站，这里按 html lang 分叉；
+   中文分支就是原来的字面量，中文页行为一字不变。 */
+const L10N = isEnPage() ? {
+  hits: (n) => n + (n === 1 ? ' term' : ' terms'),
+  letterAll: 'All',
+  loading: 'Loading more…',
+  added: (n) => 'Loaded ' + n + ' more — keep scrolling for the rest',
+  done: (n) => 'All ' + n + ' terms loaded',
+  fail: 'Load failed, scroll down to retry',
+} : {
+  hits: (n) => '命中 ' + n + ' 条',
+  letterAll: '全部',
+  loading: '正在加载更多…',
+  added: (n) => '已补入 ' + n + ' 条，继续向下滚动加载剩余内容',
+  done: (n) => '全部 ' + n + ' 条已加载完成',
+  fail: '加载失败，向下滚动可重试',
+};
+
 async function ensureNavIndex(base) {
   if (navIndexCache) return navIndexCache;
   try {
@@ -1496,7 +1515,7 @@ function initCatalogFilter() {
     panel.querySelectorAll('input[name="sort"]').forEach((i) => { i.checked = i.value === state.sort; });
     if (letterButtons.length) {
       letterButtons.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filterLetter === state.letter)));
-      if (letterLabel) letterLabel.textContent = state.letter === 'all' ? '全部' : state.letter;
+      if (letterLabel) letterLabel.textContent = state.letter === 'all' ? L10N.letterAll : state.letter;
     }
     if (clearBtn) clearBtn.disabled = isDefault();
   }
@@ -1524,7 +1543,7 @@ function initCatalogFilter() {
     // 分类顺序恒定：不管选哪个排序，章节都按构建时的分类顺序排列，只在章节内部排序。
     // （之前的做法是按「该分类最优卡」重排章节，导致默认排序下首屏跳到后端接口类内容。）
     sections.forEach((s) => { if (s.hidden) wrap.appendChild(s); });
-    if (hitsEl) hitsEl.textContent = '命中 ' + hits + ' 条';
+    if (hitsEl) hitsEl.textContent = L10N.hits(hits);
     syncControls();
     return hits;
   }
@@ -1673,7 +1692,7 @@ function initCatMore() {
     const region = sent.parentElement;
     const status = statusOf(sent);
     if (region) region.setAttribute('aria-busy', 'true');
-    if (status) status.textContent = '正在加载更多…';
+    if (status) status.textContent = L10N.loading;
     cardsOf(sent).then((buckets) => {
       const touched = [];
       let added = 0;
@@ -1696,16 +1715,16 @@ function initCatMore() {
       // 浏览器的滚动锚定会把插入的内容补回来，哨兵可能仍在视口附近，于是会接着补下一批——
       // 一直补到没有剩余为止，页面不会停在「还差几十条」的半截状态上。
       if (left > 0 && added > 0) {
-        if (status) status.textContent = '已补入 ' + added + ' 条，继续向下滚动加载剩余内容';
+        if (status) status.textContent = L10N.added(added);
         if (io) requestAnimationFrame(() => io.observe(sent));
         return;
       }
-      if (status) status.textContent = '全部 ' + (sent.dataset.total || '') + ' 条已加载完成';
+      if (status) status.textContent = L10N.done(sent.dataset.total || '');
       sent.remove();
     }).catch(() => {
       if (region) region.removeAttribute('aria-busy');
       sent.busy = false;
-      if (status) status.textContent = '加载失败，向下滚动可重试';
+      if (status) status.textContent = L10N.fail;
       if (io) io.observe(sent);
     });
   };
