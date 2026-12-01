@@ -575,8 +575,12 @@ function layout(opts) {
   return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
 
+/* data-page 决定 components.css 第 1 节那套皮肤令牌落到哪些页：中文侧是 term / home 两个值，
+   英文站整站用 en。英文页此前不带这个属性，:is(html[data-page="term"], html[data-page="home"])
+   作用域里的 --brand/--brand-hover/--border 一整套取不到值，按钮、hover、强调色全算成透明。 */
 function layoutHead(opts, t, locale, langAttr) {
-  return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (opts.page ? ' data-page="' + opts.page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
+  const page = opts.page || (locale === 'en' ? 'en' : '');
+  return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
@@ -646,16 +650,30 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
     + item('changelog.html', '更新日志', 'log');
 }
 
-/* 语言菜单的两个落点：「另一种语言的本页对应页」。
-   英文页用每页已有的 opts.altPath（enTermPage 传中文词条页、enIndex 传 '/'），
-   否则从 /en/t/currying.html 点「简体中文」会掉回中文首页（P6）。
-   中文页保持原样（中文首页 / 英文首页），中文页产物因此逐字节不变。 */
+/* 语言菜单的两个落点：「另一种语言的本页对应页」，两个方向都优先用本页 build 期算好的 opts.altPath
+   （词条页给 /en/t/<slug>.html 或 /t/<slug>.html，首页给 /en/index.html 或 '/'）。
+   altPath 为空 = 另一种语言还没有这一页：中文→英文兜底回英文首页、英文→中文兜底回中文首页，
+   渲染一条死链比落回首页更糟。没有 altPath 的中文页（分类/all/search/收藏）因此逐字节不变。
+   相对化只在这里做一次：base 是「本页目录 → 站点根」的前缀（/t/ 页 ../、/en/t/ 页 ../../），
+   altPath 是站点根相对路径，去掉开头的 / 再拼 base —— 中英两侧的出站前缀差由 base 自己吸收。 */
 function langMenuHrefs(opts, locale) {
-  if (locale !== 'en') return { zh: opts.base + 'index.html', en: opts.base + 'en/index.html' };
   const alt = String(opts.altPath || '');
-  const other = alt === '/' ? 'index.html' : alt.replace(/^\//, '') || 'index.html';
+  const other = alt.replace(/^\//, '');   // '/' 与 '' 都归到空串，下面各自兜底
+  if (locale !== 'en') return { zh: opts.base + 'index.html', en: opts.base + (other || 'en/index.html') };
   const self = String(opts.path || '/en/index.html').replace(/^\//, '');
-  return { zh: opts.base + other, en: opts.base + self };
+  return { zh: opts.base + (other || 'index.html'), en: opts.base + self };
+}
+
+/* 语言菜单的 HTML：三条渲染路径（layoutNav、中文词条页的顶栏、中文首页的顶栏）共用这一份，
+   落点全部交给 langMenuHrefs。三处曾各写一遍 href，只有英文侧接了 altPath，
+   于是英文页点「简体中文」回得了本页、中文词条页点 English 却一直掉回英文首页。 */
+function langMenuHtml(opts, locale) {
+  const en = locale === 'en';
+  const lang = langMenuHrefs(opts, locale);
+  return '<div class="nav-lang-menu">'
+    + '<a href="' + lang.zh + '"' + (en ? '' : ' aria-current="true"') + '>简体中文</a>'
+    + '<a href="' + lang.en + '" hreflang="en"' + (en ? ' aria-current="true"' : '') + '>English</a>'
+    + '</div>';
 }
 
 function layoutNav(opts, t, locale) {
@@ -666,7 +684,6 @@ function layoutNav(opts, t, locale) {
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
   const cur = rel === '/changelog.html' ? 'log' : rel === '/favorites.html' ? 'fav' : (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
-  const lang = langMenuHrefs(opts, locale);
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
@@ -680,10 +697,7 @@ function layoutNav(opts, t, locale) {
     + '<input id="navSearch" type="search" placeholder="' + esc(t.searchPh) + '" autocomplete="off" aria-label="' + esc(t.searchAria) + '" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="' + t.langSwitch + '">' + (en ? 'English' : '简体中文') + '<i aria-hidden="true">▾</i></summary>'
-    + '<div class="nav-lang-menu">'
-    + '<a href="' + lang.zh + '"' + (en ? '' : ' aria-current="true"') + '>简体中文</a>'
-    + '<a href="' + lang.en + '" hreflang="en"' + (en ? ' aria-current="true"' : '') + '>English</a>'
-    + '</div></details></div>'
+    + langMenuHtml(opts, locale) + '</details></div>'
     + accentMenu(t, locale)
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="' + t.theme + '" title="' + t.theme + '">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>\n';
@@ -1507,12 +1521,17 @@ function termSecPart6(t, base, d, motionSec, stylesSec) {
 
 
 
+/* 中文词条页的英文对应页：EN_SLUGS 里有才给出 /en/t/<slug>.html，
+   没有就给空串 —— 语言菜单据此兜底回英文首页，不会渲染一条指向不存在页面的链接。
+   路径规则只此一处，hreflang 与语言菜单都问它。 */
+function enAltOfTerm(slug) { return EN_SLUGS.has(slug) ? '/en/t/' + slug + '.html' : ''; }
+
 function termPage(t, all, base) {
   const d = Object.assign(termPageMeta(t, all, base), termPageFlow(t, base), termPageExtras(t, all, base));
   const scripts = termPageScriptsS(t, d.prev, d.next, base);
   const body = termPageSections(t, base, d);
   const rest = termPagePart1(t, all, base) + termPagePart2(t, all, base, body, scripts);
-  return layoutHead({ title: d.title, desc: d.desc, path: '/t/' + t.slug + '.html', base, page: 'term', ogType: 'article', ld: d.ld, altPath: EN_SLUGS.has(t.slug) ? '/en/t/' + t.slug + '.html' : '', body: rest }, ui('zh'), 'zh', 'zh-CN') + rest;
+  return layoutHead({ title: d.title, desc: d.desc, path: '/t/' + t.slug + '.html', base, page: 'term', ogType: 'article', ld: d.ld, altPath: enAltOfTerm(t.slug), body: rest }, ui('zh'), 'zh', 'zh-CN') + rest;
 }
 
 function termPagePart1(t, all, base) {
@@ -1529,7 +1548,7 @@ function termPagePart1(t, all, base) {
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
-    + '<div class="nav-lang-menu"><a href="' + base + 'index.html" aria-current="true">简体中文</a><a href="' + base + 'en/index.html" hreflang="en">English</a></div></details></div>'
+    + langMenuHtml({ base, path: '/t/' + t.slug + '.html', altPath: enAltOfTerm(t.slug) }, 'zh') + '</details></div>'
     + accentMenu(ui('zh'), 'zh')
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>';
@@ -2054,9 +2073,9 @@ function enFavoritesPage(base) {
     + '<div class="fav-empty" id="favEmpty" hidden>'
     + '<p class="fav-empty__title">' + esc(t.savedEmptyTitle) + '</p>'
     + '<p class="fav-empty__text">' + esc(t.savedEmptyText) + '</p>'
-    // 不用 .is-primary：主按钮底色取 var(--brand)，而这个令牌只在 html[data-page="home"|"term"] 下定义，
-    // 英文页没有 data-page，会算成透明底 + 奶油色字（按钮看不见）。次级按钮只用 --border/--text/--bg。
-    + '<p class="fav-empty__actions"><a class="fav-browse-btn" href="' + base + 'en/index.html">' + esc(t.savedBrowse) + '</a></p>'
+    // 主按钮恢复 .is-primary：英文页拿到 data-page="en" 后 --brand/--brand-hover/--bg 都有值，
+    // 与中文收藏页「浏览术语」同款。上一批因为英文页没有这套令牌，这里退成了次级样式。
+    + '<p class="fav-empty__actions"><a class="fav-browse-btn is-primary" href="' + base + 'en/index.html">' + esc(t.savedBrowse) + '</a></p>'
     + '</div>'
     + '<div id="favGrid" hidden></div>';
   return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', wide: true, side: false });
@@ -2584,7 +2603,9 @@ function homePageLd(terms) {
 function homeShellHead(terms, groups, ld) {
   const title = 'Vibe 术语词典｜用大白话讲清前端、后端、AI 术语';
   const desc = 'Vibe 术语词典，把 AI 口中的术语翻译成你今天就能用的东西。' + terms.length + ' 条词条 · ' + groups.size + ' 个分类。';
-  return layoutHead({ title, desc, path: '/', base: '', page: 'home', ogType: 'website', ld, altPath: EN_COUNT ? '/en/index.html' : '' }, ui('zh'), 'zh', 'zh-CN')
+  // hreflang 与语言菜单问同一份 altPath：有英文站才指向 /en/index.html
+  const altPath = EN_COUNT ? '/en/index.html' : '';
+  return layoutHead({ title, desc, path: '/', base: '', page: 'home', ogType: 'website', ld, altPath }, ui('zh'), 'zh', 'zh-CN')
     + '<a class="skip" href="#main">跳到正文</a>\n'
     + '<header class="nav">'
     + '<div class="nav-left">'
@@ -2598,7 +2619,7 @@ function homeShellHead(terms, groups, ld) {
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
-    + '<div class="nav-lang-menu"><a href="index.html" aria-current="true">简体中文</a><a href="en/index.html" hreflang="en">English</a></div></details></div>'
+    + langMenuHtml({ base: '', path: '/', altPath }, 'zh') + '</details></div>'
     + accentMenu(ui('zh'), 'zh')
     + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>'
@@ -3277,7 +3298,8 @@ function notFoundPage(base, locale) {
     + '<ul class="start-steps">' + c.exits.map((exit) => notFoundExitHtml(exit, base)).join('') + '</ul>'
     + '</article>';
   // page 取 home：与 /start.html、/support.html 同一条外壳，顶栏、页脚、暗色变量才不会缺样式。
-  // 英文 404 走英文站的基础外壳（与 en/ 其余页同一条），不加 data-page，样式才不会切到中文首页那套。
+  // 英文 404 走英文站的基础外壳（与 en/ 其余页同一条），data-page 由 layoutHead 按 locale 给成 en，
+  // 不会切到中文首页（data-page="home"）那套页面差异样式。
   return layout({ title: c.h1 + ' · ' + (en ? ui('en').brand : SITE_NAME), desc: c.desc, path: en ? '/en/404.html' : '/404.html', altPath: en ? '/404.html' : undefined, base, body, wide: false, side: false, page: en ? '' : 'home', locale: en ? 'en' : 'zh' });
 }
 

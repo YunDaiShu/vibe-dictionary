@@ -364,9 +364,9 @@ html.has-cursor-fx .cursor-fx{ will-change: transform; view-transition-name: vh-
 .enquiz__opt.is-wrong .enquiz__letter{ border-color: var(--warn-text); background: var(--warn-text); color: var(--surface); }
 
 
-/* 英文页没有 data-page，参考站那套写在 html[data-page="term"|"home"] 里的覆盖在英文页取不到，
-   于是顶栏链接退回到 .nav-primary-item 的本色声明（var(--n-2)，暗色模式没有对应值）：
-   暗色下「当前项」是一块浅米底 + 浅色字，等于不可见。这里按 lang="en" 补两条状态样式，
+/* 英文页的 data-page 是 en，参考站那套写在 html[data-page="term"|"home"] 里的覆盖在英文页取不到，
+   于是顶栏链接退回到 .nav-primary-item 的本色声明（var(--n-2)）：亮色下是深底上的浅米色，
+   暗色下若没有对应值就是浅米底 + 浅色字，等于不可见。这里按 lang="en" 补两条状态样式，
    用随主题切换的 --surface-2；中文页 lang="zh-CN" 不匹配，渲染结果不受影响。 */
 html[lang="en"] .nav-primary-item:hover,
 html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
@@ -499,9 +499,10 @@ html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
    缺失 CSS 的模块（fj 流程演示、flow-practice 选择题、flow-boundary、favorite-button）按实测令牌复原，
    圆角值对齐参考站，圆角形状沿用本站 squircle（胶囊/圆点白名单本文件内排除）。 */
 
-/* ── 1. 变量与主题色：term / home 共用一份基座（亮/暗各一处），页面差异与 12 组主题色预设排在后面。
-   :root 写法在本文件被 Edge 丢弃，故变量挂页面级作用域；预设必须在这些块之后靠顺序胜出。 ── */
-:is(html[data-page="term"], html[data-page="home"]){
+/* ── 1. 变量与主题色：term / home / en 共用一份基座（亮/暗各一处），页面差异与 12 组主题色预设排在后面。
+   :root 写法在本文件被 Edge 丢弃，故变量挂页面级作用域；预设必须在这些块之后靠顺序胜出。
+   en 分支是英文站的皮肤：英文页此前不带 data-page，这一整套 --brand 系列全都没落到它们身上。 ── */
+:is(html[data-page="term"], html[data-page="home"], html[data-page="en"]){
   --bg: #fdfbf6;
   --bg-soft: #f8f5ee;
   --bg-hover: #f2ede2;
@@ -551,7 +552,7 @@ html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
   --shadow-2: 0 4px 14px rgba(30, 26, 20, 0.06);
 }
 
-:is(html[data-mode="dark"][data-page="term"], html[data-mode="dark"][data-page="home"]){
+:is(html[data-mode="dark"][data-page="term"], html[data-mode="dark"][data-page="home"], html[data-mode="dark"][data-page="en"]){
   --bg: #191610;
   --bg-soft: #211d15;
   --bg-hover: #2a251b;
