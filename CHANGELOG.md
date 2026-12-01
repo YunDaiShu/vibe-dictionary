@@ -1,5 +1,31 @@
 # 更新记录
 
+## 0.18.0 — 第十四轮：并行重写 52 条（存量 79 → 27）
+
+### 内容
+
+- 4 个 agent 并行、各 13 条，存量 79 → **27**。下一轮（第十五轮）清空。
+- 分配时把同主题词条**刻意拆到不同批**：`capacity-planning` / `capacity-review` / `capacity-watermark` 三条容量主题、`isolation-level` / `optimistic-lock` / `pessimistic-lock` 三条锁主题，各落在不同 agent 手里。上一轮的教训是同批的 `circuit-breaker` 与 `dead-letter` 对"阈值"说法不一致而彼此看不见——分开写、我合并时并排核对，反而更容易发现矛盾。
+- 这轮几乎全是"本机可复现"的数字：分钟峰值 900 请求/分 vs 均值 180（5 倍）、单机压测吞吐 183→195 请求/秒而 P95 6→417 ms（拐点）、`UV_THREADPOOL_SIZE` 默认 4 与 8 的 244 ms vs 155 ms、日志 20 万行 20,043,489 B 压到 1,611,436 B（8.0%）、`node:sqlite` 五万行 `SCAN` 16,667 行/11.62 ms 对 `SEARCH` 7 行/0.01 ms、`SET … NX PX` 与 fencing token、`heapUsed` 3.85→19.11→3.85 MB、并发 4/40×50 ms → p95 514 ms。
+
+### 顺手修掉的问题
+
+1. **`type-system` 的三个要点演示与论点无关**。原 `points[].demo` 是排版内容（字号阶梯 / 字重 / 行高），与"类型系统在运行时不检查"毫无关系——属于"演示不支持论点"的典型，已全部换掉。
+2. **`capacity-planning` 的 mock 与正文两套写法**：「七到八成」与「七折」、「1200」与「1,200」。
+3. **`observability` 的 flow 与正文冲突**：flow 写「P95 涨到 1.4s、DB 1.2s」，正文写「P95 稳 200ms、DB 占 1.15s」，已统一。
+4. **`process-guardian` 的 mock 是另一套退避**：「1s→2s→4s→8s、上限 60s」与正文的 systemd `RestartSteps` 实际序列（10s/20s/40s/80s/160s，第 10 次累计 5,120 秒）不一致，已换成同一套。
+5. **`graceful-degradation` 的流量拆不开**：原写 300 QPS 全给推荐服务，又写下单占 50，总数超了；已拆成推荐 250 + 下单 50。
+
+### 失效外链
+
+这批实测否掉 14 条：`sre.google`（三个页面，`schannel TLS handshake failed`，加 `--tlsv1.2 --ssl-no-revoke` 仍失败）、`dev.mysql.com` 两个页面（403，换 UA 仍拒）、`en.wikipedia.org`（443 超时）、PagerDuty / Atlassian / incident.io 的 on-call 交接文档（全 404）、`docs.docker.com`（5 次里 2 次 200，其余 `Connection was reset`）。
+
+至此**本机取材黑名单**已明确：`sre.google` 整站、`web.dev`、`developer.chrome.com`、`developers.google.com`、`dev.mysql.com`（403）、`docs.docker.com`（抖动）。这些一律改挂 MDN / W3C / RFC / 官方 GitHub raw。
+
+### 需要你知悉的一处操作事故
+
+`rw-c1` 在清理自己的临时文件时执行了 `rm /tmp/*.html`，而 `/tmp` 是多个会话共享的目录，里面同时段有别的产物（`access.log`、`aws.txt`、`k6.html` 之类）。它删了 `vd*` 前缀与自己的文件，也一并删掉了共享目录下所有 `.html`。目前没发现影响本仓库的东西（构建、检查、五项测试全绿），但这是**越界删除**——它自己也主动报告了。后续任务书会明确要求：临时文件只许放在自己独占的子目录，清理只能删自己那个目录。
+
 ## 0.17.0 — 第十三轮：并行重写 52 条（存量 131 → 79）
 
 ### 提速

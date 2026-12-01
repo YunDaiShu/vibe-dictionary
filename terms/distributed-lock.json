@@ -1,19 +1,19 @@
 {
+  "slug": "distributed-lock",
+  "zh": "分布式锁",
+  "en": "Distributed Lock",
   "tier": "b",
+  "category": "backend",
+  "sub": "consistency",
   "aliases": [
     "分布式互斥"
   ],
   "aliasNotes": {},
   "canonical": "pessimistic-lock",
-  "updated": "2026-11-22",
-  "slug": "distributed-lock",
-  "zh": "分布式锁",
-  "en": "Distributed Lock",
-  "category": "backend",
-  "sub": "consistency",
+  "updated": "2026-12-01",
   "question": "两个实例同时处理同一个订单，库存被扣了两次，本地锁怎么不管用？",
   "definition": "分布式锁用共享存储实现跨实例互斥，避免多副本同时改同一份数据。",
-  "example": "用 Redis 的 SET NX 抢锁，处理完再释放。 实现「分布式锁」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "加锁那一行的写法，决定了后面所有问题。Redis 里正确的原子写法是 SET lock:order:88213 4f2a9c NX PX 30000：NX 保证键不存在才写入，PX 30000 让锁在 30 秒后自动过期——原子性来自这三段落在同一条命令里；拆成 SETNX 加 EXPIRE 两条，就多出「写完锁、还没设过期、进程崩了」的窗口，留下一把永不过期的锁。释放同样不能直接 DEL：必须先比对值是不是自己那串随机数再删，否则 A 的锁超时被 B 抢到，A 醒来一个 DEL 就把 B 的锁删了。",
   "prerequisites": [
     "pessimistic-lock",
     "cache"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "实例 A 抢锁",
-        "caption": "SET key value NX EX 30 成功",
+        "caption": "SET key 4f2a9c NX PX 30000 一条命令完成，成功即持有",
         "target": "抢到",
         "highlight": [
           "acquire"
@@ -36,7 +36,7 @@
       },
       {
         "label": "实例 B 抢锁",
-        "caption": "key 已存在，立刻失败返回",
+        "caption": "键已存在，NX 直接失败返回 nil，B 拿到的是空",
         "target": "被挡",
         "highlight": [
           "blocked"
@@ -44,7 +44,7 @@
       },
       {
         "label": "处理完释放",
-        "caption": "校验 value 是自己的再删",
+        "caption": "先比对值是不是自己那串随机数，再删",
         "target": "释放",
         "highlight": [
           "release"
@@ -52,7 +52,7 @@
       },
       {
         "label": "超时兜底",
-        "caption": "进程崩了锁也要能自动过期",
+        "caption": "进程崩了锁也要能自动过期，30 秒后谁都能抢",
         "target": "超时",
         "highlight": [
           "ttl"
@@ -67,17 +67,17 @@
           "title": "实例 A",
           "status": "抢到",
           "lines": [
-            "SET key NX EX 30",
-            "成功",
-            "处理完释放"
+            "SET key 4f2a9c NX PX 30000",
+            "返回 OK，开始处理",
+            "处理完先比对值再删"
           ]
         },
         {
           "title": "实例 B",
           "status": "被挡",
           "lines": [
-            "SET key NX → nil",
-            "直接返回忙",
+            "同样的命令返回 nil",
+            "不等待，直接返回忙",
             "稍后重试"
           ]
         },
@@ -86,8 +86,8 @@
           "status": "仲裁",
           "lines": [
             "单键互斥",
-            "过期自动释放",
-            "释放需校验 token"
+            "PX 到期自动释放",
+            "释放需校验那串随机值"
           ]
         }
       ]
@@ -95,49 +95,53 @@
   },
   "points": [
     {
-      "title": "锁必须带过期",
-      "body": "没有过期时间，进程崩溃后这把锁永远不释放。 这一条的验收标准：把「锁必须带过期」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "加锁和释放各只有一种正确写法",
+      "body": "加锁：SET lock:order:88213 4f2a9c NX PX 30000，一条命令里同时拿到「不存在才写」和「30 秒过期」。释放：不能 DEL 了事，要先确认值是自己那串随机数，常见做法是一段 Lua——if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end。两条都可以在 redis-cli 里逐条跑一遍验证：先 SET 一次看返回 OK，再 SET 同一个键看返回 nil，然后跑那段 Lua 看返回 1（删掉了）还是 0（不是自己的）。跑不出这三步，说明这把锁还没写好。",
       "demo": {
         "kind": "code",
-        "text": "SET lock:order:7 <token> NX EX 30"
+        "text": "SET lock:order:88213 4f2a9c NX PX 30000"
       }
     },
     {
-      "title": "释放要校验持有者",
-      "body": "直接 DEL 可能删掉别人刚抢到的锁。 这一条的验收标准：把「释放要校验持有者」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "超时释放会造出两个持有人",
+      "body": "TTL 是兜底，不是安全保证。真实的一幕：A 拿到锁去调一个耗时接口，GC 停顿加上网络重试让这次调用跑了 34 秒，锁在 30 秒时自动过期；B 在这 4 秒里抢到锁，开始扣同一份库存；A 醒来继续写，两个进程都以为自己是唯一持有者，库存被扣两次。调大 TTL 治不了根——多长都可能被更长的停顿吃掉——标准解法是每次加锁带一个单调递增的 fencing token，让写入目标只接受比已见值更大的写入，迟到的那次直接拒掉。复盘时把 token 打进日志，两条写入的 token 顺序颠倒就是这件事发生过的证据。",
       "demo": {
         "kind": "code",
-        "text": "if (redis.get(key) === token) redis.del(key)  // 用 Lua 保证原子"
+        "text": "TTL 30 秒 → 第 34 秒 A 仍在写 → B 已在第 31 秒拿到锁 → 存储层按 token 拒掉迟到写入"
       }
     },
     {
-      "title": "锁不等于一致",
-      "body": "锁超时后仍可能有第二个进入，关键写操作用数据库条件更新兜底。 这一条的验收标准：把「锁不等于一致」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "本地锁、分布式锁、fencing 不在同一层",
+      "body": "synchronized 和 ReentrantLock 锁的是进程内的线程：三台机器跑同一份代码，各自持有自己的锁对象，互相看不见，锁的其实是三把不同的锁。分布式锁把互斥搬到共享存储（Redis、etcd、ZooKeeper），代价是多一次网络往返，收益是跨进程可见。但它挡不住「持锁者自己暂停」这一种：锁在存储层过期了，持锁进程还以为自己持有。要挡住这一种，才需要单调 token 这类凭据，让写入目标自己拒绝过期的持有者。三层各解决一个问题，缺哪一层都会在对应场景漏。",
       "demo": {
         "kind": "chips",
         "items": [
-          "锁过期仍可能并发",
-          "条件更新兜底",
-          "幂等键去重"
+          "进程内锁：只锁线程",
+          "分布式锁：跨进程可见",
+          "单调 token：写入目标自己拒过期持有者"
         ]
       }
     }
   ],
   "quiz": {
-    "question": "为什么本地 synchronized 在多实例下无效？",
+    "question": "为什么释放锁时不能直接 DEL，而要比较值？",
     "options": [
-      "它只锁当前进程，其他机器看不到",
-      "它太慢",
-      "它不支持异步"
+      "锁可能已超时并被别人抢到，直接 DEL 会删掉别人的锁",
+      "DEL 比先读一次再删更慢",
+      "DEL 在集群模式下不可用"
     ],
     "answer": 0,
-    "explain": "本地锁的作用域只有本进程内存，另外两台机器完全不知道这把锁存在。要用它阻止并发修改同一份数据，锁必须放在所有实例都能访问的共享介质上。 回到「分布式锁」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「DEL 比先读一次再删更慢」错在把性能当成了问题所在：DEL 是常数时间操作，代价可以忽略，先读再删反而多一次往返，风险从来不在速度上。「DEL 在集群模式下不可用」错在记反了事实：DEL 在单机与集群都能执行，集群里只是要求这个键落在同一个槽位，与要不要先比对值无关。要紧的是持有期的边界——锁在 30 秒时过期，而 A 还活着继续处理业务，此刻键已经属于 B；A 醒来一句 DEL，删掉的是 B 刚建立的互斥，第三个进程随即也能进来。"
   },
   "further": [
     {
-      "label": "Redis · 分布式锁",
-      "url": "https://redis.io/docs/latest/develop/use/patterns/distributed-locks/"
+      "label": "Redis · SET 命令（NX / PX）",
+      "url": "https://redis.io/docs/latest/commands/set/"
+    },
+    {
+      "label": "Martin Kleppmann · 分布式锁与 fencing token",
+      "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
     }
   ],
-  "summary": "两台机器同时改同一份数据，得先抢一把跨机器的锁。 用「分布式锁」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "加锁要一条 SET NX PX，释放要先比对值再删；TTL 只兜底，真正挡住「持锁者暂停」的是单调 token。"
 }

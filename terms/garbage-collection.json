@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "closure",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "为什么我明明没保存那个大对象，内存还是一直涨？",
   "definition": "垃圾回收自动释放不再被引用的内存，回收时机由引擎决定。",
-  "example": "闭包一直持有大数组，就永远不会被回收。 实现「垃圾回收」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "先量一次，别凭感觉猜。加 --expose-gc 跑一段：global.gc() 之后读 v8.getHeapStatistics().used_heap_size 是 3.85 MB；再建 40 个各 50000 元素的数组并用一个变量持有，gc 之后是 19.11 MB；把那个变量置空再 gc，回到 3.85 MB。整个过程没动对象本身，只动了一个引用。内存涨不涨，跟对象多大关系不大，跟「还有没有人指向它」关系最大。",
   "prerequisites": [
     "closure",
     "prototype-chain"
@@ -84,7 +84,7 @@
           "title": "内存面板",
           "status": "取证",
           "lines": [
-            "快照对比",
+            "gc 前后各读一次",
             "看谁还引用它"
           ]
         }
@@ -93,40 +93,45 @@
   },
   "points": [
     {
-      "title": "闭包会延长寿命",
-      "body": "被闭包引用的大对象，只要闭包还在就回收不了。 这一条的验收标准：把「闭包会延长寿命」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "两个读数就够判",
+      "body": "把判断做成两次复读：一次在引用还在的时候 gc 并读 used_heap_size，一次在引用置空之后再 gc 再读。两次差出一个量级（这次是 19.11 MB 对 3.85 MB），说明回收本身正常，只是之前有东西指着它；两次一样高，那就是引用没断干净，得去找谁还持有它。这个读法不需要浏览器，--expose-gc 加几行代码就够。",
       "demo": {
         "kind": "code",
-        "text": "function make() { const big = new Array(1e6); return () => big.length }"
+        "text": "node --expose-gc probe.mjs\n// gc() → 读 used_heap_size → 置空 → gc() → 再读\n// 19.11 MB → 3.85 MB"
       }
     },
     {
-      "title": "监听器不摘会泄漏",
-      "body": "给全局对象绑监听却不解绑，组件销毁后仍被引用。 这一条的验收标准：把「监听器不摘会泄漏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "闭包把大对象一起带走",
+      "body": "典型的失败是这个形状：函数里 new 了一块大内存，返回的闭包只用其中一个小字段，但整个作用域被闭包持有，那块大内存跟着闭包活到闭包被丢掉为止；这个闭包如果又被挂到长生命周期的对象上（事件总线、全局缓存、路由守卫），它就再也不释放。堆一路涨到上限，进程直接死在 FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory，而代码里一处「保存」都没有。",
       "demo": {
         "kind": "chips",
         "items": [
-          "addEventListener",
-          "记得 removeEventListener",
-          "组件卸载时清理"
+          "闭包持有整个作用域",
+          "再挂到长生命周期对象上",
+          "堆到上限就 FATAL ERROR"
         ]
       }
     },
     {
-      "title": "回收时机不可控",
-      "body": "不能靠手动触发回收，只能确保不再引用。 这一条的验收标准：把「回收时机不可控」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "堆的上限与分代",
+      "body": "数量感来自引擎自己的账本：本机 v8.getHeapStatistics() 给出的 heap_size_limit 是 4288.0 MB，v8.getHeapSpaceStatistics() 里 new_space 只有 1.0 MB、old_space 3.3 MB。新对象先进很小的一块新空间，活过一次回收才被搬进老空间；所以「刚创建就丢掉」的临时对象几乎不花钱，活下来的会一直占着老空间，直到真正不可达。",
       "demo": {
         "kind": "bars",
         "items": [
           {
-            "label": "解除引用",
-            "width": "20%",
-            "value": "确定可回收"
+            "label": "new_space（新对象先进这里）",
+            "width": "2%",
+            "value": "1.0 MB"
           },
           {
-            "label": "等待自动回收",
+            "label": "old_space（活下来的搬这里）",
+            "width": "6%",
+            "value": "3.3 MB"
+          },
+          {
+            "label": "heap_size_limit（老空间上限）",
             "width": "100%",
-            "value": "时机不定"
+            "value": "4288.0 MB"
           }
         ]
       }
@@ -140,13 +145,17 @@
       "它所在的函数已执行结束"
     ],
     "answer": 0,
-    "explain": "回收的判断依据是「可达性」而不是「有没有用」。只要还有存活引用指向它——闭包捕获、全局变量、未解绑的监听器——这个对象就不会被回收，哪怕业务上早就用不到了。 回到「垃圾回收」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「它的变量被设为 null」错在把「断开引用」当成了「还能被找到」：变量置空之后没有任何根能到达它，下一次回收就该把它收走，这正是上面 19.11 MB 掉回 3.85 MB 的那一步。「它所在的函数已执行结束」错在把作用域结束当成对象死亡：函数返回后，只要没有闭包继续持有它的作用域，里面的对象同样不可达、可以回收；反过来，闭包还在，函数早就执行完了，对象照样活着。"
   },
   "further": [
     {
       "label": "MDN · 内存管理",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Memory_management"
+    },
+    {
+      "label": "Node.js · v8 模块（堆统计）",
+      "url": "https://nodejs.org/api/v8.html"
     }
   ],
-  "summary": "没人再引用它，引擎就会把这块内存收回去。 用「垃圾回收」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "19.11 MB 掉回 3.85 MB 只因为一个引用被置空；涨不涨看有没有人指着它，不看对象多大。"
 }

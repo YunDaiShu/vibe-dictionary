@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "hoisting",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "为什么同一段代码，加了 'use strict' 就报错了？",
   "definition": "严格模式把一部分静默失败改成显式报错，减少隐蔽问题。",
-  "example": "给未声明的变量赋值，非严格模式静默创建全局变量。 实现「严格模式」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "三条都能当场跑出来。非严格下 x = 1 成功，而且 \"x\" in globalThis 返回 true——变量被静默挂到了全局；加上 \"use strict\" 再跑，同样一行抛 ReferenceError: y is not defined。第三条更隐蔽：对 Object.freeze 过的对象赋值，非严格下不报错、值也没变（a 还是 1），严格下抛 TypeError: Cannot assign to read only property。三件事的共同点不是「更严格」，是「不再假装成功」。",
   "prerequisites": [
     "hoisting",
     "closure"
@@ -87,53 +87,42 @@
   "points": [
     {
       "title": "模块默认严格",
-      "body": "ES 模块与 class 内部天然是严格模式，不需要手动加。 这一条的验收标准：把「模块默认严格」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一个函数放进两种文件，结果不同：存成 t.mjs 跑，function f(){ return this } 返回 undefined；存成 t.cjs 跑，返回的是整个 globalThis。差别不在代码，在文件类型——ES 模块和 class 内部天然是严格模式，CommonJS 默认不是。所以「我本地是好的」这类判断要先看文件后缀，把一段代码从 .cjs 改名为 .mjs 之后突然报错，八成就是某个 this 或隐式全局被照出来了。",
       "demo": {
         "kind": "chips",
         "items": [
-          "ES 模块：严格",
-          "class 内部：严格",
-          "普通脚本：需手动"
+          "t.mjs：this 是 undefined",
+          "t.cjs：this 是 globalThis",
+          "差别来自文件类型，不是代码"
         ]
       }
     },
     {
       "title": "报错早于上线",
-      "body": "把隐蔽的赋值错误变成显式异常，是最实际的价值。 这一条的验收标准：把「报错早于上线」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "不必改代码就能试出全部隐患：node --use-strict app.js 会把整个文件按严格模式执行，原本静默的隐式全局赋值立刻抛 ReferenceError: x is not defined。先跑一遍，报错处就是原来会被吞掉的地方，再决定是补声明还是加 \"use strict\"。这比通读代码找 x = 1 快得多，因为报错点由引擎指出来，不靠人眼。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "严格模式",
-            "width": "20%",
-            "value": "当场发现"
-          },
-          {
-            "label": "非严格",
-            "width": "100%",
-            "value": "线上才发现"
-          }
-        ]
+        "kind": "code",
+        "text": "node --use-strict app.js\n→ ReferenceError: x is not defined"
       }
     },
     {
       "title": "this 变化最易踩",
-      "body": "普通函数调用时 this 变成 undefined，不再是全局对象。 这一条的验收标准：把「this 变化最易踩」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "最典型的一次翻车是把方法解构出来单独调用：const { save } = obj; save()。严格模式下 this 是 undefined，this.db 直接抛 TypeError: Cannot read properties of undefined (reading 'db')，堆栈指向 save 内部，一眼能看出 this 没绑上；非严格下 this 变成全局对象，this.db 只是 undefined 不报错，错误要再往下一层才炸出来，而那时堆栈已经指向一个跟 this 毫无关系的位置。同一个 bug，两种模式的排障时间差好几倍。",
       "demo": {
         "kind": "code",
-        "text": "function f() { return this }  // 严格模式下是 undefined"
+        "text": "const { save } = obj; save();\n// 严格：TypeError: Cannot read properties of undefined (reading 'db')"
       }
     }
   ],
   "quiz": {
-    "question": "严格模式下给未声明变量赋值会怎样？",
+    "question": "把对象方法解构出来单独调用，严格模式下 this 是什么？",
     "options": [
-      "抛出 ReferenceError",
-      "静默创建全局变量",
-      "变成 undefined"
+      "undefined，读 this.db 会抛 TypeError",
+      "全局对象，this.db 只是 undefined",
+      "原来的那个对象，解构不影响 this"
     ],
     "answer": 0,
-    "explain": "非严格模式会悄悄创建全局变量、静默忽略无效赋值，问题在很久以后以奇怪的方式出现。严格模式把这些行为变成显式报错，让错误在开发阶段、在写代码的人眼前暴露出来。 回到「严格模式」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「全局对象，this.db 只是 undefined」描述的是非严格模式的行为：this 被替换成全局对象，读一个不存在的属性拿到 undefined、不报错，错误要等下一层调用才炸出来，堆栈也指不到真正的位置。「原来的那个对象，解构不影响 this」错在把绑定关系当成了随函数走的属性：this 由调用方式决定，obj.save() 才有对象，单独调用 save() 前面没有对象，严格模式下就是 undefined。"
   },
   "further": [
     {
@@ -141,5 +130,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Strict_mode"
     }
   ],
-  "summary": "把一些「悄悄失败」的写法改成直接报错，问题暴露得更早。 用「严格模式」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "严格模式把「悄悄失败」换成「当场抛错」：隐式全局变 ReferenceError，冻结对象赋值变 TypeError。"
 }

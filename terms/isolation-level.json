@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "acid",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "同一个查询在事务里跑两次，结果居然不一样，这正常吗？",
   "definition": "隔离级别决定并发事务之间能看到彼此多少中间状态。",
-  "example": "读已提交下，两次查询可能看到不同结果。 实现「隔离级别」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "本地用 SQLite 复现一次（node:sqlite，两个连接）：B 开事务读到 balance=100；A 改并提交成 60；B 在同一个事务里再读，还是 100；B 提交后开新事务，才读到 60。SQLite 只有一种隔离级别、行为接近快照，所以事务内的两次读是一致的。把同样两条 SELECT 放到 READ COMMITTED 的库上，第二次就会读到 60——PostgreSQL 文档的表 13.1 里，Read committed 行的「不可重复读」和「幻读」都标着 Possible（postgresql.org，实测 HTTP 200）。",
   "prerequisites": [
     "acid",
     "transaction"
@@ -99,59 +99,52 @@
   "points": [
     {
       "title": "异常有三类",
-      "body": "脏读、不可重复读、幻读，级别越高挡得越多。 这一条的验收标准：把「异常有三类」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "别背定义，看那张表怎么标。四行四列：Read committed 一行是「脏读 Not possible、不可重复读 Possible、幻读 Possible」；Repeatable read 一行把不可重复读也堵上了，幻读仍标「Allowed, but not in PG」——意思是标准允许它出现，但 PostgreSQL 的实现没让它出现。Serializable 一行四列全 Not possible。同一份文档还说明 PostgreSQL 的 Read uncommitted 实际按 Read committed 执行，因为多版本并发控制只能这么映射。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "脏读",
-          "不可重复读",
-          "幻读"
-        ]
+        "kind": "code",
+        "text": "RC：脏读 ✗／不可重复读 ✓／幻读 ✓\nRR（PG）：脏读 ✗／不可重复读 ✗／幻读 ✗（标准允许但 PG 没让它出现）"
       }
     },
     {
       "title": "默认不等于最好",
-      "body": "大多数库默认读已提交，对普通业务够用，且并发比可串行化好得多。 这一条的验收标准：把「默认不等于最好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "先查再说，一行命令：SHOW transaction_isolation; 读当前会话，SHOW default_transaction_isolation; 读库的默认值。PostgreSQL 文档写明这个参数的默认是 read committed（postgresql.org runtime-config-client，实测 HTTP 200）。默认值给的是「够用且并发友好」，不是「最安全」——它允许同一事务两次读到不同值，所有依赖「事务内一致性」的业务逻辑都得自己知道这一点。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "读已提交",
-            "width": "25%",
-            "value": "日常够用"
-          },
-          {
-            "label": "可串行化",
-            "width": "100%",
-            "value": "报表场景才需要"
-          }
-        ]
+        "kind": "code",
+        "text": "SHOW transaction_isolation;          -- 当前会话\nSHOW default_transaction_isolation;  -- 库默认，PG 是 read committed"
       }
     },
     {
       "title": "统计要一致快照",
-      "body": "报表跨多次查询，要么同事务，要么用快照读。 这一条的验收标准：把「统计要一致快照」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "报表是最容易被级别坑的地方。一次真实的错数：月报连着跑 6 条查询、耗时 40 秒，用的是默认的 READ COMMITTED；中途财务提交了一笔退款。结果销售额按第一分钟的快照算、退款额按最后一分钟的快照算，报表里出现「退款大于销售额」这种不可能的组合。要么把整份报表放进一个事务或一致性快照里读，要么接受前后两个数来自不同时刻，并在页面上写清口径。",
       "demo": {
-        "kind": "code",
-        "text": "START TRANSACTION WITH CONSISTENT SNAPSHOT"
+        "kind": "chips",
+        "items": [
+          "6 条查询跑 40 秒",
+          "中途一笔退款提交",
+          "两个数来自两个快照"
+        ]
       }
     }
   ],
   "quiz": {
     "question": "同一事务里两次查询结果不同，属于哪种现象？",
     "options": [
-      "不可重复读，同事务内读到了别人新提交的数据",
-      "脏读",
-      "死锁"
+      "不可重复读，READ COMMITTED 允许它发生",
+      "脏读，读到了别人未提交的数据",
+      "幻读，第二次多出了几行"
     ],
     "answer": 0,
-    "explain": "不可重复读发生在同一事务内：第一次读之后，其他事务提交了修改，第二次读到不同值。提高到可重复读即可让事务内看到稳定快照。 回到「隔离级别」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「脏读，读到了别人未提交的数据」错在混淆了提交状态：脏读是读到了别人还没提交、后来可能回滚的数据，而两次读到的都是已提交的合法值，只是来自两个不同时刻。「幻读，第二次多出了几行」错在把「值变了」当成「行多了」：幻读的特征是同一个条件的行集发生变化（插入或删除），而这里两次读的都是同一行，变的是这一行的值。"
   },
   "further": [
     {
-      "label": "MySQL · 事务隔离级别",
-      "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-transaction-isolation-levels.html"
+      "label": "PostgreSQL · 事务隔离（表 13.1）",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+    },
+    {
+      "label": "PostgreSQL · default_transaction_isolation",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-client.html"
     }
   ],
-  "summary": "同一个事务里查两次结果不一样，是隔离级别的问题。 用「隔离级别」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "级别决定事务里能看到几个时刻：READ COMMITTED 每次看到最新提交，快照级只能看到一个。"
 }

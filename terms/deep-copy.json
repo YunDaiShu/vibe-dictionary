@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "immutable",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我复制了一份对象改字段，原对象居然也变了，为什么？",
   "definition": "浅拷贝只复制第一层，深层仍是共享引用；深拷贝递归复制全部。",
-  "example": "展开运算符是浅拷贝，嵌套对象仍共享。 实现「深浅拷贝」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "拿同一个对象过三种拷贝，差别是能打印出来的。源对象是 { list: [1, 2], at: new Date('2026-12-01'), tags: new Map([['a', 1]]), n: undefined, big: Infinity }：用展开写成 { ...src } 之后 push(3)，原对象的 list 变成 [1, 2, 3]；走 JSON.parse(JSON.stringify(src)) 拿到的是另一棵树，但 at 变成字符串 2026-12-01T00:00:00.000Z、tags 变成 {}、n 这个键整个消失、big 变成 null；换成 structuredClone(src)，at 还是 Date、tags 还是 Map、n 还在、big 还是 Infinity。同一个「复制」，三种函数给出三种结构。",
   "prerequisites": [
     "immutable",
     "memory-leak"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "浅拷贝",
-        "caption": "只复制第一层，嵌套仍是同一引用",
+        "caption": "顶层键搬走，嵌套的对象原封不动",
         "target": "一层",
         "highlight": [
           "shallow"
@@ -36,8 +36,8 @@
       },
       {
         "label": "改嵌套字段",
-        "caption": "改的是共享的那个对象",
-        "target": "互相影响",
+        "caption": "改到的是两边共用的那个数组",
+        "target": "共享",
         "highlight": [
           "share"
         ]
@@ -61,7 +61,7 @@
     ],
     "mock": {
       "kind": "duo",
-      "title": "复制后改嵌套字段",
+      "title": "复制后改嵌套数组",
       "panes": [
         {
           "title": "浅拷贝",
@@ -69,7 +69,7 @@
           "lines": [
             "const b = { ...a }",
             "b.list.push(3)",
-            "a.list 也变了"
+            "a.list 变成 [1, 2, 3]"
           ],
           "note": "嵌套仍是同一引用"
         },
@@ -79,48 +79,37 @@
           "lines": [
             "const b = structuredClone(a)",
             "b.list.push(3)",
-            "a.list 不变"
+            "a.list 还是 [1, 2]"
           ],
-          "note": "代价随体积增长"
+          "note": "Date、Map 一起保留"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "展开只是浅拷贝",
-      "body": "{...obj} 与 Object.assign 都只复制一层。 这一条的验收标准：把「展开只是浅拷贝」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "怎么验拷得深不深",
+      "body": "一行就能验：const a = { list: [1, 2] }; const b = { ...a }; b.list.push(3); 打印 a.list，看到 [1, 2, 3] 说明两层共用同一个数组；把 { ...a } 换成 structuredClone(a) 再跑，a.list 停在 [1, 2]。反向也要验一次：改原对象上的字段，看副本跟不跟着变。两个方向都不动，才算真的独立。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "展开",
-          "Object.assign",
-          "都只一层"
-        ]
+        "kind": "code",
+        "text": "const a = { list: [1, 2] };\nconst b = structuredClone(a);\nb.list.push(3);\nconsole.log(a.list)   // [1, 2]"
       }
     },
     {
-      "title": "深拷贝有代价",
-      "body": "大对象深拷贝会明显变慢，还可能丢函数与原型。 这一条的验收标准：把「深拷贝有代价」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "结构化克隆也有边界",
+      "body": "structuredClone 只认结构化克隆算法支持的类型：对象里带一个函数，立刻抛 DataCloneError，消息原文是 fn() {} could not be cloned.；克隆一个类实例，拿到的是丢了原型的普通对象——instanceof User 变成 false，原型上的 greet 整个不在，自有键只剩构造里赋的那些。要把实例传下去，只能自己写构造函数重建，或者把状态与类分开。",
       "demo": {
-        "kind": "bars",
+        "kind": "chips",
         "items": [
-          {
-            "label": "小对象深拷贝",
-            "width": "15%",
-            "value": "无感"
-          },
-          {
-            "label": "大对象深拷贝",
-            "width": "100%",
-            "value": "明显卡顿"
-          }
+          "Date、Map 原样保留",
+          "带函数直接抛错",
+          "类实例丢原型"
         ]
       }
     },
     {
       "title": "能用不可变更省事",
-      "body": "改的时候生成新对象，比纠结深浅拷贝更可靠。 这一条的验收标准：把「能用不可变更省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "对比一下代价：深拷贝整棵树要碰每个节点，状态每更新一次就重走一遍；只在改动路径上重建（{ ...state, list: [...state.list, 3] }）只碰被改的那一层，其余层继续共享——前提是下游都把它当只读用，谁写了共享层就前功尽弃。几千行的表格适合初始化时深拷贝一次，高频状态更新适合后者。",
       "demo": {
         "kind": "code",
         "text": "const next = { ...state, list: [...state.list, 3] }"
@@ -128,20 +117,24 @@
     }
   ],
   "quiz": {
-    "question": "用展开运算符复制对象后，修改副本里的嵌套数组为什么会影响原对象？",
+    "question": "想要改副本不碰原对象，下面哪种做法在嵌套数组上也成立？",
     "options": [
-      "展开是浅拷贝，嵌套对象仍是同一引用",
-      "展开会删除原对象",
-      "数组不支持复制"
+      "structuredClone(a)",
+      "{ ...a }",
+      "Object.assign({}, a)"
     ],
     "answer": 0,
-    "explain": "浅拷贝只复制第一层的属性值，嵌套对象与数组复制的是引用。也就是说副本和原对象指向同一块数据，改副本里的嵌套字段，原对象同样会变。深拷贝会递归复制到底层，代价是体积越大越慢，还可能丢失函数与原型。 回到「深浅拷贝」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「{ ...a }」与「Object.assign({}, a)」错在同一件事上：两者都只把顶层键搬过去，嵌套的数组、对象仍是同一个引用，改副本里的 list，原对象跟着变。它们不是更快的深拷贝，是浅拷贝，只是写法短。structuredClone 会按结构化克隆算法递归复制，Date、Map 一起保留，代价是遇到函数直接抛 DataCloneError。"
   },
   "further": [
     {
       "label": "MDN · structuredClone",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Window/structuredClone"
+    },
+    {
+      "label": "MDN · 结构化克隆算法",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Workers_API/Structured_clone_algorithm"
     }
   ],
-  "summary": "复制一份对象改字段，原对象居然也跟着变了。 用「深浅拷贝」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "复制只做一层，嵌套的还是同一个对象；验的办法是改副本再回头看原对象。"
 }

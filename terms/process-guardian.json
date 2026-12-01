@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "orchestration",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "服务半夜挂了，早上才发现，能不能让它自动起来？",
   "definition": "进程守护在服务异常退出时自动重启，并记录失败原因。",
-  "example": "连续崩溃则指数退避重启，避免反复刷日志。 实现「进程守护」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把 systemd 的默认值摊开看：RestartSec 默认 100ms，RestartSteps 默认 0（也就是不做退避），崩溃循环时等于每 100ms 拉起一次、每秒 10 次，靠系统级的默认限速 DefaultStartLimitBurst=5 / DefaultStartLimitIntervalSec=10s 才在 5 次之后停手（freedesktop.org systemd 手册，实测 HTTP 200）。配上 RestartSec=10s、RestartSteps=4、RestartMaxDelaySec=160s 之后，间隔变成 10、20、40、80、160 秒，五次重启累计等待 310 秒。不设上限的话，从 10 秒起翻倍，第 10 次就是 5,120 秒、约 85 分钟——「自动恢复」变成了「一小时后再说」。",
   "prerequisites": [
     "orchestration",
     "health-check"
@@ -75,16 +75,16 @@
           "title": "重启策略",
           "status": "指数退避",
           "lines": [
-            "1s → 2s → 4s → 8s",
-            "上限 60s"
+            "10s → 20s → 40s → 80s → 160s",
+            "上限 160s"
           ]
         },
         {
           "title": "告警",
           "status": "超阈值",
           "lines": [
-            "一小时内 >10 次",
-            "停止重试并通知"
+            "10 秒内 5 次即停",
+            "unit 进 failed 并通知"
           ]
         }
       ]
@@ -93,59 +93,48 @@
   "points": [
     {
       "title": "重启不等于修好",
-      "body": "反复重启说明有稳定触发的问题，需要人看。 这一条的验收标准：把「重启不等于修好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "一次真实的静默：配置文件少了个必填项，进程启动立刻退出，守护进程在 10 秒内把它拉起 5 次，触发默认限速后 unit 进入 failed。而监控只盯「进程在不在」这一项——每次拉起它都在，5 次失败被当成一次普通抖动，直到第二天有人发现订单队列停了 4 小时。重启是止血，不是诊断：退出码和最后一次的 stderr 才是要留住的东西，没有它们，重启次数越多，真相越远。",
       "demo": {
         "kind": "chips",
         "items": [
-          "重启止血",
-          "重复则告警",
-          "查退出码"
+          "配置缺一项，启动即退出",
+          "10 秒内被拉起 5 次",
+          "unit 进入 failed，监控仍显示「在」"
         ]
       }
     },
     {
       "title": "退避要设上限",
-      "body": "间隔一直翻倍，恢复时间会从几秒变成几十分钟，必须设一个上限并配合告警。 这一条的验收标准：把「退避要设上限」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "数字得算到底才知道后果：间隔从 10 秒起翻倍，第 10 次是 10×2⁹=5,120 秒，约 85 分钟。也就是说一次偶发崩溃之后如果没恢复，下一次尝试要一个半小时后才发生，而人早就以为「它在自动恢复」。systemd 手册给出的做法是 RestartSteps 配 3 到 5 步、再给 RestartMaxDelaySec 封顶，例子里就是 10s、20s、40s、80s、160s 然后一直停在 160s（freedesktop.org，实测 HTTP 200）。有上限才有「最多等这么久」的确定感。",
       "demo": {
         "kind": "code",
-        "text": "1s → 2s → 4s → 8s，上限 60s"
+        "text": "RestartSec=10s RestartSteps=4 RestartMaxDelaySec=160s → 10s 20s 40s 80s 160s 160s …"
       }
     },
     {
       "title": "崩溃循环要熔断",
-      "body": "一小时内重启超过十次应停止重试并告警，否则只是把故障刷成日志噪音。 这一条的验收标准：把「崩溃循环要熔断」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "查一个服务到底有没有退避，用一条命令看配置就够：systemctl cat app.service | grep -E \"Restart|StartLimit\"。输出里能看到 Restart= 的策略、RestartSec= 的间隔、RestartSteps= 是否配了、StartLimitBurst= 的阈值。这四行有一个缺失就要补：没有 RestartSteps 就等于没有退避，没有 StartLimitBurst 就可能在崩溃循环里无限重试，把日志和 CPU 一起烧掉。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "超阈值告警",
-            "width": "20%",
-            "value": "有人处理"
-          },
-          {
-            "label": "无限重试",
-            "width": "100%",
-            "value": "掩盖问题"
-          }
-        ]
+        "kind": "code",
+        "text": "systemctl cat app.service | grep -E \"Restart|StartLimit\""
       }
     }
   ],
   "quiz": {
-    "question": "为什么自动重启需要指数退避？",
+    "question": "systemd 默认配置下，一个崩溃循环的服务实际会怎样？",
     "options": [
-      "避免配置错误导致崩溃循环时反复重启、压垮系统",
-      "让重启更快",
-      "减少代码量"
+      "每 100ms 重启一次，10 秒内超过 5 次后 unit 进入 failed",
+      "第一次崩溃后就永久停止，不再尝试",
+      "按 1s、2s、4s 的指数退避重启"
     ],
     "answer": 0,
-    "explain": "如果每次崩溃都立即重启，一个稳定触发的错误会形成每秒重启的循环，日志被刷满、排查信息被冲掉。退避拉开间隔，并在超过阈值时告警，才能把问题真正交到人手上。 回到「进程守护」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「第一次崩溃后就永久停止，不再尝试」错在把限速当成开关：默认 Restart= 一类的策略启动后是会自动拉起的，只是被 StartLimitBurst 限住次数，而不是一次就放弃。「按 1s、2s、4s 的指数退避重启」错在把配置项当成默认值：指数退避要靠 RestartSteps 打开，它的默认值是 0（关闭），所以默认行为是每 100ms 一次、不做退避。"
   },
   "further": [
     {
-      "label": "systemd · 重启策略",
-      "url": "https://www.freedesktop.org/software/systemd/man/systemd.service.html"
+      "label": "freedesktop.org · systemd.service（Restart 系列）",
+      "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"
     }
   ],
-  "summary": "服务自己挂了能自动起来，连续崩就退避并报警。 用「进程守护」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "默认 100ms 一次、无退避，全靠限速兜底：退避要显式配、上限要写死、崩溃循环要熔断。"
 }

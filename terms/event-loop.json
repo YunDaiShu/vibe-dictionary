@@ -13,10 +13,10 @@
     "宏任务与微任务": "两类队列，执行顺序不同"
   },
   "canonical": "async-await",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "setTimeout 写 0 毫秒，为什么还是排在后面执行？",
   "definition": "事件循环按轮次执行任务队列，微任务先于下一个宏任务。",
-  "example": "Promise 的回调先执行，setTimeout 排在下一轮。 实现「事件循环」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把四行代码存成 el.mjs 直接跑，输出是 A、B、C、D：A 和 B 是同步代码，C 是 Promise 的 then，D 是 setTimeout(0)。顺序不是由写的先后决定的，而是由队列决定的——同步代码跑完先清空微任务队列，宏任务才轮到下一轮。再补一个数：在 then 里递归排微任务，定时器要等 100,000 个微任务跑完才被叫起来。而 await 后面那行排在「调用后」之后、「显式 then」之前，因为它和 then 走的是同一条微任务队列，先排先出。",
   "prerequisites": [
     "promise-all",
     "async-await"
@@ -90,42 +90,44 @@
   "points": [
     {
       "title": "同步优先",
-      "body": "当前执行栈不清空，任何回调都不会运行。所以同步代码永远最先。 这一条的验收标准：把「同步优先」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "验证这件事只要一条命令：node -e \"console.log('A'); setTimeout(() => console.log('D'), 0); Promise.resolve().then(() => console.log('C')); console.log('B')\"，跑出来是 A B C D，不是 A C B D 也不是 A B D C。原因很直白：当前这轮调用栈不清空，任何回调都进不去。写代码时这条推论最实用——同步循环里做重活，排在后面的回调和渲染一起等，跟定时器写了多少毫秒无关。",
       "demo": {
         "kind": "code",
-        "text": "console.log('A'); setTimeout(() => log('D'), 0); Promise.resolve().then(() => log('C')); console.log('B')"
+        "text": "node -e \"console.log('A'); setTimeout(()=>console.log('D'),0); Promise.resolve().then(()=>console.log('C')); console.log('B')\"  →  A B C D"
       }
     },
     {
       "title": "微任务先于宏任务",
-      "body": "每轮结束时先把微任务队列清空，setTimeout 才轮到下一轮。 这一条的验收标准：把「微任务先于宏任务」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "另一个方向的事故：微任务不是免费的，它能饿死定时器。写一个在 then 里继续排 then 的递归，每次加一，到十万次收手，定时器回调在整段递归跑完之前一次都没有被执行——实测打印出来是「定时器终于跑了，此前已执行微任务 100000 个」。放到浏览器里，这十万次微任务期间页面不会重绘、点击不会响应，用户看到的是白屏卡死。所以循环里批量处理数据要主动让出一轮，别把整个数组塞进一个 then 链。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "同步 A B",
-          "微任务 C",
-          "宏任务 D"
-        ]
+        "kind": "code",
+        "text": "let n = 0; setTimeout(() => log(n), 0);\nconst spin = () => Promise.resolve().then(() => { n++; if (n < 100000) spin(); });\nspin();  →  定时器在 100000 个微任务之后才跑"
       }
     },
     {
       "title": "await 后面是微任务",
-      "body": "await 之后的代码相当于 then 回调，排在当前同步代码之后。 这一条的验收标准：把「await 后面是微任务」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一个文件里排一次序就看清了：先打印「0 调用前」，进函数打印「1 函数体」，停在 await；回到外面打印「2 调用后」；然后才轮到「3 await 之后」，最后是「4 显式 then」。3 在 4 前面不是巧合——await 恢复的那一刻先把自己排进微任务队列，而 then 是在 await 之后才登记的，所以排在后面。反过来说，谁先登记谁先跑，把 await 换成 setTimeout(0) 就会掉到最后，因为那是另一条队列。",
       "demo": {
-        "kind": "code",
-        "text": "async function f() { await x; log('after') }  // after 排在同步之后"
+        "kind": "chips",
+        "items": [
+          "0 调用前",
+          "1 函数体",
+          "2 调用后",
+          "3 await 之后",
+          "4 显式 then"
+        ]
       }
     }
   ],
   "quiz": {
-    "question": "下面哪一段最先执行？",
+    "question": "setTimeout(f, 0) 与 Promise.resolve().then(f) 在同一个同步块里登记，谁先执行？",
     "options": [
-      "同步代码",
-      "Promise.then 回调",
-      "setTimeout 回调"
+      "Promise 的 then 先执行",
+      "setTimeout 先执行，0 毫秒就是立刻",
+      "按书写顺序，谁写在前面谁先执行"
     ],
     "answer": 0,
-    "explain": "执行栈里的同步代码必须全部跑完，才会轮到微任务（Promise 回调），最后才是宏任务（setTimeout），所以同步代码永远最先。 回到「事件循环」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「setTimeout 先执行，0 毫秒就是立刻」错在把延迟当作优先级：0 毫秒只是「尽快排进宏任务队列」，而宏任务要等当前同步代码和整个微任务队列都清空之后才轮到。「按书写顺序，谁写在前面谁先执行」错在把登记顺序当成执行顺序：两类任务分属两条队列，执行时先清空微任务这条，宏任务那条排在后面，跟谁先写的无关。"
   },
   "further": [
     {
@@ -133,5 +135,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Event_loop"
     }
   ],
-  "summary": "setTimeout 0 排在 Promise 后面执行，就是这个原因。 用「事件循环」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "同步先跑完，再清空微任务，最后才轮到宏任务；await 之后的那行和 then 排在同一条微任务队列里。"
 }

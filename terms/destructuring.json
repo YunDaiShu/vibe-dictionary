@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "optional-chaining",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "从对象里取五个字段要写五行，有没有更短的写法？",
   "definition": "解构赋值按结构一次取出多个值，可设默认值并重命名。",
-  "example": "const { id, name = '匿名' } = user。 实现「解构赋值」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "先跑一遍，把两种错法分开：const { a } = null 直接抛 TypeError，消息是 Cannot destructure property 'a' of 'null' as it is null；而 const { a = 1 } = { a: null } 不报错，a 拿到的是 null 而不是 1。默认值这条规则只认 undefined——const { b = 1 } = { b: undefined } 得 1，{ b: null } 得 null。所以写解构前先问一句「这个字段会不会是 null 而不是没有」：会，默认值就兜不住，得在解构之后再补 a ?? 1，或者用 const { a } = resp ?? {} 把解构目标整体兜住。",
   "prerequisites": [
     "optional-chaining",
     "deep-copy"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "逐行取值",
-        "caption": "每取一个字段写一行",
+        "caption": "每取一个字段写一行，对象名要重复好几遍",
         "target": "冗长",
         "highlight": [
           "long"
@@ -36,7 +36,7 @@
       },
       {
         "label": "解构取值",
-        "caption": "一行取出多个，还能重命名",
+        "caption": "一行取出多个，还能顺手重命名",
         "target": "简洁",
         "highlight": [
           "short"
@@ -44,7 +44,7 @@
       },
       {
         "label": "设默认值",
-        "caption": "只在值为 undefined 时生效",
+        "caption": "只在值严格等于 undefined 时生效，null 不算",
         "target": "默认",
         "highlight": [
           "default"
@@ -52,7 +52,7 @@
       },
       {
         "label": "别解构太深",
-        "caption": "三层以上难读，还容易报错",
+        "caption": "三层以上难读，报错也只提最外层那个属性",
         "target": "边界",
         "highlight": [
           "deep"
@@ -78,7 +78,8 @@
           "tone": "good",
           "lines": [
             "const { id, name, role } = user",
-            "const { name = '匿名' } = user"
+            "const { name = '匿名' } = user",
+            "默认值只在 undefined 时生效"
           ],
           "note": "一眼看清取了什么"
         }
@@ -87,54 +88,43 @@
   },
   "points": [
     {
-      "title": "默认值只对 undefined 生效",
-      "body": "null 不会触发默认值，这是常见坑。 这一条的验收标准：把「默认值只对 undefined 生效」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "解构 null 会当场抛错",
+      "body": "接口返回 null 的时候，解构立刻炸，而且炸的位置常离出错点很远。实跑一遍就清楚：const { a } = null 报 TypeError: Cannot destructure property 'a' of 'null' as it is null，整个渲染函数跟着挂掉；同一份代码里如果还有 const { a = 1 } = { a: null }，它不报错，但 a 是 null，后面 a.toFixed() 才炸——两处错法不一样，报警的位置也不一样。防御写法只有两种：解构前确认对象不是 null，或者解构时整体兜底成 const { a } = resp ?? {}，后者对 null 和 undefined 都成立。",
       "demo": {
         "kind": "code",
-        "text": "const { a = 1 } = { a: null }  // a 仍是 null"
+        "text": "const { a } = null            // TypeError\nconst { a = 1 } = { a: null } // a 是 null，不报错"
       }
     },
     {
-      "title": "可以重命名",
-      "body": "字段名与本地变量撞车时，用冒号起个别名，比先解构再赋值清楚得多。 这一条的验收标准：把「可以重命名」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "解构是写法糖，不是性能手段",
+      "body": "它跟逐行取值做的是同一批属性读取，快慢没有区别，差别全在读的人身上。一个从嵌套三层的响应里取五个字段，逐行写法要重复三次对象名、再开两个中间变量；解构一行铺开，取了哪几个键一目了然。代价也有：解构写得太深（a.b.c.d 一路解下去），任何一层是 null 都会在最外层抛错，报错信息只提最外层那个属性，得往回数几层才知道断在哪里。判断标准很朴素——解构的层数超过被读对象真正的语义层数时，改成中间变量。",
       "demo": {
         "kind": "chips",
         "items": [
-          "{ id: userId }",
-          "数组按位置",
-          "可嵌套"
+          "一层解构：一眼看清取了什么",
+          "三层连解：报错只提最外层",
+          "中间变量：断点更容易定位"
         ]
       }
     },
     {
-      "title": "解构过深会难读",
-      "body": "三层嵌套解构看起来很短，但报错信息只告诉你某一层是 undefined，定位要逐层打印。 这一条的验收标准：把「解构过深会难读」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "用一条命令找出会炸的解构",
+      "body": "想确认改动的取值处扛不扛得住空值，别靠读代码，跑一遍：node -e 'const { a } = null' 能看到确切的 TypeError 文案，node -e 'const [x] = undefined' 也一样会抛。把这几个探针写进一个临时脚本，null、undefined、空对象、只有部分字段的对象各跑一次，输出里谁报错、谁拿到 undefined 一清二楚。这一步做完再改代码，比在页面里逐条点要快，也不会漏掉只在数据为空时才走的分支。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "两层以内",
-            "width": "20%",
-            "value": "清晰"
-          },
-          {
-            "label": "四层嵌套",
-            "width": "100%",
-            "value": "难维护"
-          }
-        ]
+        "kind": "code",
+        "text": "node -e 'const { a } = null'   // TypeError: ... it is null"
       }
     }
   ],
   "quiz": {
-    "question": "解构默认值在什么情况下生效？",
+    "question": "const { a = 1 } = { a: null } 执行后 a 是什么？",
     "options": [
-      "对应字段的值严格等于 undefined 时",
-      "值为 null 或空字符串时",
-      "任何假值时"
+      "null，默认值只在值严格等于 undefined 时生效",
+      "1，null 也算没有值，会走默认值",
+      "抛 TypeError，因为字段是 null"
     ],
     "answer": 0,
-    "explain": "解构默认值只在属性值为 undefined 时启用。null、0、空字符串都不会触发，这与逻辑或的默认值语义不同，是常见的误判来源。 回到「解构赋值」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「1，null 也算没有值，会走默认值」错在把「没有这个值」和「这个值是 null」混成一件事：默认值的触发条件只有 undefined 一种，显式写进去的 null 会原样赋给 a。「抛 TypeError，因为字段是 null」错在把两种 null 搞混了：const { a } = null 是解构目标本身为 null，那时确实抛错，消息里写着 Cannot destructure property 'a' of 'null'；而 { a: null } 是一个正常对象，解构它不会报错，只是拿到 null，真正崩的地方在后面那次 a.toFixed()。"
   },
   "further": [
     {
@@ -142,5 +132,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Destructuring_assignment"
     }
   ],
-  "summary": "从对象里一次取出五个字段，还能顺便给默认值。 用「解构赋值」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "默认值只认 undefined，不认 null；解构 null 抛 TypeError，解构 { a: null } 只是安静地拿到 null，把崩溃推迟到下一次调用。"
 }

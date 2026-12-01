@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "slow-query",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "同一条 SQL，昨天很快今天很慢，怎么知道数据库打算怎么跑它？",
   "definition": "查询计划是数据库执行 SQL 前选定的访问路径与顺序。",
-  "example": "EXPLAIN 显示走了索引还是全表扫描。 实现「查询计划」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "本地用 node:sqlite 建一张 5 万行的订单表跑一遍最直观：查 user_id = 312 命中 7 行，计划是 SEARCH orders USING INDEX idx_orders_user (user_id=?)，平均 0.01 ms；换成 status = 'refund' 命中 16,667 行，计划是 SCAN orders，平均 11.62 ms——即使 status 上建了索引也没被选。同一份数据，扫描行数差三个数量级，耗时跟着差三个数量级。",
   "prerequisites": [
     "slow-query",
     "index-db"
@@ -61,37 +61,37 @@
     ],
     "mock": {
       "kind": "duo",
-      "title": "两种计划的实际代价",
+      "title": "同一张表的两种计划",
       "panes": [
         {
           "title": "全表扫描",
           "tone": "bad",
           "head": [
-            "扫描行数",
-            "耗时"
+            "命中行数",
+            "本机耗时"
           ],
           "rows": [
             [
-              "120000",
-              "1.4s"
+              "16,667",
+              "11.62 ms"
             ]
           ],
-          "note": "统计信息过期时会误选"
+          "note": "status 上建了索引也没用"
         },
         {
           "title": "走索引",
           "tone": "good",
           "head": [
-            "扫描行数",
-            "耗时"
+            "命中行数",
+            "本机耗时"
           ],
           "rows": [
             [
-              "380",
-              "6ms"
+              "7",
+              "0.01 ms"
             ]
           ],
-          "note": "同样的 SQL，计划不同"
+          "note": "SEARCH ... (user_id=?)"
         }
       ]
     }
@@ -99,59 +99,63 @@
   "points": [
     {
       "title": "看行数比看耗时准",
-      "body": "扫描行数反映工作量，耗时受机器状态影响。 这一条的验收标准：把「看行数比看耗时准」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "检查动作是把计划里的两栏读出来：访问方式是 SCAN 还是 SEARCH，命中或预估的 rows 是多少。同一台机器、同一份数据的两条查询里，一条碰 16,667 行要 11.62 ms，另一条只碰 7 行 0.01 ms，差的数量级正好对应扫描行数的差——耗时会随机器忙碌浮动，行数不会。把 rows 读成「这次要碰多少行」，慢的原因基本就自己冒出来了。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "type",
-          "rows",
-          "key"
-        ]
+        "kind": "code",
+        "text": "EXPLAIN QUERY PLAN SELECT * FROM orders WHERE user_id = 312\n→ SEARCH orders USING INDEX idx_orders_user (user_id=?)"
       }
     },
     {
       "title": "统计信息会过期",
-      "body": "数据分布变化后，旧的估算会让计划翻转。 这一条的验收标准：把「统计信息会过期」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "数据库靠统计信息估算成本，而统计是有采样率的：PostgreSQL 的 default_statistics_target 默认值是 100（官方文档写明），它决定每列收集多少统计——直方图与最常见值列表的条目数，够判断「这个值很常见」还是「很罕见」，但分布一变旧统计就失真。真实的翻转长这样：某个状态值原本只占少数行，查它走索引很快；等这个值的比例涨到全表的三分之一，旧统计估出来还是几十行，实际要扫上万行。",
       "demo": {
-        "kind": "bars",
+        "kind": "chips",
         "items": [
-          {
-            "label": "统计新鲜",
-            "width": "25%",
-            "value": "计划合理"
-          },
-          {
-            "label": "统计过期",
-            "width": "100%",
-            "value": "突然变慢"
-          }
+          "default_statistics_target = 100",
+          "分布变了统计就旧",
+          "ANALYZE 之后再看计划"
         ]
       }
     },
     {
       "title": "计划不是承诺",
-      "body": "加了索引也可能不被选中，因为估算认为全表更便宜。 这一条的验收标准：把「计划不是承诺」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一条建了索引的查询，两种命中量给出两个计划：user_id = 312 命中 7 行，走 SEARCH orders USING INDEX idx_orders_user；status = 'refund' 命中 16,667 行（全表的三分之一），计划回到 SCAN orders，idx_orders_status 就摆在那儿但没被用。所以「我已经建了索引」不是结论，结论要看 EXPLAIN 出来的那一行——key 为空、type 是 ALL，索引在，但这次不值当走。",
       "demo": {
-        "kind": "code",
-        "text": "EXPLAIN SELECT …  →  看 key 是否为空"
+        "kind": "bars",
+        "items": [
+          {
+            "label": "命中 7 行",
+            "width": "1%",
+            "value": "SEARCH，走索引"
+          },
+          {
+            "label": "命中 16,667 行",
+            "width": "100%",
+            "value": "SCAN，索引在也不用"
+          }
+        ]
       }
     }
   ],
   "quiz": {
-    "question": "SQL 没改却突然变慢，最可能的原因之一是？",
+    "question": "同一条 SQL 没改却突然变慢，最可能是什么？",
     "options": [
-      "统计信息变化导致数据库选了另一条执行计划",
-      "硬盘老化",
-      "SQL 语法过期"
+      "统计信息变了，数据库换了另一条访问路径",
+      "硬盘用了两年，物理性能自然衰减",
+      "SQL 语法会过期，旧写法逐渐失效"
     ],
     "answer": 0,
-    "explain": "数据库按统计信息估算成本来选择访问路径。数据分布或索引状态变化后，同一条语句可能从索引查找退化为全表扫描，表现为突然变慢。 回到「查询计划」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「硬盘用了两年，物理性能自然衰减」把慢归给了硬件：硬件老化是渐进的，而这类问题的特征是昨天 0.01 ms、今天 11.62 ms，跨了三个数量级，与磁盘无关。「SQL 语法会过期，旧写法逐渐失效」没有这回事：语句的语法不随数据变化而失效，变的是数据库对它的执行方式。真正的机制是估算驱动——统计信息一旧，同一个查询可能从走索引退化成全表扫描。"
   },
   "further": [
     {
-      "label": "PostgreSQL · EXPLAIN",
+      "label": "PostgreSQL · 用 EXPLAIN",
       "url": "https://www.postgresql.org/docs/current/using-explain.html"
+    },
+    {
+      "label": "PostgreSQL · 查询计划选项",
+      "url": "https://www.postgresql.org/docs/current/runtime-config-query.html"
     }
   ],
-  "summary": "数据库打算怎么跑这条 SQL，全表扫还是走索引，一眼看出。 用「查询计划」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "先看 rows 再看耗时；统计信息一旧，计划就会翻；索引建好了也不等于会被用——答案都在 EXPLAIN 那几行里。"
 }

@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "hoisting",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "为什么 [] == false 是 true，这规则到底怎么算的？",
   "definition": "宽松相等会先做类型转换再比较，严格相等要求类型与值都相同。",
-  "example": "0 == '' 为 true，0 === '' 为 false。 实现「相等判断」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把几种比较并排打出来，规则就不用背了：NaN === NaN 得 false，Object.is(NaN, NaN) 得 true；0 === -0 得 true，Object.is(0, -0) 得 false；同一批里 [] == false 得 true、'' == 0 得 true、[null] == 0 得 true、['1'] == 1 得 true。宽松相等会先把两边往同一类型上拉，拉的过程中空数组、空字符串、null 元素都能变成 0。",
   "prerequisites": [
     "hoisting"
   ],
@@ -66,17 +66,19 @@
           "title": "==",
           "tone": "bad",
           "lines": [
-            "0 == '' // true",
-            "'1' == 1 // true"
+            "'' == 0      // true",
+            "[null] == 0  // true",
+            "[] == false  // true"
           ],
-          "note": "隐式转换不可预期"
+          "note": "先转类型再比"
         },
         {
           "title": "===",
           "tone": "good",
           "lines": [
-            "0 === '' // false",
-            "'1' === 1 // false"
+            "'' === 0     // false",
+            "NaN === NaN  // false",
+            "0 === -0     // true"
           ],
           "note": "类型不同即不等"
         },
@@ -84,59 +86,63 @@
           "title": "Object.is",
           "tone": "good",
           "lines": [
-            "NaN === NaN // false",
-            "Object.is(NaN, NaN) // true"
+            "Object.is(NaN, NaN)  // true",
+            "Object.is(0, -0)     // false"
           ],
-          "note": "只差 NaN 与正负零"
+          "note": "只在这两处与 === 不同"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "默认用严格相等",
-      "body": "类型不同就是不同，不需要隐式转换带来的意外。 这一条的验收标准：把「默认用严格相等」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "=== 与 Object.is 只差两处",
+      "body": "两个运算符的差别收在两张特例上：=== 认为 NaN 不等于它自己，Object.is 认为相等；=== 认为 0 与 -0 是同一个数，Object.is 认为不同。所以要把「值真不一样」和「写法不一样」分开时用 Object.is，其余场合 === 就够。React 的 setState 判等走的正是 Object.is 这一套，这也是把一个 NaN 状态设进去不会触发重渲染的原因。",
+      "demo": {
+        "kind": "code",
+        "text": "NaN === NaN          // false\nObject.is(NaN, NaN)  // true\nObject.is(0, -0)     // false"
+      }
+    },
+    {
+      "title": "宽松相等的坑长在判零上",
+      "body": "最容易出事的不是字符串，是「判断数量为零」这类写法：表单里数量留空，读到的是空字符串，'' == 0 为真；传进来的是空数组，[] == false 为真，顺手写成 if (count == 0) 或 if (!count)，空值就都被当成零放行，校验一路通过，落库时才炸。把这类比较统一改成 === 加显式判空，坑就没了；唯一值得留着的宽松相等是 x == null，它同时匹配 null 与 undefined。",
       "demo": {
         "kind": "chips",
         "items": [
-          "默认 ===",
-          "类型先对齐",
-          "再比较值"
+          "'' == 0 成立",
+          "[null] == 0 成立",
+          "[] == false 成立"
         ]
       }
     },
     {
-      "title": "唯一例外是判空",
-      "body": "x == null 同时覆盖 null 与 undefined，这个用法可以保留。 这一条的验收标准：把「唯一例外是判空」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "对象判等要逐键比",
+      "body": "键序会让字符串比较失效：JSON.stringify({ b: 1, a: 2 }) 与 JSON.stringify({ a: 2, b: 1 }) 打出来是 {\"b\":1,\"a\":2} 和 {\"a\":2,\"b\":1}，两个数相等为 false，可两个对象的值一模一样。所以判等要逐键比：取出两边的键排序后对齐，逐键 === 一遍；数组按元素顺序比。这类比较全站留一份实现，比在每个页面各写一版安全。",
       "demo": {
         "kind": "code",
-        "text": "if (x == null) { /* 既匹配 null 也匹配 undefined */ }"
-      }
-    },
-    {
-      "title": "对象比较的是引用",
-      "body": "两个内容相同的对象也不相等，除非是同一个引用。 这一条的验收标准：把「对象比较的是引用」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "{} === {}   // false\nconst a = {}; a === a  // true"
+        "text": "JSON.stringify({ b: 1, a: 2 }) === JSON.stringify({ a: 2, b: 1 })\n// false —— 值一样，键序不一样"
       }
     }
   ],
   "quiz": {
-    "question": "为什么大多数场景建议用 === 而不是 ==？",
+    "question": "下面哪一对值用 === 比较是 false，用 Object.is 比较是 true？",
     "options": [
-      "避免隐式类型转换带来的意外结果",
-      "性能一定更快",
-      "== 已经被废弃"
+      "NaN 与 NaN",
+      "0 与 -0",
+      "null 与 undefined"
     ],
     "answer": 0,
-    "explain": "宽松相等会先做类型转换，于是空字符串、0、false 之间可以互相「相等」，结果取决于转换规则。严格相等不做任何转换，类型不同直接不等，行为可预测，出问题也更容易定位。 回到「相等判断」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「0 与 -0」错在方向反了：=== 认为 0 === -0 为 true，Object.is 反而判它们不同，正好与本问相反。「null 与 undefined」两边都判不等——=== 因为类型不同直接 false，Object.is 也不把 null 和 undefined 当成同一个值。只有 NaN 与 NaN 是 === 判 false、Object.is 判 true 的那一对。"
   },
   "further": [
     {
-      "label": "MDN · 相等比较",
+      "label": "MDN · 严格相等",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Strict_equality"
+    },
+    {
+      "label": "MDN · Object.is",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/is"
     }
   ],
-  "summary": "0 == '' 居然是 true，所以判断要优先用三个等号。 用「相等判断」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "宽松相等先转类型再比，空字符串和空数组都会变成 0；默认写三个等号，判空只留 x == null。"
 }

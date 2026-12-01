@@ -11,10 +11,10 @@
   ],
   "aliasNotes": {},
   "canonical": "npm",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我们自己的代码没问题，为什么安全扫描还是报了一堆高危？",
   "definition": "依赖漏洞指第三方包里的已知缺陷，直接影响使用者。",
-  "example": "一个间接依赖的旧版本存在反序列化漏洞。 实现「依赖漏洞」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "拿一条能查到的记录走一遍。OSV 上 GHSA-35jh-r3h4-6jhm（CVE-2021-23337，lodash 的命令注入）写着：lodash 的受影响区间是 introduced 0 到 fixed 4.17.21，严重级别 HIGH，CVSS 向量是 CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H；同一条记录还连带覆盖 lodash-es 与 lodash-rails（同样是 fixed 4.17.21），而 lodash.template 是 last_affected 4.5.0——它没有修复版本，只能停用或替换。一条 advisory 的字段就这么多，读懂才知道自己那一版在不在区间里。",
   "prerequisites": [
     "npm",
     "artifact-verify"
@@ -70,16 +70,16 @@
           "lines": [
             "接口参数解析库",
             "补丁版本可升",
-            "今天修完"
+            "当天修完"
           ]
         },
         {
           "title": "间接依赖",
-          "status": "排后",
+          "status": "记录并排期",
           "lines": [
-            "构建工具内部旧包",
+            "构建工具内部的旧包",
             "升级需大版本跃迁",
-            "记录并排期"
+            "先确认是否可达"
           ]
         },
         {
@@ -95,41 +95,30 @@
   },
   "points": [
     {
-      "title": "可达性优先于评分",
-      "body": "CVSS 9.8 但走不到那段代码，实际风险远低于评分。 这一条的验收标准：把「可达性优先于评分」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "区间只有三种写法",
+      "body": "advisory 的影响范围读起来只有三种：introduced 加 fixed 是「从这一版起受影响，到这一版修好」；introduced 加 last_affected 是「最后受影响的版本」，说明上游干脆没出修复版；只写 introduced 则是「至今没有修复版本」。上面那条里 lodash 是 fixed 4.17.21、lodash.template 是 last_affected 4.5.0，同一份公告里两种写法并存，所以不能只看「有没有 fixed」就下结论。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "不可达的 9.8",
-            "width": "20%",
-            "value": "风险较低"
-          },
-          {
-            "label": "可达的 7.5",
-            "width": "90%",
-            "value": "必须修"
-          }
-        ]
+        "kind": "code",
+        "text": "lodash           introduced 0 → fixed 4.17.21\nlodash.template  introduced 0 → last_affected 4.5.0"
       }
     },
     {
-      "title": "锁文件要更新",
-      "body": "只改 package.json 不更新 lock，实际装的可能还是旧版。 这一条的验收标准：把「锁文件要更新」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "锁文件没换，补丁到不了线上",
+      "body": "package.json 里写 ^4.17.20，看着「范围已经覆盖 4.17.21」，但 CI 跑的是 npm ci，装的是 package-lock.json 里钉住的那一版：锁文件停在 4.17.20，每次构建装回来的还是没修的那个版本，扫描报的问题一次都不会消失。反过来也常见——本地 npm install 刷新了锁文件却没提交，线上装的和本地装的不是同一棵树。修完一定提交锁文件，CI 用 npm ci 而不是 npm install。",
       "demo": {
         "kind": "code",
         "text": "npm audit fix  →  提交 package-lock.json"
       }
     },
     {
-      "title": "供应链要留痕",
-      "body": "记录每个版本为何锁定，出问题才能快速定位来源。 这一条的验收标准：把「供应链要留痕」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "对着记录查版本，别对着报告猜",
+      "body": "一条命令能拿到原始区间：curl -sSL https://api.osv.dev/v1/vulns/GHSA-35jh-r3h4-6jhm | grep -o '\"fixed\":\"[^\"]*\"'，输出里刷出三行 fixed 4.17.21（lodash、lodash-es、lodash-rails 各一行）。拿到这个版本号之后，再去锁文件里搜包的实际版本，两者一比就知道要不要升。扫描报告回答的是「有哪些」，advisory 回答的是「到哪一版为止」。",
       "demo": {
         "kind": "chips",
         "items": [
-          "lock 文件入库",
-          "升级记录",
-          "定期扫描"
+          "从 advisory 取 fixed 版本",
+          "从锁文件取实际版本",
+          "两者一比才知道要不要升"
         ]
       }
     }
@@ -137,18 +126,22 @@
   "quiz": {
     "question": "依赖漏洞的优先级应主要依据什么决定？",
     "options": [
-      "该漏洞在项目里是否可达、是否对外暴露",
+      "漏洞在项目里是否可达、是否对外暴露",
       "漏洞的 CVSS 分数高低",
       "依赖包的下载量"
     ],
     "answer": 0,
-    "explain": "评分描述的是漏洞本身的严重程度，而你项目里是否调用到那段代码、是否暴露在公网，才决定它会不会真的被利用，两者常常差一个量级。 回到「依赖漏洞」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「漏洞的 CVSS 分数高低」错在把通用打分当成自己的暴露面：上面那条 HIGH 只在你能把可控输入送进受影响函数时才成立，代码里根本没调用那段逻辑时，分数再高也碰不到。「依赖包的下载量」错在把流行度当安全证据：下载量高只说明用的人多、更容易被发现，同时也意味着一旦有洞影响面更大，它与「你这一版有没有危险」没有关系。"
   },
   "further": [
     {
-      "label": "OWASP · 组件漏洞",
+      "label": "OSV · GHSA-35jh-r3h4-6jhm",
+      "url": "https://osv.dev/vulnerability/GHSA-35jh-r3h4-6jhm"
+    },
+    {
+      "label": "OWASP Top 10 · 易受攻击和过时的组件",
       "url": "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/"
     }
   ],
-  "summary": "自己的代码没问题，扫描却报了一堆高危，全在第三方包里。 用「依赖漏洞」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "读 advisory 就看 introduced 到 fixed 的区间；锁文件停在旧版本，补丁永远到不了线上。"
 }

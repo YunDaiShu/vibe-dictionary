@@ -13,10 +13,10 @@
     "提升": "指声明被提到作用域顶部"
   },
   "canonical": "closure",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "为什么我在声明之前就能用这个函数，换成变量就报错？",
   "definition": "变量提升是声明在代码执行前被提到作用域顶部。",
-  "example": "function 声明可以先用后定义，let 不行。 实现「变量提升」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "三种声明放进同一段跑一遍就分清了：var 在赋值前访问得到 undefined；let 在声明前访问直接抛 ReferenceError: Cannot access 'b' before initialization；function 声明的函数在定义之前就能调用成功。循环里还有第二种表现：var 声明的循环变量在三个闭包里取到的是 3、3、3，换成 let 是 0、1、2，因为每个 let 绑定是独立的一份。",
   "prerequisites": [
     "closure"
   ],
@@ -54,7 +54,7 @@
       },
       {
         "label": "结论",
-        "caption": "先声明后使用，三种情况都不会踩到",
+        "caption": "三种声明都先写后用，就不会踩",
         "target": "写法建议",
         "highlight": [
           "style"
@@ -72,13 +72,13 @@
             "console.log(a) // undefined",
             "var a = 1"
           ],
-          "note": "声明提升但赋值没提升"
+          "note": "声明提升，赋值没提升"
         },
         {
           "title": "let / const",
           "tone": "good",
           "lines": [
-            "console.log(b) // 报错",
+            "console.log(b) // ReferenceError",
             "let b = 1"
           ],
           "note": "暂时性死区，更早暴露问题"
@@ -89,47 +89,48 @@
   "points": [
     {
       "title": "提升的是声明，不是赋值",
-      "body": "var 只把名字提到顶部，值仍在原位。所以访问到的是 undefined。 这一条的验收标准：把「提升的是声明，不是赋值」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "一行代码就能验证：把 console.log(n) 写在 var n = 1 之前，输出是 undefined 而不是报错，因为名字在进入作用域时就被创建，赋值还留在原来那一行。读法是——「这个变量存在」与「这个变量有值」是两件事，提升只做前者。同名再用 var 写一次也不会报错，第二次的声明被忽略、值原地不动，这也解释了老代码里同一个名字到处定义却一直没人发现。",
       "demo": {
         "kind": "code",
-        "text": "console.log(n)     // undefined\nvar n = 1"
+        "text": "console.log(n)   // undefined\nvar n = 1"
       }
     },
     {
       "title": "let 有暂时性死区",
-      "body": "从作用域开始到声明之间访问它就会报错，这是为了防止写出难以理解的代码。 这一条的验收标准：把「let 有暂时性死区」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同样是「写在声明前面用」，var 给 undefined，let 给 ReferenceError，差别不是随机行为：let 的绑定从进入作用域到执行到声明之间处在暂时性死区，读它就是抛错。把两者并排跑一次，「换声明方式不会改变行为」这个假设会当场破产——一段依赖 undefined 做判断的老代码改成 let，第一次上线就在启动路径上报错。好处也在这儿：错误提前到启动，而不是被一个 undefined 悄悄带进业务逻辑。",
       "demo": {
         "kind": "code",
-        "text": "console.log(count) // 报错\nlet count = 1"
+        "text": "console.log(count)   // ReferenceError: Cannot access before initialization\nlet count = 1"
       }
     },
     {
       "title": "先声明后使用最稳",
-      "body": "依赖提升写代码，读的人必须记住规则细节才能看懂执行顺序。 这一条的验收标准：把「先声明后使用最稳」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "循环里的现场最直观：for (var k = 0; k < 3; k++) 往数组里塞三个回调，回调里都读 k，执行时 k 已经是 3，三个按钮绑到了同一个序号；换成 let 之后三个回调分别拿到 0、1、2，绑定是每一轮独立的一份。这类 bug 的特点是编译期一声不响、运行时全一样，靠读代码几乎看不出来，靠打印才现形。所以规矩定简单点：先声明后使用，别把顺序交给提升去兜。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "先声明后使用",
-          "三种声明都不会踩"
-        ]
+        "kind": "code",
+        "text": "var → 3,3,3\nlet → 0,1,2"
       }
     }
   ],
   "quiz": {
-    "question": "var 声明在赋值前访问，结果是？",
+    "question": "var 声明在赋值之前访问，得到什么？",
     "options": [
-      "undefined",
-      "报错",
-      "null"
+      "undefined——名字已创建，值还没赋",
+      "ReferenceError——和 let 一样进不了死区",
+      "null——没赋值的变量一律是 null"
     ],
     "answer": 0,
-    "explain": "var 的声明被提升，赋值没有。访问时变量已存在但尚未赋值，因此得到 undefined。let 则会直接报错，这正是不推荐 var 的原因之一。 回到「变量提升」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「ReferenceError——和 let 一样进不了死区」把两种声明混成一类：var 的绑定在进入作用域时就被创建并初始化成 undefined，没有可言的暂时性死区；从作用域开始到声明之间不可访问的是 let 与 const。「null——没赋值的变量一律是 null」错在记反了默认值：JavaScript 里「没有值」的默认是 undefined，null 得有人手工赋进去才存在。得到 undefined 恰好掩盖了「值还没准备好」这件事，这正是不推荐 var 的原因。"
   },
   "further": [
     {
-      "label": "MDN · var 与提升",
+      "label": "MDN · var",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/var"
+    },
+    {
+      "label": "MDN · let 与暂时性死区",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/let"
     }
   ],
-  "summary": "声明写在后面，前面却能取到，只是值是 undefined。 用「变量提升」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "var 只把名字提到顶部、值留在原处；let 在声明前访问直接报错。写代码时先声明后使用，别把顺序问题留给运行时。"
 }

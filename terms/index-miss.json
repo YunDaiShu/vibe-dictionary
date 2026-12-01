@@ -9,14 +9,12 @@
     "索引不生效",
     "全表扫描"
   ],
-  "aliasNotes": {
-    "全表扫描": "指一行行读完整张表"
-  },
+  "aliasNotes": {},
   "canonical": "index-db",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "明明给字段加了索引，查询还是慢，是不是索引没生效？",
   "definition": "索引失效是查询写法让数据库用不上索引，退化成全表扫描。",
-  "example": "WHERE DATE(created_at) = '2026-11-22' 会让索引失效。 实现「索引失效」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "在十万行上量一次（本机 node:sqlite），差别是能读出来的。建一张 orders 表灌进 100000 行，user_id 有 5000 个不同取值；查 WHERE user_id = 4321 时 EXPLAIN QUERY PLAN 给出 SCAN orders，同一句跑 20 次平均 2.62ms；CREATE INDEX idx_orders_user ON orders(user_id) 之后再查，计划变成 SEARCH orders USING COVERING INDEX idx_orders_user (user_id=?)，平均 0.013ms。同一张表、同一句 SQL，只多了一个索引，快了将近两百倍。",
   "prerequisites": [
     "index-db"
   ],
@@ -30,7 +28,7 @@
     "steps": [
       {
         "label": "在字段上套函数",
-        "caption": "DATE(created_at) 让索引列变成表达式",
+        "caption": "substr(created_at, 1, 7) 让索引列变成表达式",
         "target": "失效写法",
         "highlight": [
           "bad"
@@ -46,7 +44,7 @@
       },
       {
         "label": "看执行计划",
-        "caption": "EXPLAIN 里 type 与 rows 说明一切",
+        "caption": "SCAN 还是 SEARCH，一行字说明一切",
         "target": "EXPLAIN",
         "highlight": [
           "explain"
@@ -63,66 +61,78 @@
     ],
     "mock": {
       "kind": "duo",
-      "title": "同一条查询的两种写法",
+      "title": "同一句 SQL，两种计划",
       "panes": [
         {
-          "title": "DATE(created_at) = …",
+          "title": "没有索引",
           "tone": "bad",
           "head": [
-            "扫描",
-            "耗时"
+            "计划",
+            "20 次平均"
           ],
           "rows": [
             [
-              "120000 行",
-              "1.4s"
+              "SCAN orders",
+              "2.62ms"
             ]
           ],
-          "note": "索引列被函数包住"
+          "note": "从头读到尾"
         },
         {
-          "title": "范围比较",
+          "title": "建了 user_id 索引",
           "tone": "good",
           "head": [
-            "扫描",
-            "耗时"
+            "计划",
+            "20 次平均"
           ],
           "rows": [
             [
-              "380 行",
-              "6ms"
+              "SEARCH USING COVERING INDEX",
+              "0.013ms"
             ]
           ],
-          "note": "索引重新可用"
+          "note": "按值定位"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "索引列上别套函数",
-      "body": "DATE()、LOWER()、CAST() 都会让索引用不上。把计算挪到常量那一侧。 这一条的验收标准：把「索引列上别套函数」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "先看计划里的那个词",
+      "body": "EXPLAIN QUERY PLAN 的第一行就够判断：出现 SCAN 说明它是从头读到尾，出现 SEARCH ... USING INDEX 才是按值定位。node:sqlite 里一句 db.prepare('EXPLAIN QUERY PLAN ' + sql).all() 就能把 detail 打出来，MySQL 里对应 EXPLAIN 的 type 列：ALL 是全扫，ref 或 range 才是走索引。看到 SCAN 或 ALL，先别怀疑硬件。",
       "demo": {
         "kind": "code",
-        "text": "WHERE DATE(created_at) = '2026-11-22'   // 索引失效\nWHERE created_at >= '2026-11-22' AND created_at < '2026-11-23'"
+        "text": "db.prepare('EXPLAIN QUERY PLAN ' + sql).all()\n// SCAN orders  →  SEARCH orders USING COVERING INDEX idx_orders_user (user_id=?)"
       }
     },
     {
-      "title": "看执行计划别猜",
-      "body": "EXPLAIN 的 rows 直接告诉你扫了多少行，比感觉可靠。 这一条的验收标准：把「看执行计划别猜」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "全扫的代价跟着行数走",
+      "body": "2.62ms 对 0.013ms 是 20 次的平均，行数翻倍时前者跟着翻倍，后者基本不动——全扫的成本是表里有多少行，索引定位的成本是树有多高。单次 2.6ms 听着不痛，一页列表查 12 条就超过 30 毫秒，再乘上并发就变成连接池排队。要不要为一条查询加索引，看它一秒跑多少次，不看它一次多快。",
       "demo": {
-        "kind": "code",
-        "text": "EXPLAIN SELECT ...  →  rows: 120000（全表）"
+        "kind": "bars",
+        "items": [
+          {
+            "label": "SCAN orders（全扫）",
+            "width": "100%",
+            "value": "2.62ms / 次"
+          },
+          {
+            "label": "SEARCH USING INDEX",
+            "width": "1%",
+            "value": "0.013ms / 次"
+          }
+        ]
       }
     },
     {
-      "title": "索引不是越多越好",
-      "body": "每个索引都要在写入时维护。只为高频查询建，别给每个字段都加。 这一条的验收标准：把「索引不是越多越好」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "索引在，也会被函数挡住",
+      "body": "列上套了函数，索引就只剩「覆盖」这点用处：给 created_at 建了索引之后查 substr(created_at, 1, 7) = '2026-11'，计划是 SCAN orders USING COVERING INDEX idx_orders_created——听上去用了索引，实际仍是全扫；把条件改写成 created_at >= '2026-11-01' AND created_at < '2026-12-01'，计划立刻变成 SEARCH ... (created_at>? AND created_at<?)。同样的坑还有 DATE(created_at) = ...、前导模糊 LIKE '%x'、以及列与参数类型不一致引起的隐式转换。",
       "demo": {
         "kind": "chips",
         "items": [
-          "只为高频查询建",
-          "写多读少要克制"
+          "DATE(col) = …",
+          "substr(col, …) = …",
+          "LIKE '%x'"
         ]
       }
     }
@@ -131,17 +141,21 @@
     "question": "WHERE DATE(created_at) = '2026-11-22' 为什么慢？",
     "options": [
       "索引列被函数包住，无法按值定位",
-      "DATE 函数太慢",
+      "DATE 函数本身执行太慢",
       "日期类型不能建索引"
     ],
     "answer": 0,
-    "explain": "索引里存的是列的原值。列一旦被函数包住（比如对时间列取日期），数据库无法用索引定位，只能逐行计算再比较，索引等于失效，退化成全表扫描。改成对原列做范围比较，索引立刻重新可用。 回到「索引失效」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「DATE 函数本身执行太慢」错在把矛头指向单次函数调用的开销：DATE 对一行只做一次字符串截取，贵的是它对每一行都要做一次，十万行就是十万次。「日期类型不能建索引」与事实相反，上面那一列建了索引也被用上了，只是得先改成范围比较才走 SEARCH；类型从来不是障碍，写法才是。"
   },
   "further": [
     {
-      "label": "MySQL · 索引使用",
-      "url": "https://dev.mysql.com/doc/refman/8.0/en/mysql-indexes.html"
+      "label": "SQLite · 查询优化器与索引",
+      "url": "https://www.sqlite.org/optoverview.html"
+    },
+    {
+      "label": "SQLite · EXPLAIN QUERY PLAN",
+      "url": "https://www.sqlite.org/lang_explain.html"
     }
   ],
-  "summary": "索引建了却没用上，因为查询写法让它失效了。 用「索引失效」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "十万行上，SCAN 是 2.62ms、SEARCH 是 0.013ms；先看计划里是哪个词，再谈硬件。"
 }

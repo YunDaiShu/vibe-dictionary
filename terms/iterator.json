@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "promise-all",
-  "updated": "2026-11-25",
+  "updated": "2026-12-01",
   "question": "为什么有的对象能直接 for of，有的就报不可迭代？",
   "definition": "迭代器定义按顺序取值的方式，for of 与展开都依赖它。",
-  "example": "实现了 Symbol.iterator 的对象才能被 for of 遍历。 实现「迭代器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "手动推三次 next 就能看清协议：function* gen() { yield 1; yield 2 } 生成迭代器 it，it.next() 依次给出 { value: 1, done: false }、{ value: 2, done: false }、{ done: true }；这之后再 [...it] 得到空数组 []。同一批实验里，for...in 遍历数组 ['x', 'y'] 拿到的是 0 和 1 两个键名（字符串），for...of 拿到的是 x 与 y 两个值；把普通对象塞进 for...of，报的是 TypeError，消息以 is not iterable 结尾。",
   "prerequisites": [
     "promise-all",
     "destructuring"
@@ -73,10 +73,10 @@
           "rows": [
             [
               "报错",
-              "不可迭代"
+              "is not iterable"
             ]
           ],
-          "note": "数组那样写但不满足协议"
+          "note": "长得像数组不等于满足协议"
         },
         {
           "title": "实现 Symbol.iterator",
@@ -98,28 +98,16 @@
   },
   "points": [
     {
-      "title": "协议只要两样",
-      "body": "Symbol.iterator 方法，返回带 next 的对象。 这一条的验收标准：把「协议只要两样」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "Symbol.iterator",
-          "next",
-          "done"
-        ]
-      }
-    },
-    {
-      "title": "生成器最省事",
-      "body": "用生成器函数直接得到一个合规迭代器。 这一条的验收标准：把「生成器最省事」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "三行验一个迭代器",
+      "body": "验法就三行：const it = gen(); 连着打印三次 it.next()，看返回的是不是 value 与 done 两个字段，第三次 done 有没有变成 true。第三步不是 true，说明实现没在末尾返回 done: true，for...of 会一直问下去。手写的实现照样这么验，不用先跑业务代码。",
       "demo": {
         "kind": "code",
-        "text": "*[Symbol.iterator]() { yield 1; yield 2 }"
+        "text": "const it = gen();\nconsole.log(it.next(), it.next(), it.next())\n// {value:1,done:false} {value:2,done:false} {done:true}"
       }
     },
     {
       "title": "迭代器是一次性的",
-      "body": "同一个迭代器遍历完就耗尽了，再遍历得到空结果，要重复使用必须每次返回新迭代器。 这一条的验收标准：把「迭代器是一次性的」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "body": "同一个迭代器被存起来复用，第二次遍历会静默变成空循环——[...it] 得到 []，不报错、不告警，页面上一片空白。数组、Map、Set 每次调 [Symbol.iterator]() 都返回新迭代器，所以看不出来；自己写的类如果 return this 而不是返回新的迭代器对象，就会踩上。要可重复遍历，就在 [Symbol.iterator]() 里每次新建。",
       "demo": {
         "kind": "bars",
         "items": [
@@ -135,23 +123,39 @@
           }
         ]
       }
+    },
+    {
+      "title": "for in 与 for of 取的不是一样东西",
+      "body": "两者的来源完全不同：for...in 走的是键名，数组给 0 和 1 这样的字符串，还会把原型上新增的可枚举属性一起带出来；for...of 走的是 Symbol.iterator 的 next()，给的是值，顺序由实现决定。遍历数组用 for...of 或 forEach，只有确实要拿键时才用 for...in，并且配 Object.hasOwn 过滤掉原型上的键。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "for in 给键名",
+          "for of 给值",
+          "原型上的可枚举键只进 for in"
+        ]
+      }
     }
   ],
   "quiz": {
     "question": "让对象支持 for of，最少需要实现什么？",
     "options": [
       "一个返回迭代器的 Symbol.iterator 方法",
-      "length 属性",
+      "length 属性与下标访问",
       "forEach 方法"
     ],
     "answer": 0,
-    "explain": "for of 只认迭代协议：对象要有 Symbol.iterator，调用后返回带 next 方法的迭代器。数组之所以能遍历，正是因为它实现了这套协议。 回到「迭代器」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「length 属性与下标访问」错在拿「长得像数组」当「满足协议」：for...of 不看 length 也不看数字下标，它只找 Symbol.iterator，找不到就抛 TypeError，正是上面那个 is not iterable。「forEach 方法」错在把自家的遍历方法当成了语言协议：forEach 是约定俗成的名字，引擎不认，它只认 next() 返回的 value 与 done。"
   },
   "further": [
     {
       "label": "MDN · 迭代协议",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Iteration_protocols"
+    },
+    {
+      "label": "MDN · Symbol.iterator",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Symbol/iterator"
     }
   ],
-  "summary": "对象能直接 for of，是因为它实现了按顺序取值的协议。 用「迭代器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "能 for of 是因为实现了 Symbol.iterator 与 next；同一个迭代器用第二次，就是一次空循环。"
 }

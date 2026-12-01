@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "type-assertion",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "访问深层属性时总是报「不能读取 undefined 的属性」，有更简洁的写法吗？",
   "definition": "可选链在遇到空值时短路返回 undefined，避免逐层判断。",
-  "example": "user?.address?.city 代替三层 if 判断。 实现「可选链」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "把三层写法并排跑一次：const user = { profile: null }，user?.profile.name 仍然抛 TypeError: Cannot read properties of null (reading 'name')，因为 ?. 只护住 profile 这一层，后面的 .name 照常执行；改成 user?.profile?.name 得到 undefined，再配 ?? 兜底就成了「未填写」。同一个语法在数字上还有一处坑：const cfg = { retries: 0 }，cfg?.retries || 3 得 3，cfg?.retries ?? 3 得 0。",
   "prerequisites": [
     "type-assertion",
     "hoisting"
@@ -64,60 +64,55 @@
       "title": "取深层字段的两种写法",
       "panes": [
         {
-          "title": "逐层判断",
+          "title": "只加一个问号",
           "tone": "bad",
           "lines": [
-            "let city",
-            "if (user && user.address && user.address.city)",
-            "  city = user.address.city"
+            "user?.profile.name",
+            "profile 是 null",
+            "TypeError: reading 'name'"
           ],
-          "note": "嵌套越来越深"
+          "note": "护住了左边，护不住下一跳"
         },
         {
-          "title": "可选链",
+          "title": "每层都加",
           "tone": "good",
           "lines": [
-            "const city = user?.address?.city ?? '未填写'"
+            "user?.profile?.name ?? '未填写'",
+            "得到 '未填写'",
+            "0 与空串也就保住了"
           ],
-          "note": "记得用 ?? 保留 0 与空串"
+          "note": "?? 只兜 null 与 undefined"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "?? 与 || 不同",
-      "body": "0 与空字符串用 || 会被当成缺省，?? 只判 null 与 undefined。 这一条的验收标准：把「?? 与 || 不同」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "它只管左边那一层",
+      "body": "user?.profile.name 抛的是 Cannot read properties of null (reading 'name')，问题出在 .name 那一跳，不在 user。很多人把 ?. 当成「取不到就返回 undefined」，于是只在链头点一个问号，链中间再出现 null 照样崩。规则是每个可能为空的节点各加一个 ?.，漏掉哪一层，哪一层就是新的崩溃点。",
       "demo": {
         "kind": "code",
-        "text": "count ?? 10   // 0 保留\ncount || 10   // 0 变 10"
+        "text": "user?.profile.name     // TypeError\nuser?.profile?.name   // undefined"
       }
     },
     {
-      "title": "它会掩盖问题",
-      "body": "本该报错的数据缺失被静默吞掉，排查更难。 这一条的验收标准：把「它会掩盖问题」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "|| 会吃掉 0 和空串",
+      "body": "两者的判断对象不同：|| 看的是「假值」，0、''、false、NaN 全被当成没填；?? 只看 null 与 undefined。上面那个 cfg 就是例子，重试次数填 0 是合法配置，用 || 会被改写成 3。默认值一律用 ??，只有在「空字符串也该当没填」这类业务约定下才用 ||，而且最好写清为什么。",
       "demo": {
-        "kind": "bars",
+        "kind": "code",
+        "text": "cfg?.retries || 3   // 3\ncfg?.retries ?? 3   // 0"
+      }
+    },
+    {
+      "title": "分清缺字段与值是 undefined",
+      "body": "字段在不在，不能靠取值判断：Object.hasOwn({ a: 1 }, 'b') 是 false，Object.hasOwn({ a: undefined }, 'a') 是 true，'a' in {} 也是 false。要区分「没这个键」和「键在但值是 undefined」，就用 hasOwn 或 in；要取默认值，就用 ??。两者混着用，才会出现「明明把 undefined 写进去了，界面上却显示未填写」这种对不上的现象。",
+      "demo": {
+        "kind": "chips",
         "items": [
-          {
-            "label": "边界数据用 ?.",
-            "width": "20%",
-            "value": "合理"
-          },
-          {
-            "label": "关键逻辑用 ?.",
-            "width": "100%",
-            "value": "掩盖 bug"
-          }
+          "hasOwn 判键在不在",
+          "in 会带出原型上的键",
+          "?? 只兜 null 与 undefined"
         ]
-      }
-    },
-    {
-      "title": "调用也能短路",
-      "body": "方法可能不存在时，用 ?.() 一并处理。 这一条的验收标准：把「调用也能短路」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "callback?.(result)"
       }
     }
   ],
@@ -129,13 +124,17 @@
       "&& 逻辑与"
     ],
     "answer": 0,
-    "explain": "|| 会把 0、空字符串、false 都当作缺省，导致合法值被替换。?? 只对 null 与 undefined 生效，语义更准确。 回到「可选链」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「|| 逻辑或」错在把「假值」当「没填」：0 和空字符串都是合法取值，|| 一视同仁地换成右边的默认值，cfg?.retries || 3 就是这么把 0 变成 3 的。「&& 逻辑与」错在方向反了，它返回的是「左边不假时的右边」，本来就不是兜底写法。?? 只对 null 与 undefined 生效，0、''、false 原样返回。"
   },
   "further": [
     {
       "label": "MDN · 可选链",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Optional_chaining"
+    },
+    {
+      "label": "MDN · 空值合并运算符",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Operators/Nullish_coalescing"
     }
   ],
-  "summary": "取深层字段要写三层 if，用这个一行就够。 用「可选链」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "每个可能为空的节点各点一个问号，默认值用 ??；只点一个问号，下一层照样崩。"
 }

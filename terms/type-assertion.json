@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "type-system",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我加了个 as，编译器就不报错了，但运行还是崩了，这算修复吗？",
   "definition": "类型断言只告诉编译器「相信我」，不做任何运行时检查。",
-  "example": "把 any 断言成具体类型，编译通过但运行时仍可能错。 实现「类型断言」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "断言到底留下了什么，跑一行就知道。node -e \"const n = '5' as number; console.log(typeof n, n + 1)\" 打印的是 string 51——as 没有把字符串变成数字，它被擦掉了，typeof 照旧是 string，加 1 变成字符串拼接。同一台机器上 node -p \"process.features.typescript\" 回的是 strip，说明运行时干的事是删除类型语法，不是检查类型。所以「加了 as 编译器不报错」只说明编译器闭嘴了，数据一点没变。",
   "prerequisites": [
     "type-system"
   ],
@@ -43,7 +43,7 @@
       },
       {
         "label": "运行时擦除",
-        "caption": "类型信息在产物里不存在",
+        "caption": "typeof 仍是 string，检查一行不生成",
         "target": "擦除",
         "highlight": [
           "erase"
@@ -67,7 +67,8 @@
           "tone": "bad",
           "lines": [
             "user!.name",
-            "运行时真为空就崩"
+            "运行时真为空就崩",
+            "typeof 也不会变"
           ],
           "note": "把检查关掉"
         },
@@ -76,36 +77,26 @@
           "tone": "good",
           "lines": [
             "if (!user) return",
-            "user.name 合法"
+            "user.name 合法",
+            "编译与运行时一致"
           ],
-          "note": "编译与运行时一致"
+          "note": "检查真的跑了一遍"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "断言不产生代码",
-      "body": "编译后类型全部消失，运行时没有任何保护。 这一条的验收标准：把「断言不产生代码」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "先问运行时，别问编译器",
+      "body": "验一个断言有没有说谎，办法是在断言后面接一句运行时检查：console.log(typeof n) 应该得到 number，实际是 string，假话当场露馅；断言成对象的地方就用 Object.keys 看一眼键是不是真在。查环境也只要一行：node -p \"process.features.typescript\" 回 strip，意思是 Node 只是把类型语法删掉。任何「编译通过」的结论，都不等于「数据形状对」。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "断言",
-            "width": "2%",
-            "value": "运行时 0 检查"
-          },
-          {
-            "label": "运行时校验",
-            "width": "40%",
-            "value": "能拦住错误数据"
-          }
-        ]
+        "kind": "code",
+        "text": "node -p \"process.features.typescript\"   // strip\nconsole.log(typeof n)                    // string"
       }
     },
     {
-      "title": "边界数据必须校验",
-      "body": "来自接口、存储、URL 的数据一律当作不可信。 这一条的验收标准：把「边界数据必须校验」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "接口换字段，断言看不出来",
+      "body": "接口返回体少一个字段时，as User 之后代码照常跑：user.name 得到 undefined，拼进模板变成字符串 undefined，参与计算变成 NaN，一路静默到列表页出现「undefined 岁」。类型检查在这一步帮不上忙，因为断言已经把检查关掉了；只有运行时校验，或者 TypeScript 官方的收窄写法 if (!user) return，才会在源头拦下来。",
       "demo": {
         "kind": "chips",
         "items": [
@@ -116,8 +107,8 @@
       }
     },
     {
-      "title": "断言适合表达意图",
-      "body": "在已经校验过的分支里用断言，是合理的收窄手段。 这一条的验收标准：把「断言适合表达意图」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "断言表意图，校验保数据",
+      "body": "两者解决的不是同一件事：断言是「我已经知道它是什么」，只影响类型视图，产物里一行不留；校验是「我确认它是什么形状」，会真的读字段、真的抛错。断言该用在类型系统追不到、但你确有把握的地方——比如 document.getElementById 之后先判 instanceof HTMLInputElement 再收窄；数据边界必须用校验，因为那一段数据的形状不由你的代码决定。",
       "demo": {
         "kind": "code",
         "text": "if (el instanceof HTMLInputElement) { el.value = '' }"
@@ -127,18 +118,22 @@
   "quiz": {
     "question": "类型断言在编译后的产物里会留下什么？",
     "options": [
-      "什么也不留，类型信息被完全擦除",
+      "什么也不留，类型语法被擦除",
       "运行时检查代码",
       "调试标记"
     ],
     "answer": 0,
-    "explain": "类型系统只存在于编译期，断言只改变编译器对数据的看法，产物里没有对应代码。运行时该崩还是会崩，因此它无法替代真正的判空。 回到「类型断言」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「运行时检查代码」错在把编译期工具当成了运行时守卫：断言不生成任何判断分支，产物里既没有 typeof 也没有空值检查，所以 '5' as number 之后 typeof 仍然是 string。「调试标记」错在把类型当注释：注释留不留取决于压缩器，类型语法是被语法层面的擦除删掉的，它连注释都算不上——它是编译器的输入，不是产物的内容。"
   },
   "further": [
     {
       "label": "TypeScript · 类型断言",
-      "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions"
+      "url": "https://www.typescriptlang.org/docs/handbook/2/everyday-types.html"
+    },
+    {
+      "label": "Node.js · TypeScript 支持（类型擦除）",
+      "url": "https://nodejs.org/api/typescript.html"
     }
   ],
-  "summary": "加个感叹号只是让编译器闭嘴，运行时该崩还是崩。 用「类型断言」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "'5' as number 之后 typeof 还是 string、加 1 得 51；断言只让编译器闭嘴，数据一点没变。"
 }

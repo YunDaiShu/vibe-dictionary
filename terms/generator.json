@@ -11,10 +11,10 @@
   ],
   "aliasNotes": {},
   "canonical": "closure",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "函数执行到一半能暂停，下次再从那儿继续，这是什么机制？",
   "definition": "生成器函数用 yield 暂停与恢复，按需逐个产出值。",
-  "example": "遍历百万条数据时，每次只取一条。 实现「生成器」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "调用一个生成器函数，函数体一行都不跑——不打印、不发请求、不建数组。实跑一次能看到完整顺序：const it = g() 之后没有任何输出；it.next() 这时才进函数体，停在 yield 1 并返回 {value:1, done:false}；在 for (const x of g()) 里 break，函数体的 finally 会立刻执行，因为 for..of 退出时对迭代器调用了 return()；取完再调 next() 得到 {done:true}，value 是 undefined。这四步决定了它的适用面：适合「要一个算一个」，不适合「先算完再遍历」——后者用普通数组就够了。",
   "prerequisites": [
     "closure",
     "event-loop"
@@ -29,7 +29,7 @@
     "steps": [
       {
         "label": "调用不执行",
-        "caption": "生成器函数调用后只是创建迭代器",
+        "caption": "生成器函数调用后只是创建迭代器，函数体一行没跑",
         "target": "创建",
         "highlight": [
           "create"
@@ -37,7 +37,7 @@
       },
       {
         "label": "next 才跑到 yield",
-        "caption": "执行到 yield 停下并给出当前值",
+        "caption": "执行到 yield 停下并给出当前值，done 为 false",
         "target": "暂停",
         "highlight": [
           "pause"
@@ -45,7 +45,7 @@
       },
       {
         "label": "再次 next 继续",
-        "caption": "从上次停下的位置往下走",
+        "caption": "从上次停下的位置往下走，不在开头重来",
         "target": "恢复",
         "highlight": [
           "resume"
@@ -53,7 +53,7 @@
       },
       {
         "label": "取完即结束",
-        "caption": "done 为 true，该迭代器失效",
+        "caption": "done 变成 true，value 是 undefined，该迭代器失效",
         "target": "结束",
         "highlight": [
           "done"
@@ -69,9 +69,10 @@
           "tone": "bad",
           "lines": [
             "const all = buildHugeArray()",
-            "只用到前三个"
+            "只用到前三个",
+            "整份驻留内存"
           ],
-          "note": "内存被整份占住"
+          "note": "算完才开始用"
         },
         {
           "title": "生成器惰性求值",
@@ -81,65 +82,50 @@
             "for (const x of gen())",
             "要一个算一个"
           ],
-          "note": "按需计算"
+          "note": "同时只驻留一行"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "它解决的是节奏",
-      "body": "不是让计算变快，而是让出主线程，让页面保持响应。 这一条的验收标准：把「它解决的是节奏」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "先看函数体什么时候跑",
+      "body": "判断一段代码是不是真惰性，别读注释，插一行 console.log 就知道。实跑：function* g(){ console.log('body-enter'); yield 1; } 之后，const it = g() 什么都不打印；it.next() 这时才打印 body-enter，并返回 {value:1, done:false}；在 for..of 里 break，函数体的 finally 立刻执行，因为 for..of 退出时对迭代器调了 return()。这三条输出合起来回答了「暂停点在哪」：函数体在第一次 next() 之前是死的，yield 处停下，return() 和 throw() 能从外面把它掐掉。",
       "demo": {
-        "kind": "chips",
-        "items": [
-          "不等于更快",
-          "让出主线程",
-          "页面不卡"
-        ]
+        "kind": "code",
+        "text": "node -e 'function* g(){console.log(1);yield 1} const it=g(); it.next()'"
       }
     },
     {
-      "title": "惰性求值",
-      "body": "不取就不算，处理超大集合时可以只取前几十条。 这一条的验收标准：把「惰性求值」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "惰性不省总时间，只省同时占用",
+      "body": "最常见的事故方向是把它当性能开关：把循环改成生成器，然后照样 [...gen()] 一次性展开，内存占用和原来一模一样，只是多包了一层。真实的一例是导出百万行 CSV，改成逐行 yield 之后仍然写了 [...rows]，数组照样整份驻留，峰值内存没降，反而多出一层迭代器对象。生成器省下来的从来不是总工作量，而是同一时刻在内存里活着的数据量——要真省，消费端也得是流式的：for..of 里直接写出去，或者 for await 喂给可写流，中途不落地成数组。",
       "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "按需取 20 条",
-            "width": "10%",
-            "value": "只算 20 次"
-          },
-          {
-            "label": "全部算完",
-            "width": "100%",
-            "value": "100 万次"
-          }
-        ]
+        "kind": "code",
+        "text": "[...gen()] 先把整份算完 → 与数组等价\nfor..of 逐行消费 → 同时只驻留当前一行"
       }
     },
     {
-      "title": "别和 async 混为一谈",
-      "body": "生成器本身不处理异步，只是暂停执行流。 这一条的验收标准：把「别和 async 混为一谈」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "它管节奏，不管异步",
+      "body": "普通生成器的暂停靠调用方 next()，yield 出来的值是同步拿到的；async 生成器的每一段可以 await，for await 会自动等每个 Promise，适合分页拉取远端数据。再加上普通数组，三类东西经常被混着说：数组是「先算完再遍历」，生成器是「算到哪算哪」，async 生成器是「算到哪算哪，而且每步可以等」。选型的判据是数据源在哪：已经在内存里用数组，要本地算用生成器，要一段段请求远端用 async 生成器配 for await。",
       "demo": {
         "kind": "chips",
         "items": [
-          "生成器：同步暂停",
-          "async：处理异步",
-          "两者可组合"
+          "数组：先算完再遍历",
+          "生成器：要一个算一个",
+          "async 生成器：每步可 await"
         ]
       }
     }
   ],
   "quiz": {
-    "question": "生成器最核心的能力是什么？",
+    "question": "调用生成器函数时，函数体什么时候才开始执行？",
     "options": [
-      "暂停与恢复执行，按需产出值",
-      "让计算变快",
-      "自动处理异步"
+      "第一次 next() 或第一次取值时",
+      "函数被调用的那一刻",
+      "被 await 的那一刻"
     ],
     "answer": 0,
-    "explain": "yield 让函数可以在中途停下并在下次继续。它改变的是执行节奏与按需性，既不提速也不自带异步能力，只是把「一次算完」换成「要一个算一个」。 回到「生成器」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「函数被调用的那一刻」错在把生成器当普通函数：调用只创建一个迭代器对象，函数体整个挂在第一次 next() 之前，所以写在函数体开头的 console.log 不会打印。「被 await 的那一刻」错在把生成器和异步混成一体：await 作用的是 Promise，跟暂停与否无关，普通生成器里根本没有 await，照样能在 yield 处停下。真正的起点是第一次 next()——也是除 finally 之外，函数体第一次被执行到的地方。"
   },
   "further": [
     {
@@ -147,5 +133,5 @@
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Statements/function*"
     }
   ],
-  "summary": "函数可以中途停下来，等你再要一个值的时候接着往下跑。 用「生成器」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "生成器把「算」和「取」拆开：调用只建迭代器，next() 才进函数体；它省的是同时驻留的数据量，不是总的工作量。"
 }

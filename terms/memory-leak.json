@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "garbage-collection",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "页面开了半小时后越来越卡，内存只涨不降，该怎么查？",
   "definition": "内存泄漏指对象已无用却仍被引用，无法被回收。",
-  "example": "给全局事件绑监听却不解绑，组件销毁后仍占内存。 实现「内存泄漏」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "监听器是最容易量出来的一处。给一个 EventEmitter 连挂 12 个 resize 回调，listenerCount('resize') 打印出来是 12，同时刷出一条 MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 resize listeners added to [EventEmitter]. MaxListeners is 10.；逐个 off 之后再读，listenerCount 回到 0。默认上限 10 不是配额，是引擎在提醒：这个对象身上的回调正在无界增长。浏览器里的同一种形状，就是组件反复挂载、每次都 addEventListener 而从不 remove。",
   "prerequisites": [
     "garbage-collection",
     "weakmap"
@@ -94,35 +94,35 @@
   },
   "points": [
     {
-      "title": "监听器最常被忘记",
-      "body": "给 window 或 document 绑的监听，组件销毁时不会自动解绑。 这一条的验收标准：把「监听器最常被忘记」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "数回调，别数内存",
+      "body": "查的第一步是把数量打出来：getMaxListeners(emitter) 读到默认上限 10，listenerCount('resize') 在挂之前是 0、挂完 12 个是 12，逐个 off 之后回到 0。三个读数摆在一起，泄漏就变成一句可验证的话——「卸载后没回到 0」就是没解绑。浏览器端对应的是 Performance 面板的 listeners 一栏，或者组件卸载时断言计数归零。",
       "demo": {
         "kind": "code",
-        "text": "window.addEventListener('resize', onResize)\n// 卸载时：window.removeEventListener('resize', onResize)"
+        "text": "getMaxListeners(e)        // 10\ne.listenerCount('resize')  // 0 → 12 → off 之后 0"
       }
     },
     {
-      "title": "缓存要设上限",
-      "body": "只增不减的 Map 是最隐蔽的泄漏。 这一条的验收标准：把「缓存要设上限」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "缓存与泄漏的区别在能不能回落",
+      "body": "两条曲线长得一样，差别只在回落：有上限的缓存在容量满了之后淘汰旧项，堆在高位走平；无界缓存不淘汰，堆一路爬。所以判断一次增长是不是泄漏，不看涨得多快，看「清空之后能不能回去」——把缓存整个丢掉再量一次，回到基线就是缓存，回不去就是仍有引用。",
       "demo": {
         "kind": "bars",
         "items": [
           {
             "label": "有上限的缓存",
             "width": "20%",
-            "value": "可控"
+            "value": "高位走平"
           },
           {
-            "label": "无限增长",
+            "label": "无界增长",
             "width": "100%",
-            "value": "必然泄漏"
+            "value": "一路爬升"
           }
         ]
       }
     },
     {
-      "title": "定时器要清",
-      "body": "setInterval 不清除，回调里的闭包数据一直活着。 这一条的验收标准：把「定时器要清」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "定时器拖着旧闭包跑",
+      "body": "另一个常见形状：组件挂载时 setInterval(tick, 1000)，卸载时忘了 clearInterval。定时器闭包持有组件里的 state 与 DOM 引用，组件「销毁」了它还在跑；用户来回切五次页面，就有五个 tick 同时在跑，越切越卡，而内存面板里看到的是同一个回调反复出现。修法是在卸载钩子里 clearInterval，并把 id 存进 ref 而不是局部变量。",
       "demo": {
         "kind": "code",
         "text": "const id = setInterval(tick, 1000)\nclearInterval(id)  // 卸载时"
@@ -137,13 +137,17 @@
       "硬盘空间不足"
     ],
     "answer": 0,
-    "explain": "刷新会重建整个页面上下文，所有引用随之消失，所以「刷新就好了」正说明泄漏来自页面内部的持续引用：未解绑的监听、没清掉的定时器、只增不减的缓存。 回到「内存泄漏」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「浏览器缓存了图片」错在把磁盘缓存当内存：图片缓存写在磁盘与缓存目录里，有上限、可淘汰，页面刷新就重走一遍，不会随着停留时间线性上涨。「硬盘空间不足」不在这个因果链上：磁盘满会让写入失败，和堆里有没有活着的引用没有关系。刷新就好、越用越卡，指向的是仍被引用而回收不掉的对象。"
   },
   "further": [
     {
       "label": "MDN · 内存管理",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Memory_management"
+    },
+    {
+      "label": "Node.js · events（监听器上限）",
+      "url": "https://nodejs.org/api/events.html"
     }
   ],
-  "summary": "页面开久了一直涨内存，监听没解绑是常见原因。 用「内存泄漏」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "挂 12 个监听、上限 10，这条警告就是在说这处没解绑；off 之后计数回到 0，才算修好。"
 }

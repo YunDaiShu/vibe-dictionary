@@ -13,10 +13,10 @@
     "同源": "协议、域名、端口三者都相同"
   },
   "canonical": "cors",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "我在自己电脑上起的前端，为什么读不到本地接口的数据？",
   "definition": "同源策略限制页面读取其他源的资源，三要素必须完全相同。",
-  "example": "localhost:3000 与 localhost:8080 端口不同，就算跨源。 实现「同源策略」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "同源与否是三段比较，端口也在其中。http://a.com 与 http://a.com:80 是同源——http 的默认端口是 80，补齐后两者相等；而 http://a.com:3000 与 http://a.com:8080 不是，只差端口。浏览器拦的是「读」不是「发」：跨源请求照样到达服务端、照样被处理，只是响应没带对头时页面读不到结果。这一点在线上就能看到：curl -sSI -H 'Origin: https://example.com' https://api.github.com/ 返回 200，头里有 Access-Control-Allow-Origin: *，正因为有这一行，页面里的 fetch 才被允许读这份响应。",
   "prerequisites": [
     "cors"
   ],
@@ -30,7 +30,7 @@
     "steps": [
       {
         "label": "比协议",
-        "caption": "http 与 https 不同源",
+        "caption": "http 与 https 不同源，换协议就等于换源",
         "target": "协议",
         "highlight": [
           "scheme"
@@ -38,7 +38,7 @@
       },
       {
         "label": "比域名",
-        "caption": "example.com 与 api.example.com 不同源",
+        "caption": "example.com 与 api.example.com 不同源，子域也算不同",
         "target": "域名",
         "highlight": [
           "host"
@@ -46,7 +46,7 @@
       },
       {
         "label": "比端口",
-        "caption": "3000 与 8080 不同源",
+        "caption": "3000 与 8080 不同源，默认端口补齐后相同才算同源",
         "target": "端口",
         "highlight": [
           "port"
@@ -54,7 +54,7 @@
       },
       {
         "label": "任一不同就拦截读取",
-        "caption": "请求能发出去，但响应不给页面读",
+        "caption": "请求能发出去，服务端也处理了，但响应不给页面读",
         "target": "结果",
         "highlight": [
           "block"
@@ -66,13 +66,14 @@
       "title": "三组地址判断是否同源",
       "panes": [
         {
-          "title": "同源",
+          "title": "端口相同",
           "tone": "good",
           "lines": [
             "http://a.com:80",
-            "http://a.com:80",
+            "http://a.com:80/page",
             "→ 同源 ✓"
-          ]
+          ],
+          "note": "三项全同"
         },
         {
           "title": "端口不同",
@@ -81,7 +82,8 @@
             "http://a.com:3000",
             "http://a.com:8080",
             "→ 跨源 ✗"
-          ]
+          ],
+          "note": "只差端口也算跨源"
         },
         {
           "title": "域名不同",
@@ -90,42 +92,40 @@
             "http://a.com",
             "http://api.a.com",
             "→ 跨源 ✗"
-          ]
+          ],
+          "note": "子域不继承"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "拦的是读取",
-      "body": "简单请求会真实到达服务器，浏览器只是不把响应交给页面。 这一条的验收标准：把「拦的是读取」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "请求能发出去",
-          "响应不给页面读"
-        ]
-      }
-    },
-    {
-      "title": "它是保护用户",
-      "body": "没有它，任何网站都能读取你其他站点里的数据。 这一条的验收标准：把「它是保护用户」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "chips",
-        "items": [
-          "协议",
-          "域名",
-          "端口",
-          "任一不同即跨源"
-        ]
-      }
-    },
-    {
-      "title": "解法优先服务端",
-      "body": "加 CORS 头最干净。代理与关闭安全策略只适合临时本地调试。 这一条的验收标准：把「解法优先服务端」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "看响应头比猜规则快",
+      "body": "判断一个接口能不能被页面读，最快的办法是看它的响应头：curl -sSI -H 'Origin: https://example.com' https://api.github.com/ 返回 200，头里有一行 Access-Control-Allow-Origin: *；把 -H 去掉再跑一次，那一行仍在，说明它是无条件返回的，不是针对某个源特批。换成自己的接口跑同一条命令，看不到这一行就意味着页面里的 fetch 会失败，浏览器控制台报的是 CORS 而不是网络错误。一条命令同时回答三个问题：有没有回 CORS 头、允许哪些源、是不是允许带凭据。",
       "demo": {
         "kind": "code",
-        "text": "Access-Control-Allow-Origin: https://a.com"
+        "text": "curl -sSI -H 'Origin: https://example.com' https://api.github.com/ | grep -i access-control"
+      }
+    },
+    {
+      "title": "三段比较，缺一即跨源",
+      "body": "同源 = 协议 + 主机 + 端口三项全同，对着这个表逐项看就清楚了：http://a.com 与 https://a.com 协议不同，跨源；http://a.com 与 http://api.a.com 主机不同，跨源，子域不继承父域；http://a.com:3000 与 http://a.com:8080 端口不同，跨源；http://a.com 与 http://a.com:80 同源，因为 80 就是 http 的默认端口，写不写都一样。本地开发时 3000 端口的页面调 8080 端口的接口正好落进第三种，这跟「都是 localhost」没关系，浏览器比的是端口字符串。换端口、加子域、http 升级到 https 都会重新变成跨源。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "协议不同：http 与 https",
+          "主机不同：子域也算不同",
+          "端口不同：3000 与 8080",
+          "默认端口补齐：a.com 与 a.com:80 同源"
+        ]
+      }
+    },
+    {
+      "title": "预检失败多半是方法或头",
+      "body": "不是所有跨源请求都会触发预检，一旦触发而服务端没处理，表现是「请求根本没发出去」。带自定义头（X-Request-Id）、用 PUT 或 DELETE、Content-Type 为 application/json 的请求，浏览器会先发一条 OPTIONS，问清楚允许的方法与头；服务端没回 Access-Control-Allow-Methods 和 Access-Control-Allow-Headers，预检就失败，真正的请求不会发出。真实的一幕：同一个地址的 GET 一切正常，改成 POST 加 JSON 立刻报 CORS，服务端日志里只有一条 OPTIONS，没有 POST——修法是在 CORS 中间件里显式列出允许的方法与头，而不是只在响应里塞一个 Allow-Origin。",
+      "demo": {
+        "kind": "code",
+        "text": "预检：OPTIONS /api ▸ 需回 Access-Control-Allow-Methods + Access-Control-Allow-Headers"
       }
     }
   ],
@@ -133,17 +133,25 @@
     "question": "http://a.com:3000 与 http://a.com:8080 是否同源？",
     "options": [
       "不同源，端口不同",
-      "同源，域名相同",
-      "同源，协议相同"
+      "同源，域名相同就够",
+      "同源，协议相同就够"
     ],
     "answer": 0,
-    "explain": "同源要求协议、域名、端口三者全部相同。这两个地址域名与协议一致，但端口不同，因此被判定为跨源，响应不会被页面读取；端口在日常配置里最容易被忽略。 回到「同源策略」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「同源，域名相同就够」错在把三要素缩成了一项：主机相同只是其中一条，端口也必须相等，浏览器比较时按字符串比，不做任何归一化，3000 和 8080 就是两个不同的源。「同源，协议相同就够」错在同一个方向上：http 相同只满足第一项，主机与端口仍要各自相等。这里唯一会被补齐的是默认端口——http://a.com 与 http://a.com:80 算同源，因为 80 就是 http 的默认值；两个非默认端口之间没有这种豁免。"
   },
   "further": [
     {
       "label": "MDN · 同源策略",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/Security/Same-origin_policy"
+    },
+    {
+      "label": "RFC 6454 · The Web Origin Concept",
+      "url": "https://www.rfc-editor.org/rfc/rfc6454"
+    },
+    {
+      "label": "MDN · 跨源资源共享（CORS）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/CORS"
     }
   ],
-  "summary": "只有协议、域名、端口全一样才算同源，差一个就跨源。 用「同源策略」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "同源是三段比较：协议、主机、端口缺一即跨源，默认端口补齐后才算同；浏览器拦的是读不是发，预检没过时请求根本不会发出去。"
 }

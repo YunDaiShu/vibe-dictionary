@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "type-assertion",
-  "updated": "2026-11-23",
+  "updated": "2026-12-01",
   "question": "明明判断了 null，编译器还是说可能为空，为什么？",
   "definition": "类型收窄靠运行时判断把宽类型缩小，让后续访问合法。",
-  "example": "if (user) 之后，user 在分支内不再包含 null。 实现「类型收窄」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "收窄依赖编译器看得懂的判断，不是你以为的判断。两件事在运行时的样子很说明问题：typeof NaN 是 \"number\"，typeof null 是 \"object\"——于是 if (typeof v === 'number') 这一支里仍然可能是 NaN，typeof v === 'object' 这一支里仍然可能是 null，两处都得再补一句 Number.isFinite(v) 和 v !== null。这就是收窄的边界：编译器只在你把判断写在同一作用域、并且用它能识别的写法（typeof、in、instanceof、判空、字面量比较）时缩小类型；判断一旦挪进回调或另一个函数，收窄就失效了。",
   "prerequisites": [
     "type-assertion",
     "optional-chaining"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "宽类型",
-        "caption": "可能是对象，也可能是空",
+        "caption": "进来时是 string | null，编译器不许你直接读属性",
         "target": "起点",
         "highlight": [
           "wide"
@@ -36,7 +36,7 @@
       },
       {
         "label": "运行判断",
-        "caption": "if 检查、类型守卫或判空",
+        "caption": "if、typeof、in、instanceof，写在同一个作用域里",
         "target": "判断",
         "highlight": [
           "check"
@@ -44,7 +44,7 @@
       },
       {
         "label": "分支内收窄",
-        "caption": "这一支里类型已经确定",
+        "caption": "这一支里类型已经确定，属性和方法都合法",
         "target": "收窄",
         "highlight": [
           "narrow"
@@ -52,7 +52,7 @@
       },
       {
         "label": "断言会绕过检查",
-        "caption": "强行断言等于放弃保护",
+        "caption": "感叹号只是让编译器闭嘴，运行时没有多一道门",
         "target": "风险",
         "highlight": [
           "assert"
@@ -68,8 +68,8 @@
           "tone": "bad",
           "lines": [
             "user!.name",
-            "运行时真的空就崩",
-            "编译器放行"
+            "编译通过，没有运行时检查",
+            "真的为空就整页白屏"
           ],
           "note": "把检查关掉了"
         },
@@ -79,7 +79,7 @@
           "lines": [
             "if (!user) return",
             "user.name 合法",
-            "编译器与运行时一致"
+            "编译期与运行时一致"
           ],
           "note": "分支内类型确定"
         }
@@ -88,60 +88,49 @@
   },
   "points": [
     {
-      "title": "收窄依赖可分析的写法",
-      "body": "把判断抽进函数，编译器可能看不出来。 这一条的验收标准：把「收窄依赖可分析的写法」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "断言把故障推到线上",
+      "body": "把非空断言当成修复，故障只是推迟了。真实的一幕：接口偶尔返回 null，代码里写了 user!.name，编译通过、测试也过（测试数据里 user 一直有值），上线后某个用户资料没填全，渲染时抛 TypeError: Cannot read properties of null (reading 'name')，整页白屏。断言做的事只有一件——让编译器不再报错，它不产生任何运行时检查；判断后收窄则会在 null 那一支提前返回或渲染兜底。两句写法的差别不在长度，在于运行时有没有第二道门。",
+      "demo": {
+        "kind": "code",
+        "text": "user!.name        // 编译通过，null 时白屏\nif (!user) return;\nuser.name         // 这一支里类型已确定"
+      }
+    },
+    {
+      "title": "先用运行时事实校准判断",
+      "body": "写收窄之前先把运行时的真实行为跑出来，否则判断条件会写反。可执行的检查：node -e 'console.log(typeof NaN, typeof null, Array.isArray([]))' 输出的是 number object true——第一项说明 typeof 的 number 分支包着 NaN，第二项说明 object 分支包着 null，第三项说明数组必须走 Array.isArray 而不是 typeof。类型层面的验证则是把断言全部去掉跑一次 tsc --noEmit：编译器报出来的那几行，就是真正缺判断的地方；一行都不报而线上仍会崩，说明收窄写在了编译器看不见的位置。",
+      "demo": {
+        "kind": "code",
+        "text": "node -e 'console.log(typeof NaN, typeof null, Array.isArray([]))'"
+      }
+    },
+    {
+      "title": "收窄、断言、any 是三种代价",
+      "body": "三者都能让红波浪线消失，代价完全不同。判断后收窄：多写一个分支，换来编译期与运行时一致，出错就在分支处被拦住。非空断言 user!：零成本让编译器闭嘴，运行时没有任何保护，等于把风险从编译期搬到线上。as any：连自动补全和重构一起关掉，出错位置从这一行扩散到整个文件。顺序应该是收窄优先、断言次之、any 最后，而且每一次用后两者，都得能当场说出「为什么这里不可能为空」——说不出来，就说明缺的是判断而不是断言。",
       "demo": {
         "kind": "chips",
         "items": [
-          "直接判断",
-          "类型守卫",
-          "判别联合"
+          "收窄：编译期与运行时一致",
+          "断言：只有编译期放行",
+          "as any：类型信息一起丢"
         ]
-      }
-    },
-    {
-      "title": "断言不是修复",
-      "body": "它只是让编译器闭嘴，运行时风险仍在。 这一条的验收标准：把「断言不是修复」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "bars",
-        "items": [
-          {
-            "label": "收窄",
-            "width": "20%",
-            "value": "安全"
-          },
-          {
-            "label": "到处断言",
-            "width": "100%",
-            "value": "埋雷"
-          }
-        ]
-      }
-    },
-    {
-      "title": "异步之后会重置",
-      "body": "await 之后再访问，之前收窄可能失效。 这一条的验收标准：把「异步之后会重置」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "await 之后重新判断一次"
       }
     }
   ],
   "quiz": {
-    "question": "类型断言与类型收窄最关键的区别是？",
+    "question": "明明写了判空，编译器仍提示「可能为空」，最可能是哪种情况？",
     "options": [
-      "收窄有运行时判断支撑，断言只是让编译器相信你",
-      "收窄写起来更短",
-      "断言更安全"
+      "判断写在回调或另一个函数里，编译器看不到这条路径",
+      "编译器版本太旧，收窄要开实验开关",
+      "字段在类型里定义为可选，所以永远收不窄"
     ],
     "answer": 0,
-    "explain": "收窄建立在真实的条件判断之上：判定过不为空之后，编译器与运行时看到的是同一件事。断言则是人为声明，编译器从此不再检查，一旦你的假设错了，就是在运行时崩溃，而且崩溃点离断言很远。 回到「类型收窄」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「编译器版本太旧，收窄要开实验开关」错在把控制流分析当成了实验特性：typeof、in、instanceof、判空这些写法在 TypeScript 里是长期稳定支持的分析入口，不需要任何开关。「字段在类型里定义为可选，所以永远收不窄」也不成立：可选字段恰恰是收窄最典型的对象，if (!user) return 之后，同一作用域里后续代码会自动去掉 undefined，这正是它能替代断言的原因。真正让收窄失效的是作用域——判断被挪进 setTimeout 回调、Promise 的 then 或另一个函数，编译器无法把那条路径和后面的代码连起来。"
   },
   "further": [
     {
-      "label": "TypeScript · 收窄",
+      "label": "TypeScript · Narrowing",
       "url": "https://www.typescriptlang.org/docs/handbook/2/narrowing.html"
     }
   ],
-  "summary": "判定过不为空之后，编译器就知道这后面可以放心用了。 用「类型收窄」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "收窄靠编译器看得见的判断：typeof 认不出 NaN、也认不出 null，判断挪进回调就失效，而断言只是让编译器闭嘴。"
 }

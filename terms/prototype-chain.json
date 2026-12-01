@@ -10,10 +10,10 @@
   ],
   "aliasNotes": {},
   "canonical": "closure",
-  "updated": "2026-11-22",
+  "updated": "2026-12-01",
   "question": "为什么这个对象上没写的属性，读出来却有值？",
   "definition": "原型链让对象向上查找属性和方法，直到找到或到顶为止。",
-  "example": "数组能调用 map，因为方法在 Array.prototype 上。 实现「原型链」时，先把它要解决的问题写清楚再动手，避免为了用而用；判断标准落在可验证的行为上，而不是停留在概念层面。",
+  "example": "拿一个继承两层的类量一次：class A 带一个 hello 方法，class B extends A，new B() 的 Object.keys 是空数组，Object.hasOwn(b, 'hello') 是 false——方法根本不在实例上。顺着原型比下去：Object.getPrototypeOf(b) === B.prototype 为 true，Object.getPrototypeOf(B.prototype) === A.prototype 为 true，Object.getPrototypeOf(A.prototype) === Object.prototype 也为 true，而 Object.getPrototypeOf(Object.prototype) 是 null。四步就是整条链，查找就是在这个 null 上停下的。",
   "prerequisites": [
     "closure",
     "immutable"
@@ -28,7 +28,7 @@
     "steps": [
       {
         "label": "先在自身找",
-        "caption": "对象自己有没有这个属性",
+        "caption": "Object.hasOwn 问的是自己有没有",
         "target": "自身",
         "highlight": [
           "own"
@@ -36,7 +36,7 @@
       },
       {
         "label": "沿原型向上",
-        "caption": "没有就去 __proto__ 指向的对象找",
+        "caption": "没有就去 getPrototypeOf 指向的对象找",
         "target": "原型",
         "highlight": [
           "proto"
@@ -64,10 +64,11 @@
       "title": "属性从哪里读到",
       "panes": [
         {
-          "title": "自身没有",
+          "title": "只看实例",
           "tone": "bad",
           "lines": [
-            "obj.name → undefined",
+            "Object.keys(b)        // []",
+            "Object.hasOwn(b,'hello')  // false",
             "以为没定义"
           ],
           "note": "其实原型上有"
@@ -76,52 +77,53 @@
           "title": "沿链查找",
           "tone": "good",
           "lines": [
-            "obj.name → 'a'",
-            "自身没有就找原型"
+            "b.hello()             // 'A'",
+            "自身没有就找 B.prototype",
+            "再找不到就找 A.prototype"
           ],
-          "note": "理解 in 与 hasOwn 的差别"
+          "note": "hasOwn 与 in 的差别就在这里"
         }
       ]
     }
   },
   "points": [
     {
-      "title": "查找是逐层向上",
-      "body": "找到就停，不会继续往上，也不会合并多层同名属性。 这一条的验收标准：把「查找是逐层向上」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "四步走完整条链",
+      "body": "检查一个属性的来路，按这四步比对：getPrototypeOf(实例) 是不是子类原型、再上一层是不是父类原型、再上一层是不是 Object.prototype、最后一层是不是 null。中间哪一层返回了意外的对象，就说明有人改过原型——用 setPrototypeOf 换过原型，或者混进了别的库的中间层。四步都对，属性只可能在实例自身或这三级原型上。",
+      "demo": {
+        "kind": "code",
+        "text": "Object.getPrototypeOf(b) === B.prototype            // true\nObject.getPrototypeOf(B.prototype) === A.prototype  // true\nObject.getPrototypeOf(Object.prototype)             // null"
+      }
+    },
+    {
+      "title": "改内置原型会漏进遍历",
+      "body": "给 Array.prototype 挂一个方法，for...in 遍历数组时它就出现在键里：挂上 sniff 之后遍历 [1, 2]，拿到的是 0,1,sniff 三个键，而 Object.keys([1, 2]) 仍然只有 0,1。也就是说，任何用 for...in 遍历数组的代码——包括第三方库——都会多拿到一个键，轻则多跑一次无意义的循环，重则把方法名当数据存进库里。删掉那个属性，问题立刻消失，这就是不要扩内置原型的实际原因。",
       "demo": {
         "kind": "chips",
         "items": [
-          "自身 → 原型 → 原型链",
-          "找到即停",
-          "到顶是 null"
+          "for in 会带出原型上的键",
+          "Object.keys 不会",
+          "内置原型别扩"
         ]
       }
     },
     {
-      "title": "改原型影响所有实例",
-      "body": "把方法挂到原型上，所有实例共享同一份，改一次全变。 这一条的验收标准：把「改原型影响所有实例」变成可检查的清单项，做到才算过，没做到就继续改。",
+      "title": "字段在实例，方法在原型",
+      "body": "同一个类里两类成员放的位置不同：构造里赋的 x 是实例自有属性，Object.keys 能列出来，JSON.stringify 也会带上；原型上的方法 m 不在 Object.keys 里，也进不了 JSON，hasOwn(c, 'm') 是 false。理解这条分工，就知道为什么把方法放在原型上省内存（所有实例共享一份），而把可变状态放在原型上会互相污染。",
       "demo": {
         "kind": "bars",
         "items": [
           {
             "label": "原型上放方法",
             "width": "20%",
-            "value": "共享一份"
+            "value": "所有实例共享一份"
           },
           {
-            "label": "每个实例各写",
+            "label": "每个实例各写一份",
             "width": "100%",
-            "value": "浪费内存"
+            "value": "白占内存"
           }
         ]
-      }
-    },
-    {
-      "title": "别污染内置原型",
-      "body": "往 Array.prototype 加方法会与将来的标准冲突。 这一条的验收标准：把「别污染内置原型」变成可检查的清单项，做到才算过，没做到就继续改。",
-      "demo": {
-        "kind": "code",
-        "text": "Array.prototype.myFn = …  // 千万别这么干"
       }
     }
   ],
@@ -129,17 +131,21 @@
     "question": "沿着原型链一直找不到该属性，结果是什么？",
     "options": [
       "undefined",
-      "报错",
+      "抛 ReferenceError",
       "返回 null"
     ],
     "answer": 0,
-    "explain": "查找会一直沿原型向上，直到 null 处才停止，仍未找到就返回 undefined。注意它不会抛错，所以拼错属性名时只会静默拿到空值，问题要到很久之后才以奇怪的方式显现。 回到「原型链」的定义再读一遍，三个选项的差别会更清楚。"
+    "explain": "「抛 ReferenceError」错在把「读不到属性」和「读一个没声明的变量」混成一种错：obj.x 找不到只返回 undefined，只有直接引用一个不存在的裸变量才会 ReferenceError。「返回 null」错在把链的终点当成了返回值——终点的确是哪一层原型的 getPrototypeOf 返回 null，但查找在那一层没命中，给出的结果是 undefined，不是 null。"
   },
   "further": [
     {
       "label": "MDN · 原型链",
       "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Inheritance_and_the_prototype_chain"
+    },
+    {
+      "label": "MDN · Object.hasOwn",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Reference/Global_Objects/Object/hasOwn"
     }
   ],
-  "summary": "自己身上找不到，就顺着原型往上找，直到找到或者到顶。 用「原型链」之前先问一句：这里真的需要它吗？适用才用，不适用就别硬套。"
+  "summary": "读属性是沿原型一路往上找，撞到 null 才停；实例上没有的 hello，就是这么从 B.prototype 上读到的。"
 }
