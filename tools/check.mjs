@@ -142,16 +142,18 @@ say('别名说明（aliasNotes）', aliasBad === 0 ? '形状与内容合规' : a
 
 // 更新日期守卫：曾有一批词条把 updated 写成第二天的日期（占位日期没回填），
 // 后果是"最近更新"排序恒定把它们排在最前，而页面上完全看不出异常。以本地日期为界。
-const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+// 用 UTC 日期而不是本地日期：CI 跑在 UTC，本地若是 +0800，则 00:00–08:00 之间本地日期比 UTC 早一天，
+// 写本地日期的 updated 会在 CI 上被判成「未来日期」。判据与写入统一用 UTC。
+const localToday = new Date().toISOString().slice(0, 10);
 let updatedBad = 0;
 for (const t of terms) {
   if (!t.updated) continue;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(t.updated))) { updatedBad++; problems.push('updated 不是 YYYY-MM-DD：' + t.slug + ' = ' + t.updated); continue; }
-  if (t.updated > localToday) { updatedBad++; problems.push('updated 是未来日期：' + t.slug + ' = ' + t.updated + '（本地今天 ' + localToday + '）'); }
+  if (t.updated > localToday) { updatedBad++; problems.push('updated 是未来日期：' + t.slug + ' = ' + t.updated + '（UTC 今天 ' + localToday + '）'); }
 }
 let updatedMissing = 0;
 for (const t of terms) if (!t.updated) { updatedMissing++; problems.push('缺少 updated 字段：' + t.slug); }
-say('更新日期（updated）', updatedBad === 0 ? '无未来日期（本地今天 ' + localToday + '）' : updatedBad + ' 处问题');
+say('更新日期（updated）', updatedBad === 0 ? '无未来日期（UTC 今天 ' + localToday + '）' : updatedBad + ' 处问题');
 
 // 拼接痕迹守卫：summary 曾被系统性地拼进重复片段（53 条出现「。，」+ 上一句尾巴重复），
 // 页面上直接可见，但任何字段级断言都放行。这里守住三种可机检的形状。
