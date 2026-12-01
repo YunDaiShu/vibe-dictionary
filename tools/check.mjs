@@ -337,8 +337,8 @@ for (const doc of furtherDocs) {
     try { if (INDEX_TAIL.test(new URL(url).pathname)) fIndexLike++; } catch { fBad++; problems.push('外链地址无法解析：' + where); }
   }
 }
-// 「无外链的词条」仍只数中文侧：英文侧 742 条里只有 1 条回填了 further（下一步才批量回填），
-// 混进来这个数字就看不出中文的进度
+// 「无外链的词条」仍只数中文侧：中英两侧现在都只有 single-instance 1 条，
+// 但这个数字的语义是「中文侧外链回填进度」，混进英文就说不清了
 const fEmpty = terms.filter((t) => !Array.isArray(t.further) || t.further.length === 0).length;
 say('外链形状（绝对地址 / 有标签 / 同条不重复）', fBad === 0 ? '全部合规' : fBad + ' 处问题');
 say('目录页形态的外链（仅报数）', fIndexLike + ' 条 · 无外链的词条 ' + fEmpty + ' 条');

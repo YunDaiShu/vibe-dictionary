@@ -25,10 +25,22 @@
   "flow": {
     "title": "Why the memory was never collected",
     "steps": [
-      { "label": "Allocate", "caption": "A block of memory is handed to a new object." },
-      { "label": "Still referenced", "caption": "As long as a variable points at it, it is not garbage." },
-      { "label": "Reference dropped", "caption": "The variable is set to null, or its scope ends." },
-      { "label": "Engine collects", "caption": "The timing is not something to rely on." }
+      {
+        "label": "Allocate",
+        "caption": "A block of memory is handed to a new object."
+      },
+      {
+        "label": "Still referenced",
+        "caption": "As long as a variable points at it, it is not garbage."
+      },
+      {
+        "label": "Reference dropped",
+        "caption": "The variable is set to null, or its scope ends."
+      },
+      {
+        "label": "Engine collects",
+        "caption": "The timing is not something to rely on."
+      }
     ]
   },
   "quiz": {
@@ -40,5 +52,15 @@
     ],
     "answer": 1,
     "explain": "The option \"One whose variable has been set to null\" mistakes cutting a reference for making an object findable: after the variable is nulled no root can reach the object, so the next collection should take it, which is exactly the step where 19.11 MB fell back to 3.85 MB above. \"One whose creating function has already returned\" mistakes the end of a scope for the death of its objects: once the function returns, an object inside it is unreachable unless a closure still holds that scope, and plenty of objects are collected the moment the call ends. A live closure is the case that outlives both: the function is long gone and the object is still pointed at."
-  }
+  },
+  "further": [
+    {
+      "label": "MDN (zh-CN) · Memory management",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/JavaScript/Guide/Memory_management"
+    },
+    {
+      "label": "Node.js · v8 module",
+      "url": "https://nodejs.org/api/v8.html"
+    }
+  ]
 }

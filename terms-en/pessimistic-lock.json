@@ -52,5 +52,15 @@
     ],
     "answer": 1,
     "explain": "The conditional update carries the check inside the statement, so the database decides who matched and who did not, and the counts come out 1 and 0 without any code doing arithmetic first. \"SELECT n to check it is above zero, then run the UPDATE\" leaves a window between the two statements, where both requests can read 1, both pass the check and both decrement, which lands the stock at -1 and shows up in the run above as two counts of 1. \"Read n into memory, subtract one, write the result back\" splits a read-modify-write into three steps, so the later write overwrites the earlier one with the value it read before the earlier one existed: the first sale vanishes and the count loses a unit instead of gaining a phantom one."
-  }
+  },
+  "further": [
+    {
+      "label": "SQLite · Transactions and BEGIN IMMEDIATE",
+      "url": "https://sqlite.org/lang_transaction.html"
+    },
+    {
+      "label": "SQLite · PRAGMA busy_timeout",
+      "url": "https://www.sqlite.org/pragma.html"
+    }
+  ]
 }
