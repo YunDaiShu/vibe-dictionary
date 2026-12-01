@@ -16,7 +16,7 @@
   "example": "先算一笔线程账：下游超时 3 秒、客户端重试 2 次，一次调用最坏占住 9 秒；线程池 200 的话，200÷9≈22 QPS 就把池子占满，而进来的业务量是 300 QPS。这时候系统不是「慢」，是把线程全压在等超时上，连健康检查都排不进去。所以降级的第一步不是关功能，是先把这种「等待」掐掉：缩短超时、限制重试次数、给非核心调用设独立的池子，让等待不再吃掉核心链路的线程。",
   "prerequisites": [
     "circuit-breaker",
-    "funnel"
+    "timeout"
   ],
   "prompts": {
     "vague": "大促流量一上来推荐服务就崩，还把主流程拖慢了。怎么让它先关掉？",
@@ -147,7 +147,7 @@
   "further": [
     {
       "label": "AWS Builders Library · Timeouts, retries, and backoff with jitter",
-      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      "url": "https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"
     }
   ],
   "summary": "降级先掐等待、再砍非核心：超时 3 秒加重试 2 次就是 9 秒，线程池 200 只剩 22 QPS。"

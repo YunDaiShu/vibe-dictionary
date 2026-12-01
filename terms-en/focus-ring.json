@@ -1,0 +1,56 @@
+{
+  "slug": "focus-ring",
+  "question": "I tabbed through the page and could not see where focus was. How do I fix that?",
+  "definition": "The focus ring marks where keyboard focus currently sits. It has to be clearly visible, and it should appear for keyboard use rather than for every click.",
+  "example": "Toggle :focus-visible in the inspector and add properties one at a time; the fault exposes itself. The first attempt, a 2px solid outline in #949494, measures 3.03:1 against white, just over the 3:1 that 1.4.11 asks for; the same ring in #d0d0d0 drops to 1.54:1 and is barely visible. Adding outline-offset: 2px moves the ring two pixels out from the edge, so the button's own border and the ring no longer touch and the focused state reads as different. The area works out too: a 24 by 24 button needs 4h + 4w = 192 square pixels under 2.4.13, a 2px ring around the border gives 208, and the same ring at 1px gives 100, which is half the threshold.",
+  "summary": "That ring is the keyboard user's navigation, so deleting it is not a styling decision. The 2px thickness and the 3:1 contrast both come out of arithmetic, and both can be fixed by arithmetic.",
+  "prompts": {
+    "vague": "I removed the outline and the interface looks clean, but now nobody can use it with a keyboard.",
+    "precise": "Goal: keep the focus ring visible for keyboard use without painting it on every mouse click. Boundaries: interaction elements only, no layout change, contrast stays above the threshold. Acceptance: say why outline: none is not an option; give the keyboard-only rule; show the ring still reads on a dark ground."
+  },
+  "points": [
+    {
+      "title": "Removing the outline removes the navigation",
+      "body": "The ticket that reads like a complaint is really a defect report: a user says Tab does not respond, and the screenshot has no marker anywhere. The usual cause is a global *:focus { outline: none } written because the ring looked ugly, and it passed review because a mouse never shows it. Nothing was wrong with the key handling; focus moved every time, it just left no visible trace behind."
+    },
+    {
+      "title": "Two pixels come from a formula",
+      "body": "2.4.13 turns conspicuous into arithmetic: the focus indicator has to cover at least the area of a 2 CSS px perimeter of the unfocused component, 4h + 4w for a rectangle and 4πr for a circle. For a 24 by 24 button the floor is 192 square pixels; a 2px ring around the border gives 208 and passes, 1px gives 100 and falls short. That is why the common value is 2px, and it has nothing to do with a taste for thick lines."
+    },
+    {
+      "title": "Check the computed value, not the impression",
+      "body": "Tab to the element, then read outlineWidth, outlineColor and outlineOffset from getComputedStyle(document.activeElement). An outlineWidth of 0px means the rule never matched, most often because it was written for :focus-visible and the element had been reached with a mouse; an outlineStyle of none means a later rule is still overriding it. Convert the ring colour and the ground behind it to relative luminance, and only call it done at 3:1 or better."
+    }
+  ],
+  "flow": {
+    "title": "When the ring should show",
+    "steps": [
+      {
+        "label": "Mouse click",
+        "caption": "No ring on this path, or the interface looks dirty."
+      },
+      {
+        "label": "Keyboard Tab",
+        "caption": "The ring must show; it is how a user counts elements."
+      },
+      {
+        "label": "Let focus-visible decide",
+        "caption": "The browser knows the input method; no mousedown patching."
+      },
+      {
+        "label": "Contrast is a floor",
+        "caption": "A lighter ring on dark ground; 3:1 is a limit, not advice."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is outline: none the wrong way to clean up focus rings?",
+    "options": [
+      "It makes the page slower to paint",
+      "It changes how the page prints",
+      "Keyboard users lose the only sign of where focus is"
+    ],
+    "answer": 2,
+    "explain": "\"It makes the page slower to paint\" has the mechanism backwards: the outline takes no part in layout, so deleting it saves no measurable time, and putting the visibility back costs an extra rule. \"It changes how the page prints\" merges two separate jobs, since print styles belong in a print media query and the screen ring can stay regardless. The real cost is 2.4.7: any keyboard-operable interface has to show where focus is, and a global removal makes that requirement impossible to meet."
+  }
+}

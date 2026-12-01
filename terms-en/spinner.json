@@ -1,0 +1,56 @@
+{
+  "slug": "spinner",
+  "question": "A spinner is just a rotating icon. When does it stop the page from looking dead and start looking stuck?",
+  "definition": "A spinner is the small rotating indicator that marks a short wait inside one part of a page.",
+  "example": "The button is pressed, a small spinner appears beside the label and the button goes disabled, and a screen reader announces the region as busy. The request returns, the spinner goes and the button comes back. Ten seconds with no answer is where the wait ends as far as the reader is concerned, so say so and hand back a button that works.",
+  "summary": "A spinner covers a short wait in one place, and only when it carries a label, a timeout and a state to return to. A whole page waiting wants a skeleton instead.",
+  "prompts": {
+    "vague": "Add a loading icon to the save button, the spinning kind, and leave the rest alone.",
+    "precise": "Goal: give the save button a loading state. Boundaries: the indicator and the disabled state only, no progress percentage, no library. Acceptance: the button disables and shows the spinner on click, the region is announced as busy, both return when the request settles, ten seconds of silence produces a message and a usable button, and the rest of the page stays responsive throughout."
+  },
+  "points": [
+    {
+      "title": "A local wait wants a local mark",
+      "body": "A spinner inside a button belongs to that button, and it tells the reader precisely where the work is happening. A whole page loading is a different shape of wait: there the reader is waiting for structure, and a skeleton of the page that is coming answers the same question better. Putting one small spinner in the middle of the viewport to stand for the entire page is the mistake that makes an interface feel broken, because the indicator claims less than the wait actually is."
+    },
+    {
+      "title": "A wait needs a word",
+      "body": "A spinner says that something is happening and nothing about what. Put the verb beside it, so the reader sees saving or sending or checking rather than a turning shape, and mark the region busy so a screen reader is told the same thing once instead of reading a changed button label on every poll. The word also costs nothing when the request settles in a moment, and it is the only thing left to read when the request does not settle at all."
+    },
+    {
+      "title": "Ten seconds ends the patience",
+      "body": "Past ten seconds the likely truth is that the request is stuck, and a spinner that keeps turning is a claim about progress that nothing supports. Give the wait a floor: after that threshold, stop the animation, restore the button, and say that it did not work with a way to try again. A failure a reader can see and act on is a better outcome than a turning icon that quietly never resolves."
+    }
+  ],
+  "flow": {
+    "title": "One short wait, start to finish",
+    "steps": [
+      {
+        "label": "Press",
+        "caption": "The request leaves and the button enters the wait."
+      },
+      {
+        "label": "Waiting",
+        "caption": "The button disables and the spinner sits beside the label."
+      },
+      {
+        "label": "Done",
+        "caption": "The spinner goes and the button comes back to life."
+      },
+      {
+        "label": "Failed",
+        "caption": "The button returns with a line that offers a retry."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right feedback for a button waiting on a short request?",
+    "options": [
+      "Nothing at all, the page is only busy for a moment",
+      "A small spinner with a label and a disabled button",
+      "A grey overlay across the whole page"
+    ],
+    "answer": 1,
+    "explain": "A local wait needs a small, local mark, and the label is what turns the mark into information, so the spinner plus the disabled button is the shape that fits. 'Nothing at all, the page is only busy for a moment' assumes the reader will wait, when in fact an unanswered click invites a second and a third, and three of those become three writes. 'A grey overlay across the whole page' interrupts far more than it needs to, and it blocks the very region the reader might want to keep using while the button works."
+  }
+}

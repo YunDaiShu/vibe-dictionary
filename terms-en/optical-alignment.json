@@ -1,0 +1,56 @@
+{
+  "slug": "optical-alignment",
+  "question": "Two icons are snapped to the same pixels, so why does one still look lower than the other?",
+  "definition": "Optical alignment adjusts position to match what the eye reports, which is not always what the geometry says.",
+  "example": "Put a square and a disc in the same 24 by 24 frame. The square covers all of it; the disc covers the area inside it, which is 78.5 percent of the square, so the first glance says the disc is smaller. The arithmetic is blunt: 576 square pixels against 452, a gap of 124. Matching the areas would need a disc 27.08 pixels across, wider than the square it sits in, so the usual fix is a one pixel nudge and a check at reduced scale.",
+  "summary": "Pixel alignment settles the boxes and says nothing about the weight inside them. A disc fills 78.5 percent of its frame, so optical alignment spends one or two pixels on the shapes that need it and leaves the grid alone.",
+  "prompts": {
+    "vague": "The icons line up on the grid but the round one looks small, and nothing I tweak helps.",
+    "precise": "Goal: explain when geometry and perception disagree, and adjust for it. Boundaries: only the vertical relationship between icons and text; the underlying grid stays; no adjustment larger than two pixels. Acceptance: state why a disc reads as smaller; give the correction and where it is allowed to live; name the common trap in aligning text with an icon; confirm the result at 25 percent scale."
+  },
+  "points": [
+    {
+      "title": "Area, not width, decides how heavy a shape looks",
+      "body": "Two glyphs in identical frames do not have identical weight, because the eye is comparing ink. A disc inscribed in a square covers a constant fraction of it, pi over four, which is 78.5 percent, and nothing about the frame changes that. At 24 pixels the square is 576 square pixels, the disc is 452, and the missing 124 is the difference the eye reports as smaller. Equalising the areas would demand a diameter of 27.08 pixels, which makes the disc wider than its own frame and pushes its neighbours out of alignment, so icon sets leave the correction to a variable optical size axis and to a nudge of a pixel or two."
+    },
+    {
+      "title": "Change the scale to see the drift",
+      "body": "Staring at one glyph at 100 percent is how a misalignment survives review, because stroke detail fills the eye and the centre of mass goes unnoticed. Shrink the whole container temporarily, a quarter scale is enough, and the detail disappears while the outlines and the weight remain: the row that looked even now shows one icon sitting high. Run the opposite check as well, blowing a single glyph up to four times its size to see whether any edge lands on a half pixel, which is what happens when a 24 pixel grid gets scaled by a fraction at some point in the pipeline."
+    },
+    {
+      "title": "Text is judged on its baseline, not on its box",
+      "body": "Icons beside text are where this goes wrong most often. A 24 pixel icon next to 14 pixel type, centred with the usual flex alignment, reads as the icon sitting high and the words sitting low. The centring is not broken: the line box was centred, and the glyphs inside it were not. Latin letters carry their weight around the x-height while CJK glyphs sit low in the em box, so a mixed run needs a nudge, one pixel down on the icon, rather than a switch to baseline alignment, which lines up text only and throws the icon up to the cap line."
+    }
+  ],
+  "flow": {
+    "title": "From grid alignment to something that looks aligned",
+    "steps": [
+      {
+        "label": "Align to the grid",
+        "caption": "Frames, spacing and sizes land on whole pixels first."
+      },
+      {
+        "label": "Compare the areas",
+        "caption": "A disc fills 78.5 percent of its square and reads lighter."
+      },
+      {
+        "label": "Nudge one or two pixels",
+        "caption": "Compensate on these glyphs, never on the whole grid."
+      },
+      {
+        "label": "Check at quarter scale",
+        "caption": "Shrink the row and the centre of mass shows the truth."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Two icons share the same 24 pixel frame but one is a disc. Why does the disc read as smaller?",
+    "options": [
+      "A disc covers about 78.5 percent of its bounding square",
+      "The disc is drawn with a thinner stroke than the square",
+      "The browser softens curves more than straight edges"
+    ],
+    "answer": 0,
+    "explain": "A disc covers about 78.5 percent of its bounding square, and that missing fifth of the ink is what the eye reports as lighter, at any size and in any renderer. The disc is drawn with a thinner stroke than the square explains a small part of the impression at most, and thickening the stroke cannot recover a gap of 124 square pixels in a 24 pixel frame. The browser softens curves more than straight edges describes anti-aliasing, which changes how an edge looks and not where it sits; blowing the glyph up shows the outline in the right place and the shape still lighter."
+  }
+}

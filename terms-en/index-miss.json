@@ -1,0 +1,56 @@
+{
+  "slug": "index-miss",
+  "question": "The column has an index and the query is still slow. Is the index simply not being used?",
+  "definition": "An index miss is a query written so the database cannot use its index and falls back to a full scan.",
+  "example": "Measured on a hundred thousand rows with node:sqlite on this machine: 100000 rows in an orders table, five thousand distinct user_id values, and the query where user_id equals 4321. The plan says SCAN orders and twenty runs average 2.62ms. Add the index, CREATE INDEX idx_orders_user ON orders(user_id), and the plan becomes SEARCH orders USING COVERING INDEX idx_orders_user (user_id=?), averaging 0.013ms. Same table, same SQL, one index, and the two results sit roughly two hundred times apart.",
+  "summary": "On a hundred thousand rows the scan averaged 2.62ms and the index lookup 0.013ms. Read the plan for which word it uses before blaming the hardware.",
+  "prompts": {
+    "vague": "created_at already has an index and the by-day query still takes seconds, so what is wrong?",
+    "precise": "Goal: rewrite the queries that block the index into forms that use it. Boundaries: no schema change, one query at a time, identical results before and after. Acceptance: EXPLAIN shown before and after; the two forms compared side by side; the reason a wrapped column loses the index explained."
+  },
+  "points": [
+    {
+      "title": "One word in the plan answers it",
+      "body": "The first line of EXPLAIN QUERY PLAN is enough: SCAN means the engine is reading from one end, SEARCH with USING INDEX means it is locating by value. In node:sqlite a prepared EXPLAIN QUERY PLAN statement returns the detail column and that is the whole query. In MySQL the same information sits in the type column of EXPLAIN, where ALL is the full scan and ref or range means an index was used. When the word says SCAN or ALL, the hardware is not the suspect."
+    },
+    {
+      "title": "The scan's cost follows the row count",
+      "body": "The 2.62ms against 0.013ms are averages over twenty runs, and the two scale differently: double the rows and the scan doubles while the lookup barely moves, because a scan pays per row and a lookup pays for tree depth. A single 2.6ms looks harmless until one page reads twelve rows and crosses thirty milliseconds, and then concurrency turns that into a queue at the connection pool. Whether a query deserves an index is a question about how often it runs, not about how slow one call looks."
+    },
+    {
+      "title": "A function on the column hides the index",
+      "body": "Wrap the column in a function and the index is reduced to covering at best: with an index on created_at, the condition substr(created_at, 1, 7) = '2026-11' produces SCAN orders USING COVERING INDEX idx_orders_created, which reads like index usage and is still a full pass. Rewrite it as a range, created_at at or after 2026-11-01 and below 2026-12-01, and the plan flips to a SEARCH carrying both bounds. Hitting the same wall with DATE(created_at), a leading wildcard LIKE, or a type mismatch that forces an implicit conversion costs exactly the same."
+    }
+  ],
+  "flow": {
+    "title": "Same SQL, two plans",
+    "steps": [
+      {
+        "label": "Wrap the column",
+        "caption": "substr(created_at, 1, 7) turns the indexed column into an expression."
+      },
+      {
+        "label": "Rewrite as a range",
+        "caption": "created_at at or after the first of the month and below the next."
+      },
+      {
+        "label": "Read the plan",
+        "caption": "SCAN means a full pass; SEARCH with USING INDEX means positioning."
+      },
+      {
+        "label": "Watch for the others",
+        "caption": "A leading wildcard, a wrapped date, or an implicit conversion."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why is a filter written as DATE(created_at) = '2026-11-22' slow on a column that has an index?",
+    "options": [
+      "Date columns cannot be indexed by the engine",
+      "The function runs once per row and that adds up",
+      "The column sits inside a function, so no value can be located"
+    ],
+    "answer": 2,
+    "explain": "Date columns cannot be indexed by the engine is contradicted by the measurement above, where an index on that same column is used as soon as the condition becomes a range. The function runs once per row and that adds up names a real cost, but the small one, since one call per row is what any reading of the table does anyway; the expensive part is that the reading happens at all. Wrapping the column means the stored index values are no longer comparable with the expression, so the engine reads every row to evaluate it."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "text-balance",
+  "question": "The second line of our heading has one word on it. Do I really have to insert a line break by hand?",
+  "definition": "Balanced wrapping lets the browser choose break points so the lines come out close to equal length, with no stray word left over.",
+  "example": "A two line heading currently ends with a single word on the second line. Balanced, the two lines split the available width between them, and the block sits on the page like a block instead of trailing off.",
+  "summary": "For a heading broken over two or three lines it removes the lone word at the end; for body text it buys almost nothing and costs every paragraph a harder line-breaking pass.",
+  "prompts": {
+    "vague": "The headings look lopsided, some of them end with one lonely word, can you fix how they wrap?",
+    "precise": "Goal: stop headings from ending with a single short word. Boundaries: heading elements only, no change to the heading text and no manual line breaks; body paragraphs stay on normal wrapping. Acceptance: confirm the heading wraps evenly at the widths used in the layout, that no break element was added to the markup, and checking the page after switching to the longer locale string shows the heading still wrapping sensibly."
+  },
+  "points": [
+    {
+      "title": "Headings are the whole use case",
+      "body": "The thing being fixed is a line with one or two characters on it, which only happens when the block is short, and that means a heading of two or three lines. That is also where the gain is largest, because the heading is the one block a reader looks at as a shape before reading a word of it. On a paragraph of forty characters the same treatment has nothing to balance."
+    },
+    {
+      "title": "Long prose should stay out of it",
+      "body": "With dozens of lines the browser has to search for break points that even out the block, so the work grows with the number of lines while the visual difference stays invisible. What the reader may notice is a paragraph whose line lengths have been nudged into a shape that no longer matches the measure. Prose is better served by a sensible measure and ordinary wrapping."
+    },
+    {
+      "title": "Dynamic copy has to be looked at again",
+      "body": "When the heading comes from a content field, or the page switches language, the text that gets balanced is not the text you checked. The result changes with it, and a heading that was split neatly in one language can land with three words below and nine above in another. Look at the heading again after the copy or the locale changes, rather than assuming the earlier result carries over."
+    }
+  ],
+  "flow": {
+    "title": "What changes as the heading gets balanced",
+    "steps": [
+      {
+        "label": "The space is fixed",
+        "caption": "The heading is squeezed into two lines by its container."
+      },
+      {
+        "label": "Default fills and spills",
+        "caption": "Line one runs to the edge, line two keeps one word."
+      },
+      {
+        "label": "Balanced splits it",
+        "caption": "Both lines take a similar share of the width."
+      },
+      {
+        "label": "New copy, new look",
+        "caption": "After a text or locale change the split can move."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Balanced wrapping on two long paragraphs mostly costs what?",
+    "options": [
+      "The line height drops to zero",
+      "Line-breaking cost rises with almost no visible gain",
+      "The characters come out garbled"
+    ],
+    "answer": 1,
+    "explain": "The browser has to try candidate break points across the lines it is given, and the more lines there are the more work that is, while a paragraph rarely produces the lone trailing word the feature exists to remove, so the visible difference is close to nothing. \"The line height drops to zero\" describes a value nobody set, since this changes where lines break and never how tall they are. \"The characters come out garbled\" is not a thing that can happen here, because the text itself is untouched and only the break positions move."
+  }
+}

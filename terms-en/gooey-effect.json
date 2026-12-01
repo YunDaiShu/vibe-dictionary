@@ -1,0 +1,56 @@
+{
+  "slug": "gooey-effect",
+  "question": "Two drops of water merge when they touch. How do you make that happen to two shapes on a page?",
+  "definition": "Neighbouring shapes fused by blurring them and pulling the contrast back up, so the grey between them turns solid and a bridge forms.",
+  "example": "Two dots on a loading bar carry a blur of 8px under a contrast of 12. Eight pixels apart, a band of colour runs between them and they read as one body of liquid; at 24px apart the band snaps and they are two dots again. The pair sits in a container of its own so the filter does not reach the label beside it, and the movement is carried by transform, which the compositor can handle without touching layout.",
+  "summary": "Blur supplies the grey bridge and high contrast turns it solid, in a container of its own, over a small area, with a static version when motion is unwelcome.",
+  "prompts": {
+    "vague": "If I add a blur it will look sticky and gooey, won't it?",
+    "precise": "Goal: make two dots on a loading indicator fuse and separate. Boundaries: two dots, no page-wide filter, and a frame budget that stays under 12ms. Acceptance: a continuous bridge appears as they close and breaks as they part; text nearby is unaffected; reduced motion falls back to static dots; no bright rim in the dark theme."
+  },
+  "points": [
+    {
+      "title": "Blur is the raw material, not the effect",
+      "body": "A blur on its own gives two circles with soft edges, which reads as out of focus and nothing more. The fusing comes from what happens next: the blur leaves a band of partial grey where the shapes are close, and a high contrast pushes that band towards solid, so the two bodies meet in the middle. Neither value works alone, which is why they are tuned as a pair. Too little blur and no band forms; too little contrast and the band stays smoke."
+    },
+    {
+      "title": "Give the filter its own container",
+      "body": "A filter applies to the element and to everything drawn inside it, so putting the goo on the card blurs the heading, the caption and the icon along with the dots. The fix is structural rather than numeric: a wrapper that holds only the shapes being fused, with the filter on that wrapper, and isolation so the filtered group does not merge with whatever blending context it was dropped into. Text stays outside the wrapper and stays sharp."
+    },
+    {
+      "title": "Small area, and a version without it",
+      "body": "Blur and contrast are among the more expensive things to filter, and the cost scales with the pixels covered, so the effect belongs on a badge or a loader and not behind a full section. Motion needs a fallback as well: with reduced motion preferred, the pair should hold still as two dots or collapse into a plain bar rather than keep pulsing. On a dark ground, check the seam for a bright rim, since the contrast step can turn a soft edge into a visible outline."
+    }
+  ],
+  "flow": {
+    "title": "Four parts to the recipe",
+    "steps": [
+      {
+        "label": "Blur first",
+        "caption": "Soft edges give the two shapes somewhere to meet."
+      },
+      {
+        "label": "Then contrast",
+        "caption": "The grey band is pushed back towards solid."
+      },
+      {
+        "label": "Isolate the group",
+        "caption": "The filter stays on the dots and never reaches the text."
+      },
+      {
+        "label": "Keep the area small",
+        "caption": "A few hundred pixels of filter, not a whole page."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What actually turns two blurred dots into one connected shape?",
+    "options": [
+      "A wider blur radius that spreads each dot further",
+      "A more saturated fill so the colour reads stronger",
+      "Contrast applied after the blur, flattening the grey band"
+    ],
+    "answer": 2,
+    "explain": "'A wider blur radius that spreads each dot further' only makes the soft edges softer and larger, and past a point the shapes read as a smear rather than as joined. 'A more saturated fill so the colour reads stronger' changes how the dots look without changing where one ends and the other begins. The joining happens because the blur leaves a partial band between the shapes and the contrast pushes that band to solid, which is why the two values have to be tuned together rather than one at a time."
+  }
+}

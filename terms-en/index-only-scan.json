@@ -1,0 +1,60 @@
+{
+  "slug": "index-only-scan",
+  "question": "We added the missing column to the index and the query is still slow. What should the plan be telling me?",
+  "definition": "An index-only scan answers a query from the index alone, because every column the query touches is already there.",
+  "example": "SELECT id, created_at FROM orders WHERE user_id = ? reads two columns. With an index on user_id alone the engine finds the matching entries and then goes back to the table for created_at on each of them, so a thousand matching rows means a thousand random reads. Widen the index to (user_id, created_at) and both columns are already in the index pages, and that trip disappears. PostgreSQL calls the resulting plan an Index Only Scan, MySQL writes Using index in the Extra column of EXPLAIN, and the two phrases describe the same state.",
+  "summary": "The step a covering index removes is the trip back to the table: put every column the query touches into one index, then confirm in the plan that the trip is gone.",
+  "prompts": {
+    "vague": "The orders query got slow so I put an index on the column in the WHERE clause, and it barely helped. Is the database just being difficult?",
+    "precise": "Goal: make one slow query read only from an index. Boundaries: this query and its indexes only, no schema rewrites, no caching layer in front of it. Acceptance: every column named in WHERE, SELECT and ORDER BY appears in the index, the plan reports an index-only scan rather than a table lookup, the fetch count reads zero on PostgreSQL, and the wider index has been checked for its cost on writes."
+  },
+  "points": [
+    {
+      "title": "Covered means every column",
+      "body": "WHERE, SELECT and ORDER BY all have to be in the index, and a single missing column brings the trip to the table back. Writing the query's columns in one column and the index definition in another, side by side, settles it in a glance. The usual gap is a star in the SELECT list, which asks for the whole row and therefore cannot be covered by any index at all."
+    },
+    {
+      "title": "PostgreSQL also checks visibility",
+      "body": "Index pages carry no visibility information, so PostgreSQL can skip the table only for pages that VACUUM has marked all-visible. That explains the covering index that is still slow: EXPLAIN ANALYZE prints a Heap Fetches line, and any number above zero means the table is still being visited, often because a bulk load just landed and autovacuum has not caught up. The verdict is that one number, not the shape of the plan or a feeling about the machine."
+    },
+    {
+      "title": "A wider index costs writes",
+      "body": "Each extra column makes the index wider: writes maintain more pages, fewer index pages stay in cache, and a range scan reads more bytes. Packing twenty columns into an index for a report that runs three times a day buys back fewer table trips than it costs. Judge it by how often a query runs and how many of its columns are genuinely needed, and check afterwards by running the plan again with BUFFERS and comparing the index pages read."
+    }
+  ],
+  "flow": {
+    "title": "From a slow query to a covered plan",
+    "steps": [
+      {
+        "label": "List the columns",
+        "caption": "Everything named in WHERE, SELECT and ORDER BY, written out."
+      },
+      {
+        "label": "Compare with the index",
+        "caption": "One missing column is enough to send the query back to the table."
+      },
+      {
+        "label": "Read the plan",
+        "caption": "Index Only Scan on PostgreSQL, Using index in MySQL's Extra column."
+      },
+      {
+        "label": "Read the fetch count",
+        "caption": "On PostgreSQL, Heap Fetches above zero means the table is still visited."
+      },
+      {
+        "label": "Weigh the writes",
+        "caption": "A wider index is maintained on every write, so only the frequent queries earn one."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A query is covered by an index and the plan says Index Only Scan, but it is still slow. Where do you look first?",
+    "options": [
+      "Rebuild the index, since a covered plan cannot be slow",
+      "The Heap Fetches line in EXPLAIN ANALYZE",
+      "The Extra column in the MySQL EXPLAIN output"
+    ],
+    "answer": 1,
+    "explain": "A PostgreSQL index-only scan still visits the table whenever a page is not marked all-visible, and Heap Fetches counts exactly those visits, so a number above zero says the trip back never stopped. \"Rebuild the index, since a covered plan cannot be slow\" starts from an assumption the plan output settles in one line, and it is the expensive answer to a question that costs a command. \"The Extra column in the MySQL EXPLAIN output\" belongs to a different server: the figure that matters here is the fetch count, not a tag in a column PostgreSQL does not print."
+  }
+}

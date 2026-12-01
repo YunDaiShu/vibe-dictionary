@@ -1,0 +1,56 @@
+{
+  "slug": "csrf",
+  "question": "How can another website spend my session as if it were me, and get a transfer request through?",
+  "definition": "CSRF is getting a browser to send a request to a site carrying the credentials it already holds for that site.",
+  "example": "Nothing here is a software vulnerability; it is the browser doing what it is designed to do. You have signed in to the target site, so the session cookie sits in the browser. Then you open any third-party page, which contains a form that submits itself to the target site, and the browser attaches the target site's cookie on the way out. What the server receives has a valid credential and a well-formed body, and nothing in it distinguishes this request from one you meant to make. The attacker never learns your password and never reads your cookie.",
+  "summary": "CSRF borrows the browser's habit of attaching credentials. Move state-changing operations off GET, put SameSite on the cookie, and require a token on write endpoints that only your own pages can obtain.",
+  "prompts": {
+    "vague": "Someone said our app is open to CSRF, can you check whether we are and add whatever protection is needed?",
+    "precise": "Goal: close the cross-site request forgery path on every state-changing endpoint. Boundaries: request methods, cookie attributes and token checks only, no change to the API shapes or to the client library; no endpoint may be left out because it looks harmless. Acceptance: confirm the list of every endpoint that changes state, that none of them accepts a GET, that the session cookie carries the SameSite, HttpOnly and Secure attributes you chose, and that a forged cross-site submission is rejected while a normal one still succeeds."
+  },
+  "points": [
+    {
+      "title": "Being signed in is not the same as meaning it",
+      "body": "The OWASP prevention cheat sheet puts the limit plainly: if any state-changing operation in the application is reachable via a GET request, SameSite=Lax will not stop it, and that is the single most common way SameSite-based defenses fail in practice. Read that as a line drawn around what the attribute covers. It controls whether a credential travels cross-site; it says nothing about intent. So state-changing work belongs on POST, PUT, PATCH or DELETE, with GET left to read, and the write endpoints check a token that only your own pages can obtain."
+    },
+    {
+      "title": "SameSite is the first gate, not the gate",
+      "body": "One command shows what a site actually sends: curl -sSI <url> | grep -i '^set-cookie'. Read three things off the result, whether SameSite is present, whether HttpOnly is present and whether Secure is present. The github.com homepage answers with three Set-Cookie lines and all three carry SameSite=Lax, which is also the value browsers fall back to when the attribute is missing; MDN notes that some browsers use Lax as the default when SameSite is not specified. Drop HttpOnly and a script on the page can read the cookie. Drop Secure and a plain http request to the same domain carries it too."
+    },
+    {
+      "title": "Write endpoints need a token as well",
+      "body": "Real incidents are rarely a site with no protection at all; they are a site with protection on all but one endpoint. The classic is sign-out: the home page and the login form both verified a token, and sign-out did not, partly because it looks harmless and partly because making it one click from an email meant writing it as a GET. A page then only has to include an image pointing at that address to log every visitor out. What these gaps have in common is that the endpoint is tiny, untouched for a year, and was made a GET for convenience. Sort the list by request method rather than by how important a feature feels, and every GET with a side effect falls out."
+    }
+  ],
+  "flow": {
+    "title": "How the forgery gets through",
+    "steps": [
+      {
+        "label": "You signed in there",
+        "caption": "The browser is holding a session cookie for the target site."
+      },
+      {
+        "label": "You open a hostile page",
+        "caption": "It contains a form pointed at the target site."
+      },
+      {
+        "label": "The browser adds the cookie",
+        "caption": "Same-site requests carry it without asking anyone."
+      },
+      {
+        "label": "The server sees a valid request",
+        "caption": "Correct cookie, correct body, no way to tell it apart."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does requiring users to be signed in fail to stop CSRF?",
+    "options": [
+      "The attacker can guess the user password",
+      "Session cookies are stored without encryption",
+      "The browser attaches the target site cookie, so the request looks legitimate"
+    ],
+    "answer": 2,
+    "explain": "The forged request is not a stolen login: the attacker never knows the password and never reads the cookie, and the whole trick is that the browser sends the credential on its own, so the server has nothing to check it against. \"The attacker can guess the user password\" mistakes a forged request for a hijacked account, which is the one thing this attack does not need. \"Session cookies are stored without encryption\" confuses confidentiality with authenticity: over HTTPS the cookie is protected in transit, and the problem is not someone reading it on the wire but the browser volunteering it to a request you did not start."
+  }
+}

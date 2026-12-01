@@ -1,0 +1,56 @@
+{
+  "slug": "css-specificity",
+  "question": "I have set that button to blue twice now and it still comes out grey. What is picking the colour?",
+  "definition": "Specificity is the score a browser compares when several rules set the same property on the same element.",
+  "example": "The button stays grey after two edits. In the styles panel the grey declaration is live and the blue one is struck through, because the live rule carries two class selectors where the blue rule carries one. Dragging the blue rule to the bottom of the stylesheet changes nothing, since writing order only decides between rules that score the same. The struck-through line is the map: it names the loser, and the winner beside it names the file and line to edit.",
+  "summary": "When several rules set one property on one element, the tier and count of the selectors decide it, not which file or line came first. Inline styles and important declarations sit above all of that.",
+  "prompts": {
+    "vague": "My button colour will not change no matter what I write in the stylesheet. Something else must be overruling it, but how do I find which rule is actually in charge?",
+    "precise": "Goal: find the rule that overrides the button colour and give a fix that survives the next feature. Boundaries: no important declarations, no inline styles, touch only the selectors involved in this button's colour. Acceptance: name the winning rule's file and line in the browser tools; after the fix the button shows the intended colour; state in one sentence why the old rule was winning."
+  },
+  "points": [
+    {
+      "title": "The score is countable",
+      "body": "Four tiers decide it, counted rather than guessed: one type selector or pseudo-element is 0,0,1, one class, attribute or pseudo-class is 0,1,0, one id is 1,0,0, and an inline style sits above every selector. Compare tier by tier, then count inside the tier, so a rule with four classes scores 0,4,0 and wins over a rule with one class no matter which is written first. A tie falls back to document order, where the later declaration wins. Measured in Chrome on a page holding both cases: the four-class rule written first still produced the blue value, and a selector carrying an id and two classes inside a :where() lost to a plain type selector written above it, because the Selectors specification says :where() lets its argument match while it contributes no specificity."
+    },
+    {
+      "title": "Read the losing rule first",
+      "body": "The quickest route is to look at what lost rather than guessing at what won. Select the element, find the struck-through declaration in the styles panel, and read the file and line printed beside the declaration that is still live; the strike means the rule is out of the running, and the survivor is the one that took the property. When several declarations compete and the order matters, the computed panel lists every candidate for one property with the winner marked, which is the only place the full contest is visible at once. This works the same way for anyone on the team, so a colour dispute stops being a matter of opinion and becomes a line number two people can read."
+    },
+    {
+      "title": "Do not reach for important",
+      "body": "An important declaration is a way of climbing one tier above every ordinary declaration, and the second one usually follows the first: it protected this component, now another component needs the same treatment, and after a few months nobody dares delete any of them. The cause is usually a selector written too wide, something like a deep descendant chain that can outscore any reasonable rule inside a component. Narrow the scope instead, let the component's own styles arrive through a single class, and the override becomes a decision inside the component boundary rather than a global escalation. The count is a serviceable health check: a stylesheet that needs more than a handful of important declarations is telling you where its structure loosened."
+    }
+  ],
+  "flow": {
+    "title": "Four rules fighting over one colour",
+    "steps": [
+      {
+        "label": "The weakest rule",
+        "caption": "A rule with a single class loses to anything more specific."
+      },
+      {
+        "label": "Stack another class",
+        "caption": "Two class selectors outscore one, so the two-class rule takes the colour."
+      },
+      {
+        "label": "An id beats any number of classes",
+        "caption": "One id selector lands in a higher tier than a whole string of classes."
+      },
+      {
+        "label": "Inline takes nearly everything",
+        "caption": "A style attribute outranks every selector; only an important declaration answers back."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The rules for one button carry the selectors .btn and .btn.primary, both setting the text colour. Which one wins?",
+    "options": [
+      "Both, because they set the same property on the same element",
+      ".btn.primary, because it carries two class selectors instead of one",
+      ".btn, because it appears further down the stylesheet"
+    ],
+    "answer": 1,
+    "explain": "Both, because they set the same property on the same element, ignores how the cascade resolves a conflict: one element and one property settle on one value, and the declaration that lost is only struck through, still sitting in the stylesheet and ready to return the moment the scores shift. .btn, because it appears further down the stylesheet gives order a job it only has when the scores are level, which is not the case here. Counting is what decides it: two class selectors score 0,2,0 against 0,1,0, so the two-class rule wins wherever either rule happens to sit in the file."
+  }
+}

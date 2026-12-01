@@ -1,0 +1,56 @@
+{
+  "slug": "distributed-system",
+  "question": "One machine could not cope, so we added machines. Why is the system less predictable than before?",
+  "definition": "A distributed system is several machines that cooperate to serve as a single service.",
+  "example": "An order service runs three replicas: one fails and the others take over. Data is replicated and consensus keeps the copies agreeing while the network is split. Load tests inject partitions and latency rather than only traffic, and failure drills are routine work, because every incident ends as a write-up that sharpens the next design.",
+  "summary": "Distribution buys capacity and removes the single point of failure, and charges for it in CAP trade-offs and constant partial failure. If one machine still copes, it is the simpler system.",
+  "prompts": {
+    "vague": "The database is slow, so let us shard it across five nodes this sprint.",
+    "precise": "Goal: decide whether this workload needs distribution, and if it does, what that will cost. Boundaries: no sharding before the single-node limit has been measured. Acceptance: the reason is stated as capacity or availability rather than fashion; behaviour under partition is chosen and written down; a failure drill is planned; a way back exists."
+  },
+  "points": [
+    {
+      "title": "It solves two problems",
+      "body": "Capacity that no longer fits on one machine, and a single point of failure. If one machine copes and occasional downtime is acceptable, a single process is simpler to run, simpler to debug and has no partition to reason about; distribution is a price paid for a stated requirement, not an upgrade."
+    },
+    {
+      "title": "CAP is a choice, not a badge",
+      "body": "When the network splits, a system keeps either consistency or availability, and that choice is per operation rather than per company. Many systems default to eventual consistency in order to stay available, while the data that cannot be wrong takes the strong route and waits for agreement."
+    },
+    {
+      "title": "Failure is the normal state",
+      "body": "Network partitions, clock drift and a process that is alive but not answering are everyday events at this size. Design on the assumption that every link can break, and pair each assumption with a test that breaks it on purpose, because the alternative is meeting the partitions for the first time in production."
+    }
+  ],
+  "flow": {
+    "title": "One request, three replicas",
+    "steps": [
+      {
+        "label": "Route",
+        "caption": "The request lands on one replica."
+      },
+      {
+        "label": "Handle",
+        "caption": "That replica does the work."
+      },
+      {
+        "label": "Replicate",
+        "caption": "The state is copied to the others."
+      },
+      {
+        "label": "Fail over",
+        "caption": "A survivor takes the next request."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should be asked before moving a service to a distributed design?",
+    "options": [
+      "Which cloud provider has the better price",
+      "Which language the team prefers to write",
+      "Whether one machine genuinely cannot cope or stay up"
+    ],
+    "answer": 2,
+    "explain": "\"Which cloud provider has the better price\" optimises a decision that has not been made yet: distribution adds partitions, replication and consensus to every later problem, and no discount pays for that. \"Which language the team prefers to write\" changes who maintains the service, not the topology, so it cannot settle whether distribution is needed at all. The question that decides it is whether a single machine can carry the load and accept the downtime, because only a requirement that cannot be met that way justifies the complexity."
+  }
+}

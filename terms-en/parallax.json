@@ -1,0 +1,56 @@
+{
+  "slug": "parallax",
+  "question": "A background that drifts while the page scrolls looks expensive on one site and makes people queasy on another. What separates them?",
+  "definition": "Background and foreground moving at different speeds so the page gains depth; past a certain amount the mismatch makes readers unwell.",
+  "example": "The hero image covers 400px of scrolling while shifting 120px of its own, a coefficient of 0.3, and the headline above it leaves at normal speed. Push the coefficient past 0.5, or run parallax under every section instead of just the first, and the eye spends the page hunting for a fixed point it never finds. The depth reads as craft at 0.3 and as a mistake at 0.8.",
+  "summary": "One layer, a coefficient near 0.3, movement carried by transform, and a switch that turns the whole thing off.",
+  "prompts": {
+    "vague": "Adding parallax to the whole page will look more layered, right?",
+    "precise": "Goal: one shallow parallax layer on the opening screen. Boundaries: the hero background only, not the whole site, and no coefficient above 0.35. Acceptance: scrolling stays smooth without dropped frames; reduced motion turns it off completely; no content is pushed out of view; mobile falls back to a still image."
+  },
+  "points": [
+    {
+      "title": "Restraint is the whole effect",
+      "body": "Between 0.2 and 0.35 the reader registers that the background and the text are on different planes, which is the entire illusion. Past 0.5 the two planes seem to be moving against each other and the brain reads it as a fault rather than as depth. The sites that feel expensive are usually the ones with the smallest number and the fewest layers, so the cheapest improvement here is to lower a value rather than add one."
+    },
+    {
+      "title": "Only transform, nothing else",
+      "body": "Moving the layer with background-position or top makes the browser redo layout and paint every frame the page moves, and the cost lands exactly when the main thread is already busy with scrolling. A transform instead is handled on the compositor: the layer is painted once and then shifted, so the same visual result costs a fraction of the work. When a parallax stutters on a mid-range phone, this is the first thing to change and often the only one."
+    },
+    {
+      "title": "It has to be switchable",
+      "body": "For people sensitive to motion, drifting backgrounds are a classic trigger for dizziness, which is what the reduced motion preference is for. Honour it by setting the coefficient to zero so the background scrolls with the page: the content is all still there, it simply stops sliding against itself. Check the same thing on a small screen held in one hand while walking, where the effect competes with the movement of the device."
+    }
+  ],
+  "flow": {
+    "title": "Four limits on one effect",
+    "steps": [
+      {
+        "label": "One layer only",
+        "caption": "The opening background, not the whole page."
+      },
+      {
+        "label": "Keep the ratio small",
+        "caption": "0.2 to 0.35, and never past 0.5."
+      },
+      {
+        "label": "Shift with transform",
+        "caption": "Painted once, moved on the compositor."
+      },
+      {
+        "label": "Then make it stoppable",
+        "caption": "Reduced motion sets the coefficient to zero."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which way of building parallax costs the most while the page scrolls?",
+    "options": [
+      "Moving the layer with a transform on each scroll tick",
+      "Limiting the effect to the single hero layer",
+      "Rewriting background-position on every frame"
+    ],
+    "answer": 2,
+    "explain": "'Moving the layer with a transform on each scroll tick' is the cheap one: the layer is painted once and the per-frame work is a compositor shift. 'Limiting the effect to the single hero layer' is a scope decision, and a narrow scope is what keeps the cost down rather than what raises it. Rewriting background-position forces the browser back through paint and often layout for every frame, so the most expensive option is the one that looks like the simplest code."
+  }
+}

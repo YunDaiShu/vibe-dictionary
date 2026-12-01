@@ -1,0 +1,56 @@
+{
+  "slug": "input-filtering",
+  "question": "The front end already limits input length. Does the back end really have to check it again?",
+  "definition": "Input filtering validates type, length and format on the server against a whitelist, and rejects whatever does not match.",
+  "example": "Six inputs show how a blacklist leaks. Reject anything containing an apostrophe and alice passes, o'brien is refused although the name is real, and %27, the full-width apostrophe, the curly quote and &#39; all get through, each of which can be decoded back into a quote somewhere further down the line. Swap in the whitelist ^[a-z0-9_]{1,20}$ and one of the six passes, all four variants are refused, and o'brien is refused as well, which is the trade the whitelist makes: it blocks every form nobody listed, and the legal forms have to be listed field by field.",
+  "summary": "A blacklist allows by default and stops only the examples someone thought of; a whitelist refuses by default and has to be enumerated per field. Either way the check belongs on the server, because the front-end one runs on the user's own machine.",
+  "prompts": {
+    "vague": "Input is validated in the form, so the API can trust whatever arrives at it.",
+    "precise": "Goal: move validation to the server and base it on a whitelist per field. Boundaries: no single global pattern over every field, no validation in the model layer after parsing. Acceptance: a direct API call that skips the page is rejected; the four encoded and full-width variants fail; legal values are enumerated per field; failure returns a clear message without the rule or a stack trace."
+  },
+  "points": [
+    {
+      "title": "A front-end limit is not a boundary",
+      "body": "Anything the page enforces is a courtesy: one curl call walks around it. The ordinary path is a 20-character input box, a direct POST carrying 2 KB of body and an encoded quote, no second check on the server, and the string reaching a concatenated statement until the error page hands the database name back to the browser. Validate where the data enters the business logic, not after it has been parsed. Testing it costs one request: skip the page, call the endpoint directly and read whether it answers 400 or 200."
+    },
+    {
+      "title": "Whitelists stop forms, blacklists stop examples",
+      "body": "The two differ in what they do with input nobody listed: a blacklist allows it and a whitelist refuses it. In the six-input test the blacklist stops one and lets four encoded or full-width variants through, while the whitelist passes one and refuses the rest. The cost is real, since o'brien is refused too, which is why the rule is set per field instead of one global pattern over everything."
+    },
+    {
+      "title": "Turn the rule into a table of cases",
+      "body": "A whitelist can be enumerated, so the check moves out of a document and into a test file: the six inputs as the first row, then a boundary row (empty string, the length limit, leading and trailing spaces) and an over-long string. Running them exposes two common holes, a pattern that is too loose (a .+ or one not anchored at both ends) and a second string concatenation performed after validation has passed."
+    }
+  ],
+  "flow": {
+    "title": "From example to rule",
+    "steps": [
+      {
+        "label": "Blacklist",
+        "caption": "List the forbidden characters; encoded variants slip past."
+      },
+      {
+        "label": "Whitelist",
+        "caption": "Allow only known forms; everything else is refused."
+      },
+      {
+        "label": "On the server",
+        "caption": "The front-end limit is a courtesy; curl ignores it."
+      },
+      {
+        "label": "One error shape",
+        "caption": "Say it failed, without echoing the rule or the stack."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The front end caps input at 20 characters. What is the first reason the server checks anyway?",
+    "options": [
+      "The front-end cap can be bypassed, and the server is the only boundary",
+      "Server checks are faster and take load off the database",
+      "Server checks make parameterised queries unnecessary"
+    ],
+    "answer": 0,
+    "explain": "\"Server checks are faster and take load off the database\" points the wrong way: adding a check only adds work, and the pressure saved by rejecting bad requests was never the reason for it. \"Server checks make parameterised queries unnecessary\" merges two separate jobs, since validation decides whether a value has a legal shape while parameterisation decides whether it can change the statement, and a perfectly legal string still needs the second. The reason left is the real one: the page runs on the user's machine and can be edited, so only the server-side check sits on the path an attacker cannot skip."
+  }
+}

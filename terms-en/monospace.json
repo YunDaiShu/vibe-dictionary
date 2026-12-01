@@ -1,0 +1,56 @@
+{
+  "slug": "monospace",
+  "question": "The code block looks ragged, and people keep misreading the licence keys pasted into it. Is that the same problem?",
+  "definition": "A monospace face gives every character the same width, which is what makes columns line up and single characters easy to separate.",
+  "example": "In a code block the letters i and m occupy the same width, so indentation and column alignment hold from the first line to the last. The same face belongs under licence keys and one-time codes, where people read character by character: a slashed zero and a flagged one are the difference between a key that works and a support ticket, and the safer option is to stop generating keys containing the confusable pairs at all.",
+  "summary": "Equal width is a functional requirement rather than a taste: it holds indentation, keeps numeric columns straight, and makes look-alike characters separable.",
+  "prompts": {
+    "vague": "The code sample looks a bit messy, could we give the whole page a nicer font and have the block follow along?",
+    "precise": "Goal: set code blocks and licence keys in a face whose columns line up and whose characters are separable. Boundaries: the code block and the key display only, no change to body copy, no letter-spacing tricks to fake alignment. Acceptance: indentation of the same level lines up on every line, the zero has a slash or dot, the one carries a flag, mixed text does not break the right edge, and the block still wraps inside the page at narrow widths."
+  },
+  "points": [
+    {
+      "title": "Alignment only works with equal width",
+      "body": "Indentation exists to show structure, and in a proportional face every indented line starts at a different visual offset, so the structure gets muddier the more carefully it is written. Code, configuration files and numeric tables all depend on one character occupying one width. Calling that a style preference is how a code block ends up set in the body face and becomes harder to scan than the prose around it."
+    },
+    {
+      "title": "Look-alike characters have to be separable",
+      "body": "Zero against capital O and one against lowercase l are the two pairs people copy wrong, and both are pure glyph problems that a face can solve. Pick one with a slashed or dotted zero and a flagged one, or leave those characters out of generated keys altogether. Either choice removes a chunk of the verification work that otherwise lands on whoever is reading the key out loud."
+    },
+    {
+      "title": "CJK characters take two cells",
+      "body": "Inside a monospace face a CJK character is normally two cells wide, so a line mixing scripts jumps at every switch and the right edge of the block comes out ragged. Point the CJK runs at a face chosen for them, or keep such text out of the block and in the caption instead. Alignment that holds in one script and fails in the next is worse than no alignment, because the reader trusts it."
+    }
+  ],
+  "flow": {
+    "title": "Why the block looks uneven",
+    "steps": [
+      {
+        "label": "Count the cells",
+        "caption": "In a monospace face one character is one cell, which is what a column is."
+      },
+      {
+        "label": "Check an indent",
+        "caption": "Two spaces should land at the same offset on every line at that depth."
+      },
+      {
+        "label": "Read the zero",
+        "caption": "A slash or a dot tells it apart from capital O at a glance."
+      },
+      {
+        "label": "Try mixed text",
+        "caption": "CJK runs take two cells, so the right edge breaks unless the face is set for them."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A code block is set in a proportional face and the indentation looks uneven. What is the shortest correct fix?",
+    "options": [
+      "Add more spaces until the columns line up",
+      "Reduce the line height so the lines look tighter",
+      "Set the block in a monospace face"
+    ],
+    "answer": 2,
+    "explain": "A fixed width per character is what puts one level of indentation at the same offset on every line, so the face is the thing to change and the spacing is not. \"Add more spaces until the columns line up\" fixes one line and drifts on the next, because the characters around it are not the same widths. \"Reduce the line height so the lines look tighter\" changes the vertical rhythm and leaves the ragged left edge exactly where it was."
+  }
+}

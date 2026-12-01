@@ -1,0 +1,56 @@
+{
+  "slug": "jank",
+  "question": "Scrolling stutters. Is the network slow, or is the page doing it to itself?",
+  "definition": "Jank is the stutter you see when a frame misses its budget, usually because layout was recalculated or one long task held the main thread.",
+  "example": "Halfway down a list, each card reads its own rendered height and then writes a style, so the browser has to finish layout before it can answer the next read. A frame that should take a few milliseconds takes 31, and the scroll visibly steps. Move every read into a first pass and every write into a second, and the same frame drops to 9.",
+  "summary": "Jank is a budget problem, not a content problem: the frame has about 16 milliseconds and something spent more. Reads and writes in one loop, long tasks and wide repaints are where that money goes.",
+  "prompts": {
+    "vague": "Scrolling is laggy, so should we just show fewer items or tell people to get a better phone?",
+    "precise": "Goal: remove the stutter in list scrolling. Boundaries: change the order of reads and writes and how listeners are attached; leave the list structure and the amount of data alone. Acceptance: frames stay under 16 milliseconds while scrolling; layout count drops measurably; two seconds of continuous scrolling with no dropped frames; smooth on a low-end device, not only on the development machine."
+  },
+  "points": [
+    {
+      "title": "Reading and writing in the same loop is the usual culprit",
+      "body": "In a loop that reads a layout property and then changes a style, the browser cannot answer the next read until it has recalculated layout. That is a forced synchronous layout, and it costs one full layout per iteration. Group the reads into one pass, group the writes into a second, and the layout runs once. The measured shape of the fix is worth remembering: 31 milliseconds per frame becomes 9 for the same logic, and 31 is already below the 32 frames per second that a scroll can survive before the eye notices."
+    },
+    {
+      "title": "Long tasks stop everything, including the click",
+      "body": "A script that runs for 200 milliseconds does not merely delay a paint: input waits in a queue behind it, so a press during that window is either lost or handled late enough to feel broken. Slice the work into chunks and yield between them, so the main thread returns to the input queue regularly and the rest of the job continues in the gaps. The complaint that follows is predictable, so measure for it: a click during a long task produces no feedback at all, and the visitor presses again."
+    },
+    {
+      "title": "Shrink the area that has to be repainted",
+      "body": "Changing a width forces the surrounding layout to be recalculated; animating a large box shadow forces a repaint across everything it covers. Keep motion on properties the compositor can handle on its own, transform and opacity, and keep wide shadows off anything that moves during a scroll. Isolation costs are the same story from the other direction: telling the browser that a subtree cannot affect the rest of the page lets it skip work when something inside changes, which is exactly the work a scroll keeps repeating."
+    }
+  ],
+  "flow": {
+    "title": "Where a scrolling frame loses its budget",
+    "steps": [
+      {
+        "label": "Interleaved reads and writes",
+        "caption": "Every write forces a fresh layout before the next read."
+      },
+      {
+        "label": "One long task",
+        "caption": "The main thread is busy and input waits behind it."
+      },
+      {
+        "label": "A wide repaint",
+        "caption": "Shadows and filters spread across the viewport."
+      },
+      {
+        "label": "A heavy scroll listener",
+        "caption": "Real work inside a callback that fires every frame."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does reading an element's height in the middle of a style-changing loop stall the frame?",
+    "options": [
+      "Each read waits for the browser to fetch the layout over the network",
+      "Each read forces the browser to finish layout before it can answer",
+      "Each read is only allowed once per element per frame"
+    ],
+    "answer": 1,
+    "explain": "Each read forces the browser to finish layout before it can answer, and that recalculation happens once per iteration, so the cost grows with the loop. Each read waits for the browser to fetch the layout over the network confuses layout with loading: the numbers come from memory once the document is parsed. Each read is only allowed once per element per frame invents a limit that does not exist; reads are cheap on their own, and they are expensive only because a pending style change makes each one trigger work."
+  }
+}

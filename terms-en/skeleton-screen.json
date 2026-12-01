@@ -1,0 +1,56 @@
+{
+  "slug": "skeleton-screen",
+  "question": "The list goes blank for half a second while it loads. Would grey placeholder blocks actually beat a spinner?",
+  "definition": "A skeleton screen stands placeholder blocks in the positions real content will occupy, so the layout does not move when data lands.",
+  "example": "A three-row list draws its skeleton first: a 40 by 40 rounded block on the left of each row, two grey bars on the right, their widths taken from the typical title and subtitle. The row height is copied from the real list rather than estimated, so when the response arrives the boxes swap in place and nothing on the page moves. Get that height wrong by a few pixels and the same swap drags everything below it upward, sometimes pulling the button the reader was aiming at out from under the pointer.",
+  "summary": "A skeleton screen promises one thing: it holds the space the content will occupy. Measure the real box, skip the skeleton when the data is quick, and give loading, empty and error their own shapes.",
+  "prompts": {
+    "vague": "The list is blank while it loads, so could we put a skeleton in? Grey blocks usually look more polished than a spinner.",
+    "precise": "Goal: hold the first screen's layout with a skeleton and land the content with no movement. Boundaries: loading state only, no change to the data shape, no animation library. Acceptance: how each placeholder size was derived; the delay that decides whether the skeleton appears at all; what the skeleton does when the request fails."
+  },
+  "points": [
+    {
+      "title": "Sizes come from the real box",
+      "body": "The only promise a skeleton makes is that it occupies the space the content will occupy, and the scoreboard for that promise is layout shift. The cut-offs live in the web-vitals source as one constant, CLSThresholds = [0.1, 0.25]: under 0.1 is good, past 0.25 is poor. A single visible jump of the whole page is enough to push a score past 0.25, and the jump almost always comes from the same place, a placeholder whose height, row height or gap disagrees with the content. Render the real list once and measure it instead of drawing from memory."
+    },
+    {
+      "title": "Delay it before it appears",
+      "body": "Data that comes back in 60 milliseconds is the common case, not the exception, because a second visit to the same page hits the cache and returns before anything has time to paint. Shown immediately, the skeleton flashes on and off, which reads worse than no placeholder at all. Hold it behind a short delay so fast responses never see it, then test that delay rather than guessing: throttle the network to Fast 3G and load the page, then load it again unthrottled. The slow run should show the skeleton steadily; the fast one should never show it."
+    },
+    {
+      "title": "It is not an error state",
+      "body": "A skeleton is loading, not fallback. Point the request at a path that always returns 500 and reload: if the grey blocks keep breathing, the code wrote the loading branch and skipped the error branch, and the reader is waiting for something that will not arrive. The full set is three states, loading with the skeleton, empty with a line of explanation and an action, error with the reason and a retry, and all three should fill the same area so switching between them does not jump. Empty is the one most often lost: a 200 with an empty list renders a container that looks like loading that never ends."
+    }
+  ],
+  "flow": {
+    "title": "From placeholder to real content without a jump",
+    "steps": [
+      {
+        "label": "Measure the real row",
+        "caption": "Height, radius and gaps copied from the rendered list, not from memory."
+      },
+      {
+        "label": "Hold it behind a delay",
+        "caption": "Fast cache hits never flash the skeleton on and off."
+      },
+      {
+        "label": "Swap in place",
+        "caption": "Placeholder and content share one box, so the swap moves nothing."
+      },
+      {
+        "label": "Leave on failure",
+        "caption": "The skeleton only claims the content is coming, so a 500 has to say so itself."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The skeleton ships and readers say the page jumps around while loading. What is the most likely cause?",
+    "options": [
+      "The placeholders are sized differently from the content that replaces them",
+      "The grey of the placeholders sits too close to the page background",
+      "The skeleton appears late, after a stretch of empty screen"
+    ],
+    "answer": 0,
+    "explain": "The grey of the placeholders sits too close to the page background is a contrast problem, and changing it moves nothing on the page: a jump is geometry, and colour never changes an element's height. The skeleton appears late, after a stretch of empty screen reads as slow rather than jumpy, since content arriving into an area that was never reserved looks like waiting, not like movement. A jump has one source, the box the content lands in is not the box the placeholder drew, so the browser reflows everything below it."
+  }
+}

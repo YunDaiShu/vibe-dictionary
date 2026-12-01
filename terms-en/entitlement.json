@@ -1,0 +1,56 @@
+{
+  "slug": "entitlement",
+  "question": "A free account reached a paid endpoint. Where is the entitlement check supposed to live?",
+  "definition": "Entitlement is the back-end decision about which features a plan includes and how much of each it allows.",
+  "example": "The export endpoint reads the plan before it reads any data: the free plan is refused outright, the pro plan gets 100 exports a month, and the next call after that returns 402 with the reason in the body. The counter is incremented in the same transaction as the work, so two requests arriving together cannot both take the last one, and the plan cache expires quickly enough that a downgrade takes effect without waiting for a restart.",
+  "summary": "The server is the boundary and the front end is only a courtesy. Count usage precisely, keep the reset boundary written down, and make the refusal explain itself.",
+  "prompts": {
+    "vague": "Add a limit so free users cannot use the paid feature, however that works.",
+    "precise": "Goal: enforce entitlement on one endpoint. Boundaries: that endpoint only, no framework, no pricing changes. Acceptance: the check runs on the server before any work, the quota is counted exactly under concurrent calls, exhaustion returns a readable error with the upgrade path, a plan change applies without a restart, and every refusal leaves a record that can be audited."
+  },
+  "points": [
+    {
+      "title": "The server is the boundary",
+      "body": "Hiding a button in the interface is a courtesy to the reader and nothing more, because anything the browser can reach can be called directly, and the people most likely to call it are the ones who have read enough of the client code to know the URL. A check that runs before the work on the server is the only place the answer cannot be edited from outside. Keeping both means the interface stays quiet about what the plan does not include while the server holds the line regardless of how the request arrived."
+    },
+    {
+      "title": "Count inside the transaction",
+      "body": "A quota that is read, compared and then incremented in a separate step will overshoot under load, because two requests can both read 99 and both proceed to 100. Put the increment in the same transaction as the work being counted, or move it through an operation that is atomic, and the arithmetic holds at whatever concurrency the endpoint sees. The billing boundary needs the same precision in words: if the month resets on the first and usage stops at the end of the previous one, say so in the interface, so nobody is surprised by a counter that filled up faster than a calendar did."
+    },
+    {
+      "title": "Make the refusal readable",
+      "body": "A bare 403 tells the reader that something is closed and nothing about how to open it, which is how a small limit turns into a support queue. Return the state in the body: which plan they are on, what the limit is, how much is used, and when it resets, with 402 for the exhausted case so the client can tell it apart from a permissions error. The same record doubles as the audit trail, which is what lets someone answer why a particular account could not do something last Tuesday."
+    }
+  ],
+  "flow": {
+    "title": "One entitlement check",
+    "steps": [
+      {
+        "label": "Request",
+        "caption": "The call arrives with an identity attached to it."
+      },
+      {
+        "label": "Check",
+        "caption": "Plan and remaining quota are read before any work."
+      },
+      {
+        "label": "Verdict",
+        "caption": "Allowed, refused, or over the limit, each with its own answer."
+      },
+      {
+        "label": "Count",
+        "caption": "Usage is incremented atomically with the work it measures."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does an entitlement check have to be enforced?",
+    "options": [
+      "In the documentation for the plan",
+      "In a check the server runs before the work",
+      "In the interface that hides the button"
+    ],
+    "answer": 1,
+    "explain": "The server is the only place a caller cannot edit, so the check has to run there before the work happens. 'In the interface that hides the button' helps honest readers and stops nobody else, because the endpoint is reachable whether or not the button is on screen. 'In the documentation for the plan' states an intention without enforcing anything, and a policy that is only written down is one that has already been broken by the first person to call the URL directly."
+  }
+}

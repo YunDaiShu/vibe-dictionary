@@ -1,0 +1,56 @@
+{
+  "slug": "stepper",
+  "question": "Signup runs over four screens. How does somebody tell which step they are on and whether they can still go back?",
+  "definition": "A stepper lays the stages of a flow out in order and marks which one is current, which are finished and which have not started.",
+  "example": "A four step setup flow with a stepper across the top: the two finished steps carry a tick and a clickable label, the current one is highlighted and reads Step 3 of 4, and the last one is greyed out and does not respond. Clicking a finished step goes back to it; clicking an unstarted step only says to finish the current one first.",
+  "summary": "Four states, kept distinct: finished steps are clickable, the current one says which number it is, unstarted ones refuse to skip, and narrow screens fold the row into a list.",
+  "prompts": {
+    "vague": "Just put some circles in a row at the top with a line between them. You can see how far along you are from that, right?",
+    "precise": "Goal: build a stepper for a four step setup flow. Boundaries: navigation and state display only; the step forms themselves stay untouched; six steps at most. Acceptance: the current step is named in words and not by colour alone; finished steps are clickable and unstarted ones cannot be skipped; a screen reader announces which step of how many; narrow screens fold to a vertical list that still reads."
+  },
+  "points": [
+    {
+      "title": "The current step needs words",
+      "body": "A row where position is carried only by shade leaves out everyone who cannot separate the shades, and it also gives a screen reader nothing to announce. Print the position instead: Step 3 of 4, plus a filled dot or a heavier weight so sighted users get the same information twice. The cost is one line of text, and what it buys is a reader who knows how much is left before they start filling in the third form."
+    },
+    {
+      "title": "Finished steps stay clickable",
+      "body": "A mistyped phone number followed by a flow that only moves forward leaves one way out: start over. Keeping completed steps clickable gives the correction path, and greying out the ones that have not started keeps people from jumping past a required field and handing the back end an incomplete record. The distinction is worth stating out loud in the code, because a stepper where everything looks the same also behaves the same, and that behaviour is the one that produces either dead ends or missing data."
+    },
+    {
+      "title": "Narrow screens fold to a list",
+      "body": "Four circles with labels in a row at 360 pixels wide collapse into overlapping fragments with the text cut off, and horizontal scrolling to read a status is a poor trade. Turn the row into a vertical list instead, one step per line with its state written beside the name, and the whole thing stays readable at any width. Reach for sideways scrolling only after the list has been ruled out, because a stepper is read far more often than it is operated."
+    }
+  ],
+  "flow": {
+    "title": "The four states of one stepper",
+    "steps": [
+      {
+        "label": "Finished",
+        "caption": "A tick, and a label that still responds to a click."
+      },
+      {
+        "label": "Current",
+        "caption": "Highlighted, and spelled out as Step 3 of 4."
+      },
+      {
+        "label": "Not started",
+        "caption": "Greyed out and not clickable, so nothing gets skipped."
+      },
+      {
+        "label": "Narrow screen",
+        "caption": "The row becomes a list, one step per line with its state."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does the current step most need that it usually lacks?",
+    "options": [
+      "Words that name the step and the total",
+      "A brighter highlight colour",
+      "A larger dot on the current step"
+    ],
+    "answer": 0,
+    "explain": "'Words that name the step and the total' is the only one that works for everybody: it survives colour blindness, a small screen, and a screen reader reading the flow out loud. 'A brighter highlight colour' adds contrast against the other steps but still depends on the reader separating hues, so the information stays on one channel. 'A larger dot on the current step' has the same problem in a different dimension, since size is another thing you have to see. Step 3 of 4 is a sentence, and a sentence needs no interpretation."
+  }
+}

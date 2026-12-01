@@ -1,0 +1,56 @@
+{
+  "slug": "race-condition-ui",
+  "question": "Switch filters quickly enough and the list shows the previous filter's results. Why?",
+  "definition": "A UI race condition is an earlier request coming back after a later one and overwriting the result that arrived first.",
+  "example": "Two requests are in flight at once, and the one that returns first is not necessarily the one that was asked for last. A minimal reproduction: give the fake response for category one a 300 millisecond delay and the one for category two 80 milliseconds, fire both at time zero, and render whichever comes back. Run it and the order is category two then category one, so the screen settles on category one, while the last thing the user picked was category two. The race is not an occasional bug; it is the guaranteed outcome of last writer wins.",
+  "summary": "Responses arrive out of order, and requests being too frequent is a different problem. Number each request and render only the newest, or abort the previous one instead of politely ignoring it.",
+  "prompts": {
+    "vague": "When users click through the categories fast, the list often shows the wrong content.",
+    "precise": "Goal: make the screen accept only the result of the latest request. Boundaries: this one list only; no API changes; the loading state stays. Acceptance: explain how the race happens; give two ways to defend against it; state why debouncing alone is not enough."
+  },
+  "points": [
+    {
+      "title": "Debouncing solves a different problem",
+      "body": "Debouncing merges a burst of input into one request, so it reduces how many requests are made. The race is about the requests already on the wire and the order their responses land in. Widen the debounce window to 800 milliseconds and two deliberate clicks a second apart still put two requests in flight, and the slower one still lands last and still overwrites. Only a sequence number or a cancellation changes who is allowed to write the screen."
+    },
+    {
+      "title": "Number the request and compare",
+      "body": "Reproduce and verify with the same trick: throttle the network to Slow 3G, click two different filters in quick succession. Without a counter, the second result flashes and is then covered by the first. With a counter, the screen stops at the second, and the stale response leaves one line in the console saying it was discarded. Keep that line: after release, the first question about a wrong list is whether the guard is discarding or whether something is still writing."
+    },
+    {
+      "title": "Aborting costs less than discarding",
+      "body": "Discarding alone gives a correct-looking screen and pays elsewhere. The old request has already left, so the server still runs the query and the bandwidth is still spent, and if that endpoint writes, the side effect has already happened. An AbortController passed into the request carries the signal; fire it as soon as a new filter is chosen and the connection closes instead of finishing. The expensive version of this is the export or report endpoint, where three quick clicks on different filters leave the backend running three large queries whose first two results nobody will ever read."
+    }
+  ],
+  "flow": {
+    "title": "Two requests, one screen, wrong order",
+    "steps": [
+      {
+        "label": "Request A leaves",
+        "caption": "The user picks category one."
+      },
+      {
+        "label": "Request B leaves",
+        "caption": "The user changes their mind and picks category two."
+      },
+      {
+        "label": "B returns first",
+        "caption": "The list renders category two, which is what was asked for."
+      },
+      {
+        "label": "A returns last",
+        "caption": "It overwrites the list with category one, and the user sees the wrong data."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Debouncing is in place and the list still ends up on the previous filter. Why?",
+    "options": [
+      "Debouncing quietly caches the previous response",
+      "The debounce window is set too short to help",
+      "Debouncing reduces request count; a slow request still lands late"
+    ],
+    "answer": 2,
+    "explain": "The count of requests and the order of responses are separate problems, and only the second one decides what the screen shows. \"Debouncing quietly caches the previous response\" mixes two mechanisms: the browser cache is keyed on URL and cache headers, and a cache hit would make a response arrive sooner, not later. \"The debounce window is set too short to help\" treats the window length as the cure, but a longer window only lowers the chance of overlap; two clicks outside it still leave both requests in flight."
+  }
+}

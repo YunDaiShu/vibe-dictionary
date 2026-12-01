@@ -1,0 +1,56 @@
+{
+  "slug": "data-migration-rollback",
+  "question": "We changed the schema and moved the data, and now the release has to roll back. What happens to the data?",
+  "definition": "A data migration rollback returns the data to the state it held before the migration ran, which is possible for some kinds of change and not others.",
+  "example": "Run it in node:sqlite and the word rollback loses some of its confidence. A three-row table sums to 1173.5; add a column, write into it, drop that column again, and the sum is still 1173.5. Now drop the existing amount column instead and add it back: the structure returns and three rows are still in the table, but the sum reports null, because the values were erased when the column went and reconstructing the shape does not put them back.",
+  "summary": "What a migration adds can be taken away again, what it deletes cannot come back. Sort the migration into addition or subtraction before writing any rollback step, since subtraction is a restore from a backup and nothing else.",
+  "prompts": {
+    "vague": "The new release needs to roll back, but the schema changed on the way out. Will rolling the code back damage the data?",
+    "precise": "Goal: make both the code rollback and the data rollback possible for one table. Boundaries: this table only, no business logic changes, one rehearsal before anything reaches production. Acceptance: name which migrations cannot be reversed; give the order of backup and replay; demonstrate one end-to-end rollback rehearsal with its numbers."
+  },
+  "points": [
+    {
+      "title": "Subtraction does not reverse",
+      "body": "Whether a rollback exists at all follows from whether the migration added or removed. SQLite states its own rule plainly: the DROP COLUMN command removes the named column from the table, and rewrites its content to purge the data associated with that column. Adding a column, adding an index, or creating a new table and writing to both all leave the old data in place, so undoing them is a matter of deleting what was added. Dropping a column, narrowing a type or merging duplicate rows can only be answered by a backup, because the script has nothing left to work from. The first review question therefore is not how to roll this back, but which kind of change it is."
+    },
+    {
+      "title": "Stop the writes before restoring",
+      "body": "A restore that runs while traffic keeps writing is the hardest class of incident to diagnose. Halfway through, the table holds part old data and part new, and when the restore finishes the row count looks plausible, the sums do not match, and no error was logged anywhere. The order is fixed: close the write path first, by queueing writes or answering with a maintenance state rather than by stopping the application, then restore, then compare. That last comparison only means something while nothing new is landing, which is why the three steps cannot be reordered or overlapped to save a few minutes."
+    },
+    {
+      "title": "Rehearse, and write down numbers",
+      "body": "The output of a rehearsal is not a green run, it is a set of numbers: how long writes were stopped, which point in time the restore reached, and the row counts with the sum of a key column afterwards. Record them with the release, because during the real incident those numbers are the only evidence that the restore is finished rather than merely still running. Include the worst case in the rehearsal, restoring from the oldest backup available and asking whether the business accepts being sent back that far. If it does not, the backup schedule is what needs changing, not the rollback script."
+    }
+  ],
+  "flow": {
+    "title": "Who goes first when code and data both move",
+    "steps": [
+      {
+        "label": "Back up before touching anything",
+        "caption": "A snapshot of the structure and the rows, together."
+      },
+      {
+        "label": "Split the migration",
+        "caption": "Mark which steps add and which subtract; only one half reverses."
+      },
+      {
+        "label": "Close the write path",
+        "caption": "Queue the writes or answer in maintenance mode before restoring."
+      },
+      {
+        "label": "Restore, then compare",
+        "caption": "Row counts and key sums, checked before traffic returns."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which migration is hardest to undo with a script?",
+    "options": [
+      "Adding a few nullable columns to a table",
+      "Dropping a column whose values are now gone",
+      "Adding a couple of indexes to a large table"
+    ],
+    "answer": 1,
+    "explain": "Adding a few nullable columns to a table confuses a structural change with a data one: an empty column holds nothing, so rolling it back is dropping it again, and both the old and the new code can tolerate its presence or its absence. Adding a couple of indexes to a large table is lighter still, since dropping an index costs nothing in data and only gives back some query speed. A dropped column is the loss that a script cannot repair: the statement purges the values as it removes the column, so the shape can be recreated while the numbers cannot, and the only record left is the backup from before."
+  }
+}

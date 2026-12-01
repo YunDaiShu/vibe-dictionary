@@ -1,0 +1,60 @@
+{
+  "slug": "transfer-list",
+  "question": "Granting permissions one row at a time takes forever. Is the two-pane picker worth building?",
+  "definition": "A transfer list moves items between two side-by-side panes with arrow buttons, so chosen and unchosen stay visible at once.",
+  "example": "A permissions page puts 18 unawarded permissions in the left pane and the 4 already granted in the right. Tick three on the left and press the arrow: the three leave the left pane together and the right pane takes them in alphabetical order. A search field sits above each pane, and the footer under the right pane reads 4 granted.",
+  "summary": "Arrows stay disabled until something is ticked, the tick clears after every move, and each pane carries its own search field.",
+  "prompts": {
+    "vague": "The permission page is a long list of checkboxes and people keep losing their place. Could we make it two columns with arrows between them?",
+    "precise": "Goal: one screen that moves permissions between an unawarded pane and a granted pane in batches. Boundaries: this page only, existing permission names unchanged, no drag and drop; the move is confirmed in place. Acceptance: both arrows are disabled at zero ticks, a move clears the ticks and announces how many went across, each pane has a search field, and the arrow buttons are reachable and operable from the keyboard."
+  },
+  "points": [
+    {
+      "title": "A dead arrow looks broken",
+      "body": "An arrow that stays clickable with nothing ticked invites a click that does nothing, and a click that does nothing reads as a network problem or a bug rather than as a missing step. Disable it at zero selections and put the next action in words beside the control. One disabled state removes a whole round of confusion, and it costs a single condition in the render."
+    },
+    {
+      "title": "Clear the tick after every move",
+      "body": "If the ticks survive the move, the next arrow press sends the same three items straight back, and the pane quietly becomes a toy. Clear the selection once the items land and announce the outcome, so the reader knows how many went across without counting rows. The state on screen then matches the state in the data, which is what makes the next click predictable."
+    },
+    {
+      "title": "Both panes need a search field",
+      "body": "The granted pane is the one that grows, and by the time it holds forty entries, pulling one back means scanning it row by row. A search field above each pane pays for itself at twenty items, and the cost is one input per side. Long forms are where it shows most: the reader types four letters instead of dragging the scrollbar through names in an order they did not choose."
+    }
+  ],
+  "flow": {
+    "title": "One batch, from tick to announcement",
+    "steps": [
+      {
+        "label": "Tick the items",
+        "caption": "The arrow enables as soon as the count leaves zero."
+      },
+      {
+        "label": "Press the arrow",
+        "caption": "The ticked items leave one pane and arrive in the other in one move."
+      },
+      {
+        "label": "Clear the ticks",
+        "caption": "The selection resets, so the next press cannot send them back."
+      },
+      {
+        "label": "Announce the count",
+        "caption": "A live message says how many were granted, and the footer count follows."
+      },
+      {
+        "label": "Search to undo",
+        "caption": "A search field on each side finds the row to move back without scrolling."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three permissions have just moved to the granted pane. What should happen to the tick boxes?",
+    "options": [
+      "Clear the ticks and announce that three items moved",
+      "Keep the ticks so the same three can be moved back",
+      "Keep the ticks and disable both arrows"
+    ],
+    "answer": 0,
+    "explain": "A selection describes what the next click will act on, and once the items have crossed they are no longer candidates on that side, so the ticks go with them and the count is announced. \"Keep the ticks so the same three can be moved back\" sounds convenient until the next arrow press sends them straight back and the reader has to decide whether they misclicked. \"Keep the ticks and disable both arrows\" hides the leftover selection behind a dead control, so the same accidental bounce returns as soon as anything else is ticked."
+  }
+}

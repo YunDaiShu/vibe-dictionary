@@ -1,0 +1,56 @@
+{
+  "slug": "table-of-contents",
+  "question": "That column of links beside a long article, how do you keep it following me as I read?",
+  "definition": "A table of contents lists the headings on one page, highlights the section you are in as you scroll, and jumps to any of them on click.",
+  "example": "An eight thousand word article lists six second-level headings down the right side. Scroll into the third section and that row goes bold and grows a bar on its left edge. Click any row and the page glides to the heading, stopping 72 pixels above it so a sticky bar cannot cut the first line off.",
+  "summary": "Generated from the headings rather than typed by hand, highlighted as you scroll, landing clear of the sticky header, folded away on narrow screens, and usable with scripting off.",
+  "prompts": {
+    "vague": "Our long articles could really use one of those side menus that shows where you are, can you add that?",
+    "precise": "Goal: a table of contents built from the headings of the article. Boundaries: this article template only, no change to the headline or body styles, no new dependency; it has to work with scripting disabled. Acceptance: confirm every heading appears with a working anchor, the current section is highlighted through a full scroll of the page, the landing position clears the sticky header, and checking on a 375 pixel wide viewport shows the list folded."
+  },
+  "points": [
+    {
+      "title": "Grow it from the headings",
+      "body": "A hand-typed list goes stale on the first edit, and the stale anchor is worse than a missing one: it sends the reader to the top of the page with no explanation. Generate both the list and the anchors from the headings at build time, and adding or removing a heading updates the list by itself. For anything long enough to need a contents list, this is the difference between a document that can be maintained for years and one that quietly rots."
+    },
+    {
+      "title": "The highlight has to keep up",
+      "body": "Reading the third section while the second row is still lit tells the reader that the article and the list disagree, and after two of those they stop trusting either. Work out the current section from an intersection observer or the scroll position, and leave about 20% of tolerance so two neighbouring sections do not fight over the boundary. Steady beats clever: one lit row, changing once per section."
+    },
+    {
+      "title": "The landing spot must not be underneath anything",
+      "body": "Click a row, scroll to the heading, and the first line the reader sees is the second paragraph, because the heading is now behind the sticky navigation. Give the jump 72 pixels of top offset, or put a scroll margin on the headings themselves, and the first line on screen is the one they asked for. The offset belongs with the sticky bar in the same stylesheet, otherwise the next redesign of the header breaks the contents list."
+    }
+  ],
+  "flow": {
+    "title": "One list, four pieces of behaviour",
+    "steps": [
+      {
+        "label": "Build from the headings",
+        "caption": "Not a second copy typed by hand, which would expire."
+      },
+      {
+        "label": "Follow the scroll",
+        "caption": "The row for the section on screen is the lit one."
+      },
+      {
+        "label": "Leave room at the top",
+        "caption": "The jump stops 72 pixels short of the heading."
+      },
+      {
+        "label": "Fold on narrow screens",
+        "caption": "A phone gets one collapsible line instead of a column."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Clicking a contents row lands with the heading hidden behind the sticky header. What fixes it properly?",
+    "options": [
+      "Give the headings a scroll margin equal to the header height",
+      "Remove the sticky header from long article pages",
+      "Ask the reader to scroll up a little after each jump"
+    ],
+    "answer": 0,
+    "explain": "scroll-margin-top is exactly the tool for this: it makes the scroll stop a fixed distance above the heading, so the heading and its first line both sit below the header. \"Remove the sticky header from long article pages\" throws away navigation the article needs, and on an eight thousand word page that is a bad trade. \"Ask the reader to scroll up a little after each jump\" hands a layout defect to the person reading and calls it a workaround, which every one of them pays for on every jump."
+  }
+}

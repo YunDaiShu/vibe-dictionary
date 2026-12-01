@@ -1,0 +1,56 @@
+{
+  "slug": "visually-hidden",
+  "question": "That line of text nobody can see but the screen reader has to say: how exactly do you hide it?",
+  "definition": "Visually hidden text is moved out of sight while staying in the accessibility tree, so a screen reader still reads it out.",
+  "example": "An icon button gets the line Open main menu, hidden by a one pixel clip: one pixel wide and tall, absolutely positioned, overflow hidden, clip set to zero. The screen reader announces it, the screen shows nothing, and using display none instead would remove the announcement along with the box.",
+  "summary": "Hide the pixels, keep the meaning: a one pixel clipped box takes no space in the layout, and whatever it carries still reaches assistive technology.",
+  "prompts": {
+    "vague": "I do not want that text on the screen, so display none should do it. The user cannot see it either way, right?",
+    "precise": "Goal: add screen reader text to an icon button. Boundaries: hidden text only; the icon and the layout stay as they are; hiding it must not disturb the page. Acceptance: the text stays in the accessibility tree and is announced; the hidden element takes no layout space and creates no scrollbar; it becomes visible when it receives focus; the tab order is unchanged."
+  },
+  "points": [
+    {
+      "title": "Hiding the pixels is not hiding the meaning",
+      "body": "display none and visibility hidden take an element out of the accessibility tree, so assistive technology never learns it exists and the sentence you wrote is worth nothing. What is wanted here is invisible but present, and the accessible way to get it is to shrink and clip rather than to remove. The two techniques share almost no code and produce opposite outcomes, which is why the choice is worth making deliberately instead of reaching for whichever property comes to mind first."
+    },
+    {
+      "title": "Out of the layout and out of the way of clicks",
+      "body": "A hidden element that still occupies its box leaves a gap of unexplained space beside the icon, and one that sits over a button takes the clicks meant for it. Absolute positioning plus a one pixel box plus a clip solves both at once: the element is out of the flow, so nothing is pushed, and its hit area is too small to matter. Do not reach for transparency instead, since an element that is merely transparent keeps every one of those problems and adds a click target nobody can see."
+    },
+    {
+      "title": "It has to come back when focused",
+      "body": "A skip link is visually hidden by default and must slide into view the moment it takes focus, or a keyboard user tabs onto a link that is nowhere on screen and has to guess. The reveal rule belongs next to the hiding rule, in the same file and on the same selector, so the pair moves together when either one is edited. Write it as a focus-visible rule that resets the position and removes the clip, and the pair is complete: hidden for the mouse, visible for the keyboard."
+    }
+  ],
+  "flow": {
+    "title": "Where hiding stops and removing starts",
+    "steps": [
+      {
+        "label": "Ask who the text is for",
+        "caption": "Written for a screen reader, or written for nobody at all."
+      },
+      {
+        "label": "Shrink and clip it",
+        "caption": "One pixel, absolute, overflow hidden, clip at zero."
+      },
+      {
+        "label": "Never display none",
+        "caption": "That removes the text from the accessibility tree as well."
+      },
+      {
+        "label": "Let focus reveal it",
+        "caption": "The skip link case: hidden until tabbed to, then fully visible."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "You add screen reader text to an icon button and hide it with display none. What happens?",
+    "options": [
+      "The screen reader cannot read it either, so nothing was gained",
+      "The screen reader still reads it, only the eye misses it",
+      "The text appears on the page after all"
+    ],
+    "answer": 0,
+    "explain": "'The screen reader cannot read it either, so nothing was gained' is the whole trap: display none takes the element out of the accessibility tree, so the label exists in the source and nowhere else. 'The screen reader still reads it, only the eye misses it' describes what clipping does, not what removal does, and the difference between the two techniques is the entire subject. 'The text appears on the page after all' is simply not what the property does, though it does show how easy it is to assume the wrong one of the two is in play."
+  }
+}

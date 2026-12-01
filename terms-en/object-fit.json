@@ -1,0 +1,56 @@
+{
+  "slug": "object-fit",
+  "question": "An image in a fixed box comes out squashed. Should it be cropped, or should it be letterboxed?",
+  "definition": "Object fit decides how an image scales and crops inside a fixed box: fill the box, show all of it, or stretch it to fit.",
+  "example": "A cover thumbnail is fixed at 16 by 9 and uses cover, so the image fills the frame and is cropped at the centre, which keeps a face intact. A product shot uses contain, shows the whole object and leaves the box colour at the sides, because a missing corner is exactly what a buyer will ask about. Fill is almost always wrong: the moment the ratio bends, the object stops looking like itself. The container carries aspect-ratio so the box has height before the file arrives.",
+  "summary": "Cover for atmosphere, contain for the whole object, fill left alone. Say which side the crop may take, and give the box its height up front so the text does not move when the image lands.",
+  "prompts": {
+    "vague": "Does an image not just scale when you put it in a box? Why is it squashed?",
+    "precise": "Goal: one fitting rule for covers and one for product shots. Boundaries: fitting and positioning only, box sizes stay; covers keep the 16 by 9 ratio. Acceptance: covers use cover and keep the key area inside the frame; product shots use contain with the box colour showing; nothing is stretched; the placeholder holds its height while the image loads."
+  },
+  "points": [
+    {
+      "title": "The job decides the fit",
+      "body": "A cover wants atmosphere, so cropping the edges costs nothing and filling the frame is the whole point. A product wants the object, and losing one corner starts a support thread, so a band of background colour at the sides is the better trade. Two rules for two jobs, set where the image type is defined, rather than one global setting that is wrong for half the images on the site."
+    },
+    {
+      "title": "Decide what the crop keeps",
+      "body": "A centred crop is a guess, and with a subject off to one side the guess cuts off half a face. Setting a focal position, or choosing the frame when the image is uploaded, fixes what arithmetic cannot: no algorithm reliably knows which pixels matter. It is one property on the image, and it is the difference between a thumbnail that works for every subject and one that only works for the ones that happened to be centred."
+    },
+    {
+      "title": "Reserve the height",
+      "body": "With the ratio on the container, the box has its final height before the file has loaded, so nothing below it moves when the image paints. A background tint on that box turns the wait into a placeholder instead of a gap. Measuring it is straightforward: load the page on a slow connection and watch whether the paragraph underneath jumps, which is the same layout shift a reader experiences as the page rearranging itself under their thumb."
+    }
+  ],
+  "flow": {
+    "title": "Choosing between the three fits",
+    "steps": [
+      {
+        "label": "cover fills",
+        "caption": "Crops to keep the ratio; the usual choice for covers."
+      },
+      {
+        "label": "contain shows all",
+        "caption": "Letterboxes and keeps the whole object; the usual choice for products."
+      },
+      {
+        "label": "fill stretches",
+        "caption": "Bends the ratio, and is almost always the wrong answer."
+      },
+      {
+        "label": "Position and placeholder",
+        "caption": "Pick which side the crop takes, and hold the height while loading."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which fit keeps a product photo entirely visible?",
+    "options": [
+      "Contain, which letterboxes the sides",
+      "Cover, which fills the box by cropping",
+      "Fill, which stretches to every pixel"
+    ],
+    "answer": 0,
+    "explain": "Showing the whole object is the point of a product shot, so a band of background colour is cheaper than an object with a corner missing. \"Cover, which fills the box by cropping\" achieves a tidy frame by cutting the edges, and on a product image the cropped edge is usually part of what is being sold. \"Fill, which stretches to every pixel\" fills the box by bending the proportions, so the shape on screen is not the shape of the thing."
+  }
+}

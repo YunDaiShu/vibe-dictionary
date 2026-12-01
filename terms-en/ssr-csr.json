@@ -1,0 +1,56 @@
+{
+  "slug": "ssr-csr",
+  "question": "The first screen stays blank for two seconds. Do we have to move the whole app to server rendering?",
+  "definition": "Server-side rendering builds the HTML on the server, so the browser can paint the content before any script has run.",
+  "example": "Two versions of the same product page. The client-rendered one shows nothing on a weak connection, then the whole page grows in at once. The server-rendered one arrives with the title, the price and the stock line already in the HTML, the image slots still empty boxes, and the buttons unresponsive for a moment longer. The fast part is what the visitor can see; the working part comes later, and the two keep getting reported as a single number.",
+  "summary": "Server rendering moves the moment the page becomes visible, not the moment it becomes usable. The gap between those two is hydration, and that is where the complaints live.",
+  "prompts": {
+    "vague": "The homepage is blank for too long and someone said we need server rendering. Do the admin forms have to change as well?",
+    "precise": "Goal: get the body text of content pages into the HTML as it is delivered, and name the pages that are not worth changing. Boundaries: only content pages change how they render; leave the admin forms alone; no API changes. Acceptance: a fetched HTML response contains a phrase from the article; first visible paint measured before and after; time to interactive reported in the same table."
+  },
+  "points": [
+    {
+      "title": "One fetch tells you whether the text is there",
+      "body": "Measure the current response before touching the renderer. Fetch the page with curl, keeping redirects and compression on, then grep the body for a phrase that has to appear on that page and count the matches. Zero means the body text is assembled by script after the document lands. Anything above zero means the text was in the HTML all along and the blank screen came from somewhere else. The same fetch answers a second question for free, because crawlers and link previews receive exactly this response: if the body is empty for you, it is empty for them too."
+    },
+    {
+      "title": "Hydration is not free, and it fails in public",
+      "body": "The seconds before hydration finishes are the dangerous ones. The page looks complete, the visitor presses Submit, nothing happens, they press twice more, hydration completes and all three presses fire at once. One form, three submissions. This almost never reproduces on a fast laptop and reproduces every time on a low-end phone over a weak connection. So report two timestamps together: when the content became visible, and when the page started responding to input. A speed report with only the first number describes half of what the visitor experienced."
+    },
+    {
+      "title": "Content pages and tool pages have different budgets",
+      "body": "Articles, product pages, dictionary entries: the visitor came to read, and every millisecond before the text appears counts. An admin form is a handful of fields someone has to fill in regardless, so moving its rendering to the server buys very little while adding a second process that can fail and a new build step to maintain. The test is blunt. Does the first screen come from the database, and is that screen shared or crawled? Then the work pays for itself. Is the first screen an empty form? Then it does not."
+    }
+  ],
+  "flow": {
+    "title": "From request to a page you can click",
+    "steps": [
+      {
+        "label": "The browser asks",
+        "caption": "What arrives first decides what can be seen first."
+      },
+      {
+        "label": "The server assembles the HTML",
+        "caption": "Data is fetched and the document is returned complete."
+      },
+      {
+        "label": "The browser paints",
+        "caption": "Content is visible without waiting for the script."
+      },
+      {
+        "label": "The script takes over",
+        "caption": "Only after hydration does anything respond to a click."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A page moves from client rendering to server rendering. Which measurement improves?",
+    "options": [
+      "The time until the page can be clicked",
+      "The time until the content is on screen",
+      "The size of the script the browser downloads"
+    ],
+    "answer": 1,
+    "explain": "The gain is in when the content becomes visible: the HTML arrives with the text inside it, so the browser can paint before the script is fetched and executed. The time until the page can be clicked does not improve, because the same components still have to reach the browser and hydrate before anything reacts to input, and that part can get slower once the server does an extra render per request. The size of the script the browser downloads does not change either: same bundle, same components, only their position on the timeline moved."
+  }
+}

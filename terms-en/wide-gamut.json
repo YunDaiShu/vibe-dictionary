@@ -1,0 +1,56 @@
+{
+  "slug": "wide-gamut",
+  "question": "The brand green looks vivid on the studio display and washed out on the company laptop. Which of the two is wrong?",
+  "definition": "A wide gamut display renders saturated colours a standard gamut cannot, provided each colour states the space it was written for.",
+  "example": "The brand green is written twice: once as color(display-p3 0.11 0.82 0.35) for screens that can render it, and once as the sRGB hex that everything else falls back to. On the wide gamut display it is the second version that looks flat, because the same numbers are being mapped through a smaller space. Neither version shifts hue; the fallback is less saturated, which is a different failure from being wrong.",
+  "summary": "Declare the colour space, keep an sRGB fallback beside it, stay inside the gamut so nothing gets clipped, and look at both versions on real hardware.",
+  "prompts": {
+    "vague": "Just pick a more vivid hex value and the good screens will show it, surely?",
+    "precise": "Goal: wide gamut versions of the two colours that carry the brand. Boundaries: the primary and accent colours only, no site-wide palette migration. Acceptance: more saturated where the display supports it; an sRGB fallback that holds its hue; contrast passing on both kinds of screen; exported images matching what the page shows."
+  },
+  "points": [
+    {
+      "title": "Ask the screen first",
+      "body": "The same vivid green is bold on a display that covers the wider gamut and pulled back to the sRGB value everywhere else, so a design approved on one studio monitor can ship looking flat to most of its audience. Find out what the readers actually use before deciding how far to push, then check the result on an ordinary laptop as well as on the good screen. Approving a colour only on the best display in the building is how a brand palette earns a reputation for being dull."
+    },
+    {
+      "title": "The numbers need a space",
+      "body": "A set of numbers with no colour space is not a colour, and a hex value is read as sRGB by definition, which is why choosing a more vivid hex cannot reach past the sRGB wall. The color function states the space explicitly, so the browser knows to map the value through display-p3 instead of assuming the smaller one. Two declarations, one inside a gamut media query and one outside it, are the whole mechanism."
+    },
+    {
+      "title": "Out of gamut gets clipped",
+      "body": "Values beyond what the display can render are clipped at the boundary, and the clipped result is often less saturated than a neighbouring value that sat safely inside it. The failure is invisible in the source and obvious on screen, which is the kind of bug that survives review because everyone approved the numbers. Check each colour against the target gamut, keep the brand values inside it, and if a value is going to be clipped, know that before a screenshot tells you."
+    }
+  ],
+  "flow": {
+    "title": "Two declarations, one colour",
+    "steps": [
+      {
+        "label": "Check the hardware",
+        "caption": "Not every screen in the audience can render the wider gamut."
+      },
+      {
+        "label": "State the space",
+        "caption": "color(display-p3 ...) inside the query, the sRGB hex outside it."
+      },
+      {
+        "label": "Keep the fallback",
+        "caption": "The hex holds the hue; only the saturation steps down."
+      },
+      {
+        "label": "Verify on two screens",
+        "caption": "Compare the pair side by side, and check contrast in both."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What has to happen before a colour can look more vivid on a wide gamut screen?",
+    "options": [
+      "The hex value has to be pushed toward the pure hue",
+      "The palette needs more gradients to carry the colour",
+      "The value has to declare which colour space it is in"
+    ],
+    "answer": 2,
+    "explain": "The hex value has to be pushed toward the pure hue hits the same wall as before, since a hex value is interpreted as sRGB and the wider gamut is never consulted. The palette needs more gradients to carry the colour changes how the colour is used rather than how it is interpreted, so the vivid green stays out of reach. Declaring the space is what lets the browser map the numbers through the bigger gamut; without it the value is read as sRGB and the display is never asked for anything more."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "csp",
+  "question": "Does injected script have to run? Can the browser simply refuse it?",
+  "definition": "A content security policy limits which resources a page may load and run, and acts as a second gate against cross site scripting.",
+  "example": "The first version shipped on an old site was default-src 'self'. The fonts on the home page vanished, because they lived on another CDN. The analytics snippet was inline and got blocked. The next day support reported that the submit button did nothing, since that button carried an inline onclick which had been stopped along with the rest. Every refusal was printed in the console, and nobody had the console open.",
+  "summary": "A policy is an allowlist: anything not listed does not run. So observe first, tighten second, and keep the refusals flowing to somewhere you actually read.",
+  "prompts": {
+    "vague": "The security scan says we are missing a content security policy, so I added one line with default-src 'self' and shipped it.",
+    "precise": "Goal: put a source allowlist in front of the site and keep it observable. Boundaries: report only first; no changes to application code; the reporting endpoint stays until the log is clean. Acceptance: report only mode runs for a full release cycle and the blocked list reaches zero; once the real header is on, the page behaves exactly as before; refusals can be queried at the endpoint."
+  },
+  "points": [
+    {
+      "title": "Check the response header before believing anything",
+      "body": "Whether the policy is actually being sent is a question for curl rather than for a browser, because the browser will happily run a page with no header at all. Run curl -sSIL https://your-site/ | grep -i content-security-policy and read what comes back: a line means the header is arriving, silence means it is not, and silence has three usual causes. The policy was written into a front end template that no longer renders, a gateway overwrote the header on the way out, or it was attached to the HTML response and missed the error pages. Checking this first saves about half of the debugging that follows a change that appears to do nothing."
+    },
+    {
+      "title": "The order in which things break is fixed",
+      "body": "A policy that is too tight fails in a sequence you can predict: fonts go first, then stylesheets, then the buttons stop responding. The reason is the same each time, since an allowlist denies by default and everything unlisted is refused. With script-src set and no 'unsafe-inline', inline handlers are refused as well, so a button whose onclick attribute held its behaviour quietly stops doing it while still looking like a button. On screen this looks a lot like a slow network with assets still arriving, and the only thing that names the cause is the row of refusals in the console."
+    },
+    {
+      "title": "Two headers, one word apart, very different behaviour",
+      "body": "Content-Security-Policy and Content-Security-Policy-Report-Only are almost identical to read and opposite in effect: the first blocks and reports, the second only reports. That fixes the rollout order, because you collect for a release cycle or two under Report-Only, clear the list, and only then swap the header name. Mixing them up does not break the page, which is what makes it dangerous: the site is blocking traffic while everyone believes it is still in the observation phase, and the only evidence is a report nobody is reading."
+    }
+  ],
+  "flow": {
+    "title": "From reporting to blocking",
+    "steps": [
+      {
+        "label": "Report only",
+        "caption": "Watch what would be blocked without blocking any of it."
+      },
+      {
+        "label": "Tighten the default",
+        "caption": "Deny by default, then open one source at a time."
+      },
+      {
+        "label": "Stop inline script",
+        "caption": "Injected script stops executing, and so does any inline handler left in the markup."
+      },
+      {
+        "label": "Keep the reports",
+        "caption": "Send refusals to a collector; a console log is not monitoring."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Adding a content security policy to a legacy site: what is the first step?",
+    "options": [
+      "Allow same site scripts only, and switch reporting off while you are there",
+      "Start in report only mode and collect every source that would be blocked",
+      "Ship the strictest policy and fix whatever breaks"
+    ],
+    "answer": 1,
+    "explain": "'Start in report only mode and collect every source that would be blocked' turns the rollout into a list you can work through, which is the only way an old site becomes compliant without an outage. 'Ship the strictest policy and fix whatever breaks' uses production as the test bed: the inline scripts, third party tags and font hosts on a legacy site are always more varied than expected, so the first attempt takes out whole pages and the errors are scattered across consoles. 'Allow same site scripts only, and switch reporting off while you are there' gets the order wrong twice, blocking before the allowlist has converged and then discarding the record of what it damaged."
+  }
+}

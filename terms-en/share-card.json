@@ -1,0 +1,56 @@
+{
+  "slug": "share-card",
+  "question": "Every time someone forwards our mini program, the card in the group chat looks generic. How do we make it say something?",
+  "definition": "A share card is the title, picture and path a page hands back when it is forwarded; whatever you leave out falls back to a default.",
+  "example": "WeChat's documentation is specific about the fallback: if you do not set a forwarding image, it takes the current page, from the top, with a height of 80% of the screen width. Screen width is a variable, so the same page gives a differently shaped crop on a small phone and a large one. Three fields are yours to fill in: title, imageUrl and path, and any one you skip lands on its default.",
+  "summary": "The card shows what the page returns. Put a real sentence in the title, the information people need in the middle of the picture, and a source parameter on the path so shared visits can be told apart from direct ones.",
+  "prompts": {
+    "vague": "Our mini program forwards fine but the card looks like nothing, can you make it look nicer?",
+    "precise": "Goal: control what the forwarded card shows. Boundaries: only the share handler that returns the card fields, no change to the page layout or the mini program name; keep the existing image assets. Acceptance: confirm the title, imageUrl and path that get returned, show what the card looked like before, and demonstrate one forward from a group chat and one from a direct message carrying different source parameters on the landing page."
+  },
+  "points": [
+    {
+      "title": "A title that states the subject",
+      "body": "The default is the page name, or a placeholder along the lines of shared with you, so the reader has to guess what is behind the tap. A sentence that names the subject and how long it takes, such as saying what a cache actually does in 30 seconds, tells them what they are about to get. The difference is information rather than copywriting: one of them says only that a forward happened. The cheapest route is to take the heading already sitting on the page and trim it, not to write a second voice for the card."
+    },
+    {
+      "title": "The picture has a usable centre",
+      "body": "The documented default, taken from the top with a height of 80% of the screen width, is a tall crop of the top of the page. Once you supply an imageUrl, the area that actually gets used is decided downstream, and it is not necessarily the whole picture you drew. So the heading, the price, the number that matters goes in the middle of the frame. Corners are decoration; losing them costs nothing, losing the middle costs the click."
+    },
+    {
+      "title": "The path is where the measurement lives",
+      "body": "Put parameters on the path, for example /pages/detail/index?id=7&from=share, and then print the query on the landing page. Open the link once from a group and once from a single conversation and from should be sitting there both times. For the overall figure, group the analytics by from, so shared visits stop being counted as direct ones. Skip this and every arrival lands in one bucket, and nobody can say how many people sharing actually brought in."
+    }
+  ],
+  "flow": {
+    "title": "Four fields, in the order they change the card",
+    "steps": [
+      {
+        "label": "Title",
+        "caption": "One sentence about what this page is, not the default name."
+      },
+      {
+        "label": "Picture",
+        "caption": "Unset, the crop starts at the top and runs 80% of the screen width."
+      },
+      {
+        "label": "Path with parameters",
+        "caption": "Records who shared it, so the visits can be split later."
+      },
+      {
+        "label": "A share button",
+        "caption": "open-type=share is what fires onShareAppMessage at all."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What actually has to happen before a forwarded card can show your own title and picture?",
+    "options": [
+      "Set the mini program name to match the card title",
+      "Return title, imageUrl and path from onShareAppMessage",
+      "Add a title field to the page json configuration"
+    ],
+    "answer": 1,
+    "explain": "The card is built from the object onShareAppMessage returns, and those three fields map onto the three things on the card, so that handler is the whole mechanism. \"Add a title field to the page json configuration\" gets the object wrong: page json does carry navigationBarTitleText, but that key writes the line at the top of the screen inside the app, not the card in a chat. \"Set the mini program name to match the card title\" changes a different object again, since the program name is an account-level label and the card title comes from the page, so editing one moves nothing on the other."
+  }
+}

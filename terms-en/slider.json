@@ -1,0 +1,56 @@
+{
+  "slug": "slider",
+  "question": "Volume, brightness, a price range: how does someone who never touches a mouse adjust a continuous value?",
+  "definition": "A slider picks a value from a continuous range, either by dragging the thumb or by stepping with the keyboard.",
+  "example": "A volume slider runs from 0 to 100 and shows the current value, 42, in a bubble above the thumb. Arrow keys step, Home goes to the minimum, End to the maximum, and a screen reader announces the new number every time it changes. On a phone the finger covers the thumb, so the bubble has to sit above it; the step size follows the job, single steps for volume and whole numbers for a price range. Track, filled portion and thumb need enough contrast to be told apart, and the focus ring has to survive being looked at.",
+  "summary": "Three things make a slider more than a groove: the range is visible, the arrow keys work, and the value can be read out. The bubble serves the eye and the aria value serves everyone, Home and End cover the ends, and on touch the bubble moves above the finger.",
+  "prompts": {
+    "vague": "Can you add a slider so people can drag the size around? Nothing else needed.",
+    "precise": "Goal: implement a volume slider. Boundaries: range 0 to 100; adjustable from the keyboard; the current value readable by assistive tech; no new dependency. Acceptance: dragging and arrow keys both change the value; the value is announced as it changes; there is a visible indication of where the current value sits; track, fill and thumb pass contrast requirements."
+  },
+  "points": [
+    {
+      "title": "The keyboard contract is not optional",
+      "body": "Arrow keys step the value, Home jumps to the minimum and End to the maximum. MDN's slider role page names exactly this set: the value has to be updated when ArrowLeft, ArrowDown, ArrowRight, ArrowUp, Home and End are released, with PageDown and PageUp available as optional larger steps. A slider that only answers a pointer is closed to every keyboard user, and there is nothing else on the page carrying that range, so the control is simply gone for them."
+    },
+    {
+      "title": "The thumb's position is not the value",
+      "body": "A thumb two thirds along the track tells a sighted user roughly what the number is and tells a screen reader nothing at all. Expose it: aria-valuemin 0, aria-valuemax 100, aria-valuenow 42, updated on every step. The bubble is for people who can see it, the aria value is for everyone, and a slider that only has the bubble goes silent at the one moment the number matters most, which is while it is moving."
+    },
+    {
+      "title": "Show where the value landed",
+      "body": "Without numeric feedback a slider is adjusted by feel, and returning to a previous value means guessing. A bubble that follows the thumb, or a tick that the thumb settles onto, turns a gesture into a value. The cost is one element and a few lines of script; the alternative is a support conversation that begins with wanting the volume back where it was and having no way to get there."
+    }
+  ],
+  "flow": {
+    "title": "One trip through a value change",
+    "steps": [
+      {
+        "label": "See the range",
+        "caption": "Minimum and maximum are visible before anything is touched."
+      },
+      {
+        "label": "Adjust",
+        "caption": "Drag the thumb, or step with the arrow keys."
+      },
+      {
+        "label": "Read the value",
+        "caption": "The number is available while it moves, not only after release."
+      },
+      {
+        "label": "Settle",
+        "caption": "Letting go commits the value that the bubble was showing."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which keys send a slider straight to the ends of its range?",
+    "options": [
+      "PageUp and PageDown",
+      "Space and Enter",
+      "Home and End"
+    ],
+    "answer": 2,
+    "explain": "Home goes to the minimum and End to the maximum, and MDN's slider role page lists both keys among those that must update the value. \"PageUp and PageDown\" appear on that same page as optional keys that move the value by a larger amount, which is a step and not a jump to an end. \"Space and Enter\" belong to widgets that toggle or activate something, so on a slider with no such action they do nothing."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "scrim",
+  "question": "The grey layer behind a dialog: is there a rule for how dark it should be, or does anything go?",
+  "definition": "A scrim is the semi transparent layer under a floating surface, and it darkens the page so attention moves to that surface.",
+  "example": "An image lightbox uses a dark scrim at 0.72 opacity, and the page behind it is still recognisable in outline. A small card that only adds a note uses a light one at 0.32, or none at all, because dimming the whole page for that reads as having navigated somewhere else.",
+  "summary": "Two settings are enough: a dark scrim for anything that takes over the screen, a light one or none for a small surface, and the scrim itself should close what it covers.",
+  "prompts": {
+    "vague": "Just put a black layer behind the dialog. Everything dims anyway, so the exact value can hardly matter.",
+    "precise": "Goal: one set of scrim values for every floating surface. Boundaries: the scrim colour and opacity only; the surfaces themselves stay as they are; no more than two tiers. Acceptance: the lightbox takes the dark tier and the small card the light one or none; clicking the scrim closes the surface; the scrim sits below that surface in the stack; the dark theme has its own value."
+  },
+  "points": [
+    {
+      "title": "The opacity follows the weight of the surface",
+      "body": "What the scrim is doing is buying contrast for whatever sits on top of it, and how much contrast is needed depends on how much of the screen that surface has taken. A lightbox owns the whole view, so the page behind can go quite dark; a small card that only carries an extra sentence needs barely any dimming, and overdoing it suggests the page has been replaced. Two tiers cover the range: around 0.7 for something full screen, around 0.3 for something light, with a drawer sitting between them."
+    },
+    {
+      "title": "The surface has to separate from it",
+      "body": "A scrim does nothing on its own; it exists to make the surface above it stand out, so the pair has to be judged together. A dark scrim under a dark surface flattens the two into one another, and the dialog ends up looking like a hole in the page rather than a panel on top of it. Check the pair, not the value: the surface should be clearly lighter or clearly different in hue than the dimmed page around it, and that comparison is what the setting is for."
+    },
+    {
+      "title": "The scrim is a close button",
+      "body": "People click the dimmed area expecting the surface to go away, and that expectation is strong enough that ignoring it feels broken. Wire the click, and Escape alongside it, so the two fastest ways out both work; then return focus to whatever opened the surface, or the next Tab starts from the top of the document. A small cross in a corner is a third option rather than the only one, and on a full screen surface it is usually the slowest of the three to reach."
+    }
+  ],
+  "flow": {
+    "title": "Four things a scrim has to do",
+    "steps": [
+      {
+        "label": "Pick the tier",
+        "caption": "Dark for a lightbox, light or none for a small card."
+      },
+      {
+        "label": "Check the pair",
+        "caption": "The surface above has to read as clearly separate from the dimmed page."
+      },
+      {
+        "label": "Let it close the surface",
+        "caption": "A click on the scrim dismisses, and so does Escape."
+      },
+      {
+        "label": "Retune for the dark theme",
+        "caption": "A dark scrim over a dark page does very little."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What decides how opaque a scrim should be?",
+    "options": [
+      "The brightness of the screen",
+      "How much the overlay takes over the view",
+      "The page's main colour"
+    ],
+    "answer": 1,
+    "explain": "'How much the overlay takes over the view' is the relationship the scrim exists to express, so a full screen lightbox gets a dark layer and a small card gets almost none. 'The brightness of the screen' is a property of the display the reader happens to own, which no design decision can depend on and which the same page meets at every setting. 'The page's main colour' matters only as half of the contrast check, since what has to separate is the surface from its dimmed surroundings rather than the scrim from the page."
+  }
+}

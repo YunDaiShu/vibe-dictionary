@@ -1,0 +1,56 @@
+{
+  "slug": "deprecation",
+  "question": "An old endpoint still has callers, and deleting it would break them. How do you retire it without an incident?",
+  "definition": "A deprecation policy is the schedule for retiring an old interface: mark it, watch it, remove it.",
+  "example": "Mark the endpoint deprecated in the response header and name the replacement in the same breath, watch the call count per caller until it reaches zero, and only then delete it. The gap between the first step and the last is what gives callers time to move.",
+  "summary": "Mark it, tell the people who are actually calling it, watch real traffic rather than documentation, and delete once the count is zero or the announced date has arrived.",
+  "prompts": {
+    "vague": "Nobody is really using the old endpoint any more, can we just remove it?",
+    "precise": "Goal: retire one endpoint without breaking a live integration. Boundaries: one endpoint and its documentation, no change to the replacement endpoint and no change to the authentication scheme; no removal before the announced date. Acceptance: confirm the deprecation is visible in the response header and the docs with a replacement address, the caller list comes from logs rather than from memory, each remaining caller has been contacted, and checking the call count on the final day shows it at zero before anything is deleted."
+  },
+  "points": [
+    {
+      "title": "Marking and removing need a gap between them",
+      "body": "Marking something deprecated and deleting it the same day is the same as deleting it, minus the paperwork. The window in between is the only thing a caller can use, since reading the note is not the same as having time to ship the change. Three months is a common minimum, and it is not enough for an integration on an annual cycle, where the next release train may be most of a year away. Pick the date from the caller's schedule, not from yours."
+    },
+    {
+      "title": "Tell people, do not wait to be discovered",
+      "body": "A line about deprecation in the documentation is read by nearly nobody, because the people maintaining a working integration have no reason to be reading it again. Find the accounts still calling the endpoint in the logs, mail them with the replacement and a date, and put the same note where they will see it next. Reaching three callers directly is a morning of work and it is the only part of the policy that prevents a surprise."
+    },
+    {
+      "title": "Trust the logs, not the documentation",
+      "body": "A documentation page that says nobody calls the endpoint is usually a guess, and sometimes a guess from two years ago. Counting real traffic per account tells you whether the remaining few requests are a forgotten test script or a customer's nightly job, which are two very different deletions. Before the delete button, the evidence comes from the access log; the note in the docs is only a description of what the log is expected to show."
+    }
+  ],
+  "flow": {
+    "title": "The four stages of retiring an interface",
+    "steps": [
+      {
+        "label": "Mark it deprecated",
+        "caption": "Response header and documentation, both naming the replacement."
+      },
+      {
+        "label": "Watch the call count",
+        "caption": "Grouped by caller, so the stragglers have names."
+      },
+      {
+        "label": "Contact the callers",
+        "caption": "Mail and an in-app notice, with the migration and the date."
+      },
+      {
+        "label": "Remove on schedule",
+        "caption": "Delete when the count reaches zero or the date arrives."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When retiring an old endpoint, which move is the worst one?",
+    "options": [
+      "Counting calls per account before choosing a date",
+      "Deleting it and expecting the callers to notice by themselves",
+      "Marking it deprecated and telling the known callers first"
+    ],
+    "answer": 1,
+    "explain": "Deleting first puts every integration still running onto an error page that nobody warned them about, and they are the last people who could have known you were planning this. \"Counting calls per account before choosing a date\" is the slow but correct opening move, since it turns an opinion about who still uses the endpoint into a list. \"Marking it deprecated and telling the known callers first\" costs a release and a few emails, which is cheap against a customer discovering the outage from their own logs."
+  }
+}

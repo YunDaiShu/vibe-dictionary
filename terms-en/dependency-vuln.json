@@ -1,0 +1,60 @@
+{
+  "slug": "dependency-vuln",
+  "question": "The scanner flagged one of our packages. How do I read the advisory and find out whether we are actually affected?",
+  "definition": "A dependency vulnerability is a known defect in a third-party package, and every project that installs that package inherits it.",
+  "example": "Take a record that can be looked up. GHSA-35jh-r3h4-6jhm, also published as CVE-2021-23337, covers command injection in lodash: the affected range runs from introduced 0 to fixed 4.17.21, the severity is HIGH, and the vector is CVSS:3.1/AV:N/AC:L/PR:H/UI:N/S:U/C:H/I:H/A:H. The same record lists lodash-es and lodash-rails with fixed 4.17.21, while lodash.template carries last_affected 4.5.0, which means no fixed version exists and the package has to be dropped or replaced. That is the field set of one advisory, and reading it is what tells you whether your version sits inside the range.",
+  "summary": "An advisory is an introduced-to-fixed range. If the lockfile still pins the old version, the patch never reaches production.",
+  "prompts": {
+    "vague": "The dependency scanner is red again and somebody pasted the report into chat. Can we just bump everything to latest and close it out?",
+    "precise": "Goal: decide whether the code we deploy is inside the affected range of one advisory, and get the fix through CI. Boundaries: this advisory and this package only, no major version jumps, no changes to application code. Acceptance: the advisory's own range and fixed version quoted, the version actually installed read from the lockfile, the upgrade committed with the lockfile, CI installing with npm ci rather than npm install, and the scan rerun to show the finding gone."
+  },
+  "points": [
+    {
+      "title": "There are only three range shapes",
+      "body": "An advisory describes its range in one of three ways: introduced plus fixed, meaning affected from that version until the fix landed; introduced plus last_affected, meaning the upstream project never shipped a fix and the last bad version is named; and introduced alone, meaning nothing has been fixed at all. This record carries two of them at once, lodash at fixed 4.17.21 and lodash.template at last_affected 4.5.0, so whether a fix exists is a per-package question rather than a property of the advisory."
+    },
+    {
+      "title": "The lockfile decides what CI installs",
+      "body": "A range like ^4.17.20 in package.json looks as though it already covers 4.17.21, and the build does not read it that way: npm ci installs exactly what package-lock.json pins, so a lockfile sitting at 4.17.20 brings the unfixed version back with every build and the finding never clears. The reverse happens too, when a local npm install refreshes the lockfile and nobody commits it, leaving the server and the laptop on different trees. Commit the lockfile with the fix and install with npm ci."
+    },
+    {
+      "title": "Read the advisory, not the report",
+      "body": "One command returns the raw range without anyone interpreting a dashboard: curl -sSL https://api.osv.dev/v1/vulns/GHSA-35jh-r3h4-6jhm | grep -o '\"fixed\":\"[^\"]*\"' prints three lines reading \"fixed\":\"4.17.21\", one each for lodash, lodash-es and lodash-rails. Take that version number to the lockfile, find the version actually pinned, and the comparison answers the question. The scanner says which packages are flagged; the advisory says up to which version."
+    }
+  ],
+  "flow": {
+    "title": "From a red report to a closed finding",
+    "steps": [
+      {
+        "label": "Open the advisory",
+        "caption": "The record itself, not the summary line in the scanner."
+      },
+      {
+        "label": "Read the range",
+        "caption": "introduced to fixed, or introduced to last_affected, or introduced alone."
+      },
+      {
+        "label": "Check the lockfile",
+        "caption": "The pinned version is what CI installs, whatever package.json allows."
+      },
+      {
+        "label": "Upgrade and commit",
+        "caption": "The lockfile goes in with the version bump, and CI installs with npm ci."
+      },
+      {
+        "label": "Rerun the scan",
+        "caption": "The finding should disappear; if it does not, the build is on another tree."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "package.json says ^4.17.20 and the lockfile pins 4.17.20, while the advisory lists fixed 4.17.21. What has to happen for the patch to reach production?",
+    "options": [
+      "Update the lockfile and install with npm ci",
+      "Loosen the range in package.json to ^5",
+      "Nothing, since the range already allows 4.17.21"
+    ],
+    "answer": 0,
+    "explain": "Builds install what the lockfile pins, so that version has to move before anything changes on the server, and npm ci keeps local and remote trees identical. \"Loosen the range in package.json to ^5\" answers a patch-level problem with a major jump, which brings its own breaking changes and still leaves the lockfile deciding what is installed. \"Nothing, since the range already allows 4.17.21\" confuses permission with decision: the range says what would be acceptable, the lockfile says what is actually there."
+  }
+}

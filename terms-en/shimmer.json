@@ -1,0 +1,56 @@
+{
+  "slug": "shimmer",
+  "question": "That band of light sweeping across a skeleton screen: does it do anything besides look busy?",
+  "definition": "A shimmer sweeps a gradient highlight across skeleton placeholders, so the wait reads as loading rather than as missing content.",
+  "example": "While a list loads, eight grey placeholder rows are swept by a 1.6-second diagonal highlight. The direction is the same on every row and the brightness only moves within greyscale. When the data lands the placeholders fade out inside 200 milliseconds and the real rows take their place at exactly the same height.",
+  "summary": "Sweep only inside the placeholders, keep one direction, and size each placeholder like the content that will replace it. Past six seconds of waiting, offer a retry instead.",
+  "prompts": {
+    "vague": "The skeleton screen looks static, so let me put a moving light over the whole section.",
+    "precise": "Goal: signal loading with a shimmer and nothing else. Boundaries: placeholders only, no sweep across loaded text or images. Acceptance: the highlight is clipped to each placeholder; one direction per screen; placeholder geometry matches the real rows; the animation stops when data lands; reduced-motion preferences are honoured."
+  },
+  "points": [
+    {
+      "title": "Sweep inside the placeholders",
+      "body": "A highlight running over real content suggests those words are still loading, and the eye keeps waiting for text that is already final. Clip the sweep to the placeholder boxes with an overflow rule, and what stays visible says only one thing: these positions are waiting for data."
+    },
+    {
+      "title": "Placeholder size equals real size",
+      "body": "A 20-pixel skeleton row replaced by a 28-pixel row shifts the list at the moment of the swap and throws away the position the reader had just built. Copy the height, the gaps and the radii of the real content, and the replacement stops being noticeable, which is the only reason the skeleton was there."
+    },
+    {
+      "title": "Loading has to end somewhere",
+      "body": "A sweep that never stops leaves the user unable to tell loading from broken. Past six seconds, replace it with an explicit retry: that is more honest than an endless animation, and it gives the user something to do instead of something to watch."
+    }
+  ],
+  "flow": {
+    "title": "A shimmer that means something",
+    "steps": [
+      {
+        "label": "Placeholders only",
+        "caption": "Never let the sweep cross real content."
+      },
+      {
+        "label": "One direction",
+        "caption": "A single sweep angle per screen."
+      },
+      {
+        "label": "Slow enough to read",
+        "caption": "About a second and a half per pass."
+      },
+      {
+        "label": "Give it an end",
+        "caption": "A long wait turns into a retry."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which constraint matters most for a skeleton shimmer?",
+    "options": [
+      "The sweep should be as fast as possible",
+      "Each placeholder matches the size of the real content",
+      "Every placeholder gets a colour of its own"
+    ],
+    "answer": 1,
+    "explain": "\"The sweep should be as fast as possible\" optimises the part that already works: speed changes how the wait feels, while a placeholder of the wrong size changes the page under the reader when the data arrives. \"Every placeholder gets a colour of its own\" adds decoration to a surface whose job is to be ignored, and colour is the first thing a high-contrast or reduced-motion user does not get. Matching the geometry is what makes the swap invisible, and an invisible swap is the entire promise of a skeleton."
+  }
+}

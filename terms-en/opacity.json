@@ -1,0 +1,56 @@
+{
+  "slug": "opacity",
+  "question": "Disabled buttons fade out with opacity, so why do some of them end up with a label nobody can read?",
+  "definition": "Opacity is how transparent a whole element is, on a scale from 0 to 1.",
+  "example": "A disabled button at opacity 0.45 still carries a label that can be read, a modal scrim at 0.5 dims the page while its outline stays visible, and a decorative wash at 0.08 tints without competing for attention. Three steps written into variables, and nobody has to invent a fourth decimal in the middle of a screen at the end of a sprint.",
+  "summary": "Disabled still has to be readable, transparency of a background belongs in the colour rather than the element, and a scrim should darken without removing the page. Transparent is the method; readable is the floor.",
+  "prompts": {
+    "vague": "Make the disabled button greyer but keep the text readable, that is all I need.",
+    "precise": "Goal: define a small opacity scale and use it. Boundaries: transparency only, three steps, no library. Acceptance: disabled labels remain readable, the scrim leaves the page recognisable, transparent backgrounds never make the text on them transparent, and every pair that gets stacked is rechecked for contrast rather than assumed."
+  },
+  "points": [
+    {
+      "title": "Disabled still has to be read",
+      "body": "At opacity 0.45 a disabled button keeps a label the reader can make out, and anything lower turns it into a grey block whose words are lost. That matters because a disabled control is usually telling the reader what they are missing and how to become eligible for it, so hiding the label removes the only explanation on the screen. The state is meant to say unavailable, not to erase the thing that is unavailable."
+    },
+    {
+      "title": "A transparent background is a colour",
+      "body": "Making a panel slightly see-through is a job for an rgba background, not for lowering the whole element, because opacity applies to everything inside it at once. Drop the element and the text fades along with the fill, which is the most common way a card ends up unreadable while still looking deliberate in the design file. Looking at the computed result once, with the text on top, catches it immediately."
+    },
+    {
+      "title": "A scrim must not block orientation",
+      "body": "Around 0.5 is enough for a modal scrim: the page behind darkens and its outline stays visible, so the reader can still tell where they are and that the dialog is temporary. A fully black overlay reads as a page that has gone away, and the reader loses the sense of place that makes closing the dialog feel safe. When the contrast of the text over a scrim comes out too low, darken the underlying colour rather than stacking more opacity on top of it."
+    }
+  ],
+  "flow": {
+    "title": "Choosing an opacity, and checking it",
+    "steps": [
+      {
+        "label": "Set the steps",
+        "caption": "Disabled, scrim and decoration, one value each."
+      },
+      {
+        "label": "Apply by role",
+        "caption": "Each case takes the step it was named for."
+      },
+      {
+        "label": "Check the text",
+        "caption": "Measure the label against what actually sits behind it."
+      },
+      {
+        "label": "Fix with colour",
+        "caption": "Too low means a darker base, not more transparency."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A disabled button needs to look greyed out. What is the right way to do it?",
+    "options": [
+      "Set the whole element to opacity 0.2",
+      "Grey the fill or use rgba and keep the label",
+      "Add a pulse so the state is obvious"
+    ],
+    "answer": 1,
+    "explain": "The state has to read as unavailable while the words stay legible, and colouring the fill leaves the text at full strength, which is exactly the split needed. 'Set the whole element to opacity 0.2' takes the label down with the background and produces a block that cannot be read, so the reader loses the explanation of why the control is off. 'Add a pulse so the state is obvious' adds motion to a control that cannot be used, which pulls attention toward the one thing on the screen that will not respond."
+  }
+}

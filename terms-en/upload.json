@@ -1,0 +1,56 @@
+{
+  "slug": "upload",
+  "question": "Someone dropped a file onto the page. How do I tell them whether it went, how far it got, and what to do when it fails?",
+  "definition": "An upload control sends a local file to a server, and owes the reader validation, real progress and a failure they can act on.",
+  "example": "A file lands in the drop zone and the panel shows its name, its size and a bar that advances with the bytes the server has accepted. When the request finishes the row turns into a confirmed state with the file name still visible; when it fails the same row stays where it is, with the reason and a retry button, so nobody has to open a file picker and find the same document a second time.",
+  "summary": "Check the file before the bytes leave, drive the bar from bytes rather than stages, and keep a failed file on screen with a retry, because choosing the file is the part the user has already paid for.",
+  "prompts": {
+    "vague": "Add an upload button to this form, whatever is quickest. As long as files can get up there it is fine.",
+    "precise": "Goal: a single-file image upload control. Boundaries: one file at a time, validate type and size, no resumable transfer, no drag-and-drop reordering. Acceptance: both dragging and clicking open a picker; the file is checked the moment it is chosen and a readable error appears; progress tracks the transfer; a failed attempt can be retried without choosing again; success is confirmed on screen."
+  },
+  "points": [
+    {
+      "title": "Check before the bytes leave",
+      "body": "Type and size are known the moment the file is chosen, so there is no reason to spend the reader's bandwidth and then report a problem. A wrong format or a file past the limit should come back in the same second the picker closes, with the actual limit in the message rather than a sentence about invalid input. That client-side check exists for speed and nothing else; the server has to repeat both checks against the same rules, because the request can arrive from anywhere and the handler cannot assume a form produced it. Two checks, one for the person and one for the data."
+    },
+    {
+      "title": "Progress has to come from bytes",
+      "body": "The bar should be a fraction of bytes transferred over bytes expected, which is what the transfer actually reports as it moves. Progress assembled from named stages, or animated on a timer and then parked near the end, produces the bar that sits at ninety-nine percent while the request is still open, and the reader responds by reloading the page or sending the file again. Honest byte progress also makes the slow case legible: if the rate falls, the bar falls with it, and the reader can decide to wait rather than guess whether the page has died."
+    },
+    {
+      "title": "A failure has to be retryable",
+      "body": "Transfers fail on flaky connections constantly, and that is a normal outcome rather than an exceptional one. What makes it expensive is throwing the work away: clearing the control on failure forces the reader to remember the folder, find the file and pick it again, and the second attempt may well fail in the same place. Keep the failed item in place with its name, the reason and a retry action, so a retry costs one click. Reaching for a new file is still possible, but it becomes a choice rather than the only road left."
+    }
+  ],
+  "flow": {
+    "title": "One file's trip through the control",
+    "steps": [
+      {
+        "label": "Choose",
+        "caption": "A click opens a picker, a drop puts the file in the same queue."
+      },
+      {
+        "label": "Check",
+        "caption": "Type and size are judged before any byte is sent."
+      },
+      {
+        "label": "Send",
+        "caption": "The bar follows the transfer and the control locks against a second submit."
+      },
+      {
+        "label": "Settle",
+        "caption": "Confirmed on success, kept with a reason and a retry on failure."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A transfer dies halfway through. What does the control owe the person who chose that file?",
+    "options": [
+      "The same file, still listed, with the reason and a retry",
+      "An empty drop zone, so the next attempt starts from clean",
+      "An error message alone, with no way to send that file again"
+    ],
+    "answer": 0,
+    "explain": "An empty drop zone, so the next attempt starts from clean, doubles the cost of a failure: the reader has to remember where the file lived and pick it again, and a flaky connection will often fail at the same point a second time. An error message alone, with no way to send that file again, leaves the reader holding a diagnosis with no action attached, which turns a retry into a support request. Keeping the file listed with the reason and a retry respects the work already done and makes the recovery a single click instead of a search."
+  }
+}

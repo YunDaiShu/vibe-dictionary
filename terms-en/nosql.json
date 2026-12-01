@@ -1,0 +1,56 @@
+{
+  "slug": "nosql",
+  "question": "The fields on this product change every few weeks and each change means a migration. Is there a storage shape that minds less?",
+  "definition": "A document database keeps each record as one whole document, so the fields can differ from one document to the next.",
+  "example": "The same product in two shapes. Relational: a product table, a spec table and an image table, so a new field lands as a migration on one of them and a detail page joins three times. Document: one record carrying the specs and the image references inline, where the new field is simply written, older documents keep reading with the field absent, and the code handles the missing value instead of trusting a schema.",
+  "summary": "Flexible fields are bought with the constraints given up; embed what is read together and will not grow without limit, and keep the fields that must change together inside one document.",
+  "prompts": {
+    "vague": "Our product fields get added all the time and every change is another migration. Can we store this differently and stop paying for that?",
+    "precise": "Goal: decide whether this entity belongs in a document store. Boundaries: one kind of entity only, no full data migration, a dual-write check before anything is switched. Acceptance: name what flexible structure costs; give the rule for embedding versus referencing; state the limits on transactions and cross-entity queries."
+  },
+  "points": [
+    {
+      "title": "Flexibility is paid for with constraints",
+      "body": "Line the two models up on the same table and the trade becomes concrete. Adding a field: the relational side needs a migration, the document side just writes it. Asking a question across entities: the relational side returns it with one join, the document side assembles it in application code from two or three reads. Constraints: the relational side has foreign keys and not-null columns working on its own, the document side relies on code that has to be written and maintained. Two of those favour documents, and the one that does not is the one about not storing wrong data, where the complexity does not vanish but moves into the application."
+    },
+    {
+      "title": "Embed or reference, by arithmetic",
+      "body": "The embedding decision can be bounded rather than argued. A document is capped at 16 mebibytes, in MongoDB's own wording; at 200 bytes per image record that ceiling is 83,886 records, before the same document also holds the specs, the description and the SKU list. Every write also rewrites the whole document, so a document that keeps growing pays amplification on each save. Two rules follow: small data that is always read together goes inside the document, and data that changes independently or grows without a limit gets its own record with a reference held here."
+    },
+    {
+      "title": "The transaction boundary is narrower",
+      "body": "A concrete failure makes the constraint visible. Checkout writes the order document, then decrements stock, and the second call times out: the order exists, the stock was never taken, and the same item can be sold again while the customer already has a confirmation. In a relational store that is what a transaction is for. Here the design has to confirm that the deployment supports multi-document transactions before relying on that, or arrange for the fields that must change together to live in one document. The merge saved during design is usually repaid with interest during one bad timeout."
+    }
+  ],
+  "flow": {
+    "title": "One product stored two ways",
+    "steps": [
+      {
+        "label": "Relational splits it up",
+        "caption": "Product, specs and images in three tables, joined to assemble a page."
+      },
+      {
+        "label": "Document keeps it whole",
+        "caption": "One record reads back in a single round trip."
+      },
+      {
+        "label": "A new field arrives",
+        "caption": "A plain write here, a migration there; old documents simply lack it."
+      },
+      {
+        "label": "A question crosses entities",
+        "caption": "Application code assembles what a join would have returned."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the real cost of moving this entity onto a document store?",
+    "options": [
+      "Indexes stop working, so every query scans the collection",
+      "Writes get slower, because each change rewrites a whole document",
+      "Structure and cross-entity joins move into application code"
+    ],
+    "answer": 2,
+    "explain": "Indexes stop working, so every query scans the collection is not what a document store does: single-field, compound and multi-key indexes all exist there, and query plans can be inspected. Writes get slower, because each change rewrites a whole document is half a fact, since the rewrite is real and is the reason to embed sparingly, but it touches one document with no cross-table round trip, so calling the whole write path slower misplaces the cost. What actually leaves the database is the constraint work, and from then on the joins and the validation are code that someone has to own."
+  }
+}

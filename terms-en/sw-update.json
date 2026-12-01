@@ -1,0 +1,60 @@
+{
+  "slug": "sw-update",
+  "question": "A new build is live, but visitors who had the app open still get the old page. What is holding the update back?",
+  "definition": "An update that installs and then waits, because a new Service Worker never steps in front of a page an older one still controls.",
+  "example": "Deploy a changed service worker, reload your own tab, and the new code runs. A visitor who opened the site before the deploy gets nothing. The install completed and then the worker stopped, because it is not allowed to take over a page that an older worker is controlling. MDN describes registration.waiting as a worker whose state is installed, and says the property starts out null. Nothing is wrong with the cache. The replacement is standing in the doorway, and nobody has opened the door.",
+  "summary": "A new worker installs and then waits: tell the visitor, take over when they click, and reload after controllerchange instead of under their hands.",
+  "prompts": {
+    "vague": "We shipped the new version, but returning users still see the old screens and have to clear the cache by hand. What do we fix?",
+    "precise": "Goal: let a new Service Worker take over without interrupting what the visitor is doing. Boundaries: update handling only, no business logic, and no prompt on every visit. Acceptance: say when the waiting state appears; give the prompt and the reload their own moment; show a fresh resource being fetched after the switch."
+  },
+  "points": [
+    {
+      "title": "A reload under a typing hand loses work",
+      "body": "The accident is usually a form: someone is two hundred words into a description, you notice a new worker, and the code reloads. The text is gone and they have no idea what it said. So the moment of the swap cannot belong to the code; it belongs to the person, which means a quiet note saying a new version is ready and a click that decides when. Pages with unsaved input get a stricter version still: park what has been typed somewhere local before the update is allowed to proceed."
+    },
+    {
+      "title": "skipWaiting is not a free speed-up",
+      "body": "skipWaiting does one thing: it drops the wait for the old page to close, so the new worker activates and starts answering requests. The page in front of the visitor is still running the old build, and the files it asks for may no longer exist under those names, or exist with different contents, so behaviour and code stop matching. The safe order is fixed: listen for waiting, ask the visitor, call skipWaiting on the answer, wait for controllerchange, and only then reload. Skipping the middle of that sequence is how a page ends up half on the old build."
+    },
+    {
+      "title": "Show the note once, and know how to check",
+      "body": "When you test, count how many times the note appears rather than whether it appears. Three tabs open, two switches between them, and a correct implementation still says it once; a version that prompts on every navigation trains the visitor to dismiss it, which is exactly what you do not want on the day it matters. The inspection is direct: the Application panel lists the Service Workers with their current state, and navigator.serviceWorker.getRegistration() returns the registration whose state and waiting.state you can print, so the claim is checked rather than assumed."
+    }
+  ],
+  "flow": {
+    "title": "Where a new version gets stuck",
+    "steps": [
+      {
+        "label": "Install, then wait",
+        "caption": "The new worker finishes installing and stops in waiting."
+      },
+      {
+        "label": "Ask the visitor",
+        "caption": "A quiet note, no forced reload over unfinished input."
+      },
+      {
+        "label": "Take over on the click",
+        "caption": "skipWaiting runs only in response to that answer."
+      },
+      {
+        "label": "Reload after the handover",
+        "caption": "controllerchange first, then the page reloads onto the new build."
+      },
+      {
+        "label": "Do not loop",
+        "caption": "One reload, tied to a decision, not a check on every load."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A new version is deployed and a visitor still sees the old interface. What actually moves them onto it?",
+    "options": [
+      "Reload the page the moment a new worker shows up",
+      "Prompt the visitor, take over on their click, then reload",
+      "Serve sw.js with a longer cache lifetime and wait it out"
+    ],
+    "answer": 1,
+    "explain": "'Reload the page the moment a new worker shows up' treats a reload as an update, but the new worker can still be waiting at that instant, so the fresh page is served by the old one and whatever was typed into the form is thrown away for nothing. 'Serve sw.js with a longer cache lifetime and wait it out' has the cause backwards: the queue is not short caching but an old worker that will not release, and a longer lifetime only makes the new version be discovered later. Asking first, then taking over on a click, is the only one of the three that ends with the new build on screen and the visitor still holding their work."
+  }
+}

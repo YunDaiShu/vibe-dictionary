@@ -1,0 +1,56 @@
+{
+  "slug": "named-grid-areas",
+  "question": "Our grid is written in line numbers, so every layout change takes ten minutes of counting. Is there a kinder way?",
+  "definition": "Named grid areas describe a layout as a picture made of words, so positions are written as names instead of line numbers.",
+  "example": "A term page becomes a three by three map: a full width title on the first row, contents beside the main column on the second, the footer on the third. Changing the layout means editing those few lines of text, and nobody has to work out whether the third line is column 2 or column 3.",
+  "summary": "The layout is a readable text picture, neighbouring cells with the same name merge into one area, a dot holds an empty cell, and a narrow screen redraws the same picture rather than rewriting every position.",
+  "prompts": {
+    "vague": "The grid on this page is all line numbers and it is painful to change, can you tidy it up?",
+    "precise": "Goal: rewrite the page grid using named areas. Boundaries: the grid container and its children only, no change to the markup order or to content; area names stay single short words. Acceptance: confirm the rendered layout matches the current one at desktop width, a single area name change moves the block without touching any other property, and checking a narrow viewport shows the redrawn single column map."
+  },
+  "points": [
+    {
+      "title": "A layout should be readable as written",
+      "body": "The area map is a diagram that happens to be code: anyone opening the file can name the structure without running it. Line numbers are the other way round, since working out what sits between 2 and 4 means holding the track list in your head, and the usual outcome of an edit is an off-by-one that only shows up visually. The map turns that into reading rather than arithmetic."
+    },
+    {
+      "title": "A narrow screen redraws characters, not properties",
+      "body": "The same set of names can be drawn as one column for a phone, with the blocks in order of importance, and nothing else in the stylesheet has to move. Rewriting every position for the narrow case is where the off-by-one errors come from, and it has to be redone each time the desktop grid changes. Two pictures of one set of names is the cheapest responsive layout there is."
+    },
+    {
+      "title": "Names want to be short and unique",
+      "body": "One word per area, used the same way across the whole site, keeps the map legible and the typos few. A name that is misspelled does not throw: the browser ignores the cell and the block silently disappears from the layout, which is one of the harder faults to trace because the stylesheet still looks correct. Short words fail visibly, long ones fail quietly."
+    }
+  ],
+  "flow": {
+    "title": "From a picture to a layout",
+    "steps": [
+      {
+        "label": "Draw the map",
+        "caption": "One line of text per grid row, in order."
+      },
+      {
+        "label": "Let repeats merge",
+        "caption": "Cells with the same name join into a single block."
+      },
+      {
+        "label": "Hold a cell with a dot",
+        "caption": "An empty cell still needs a placeholder."
+      },
+      {
+        "label": "Redraw for narrow",
+        "caption": "The same names, stacked in one column."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the real gain of named areas over positioning by line number?",
+    "options": [
+      "More browsers support it than line positioning",
+      "The layout reads directly and edits stay in one place",
+      "The page renders faster than line positioning"
+    ],
+    "answer": 1,
+    "explain": "The map is a diagram of the structure, so reading the file explains the layout, and a change touches that one picture instead of four loose numbers, which is where the mistakes were coming from. \"More browsers support it than line positioning\" gets it wrong because both come from the same grid specification and ship together, so support is not the differentiator. \"The page renders faster than line positioning\" is also off: the two compile to the same placement, and the gain here lives entirely in readability and maintenance."
+  }
+}

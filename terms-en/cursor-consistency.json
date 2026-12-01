@@ -1,0 +1,56 @@
+{
+  "slug": "cursor-consistency",
+  "question": "Paging through a list, some rows show up twice. Is the data duplicated, or is the paging wrong?",
+  "definition": "Cursor consistency keeps paging stable while rows are inserted or deleted, so no row is skipped or repeated.",
+  "example": "Sort by id descending and read three rows: 10, 9, 8. Somebody inserts an eleventh row that sorts first, and the next page read at offset 3 returns 8, 7, 6, so row 8 arrives twice and the new row is never seen at all. Change the condition to the last key seen, id below 8, and the same insertion sits ahead of the cursor and changes nothing: the next page is 7, 6, 5. The database was correct in both cases; only the definition of where a page starts had changed.",
+  "summary": "Paging by position repeats rows on insert and skips them on delete. Page by the last key seen instead, and carry a unique column inside the cursor.",
+  "prompts": {
+    "vague": "The list keeps repeating rows while paging, and de-duplicating in the client does not clear it up. Is something writing duplicates?",
+    "precise": "Goal: explain where the repeats and the gaps come from, then move the endpoint to cursor paging. Boundaries: the paging parameters and the query only, no schema change, no change to the list rendering. Acceptance: the difference between offset and cursor stated as a condition; the cursor shown to include a unique column; a reproduction that needs no database."
+  },
+  "points": [
+    {
+      "title": "Offset shifts under an insert",
+      "body": "This reproduces without a database. One line of node, node -e \"const rows=[...Array(10)].map((_,i)=>i+1).reverse();const p1=rows.slice(0,3);const rows2=[11,...rows];const p2=rows2.slice(3,6);const c=rows[2];const cur=rows2.filter(x=>x<c).slice(0,3);console.log('offset',p1.join(','),'->',p2.join(','),'| cursor',p1.join(','),'->',cur.join(','))\", prints the two strategies side by side: offset 10,9,8 -> 8,7,6 | cursor 10,9,8 -> 7,6,5. Both lines read the same rows and differ only in the condition, skip three against below 8, and the overlap disappears on the second because an insertion ahead of the cursor cannot move it. The same property is why this bug never appears in a test environment: with no concurrent writes the two strategies agree on everything."
+    },
+    {
+      "title": "The cursor needs a unique column",
+      "body": "The common version of this mistake is a timestamp used as the cursor: order by created_at and page with created_at below the last value seen. Timestamps repeat, so every row created in the same second as the boundary falls outside both pages and never appears at all. A bulk import makes it obvious, because hundreds of rows arrive carrying identical values and a reader who pages to that point cannot see any of them. Compare a pair instead, created_at and id below the last pair seen, with a matching composite index, and the duplicates and the gaps close together."
+    },
+    {
+      "title": "Deletes skip too",
+      "body": "Inserts repeat rows and deletes lose them, opposite symptoms with one root: the window is counted by position. Delete a row above the current page and everything after it moves up one place, so the row that used to sit at the top of page two is now the last row of page one and nobody paging forward will ever see it. A cursor is safe by construction here, since the deleted row should not have been shown anyway and the positions of the rest did not change. Both failures need concurrent writes to appear, so the test has to page while inserting and deleting; a static dataset passes a hundred runs out of a hundred."
+    }
+  ],
+  "flow": {
+    "title": "The same list, two paging conditions",
+    "steps": [
+      {
+        "label": "Page one by position",
+        "caption": "Offset zero returns 10, 9 and 8."
+      },
+      {
+        "label": "Insert during the read",
+        "caption": "A new row sorts first, so everything behind it moves down one place."
+      },
+      {
+        "label": "Page two overlaps",
+        "caption": "Offset three returns 8, 7 and 6, and 8 was already shown."
+      },
+      {
+        "label": "Switch to the key",
+        "caption": "id below the last row seen: the insertion is ahead, so the condition holds."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A row is inserted at the top of the list while a reader is opening page two with an offset. What happens?",
+    "options": [
+      "The first row of page two was already shown on page one",
+      "Page two comes back empty and the request errors",
+      "The inserted row appears at the top of page two"
+    ],
+    "answer": 0,
+    "explain": "Page two comes back empty and the request errors assumes offset paging guarantees anything at all: it returns three rows as usual, with no error to catch, and only their positions are one place off. The inserted row appears at the top of page two has the direction backwards, because the new row sorts ahead of the window and offset three steps straight over it, which is why it appears for the reader who starts from the beginning and for nobody else. What actually happens is an overlap at the boundary, and that is why client-side de-duplication cannot clean it up."
+  }
+}

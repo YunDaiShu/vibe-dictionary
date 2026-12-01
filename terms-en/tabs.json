@@ -1,0 +1,56 @@
+{
+  "slug": "tabs",
+  "question": "One settings page split across tabs: how does a reader know which tab they are on, and how do they move between them?",
+  "definition": "Tabs group content that sits side by side, show one panel at a time and mark the selected tab for both eye and machine.",
+  "example": "A settings page splits into Basics, Notifications and Security. The selected tab carries an underline and aria-selected, the left and right arrows walk the tab list, and Enter activates the tab the focus is sitting on. Tab is not part of that loop: it moves focus into the open panel and later out of the whole group, which is what lets a keyboard user read the content instead of bouncing between three headings.",
+  "summary": "Tabs suit content that sits side by side. Mark the selection in more than colour, keep the labels mutually exclusive, let the arrows move along the list, and send sequential content to a stepper.",
+  "prompts": {
+    "vague": "There is too much on this page, so cut it into tabs. If it still does not fit we can deal with that later.",
+    "precise": "Goal: build a three-tab component with one panel visible at a time. Boundaries: three panels only, arrow keys along the tab list, selected state distinguishable without colour. Acceptance: the current tab is marked for sighted and screen reader users alike; arrows move and Enter activates; each tab is tied to its panel; tab names do not overlap in meaning."
+  },
+  "points": [
+    {
+      "title": "Selection needs a second channel",
+      "body": "A colour difference alone disappears for a reader who cannot separate the blue from the grey, so the selected tab also gets an underline or an outline, and the panel it controls is tied to it by id. Screen readers announce the state from aria-selected, which means the visual mark and the announced mark agree instead of drifting apart as the palette is revised. Two channels, one for the eye and one for the machine, are what keep the tab readable when the theme changes underneath it."
+    },
+    {
+      "title": "Labels that do not overlap",
+      "body": "Basics, General and Common sitting next to each other leave the reader guessing where one group ends and the next begins, and every guess costs a click to check. Each label should name what sits under it, so the panel can be predicted before it is opened, and the set should read as a set of peers. Names also carry order whether the designer wants them to or not, so avoid anything that sounds like a queue of steps."
+    },
+    {
+      "title": "A wizard is not a tab set",
+      "body": "Content with a required order belongs in a stepper, because a tab strip tells the reader that every panel is reachable at any time. Turn the steps of a checkout into tabs and the reader will jump to the last one, and the strip will then have to explain why it will not open. If the order is genuinely optional it is not a sequence, and if it is required then tabs are the wrong component and no amount of styling repairs that."
+    }
+  ],
+  "flow": {
+    "title": "One tab set, from label to announced state",
+    "steps": [
+      {
+        "label": "Name the groups",
+        "caption": "Each label says what its panel holds and does not borrow meaning from its neighbours."
+      },
+      {
+        "label": "Move along the list",
+        "caption": "Left and right arrows walk the tabs; the focus follows the arrow, not the page."
+      },
+      {
+        "label": "Activate",
+        "caption": "Enter opens the tab under focus, either automatically or on confirm, one way for the whole set."
+      },
+      {
+        "label": "Swap the panel",
+        "caption": "Only the tied panel shows; the others are hidden but keep their place in the document."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a tab list, which keys move the focus from the selected tab to the tab beside it?",
+    "options": [
+      "Page Up and Page Down, which scroll the panel",
+      "The left and right arrow keys, along the tab list",
+      "The Tab key, which leaves the group"
+    ],
+    "answer": 1,
+    "explain": "Page Up and Page Down, which scroll the panel belong to the panel's own content, and pressing them while the focus sits on a tab leaves the reader scrolling a pane they cannot see. The Tab key, which leaves the group is the exit rather than the movement: it takes focus out of the strip and into whichever panel is open, so a reader can reach the content without activating anything twice. The arrows are what move along the list, and the ARIA tabs pattern asks for that movement to work the same way in every tab set on the site."
+  }
+}

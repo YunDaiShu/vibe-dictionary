@@ -1,0 +1,56 @@
+{
+  "slug": "dead-letter",
+  "question": "A message keeps failing and piles up in the queue, holding everything behind it. What do you do with it?",
+  "definition": "A dead letter queue holds messages that failed repeatedly, so a consumer can keep working through the rest.",
+  "example": "The consumer takes a message, fails, and the message goes back. This one has an empty field, so every attempt fails the same way. With maxReceiveCount set to 3, the message moves to the dead letter queue after its third delivery and the main queue continues. Set the retention on the dead letter queue longer than the source, because retention counts from the moment the message entered the source: one day on each side means the move consumes the whole window and there is nothing left to replay.",
+  "summary": "Retry a few times, then move the message aside so the queue keeps moving. It is kept not to be looked at, but to be replayed once the code is fixed.",
+  "prompts": {
+    "vague": "One message has a bad shape, every delivery throws, and now the whole queue is stuck behind it.",
+    "precise": "Goal: stop a failing message from blocking the queue and keep a record of it. Boundaries: one consumer; the message format does not change; an alarm is required. Acceptance: say which failures belong in a dead letter queue; give the retry count and the interval; state what happens once the queue starts filling."
+  },
+  "points": [
+    {
+      "title": "Unlimited retries jam the queue",
+      "body": "In an ordered partition, a message the consumer cannot process is a plug: every pass through the queue meets it again, and nothing behind it advances. What is stuck is not one bad record but a stretch of business that nobody is processing, so orders do not change state, texts do not go out and stock is not decremented, all of it waiting on a field that is empty. A receive limit is not there to try less hard; it is there so that once the message is confirmed unsolvable it leaves the main queue."
+    },
+    {
+      "title": "A dead letter queue has to be replayable",
+      "body": "The one thing that separates this from an error log is whether messages can go back. Redrive is a configuration rather than a code change: point the dead letter queue at the source, or move messages back in batches, and the recovery after a fix is a command instead of an afternoon. A list you can only read through means every message has to be re-entered by hand from its contents. Ask the question while designing it, because it is cheap then and expensive later: in three months somebody will want to replay these, and where do they start?"
+    },
+    {
+      "title": "A backlog needs an alarm",
+      "body": "Two metrics carry most of the value: the number of messages in the dead letter queue, and ApproximateAgeOfOldestMessage. The second one warns earlier, since it reports how long the oldest message has been waiting rather than how many are waiting, and a single stuck message shows up immediately. Do not set the threshold at more than zero, because a handful of messages during a backfill is normal; more than 0 for 10 minutes is specific enough to be actionable and quiet enough to survive a busy week."
+    }
+  ],
+  "flow": {
+    "title": "Three destinations for one message",
+    "steps": [
+      {
+        "label": "Processed normally",
+        "caption": "The consumer succeeds and the message is acknowledged."
+      },
+      {
+        "label": "Retried with backoff",
+        "caption": "A failure goes back with a growing interval, not straight away."
+      },
+      {
+        "label": "Moved aside",
+        "caption": "After the receive limit it leaves the main queue so nothing behind it waits."
+      },
+      {
+        "label": "Alarmed and handled",
+        "caption": "A person is told, and the queue can be replayed into the source."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What problem does a dead letter queue actually solve?",
+    "options": [
+      "It raises the throughput of the consumer",
+      "It cuts the storage the queue takes up",
+      "It sets failing messages aside so the rest keep flowing"
+    ],
+    "answer": 2,
+    "explain": "'It sets failing messages aside so the rest keep flowing' is the whole mechanism: the bad message stops competing for the consumer and the traffic behind it moves again. 'It raises the throughput of the consumer' answers a different question, since a faster consumer meets the same malformed field and fails sooner rather than less often. 'It cuts the storage the queue takes up' runs the wrong way entirely, because the dead letter queue keeps a second copy and storage only grows; what it buys is an unblocked main queue, not a smaller one."
+  }
+}

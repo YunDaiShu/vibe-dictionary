@@ -1,0 +1,56 @@
+{
+  "slug": "web-vitals",
+  "question": "The dashboard says our score is failing, but the page opens instantly on my machine. Which one is lying?",
+  "definition": "Web Vitals are field measurements of loading and interaction, reported as numbers rather than as impressions.",
+  "example": "The figure in the report is not one measurement from one machine. It is a distribution of real user samples read at the 75th percentile: sort a thousand users' LCP values from smallest to largest and the value sitting at 75 percent is the one on the dashboard. So the page opening fast on your desk and the score failing can both be true, because your visit is a single sample near the front of that distribution. Each metric watches a different thing: LCP watches when the largest piece of content is painted, INP watches how long the gap is between a tap and the update that answers it, and CLS watches whether anything moved on its own.",
+  "summary": "Three metrics, two lines each; the dashboard figure is the 75th percentile of real samples, and one quick load on your desk is one sample.",
+  "prompts": {
+    "vague": "The performance dashboard is red but the site feels fast when I open it, so can we leave the numbers alone for now?",
+    "precise": "Goal: decide which of the three metrics to work on next, from the field numbers rather than from one local load. Boundaries: front-end changes only, one metric at a time, no threshold edits and no report changes; treat the 75th percentile as the number that counts. Acceptance: each metric compared against both of its lines, the metric sitting in the poor band named first, and a local re-measure that shows which side the change moved."
+  },
+  "points": [
+    {
+      "title": "Two lines per metric",
+      "body": "The library fixes the lines as constants: LCPThresholds is [2500, 4000] in milliseconds, INPThresholds is [200, 500], and CLSThresholds is [0.1, 0.25]. Each pair cuts the result into three bands. Below the first number counts as good, the band between the two is what reports call needs improvement, and above the second counts as poor. That middle band is easy to wave through as fine, and it is where a great many real pages actually sit, so read which boundary a report is using before arguing about whether to touch anything."
+    },
+    {
+      "title": "Fix the worst one first",
+      "body": "Three metrics, three different bottlenecks, and the repairs do not trade. LCP usually waits on server response, image weight or render-blocking CSS; INP waits on long tasks and synchronous work on the main thread; CLS waits on images with no declared size and fonts that arrive late. Compressing one more image will not move INP at all, and a team that keeps trying ends up tuning the threshold instead of the page. Compare each metric against its own lines and work on the one sitting in the poor band."
+    },
+    {
+      "title": "Re-measure with the network throttled",
+      "body": "The dashboard figure is a distribution and a local reload is a single sample, so reproducing the problem starts with instrumenting the page, reloading a few times and reading the three numbers it reports. Then repeat with the network throttled to Fast 3G: LCP on the same page can differ by several times between fibre and 3G, while INP barely moves, because INP measures the main thread and not the network. Which number follows the throttle tells you which side is dragging the score."
+    }
+  ],
+  "flow": {
+    "title": "From a dashboard number to one repair",
+    "steps": [
+      {
+        "label": "Read the percentile",
+        "caption": "The figure is the 75th percentile of real samples, not one machine's timing."
+      },
+      {
+        "label": "Place each metric",
+        "caption": "Good below 2500, 200 and 0.1; poor above 4000, 500 and 0.25."
+      },
+      {
+        "label": "Take the worst",
+        "caption": "Work on the metric in the poor band, since the three repairs do not overlap."
+      },
+      {
+        "label": "Repeat locally",
+        "caption": "Instrument, reload a few times, then throttle to Fast 3G and compare."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A report puts LCP at 3200 milliseconds on the 75th percentile. What does that number say?",
+    "options": [
+      "The metric is failing, so the page needs a rebuild",
+      "The metric is passing, since it is under 4000",
+      "It is in the middle band and worth fixing next"
+    ],
+    "answer": 2,
+    "explain": "3200 milliseconds falls between the two LCP lines of 2500 and 4000, which is the middle band, so the page needs targeted work rather than either verdict. \"The metric is failing, so the page needs a rebuild\" skips past a band that exists for a reason: the page is not in the poor range, and a rebuild is the largest possible response to a number that asks for a narrower fix. \"The metric is passing, since it is under 4000\" reads the wrong line of the pair, because 4000 is where poor starts, not where good ends."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "isolation-level",
+  "question": "The same query returns different values twice inside one transaction. Is that normal?",
+  "definition": "The isolation level decides how much of another transaction's in-flight or uncommitted state a transaction is allowed to see.",
+  "example": "Reproduced locally in SQLite through the built-in node:sqlite module with two connections. B opens a transaction and reads a balance of 100; A updates the row and commits, leaving 60 stored; B reads again inside the same transaction and still gets 100, and only a new transaction opened after B commits returns 60. SQLite offers one isolation level and behaves close to a snapshot, which is why both reads inside the transaction agree. Put the same two SELECTs on a READ COMMITTED database and the second one returns 60: in PostgreSQL's Table 13.1, the Read committed row marks both Nonrepeatable Read and Phantom Read as Possible.",
+  "summary": "The level decides how many moments a transaction can see: READ COMMITTED sees the latest commit each time it reads, a snapshot level sees one moment for the whole transaction, and neither is a bug.",
+  "prompts": {
+    "vague": "Two transactions ran at the same time and one read data the other had not committed. Is that a bug?",
+    "precise": "Goal: state which anomaly each of the four isolation levels prevents. Boundaries: one database only; no application code changes; reproduce in a test database first. Acceptance: name the three classic anomalies; map each level to the anomalies it permits; say why read committed is the common default."
+  },
+  "points": [
+    {
+      "title": "Four rows, four anomaly columns",
+      "body": "Read it off PostgreSQL's Table 13.1 rather than from memory. Read committed is Not possible for Dirty Read and Possible for Nonrepeatable Read, Phantom Read and Serialization Anomaly; Repeatable read also blocks the nonrepeatable read, while its Phantom Read cell says Allowed, but not in PG, meaning the standard permits the anomaly but this implementation does not produce it; Serializable is Not possible in all four columns. The same table's surrounding text adds the part people miss, that PostgreSQL's Read uncommitted mode behaves like Read committed, because that is the only sensible mapping onto multiversion concurrency control."
+    },
+    {
+      "title": "The default is not the strictest",
+      "body": "Two commands settle what a session is actually running: SHOW transaction_isolation; reports the current transaction's level, and SHOW default_transaction_isolation; reports what new transactions will get. PostgreSQL documents the default of that second parameter as read committed, which is a compromise in favour of concurrency rather than safety. It permits a transaction to read two different values for the same row, and any logic that assumes otherwise has to be checked rather than trusted."
+    },
+    {
+      "title": "Reports need one snapshot",
+      "body": "Reporting is where the default bites hardest, and it bites without an error. A monthly report ran 6 queries over 40 seconds on the default READ COMMITTED; a refund committed partway through. Revenue was computed from the snapshot of the first minute and refunds from the snapshot of the last, so the report showed refunds exceeding revenue. Either read the whole report inside one transaction or one consistent snapshot, or accept that the two figures come from different moments and say so next to them."
+    }
+  ],
+  "flow": {
+    "title": "From loosest to strictest",
+    "steps": [
+      {
+        "label": "Read uncommitted",
+        "caption": "Could see another transaction's uncommitted rows; in PostgreSQL it behaves like read committed."
+      },
+      {
+        "label": "Read committed",
+        "caption": "Only committed data, but the same row can change between reads."
+      },
+      {
+        "label": "Repeatable read",
+        "caption": "Two reads of a row agree; PostgreSQL also blocks phantoms here."
+      },
+      {
+        "label": "Serializable",
+        "caption": "As if the transactions ran one at a time: safest, and the most contention."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Two identical reads in one transaction return different values. What is that?",
+    "options": [
+      "A phantom read, since rows were added",
+      "A nonrepeatable read, which READ COMMITTED permits",
+      "A dirty read of uncommitted data"
+    ],
+    "answer": 1,
+    "explain": "The same row was read twice and its value changed under the transaction, which is the nonrepeatable read and sits as Possible on the Read committed row of Table 13.1. \"A phantom read, since rows were added\" describes a different event: a phantom is the set of rows matching a predicate changing, while here the row set held still and only the value moved. \"A dirty read of uncommitted data\" gets the commit state wrong, because both values were committed and visible, just from two different moments."
+  }
+}

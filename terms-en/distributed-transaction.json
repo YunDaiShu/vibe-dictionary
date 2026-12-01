@@ -1,0 +1,56 @@
+{
+  "slug": "distributed-transaction",
+  "question": "Stock is decremented in one service and the balance in another. How do you stop exactly one of them succeeding?",
+  "definition": "A distributed transaction coordinates one logical change across several services, using either a commit protocol or compensation.",
+  "example": "Decrement stock first, and compensate if the balance step fails; or reserve both and confirm afterwards, so nothing is final until every participant has agreed. Two-phase commit takes the second shape: the coordinator asks every participant to prepare, then instructs them all to commit, and resources stay locked for the whole interval between the two phases. A local message table takes the other: write the business row and the message in one local transaction, deliver asynchronously, and let a retryable compensation undo the first service if the second never confirms.",
+  "summary": "Two-phase commit buys agreement by holding locks across the prepare phase. Eventual consistency buys throughput, and in exchange it owes you a compensation that can be retried and a scheduled reconciliation that finds whatever the compensation missed.",
+  "prompts": {
+    "vague": "Checkout has to take stock and take money from two services. How do we keep them in step?",
+    "precise": "Goal: choose one consistency approach for this checkout flow. Boundaries: this flow only; the data model stays; reconciliation has to be possible. Acceptance: state the cost difference between strong and eventual consistency; describe the compensation path; name what happens when a compensation itself fails."
+  },
+  "points": [
+    {
+      "title": "Strong consistency is paid for in locks",
+      "body": "Two-phase commit holds each participant's resources from prepare until commit, so the write path spends part of its life waiting for the slowest participant. Throughput falls with the duration of that window rather than with the number of rows, which means one slow service lengthens the lock for every order passing through. It is the right tool when a wrong answer is unacceptable, and it is a poor fit for a flow that runs thousands of times a minute."
+    },
+    {
+      "title": "Eventual consistency owes you a reconciliation",
+      "body": "A message can be lost, a consumer can fail after committing half its work, and a compensation can itself fail, all without anything raising an error. What is left is a system sitting in a middle state: money taken with no goods shipped, or stock decremented with no order created. A scheduled reconciliation compares the two ledgers and repairs the difference, and without one the first report of an inconsistency is a customer complaint."
+    },
+    {
+      "title": "Compensation is a new action, not a rollback",
+      "body": "Once a parcel has left, there is nothing to roll back; the only honest correction is a refund plus a restock, written as new records that describe what happened. Designing the compensation as an undo button produces a system that tries to delete an event from history, and the audit trail stops making sense at exactly the moment someone needs it. Treat the compensation as a forward step with its own failure modes, and it gets the retries, alerts and idempotency it needs."
+    }
+  ],
+  "flow": {
+    "title": "Two ways to keep services in step",
+    "steps": [
+      {
+        "label": "Two-phase commit",
+        "caption": "Everything prepares first, then everything commits together."
+      },
+      {
+        "label": "Prepare holds resources",
+        "caption": "Locks are held between the phases, so throughput drops."
+      },
+      {
+        "label": "Local message table",
+        "caption": "One local transaction plus message delivery, with compensation afterwards."
+      },
+      {
+        "label": "Compensation must retry",
+        "caption": "A failed compensation has to be visible and re-runnable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does an eventually consistent flow still need a scheduled reconciliation?",
+    "options": [
+      "It supplies the numbers for reporting",
+      "It shortens the time each write spends locked",
+      "Compensation can fail or be skipped, and reconciliation finds it"
+    ],
+    "answer": 2,
+    "explain": "Messages go missing and compensations fail quietly, so the system ends up balanced on paper and wrong in fact, which only a comparison of the two ledgers detects. \"It supplies the numbers for reporting\" confuses reporting with repair: a report reads whatever state exists and cannot put a drifted ledger back. \"It shortens the time each write spends locked\" describes the opposite cost profile, since throughput comes from not holding locks in the first place and the reconciliation runs afterwards, offline."
+  }
+}

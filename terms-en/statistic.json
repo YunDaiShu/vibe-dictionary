@@ -1,0 +1,60 @@
+{
+  "slug": "statistic",
+  "question": "The dashboard has one big number per card. How do I make it readable at a glance without letting it mislead?",
+  "definition": "A statistic is a component that gives one value the whole stage, usually with a label, a unit and a short trend.",
+  "example": "Orders this month: 1,286, up 12 percent on last month. Average order value: ¥86.40, down 3 percent. Both cards carry the same weight, both trends carry an arrow and a signed number, and the digits sit on a fixed width so the figure does not twitch sideways every time it refreshes.",
+  "summary": "A statistic is a claim about one number, so three things have to be true at once: the digits are formatted, the direction is legible without colour, and the unit is present. Get those right and the styling is decoration.",
+  "prompts": {
+    "vague": "Make a stat card for order volume with a trend, big and clean.",
+    "precise": "Goal: build one order-count card. Boundaries: a single value per card; label and unit included; no new dependency. Acceptance: thousands separated; unit visible and announced; trend carries a direction that does not depend on colour alone; screen reader reads the full value with its unit; contrast checked against the text size; digits set in a fixed-width numeral so the layout does not shift on update."
+  },
+  "points": [
+    {
+      "title": "Format the digits, then decide how they look",
+      "body": "1286 read as 1,286 costs nothing and removes a counting task from the reader. Money goes further: a currency mark, a thousands separator and two decimals, so ¥86.40 sits next to ¥86.40 and the columns line up. The reason is not tidiness. Readers compare these numbers across cards and across weeks, and a value they have to count digits to parse is a value they will misread at exactly the moment a decision depends on it."
+    },
+    {
+      "title": "Direction needs a channel other than colour",
+      "body": "Green up and red down works for some readers and fails for others: colour vision differences, a monochrome printout, a screenshot pasted into a deck with a lossy compressor. Put the arrow and the sign there as well, so the card says up 12 percent in three ways and any one of them is enough. Colour then becomes reinforcement rather than the only carrier of meaning, which is also what the contrast and non-colour requirements in the accessibility guidelines are pointing at."
+    },
+    {
+      "title": "The unit is part of the value",
+      "body": "A card that reads 1,286 has not said anything yet: orders, items, users, yuan, minutes all fit. Unit, label and value belong in one sentence for assistive technology, so the announcement is one thousand two hundred and eighty six orders rather than a bare figure followed by a stray word. Set the number in a fixed-width numeral so every digit occupies the same advance; without it a value that updates in place shifts left and right as digits change shape, and a card that moves while being read looks broken."
+    }
+  ],
+  "flow": {
+    "title": "How one figure reaches a reader",
+    "steps": [
+      {
+        "label": "Read the value",
+        "caption": "One number, from one source, at one moment."
+      },
+      {
+        "label": "Format it",
+        "caption": "Separators, decimals and currency follow the locale."
+      },
+      {
+        "label": "Place the label and unit",
+        "caption": "A number without a unit is not a statistic."
+      },
+      {
+        "label": "Add direction",
+        "caption": "Arrow and sign first, colour as reinforcement."
+      },
+      {
+        "label": "Announce the whole thing",
+        "caption": "Assistive technology gets value, unit and trend together."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A card shows 1286 with no unit, a green up arrow and proportional digits. Which fault changes what the reader understands?",
+    "options": [
+      "The proportional digits let the value shift sideways",
+      "The arrow relies on green alone to show direction",
+      "There is no unit, so the figure counts nothing in particular"
+    ],
+    "answer": 2,
+    "explain": "The unit is the only fault here that removes meaning: without it the reader cannot tell whether 1,286 counts orders, items or yuan, and the card communicates a shape rather than a fact. The proportional digits let the value shift sideways, which is a layout defect that bothers the eye but leaves the meaning intact once the number settles. The arrow relies on green alone to show direction, which is an accessibility defect that a second channel, such as an arrow and a sign, fixes; the number still means what it meant."
+  }
+}

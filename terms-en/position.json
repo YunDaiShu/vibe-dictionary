@@ -1,0 +1,60 @@
+{
+  "slug": "position",
+  "question": "The badge on the card keeps escaping to the corner of the page. Why does it not stay with the card?",
+  "definition": "Position is how an element is placed in the document flow, and its five values each answer a different question.",
+  "example": "A product card is given relative, which makes it the reference, and its badge is absolute in the top-right corner, which pins the badge to the card instead of the page. The top bar is fixed and stays put while the page scrolls, and a section heading is sticky so it follows until its own section ends. On a phone a fixed bar shifts when the keyboard opens, so it is worth avoiding inside a form.",
+  "summary": "Absolute looks for a positioned ancestor, fixed looks at the viewport, and both take the element out of the flow, so the space it used to hold has to be handled.",
+  "prompts": {
+    "vague": "The badge should sit on the card's corner but it keeps flying off to the page corner, so should I just nudge it with negative margins until it looks right?",
+    "precise": "Goal: put the badge in the card corner and keep the top bar in view. Boundaries: these two elements only, no spacing hacks, no duplicating the card markup. Acceptance: the badge stays in the corner at every card width, the card and its neighbours keep their original spacing, the top bar stays put while scrolling, and a keyboard opening on a phone does not drag a fixed element across the form."
+  },
+  "points": [
+    {
+      "title": "Absolute looks for a positioned ancestor",
+      "body": "An absolutely positioned element measures itself from the nearest positioned ancestor, and when there is none it keeps walking up until it reaches the page, which is exactly the corner the badge landed in. Setting relative on the card first gives the badge a reference you control, and this is the standard shape for a badge, a tooltip or a close button sitting on a panel. One declaration decides whether the corner means the card or the whole viewport."
+    },
+    {
+      "title": "Fixed looks at the viewport",
+      "body": "A fixed element does not move when the page scrolls, so it fits a top bar and a back-to-top button and fits nothing else quite as well. On a phone the on-screen keyboard shrinks the viewport, and a fixed element shifts with it, which is why a fixed bar inside a form ends up covering the field being typed into. The behaviour is correct and the place is wrong."
+    },
+    {
+      "title": "Both take the element out of the flow",
+      "body": "An absolute or fixed element occupies no space, so the elements around it close the gap as if it were never there, and a parent that contains only positioned children loses its own height. Reserve the space on purpose, or give the container a minimum height, before the collapsed box shows up as a layout fault three screens later. Taking an element out of the flow is a decision about who owns its space."
+    }
+  ],
+  "flow": {
+    "title": "Five values, five different questions",
+    "steps": [
+      {
+        "label": "Static",
+        "caption": "The default, where the element sits in the flow and nothing moves it."
+      },
+      {
+        "label": "Relative",
+        "caption": "A small offset that keeps its space, and a reference for its children."
+      },
+      {
+        "label": "Absolute",
+        "caption": "Pinned to the nearest positioned ancestor, out of the flow."
+      },
+      {
+        "label": "Fixed",
+        "caption": "Pinned to the viewport, so scrolling does not take it away."
+      },
+      {
+        "label": "Sticky",
+        "caption": "Behaves as relative until a threshold, then holds until its container ends."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A badge declared absolute lands in the top corner of the page rather than on its card. What is missing?",
+    "options": [
+      "The card needs relative so it becomes the reference",
+      "The badge needs a higher z-index to sit on the card",
+      "The card needs overflow hidden to clip the badge"
+    ],
+    "answer": 0,
+    "explain": "An absolutely positioned element measures from the nearest positioned ancestor, and with nothing positioned inside the card the search carries on to the page, which is the corner it reached. \"The badge needs a higher z-index to sit on the card\" settles which element paints over which, and this badge is in the wrong place rather than underneath something. \"The card needs overflow hidden to clip the badge\" trims the part hanging outside, which hides the symptom while the badge keeps measuring against the page."
+  }
+}

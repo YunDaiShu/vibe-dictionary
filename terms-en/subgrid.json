@@ -1,0 +1,56 @@
+{
+  "slug": "subgrid",
+  "question": "The cards in a row never line up because the titles are different lengths. Do I have to give the titles a fixed height?",
+  "definition": "Subgrid lets a nested element inherit the parent grid's tracks, so inner and outer rows share one set of lines.",
+  "example": "A three-column card grid, and every card inside it uses a subgrid to inherit the parent's row tracks, so the title, the image and the caption line up on the same rows across all three. A card whose title wraps to three lines takes more of its own track and pushes nothing out of place; a fixed title height would have cropped it or squeezed the line height to fit.",
+  "summary": "Inner and outer share one set of tracks, so content of any length still aligns and the shape holds when the grid collapses to one column.",
+  "prompts": {
+    "vague": "The card titles are different lengths so nothing below them lines up, should I just set a fixed height on the title and be done?",
+    "precise": "Goal: get the title, image and caption of every card onto the same rows without cropping any text. Boundaries: the card grid only, no fixed heights on text, no shortening of the copy. Acceptance: the rows line up with titles of one, two and three lines, no title is clipped at any card width, the single-column layout keeps the same order and spacing, and the grid still works with one card removed."
+  },
+  "points": [
+    {
+      "title": "Alignment comes from tracks, not heights",
+      "body": "A fixed title height looks aligned until a longer title arrives, and then the options are to crop the text or shrink the line height until it fits, and both are worse than a slightly uneven row. A subgrid puts the three titles on one shared row track, so each can be as tall as it needs and everything below still starts on the same line. The alignment survives copy that nobody has written yet."
+    },
+    {
+      "title": "One definition, both layers",
+      "body": "A subgrid inherits the parent's track sizes and gaps, so changing the parent reaches the inside without a second edit. Nested grids that each declare their own template drift apart the moment one of the two is touched, and a card whose internals are off by a few pixels reads as broken more loudly than one that never tried to align. One set of tracks is also one place to look when the spacing is wrong."
+    },
+    {
+      "title": "Collapsing to one column keeps the shape",
+      "body": "At a single column the subgrid still lays out on row tracks, so the title, image and caption keep their order and their spacing, and a reader switching from three columns to one does not feel they landed on a different page. That consistency comes from the same grid standing in both layouts. Rewriting the template at a breakpoint reproduces the look once and then starts disagreeing with itself."
+    }
+  ],
+  "flow": {
+    "title": "Tracks shared between parent and card",
+    "steps": [
+      {
+        "label": "Define the outer rows",
+        "caption": "The card grid names the row tracks that everything inside will use."
+      },
+      {
+        "label": "Inherit them inside",
+        "caption": "Each card declares a subgrid on the row axis instead of its own template."
+      },
+      {
+        "label": "Let titles vary",
+        "caption": "A three-line title takes more of its own track and disturbs nothing."
+      },
+      {
+        "label": "Collapse to one column",
+        "caption": "The same tracks still order the pieces, so the page keeps its shape."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Three cards in a row have titles of different lengths and nothing below them lines up. What keeps the alignment without cropping?",
+    "options": [
+      "Give the title a fixed height and clip the overflow",
+      "Shorten the titles until they are the same length",
+      "Let each card inherit the parent rows with subgrid"
+    ],
+    "answer": 2,
+    "explain": "Sharing the parent's row tracks means a longer title simply takes more of its own track, and the row below still starts on the same line across all three cards. \"Give the title a fixed height and clip the overflow\" buys alignment by hiding words, so the first title that grows loses its ending. \"Shorten the titles until they are the same length\" makes the copy serve the layout, which holds until the next translation or edit, because nothing in the grid is enforcing it."
+  }
+}

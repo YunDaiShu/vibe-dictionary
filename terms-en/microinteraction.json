@@ -1,0 +1,56 @@
+{
+  "slug": "microinteraction",
+  "question": "Does anyone actually notice the little slide and tick when a switch flips?",
+  "definition": "A microinteraction is a small feedback loop built around one action: a trigger, a visible state change, and a settled end state.",
+  "example": "The mute switch slides home in 180 milliseconds, the speaker icon gains a slash, the player goes quiet, and on a phone a short haptic pulse confirms it. No toast, no dialog, no banner: the visitor simply knows the sound is off, and knows it before any text has been read.",
+  "summary": "A microinteraction has three beats and a deadline. Something starts the change, the change is visible almost at once, and the loop ends on a state you can name. Cut any of the three and the animation is decoration.",
+  "prompts": {
+    "vague": "A few small animations would make this feel more alive, right? The more the better?",
+    "precise": "Goal: build the interaction for a mute switch and a save button. Boundaries: those two controls only; no audio; no single animation longer than 200 milliseconds. Acceptance: the state change is visible within 100 milliseconds; animating never blocks the click; the end state still renders correctly with reduced motion turned on; rapid repeated presses leave no intermediate state behind."
+  },
+  "points": [
+    {
+      "title": "The first signal has 100 milliseconds",
+      "body": "The point of the animation is confirmation, so the first visible change has to land inside the window where a person still reads cause and effect as one event. Under 100 milliseconds feels instant; past that, the same motion reads as lag, and the more polished the easing the more obvious the delay becomes. The pattern that works: the thumb starts moving immediately, the icon begins its crossfade at the same moment, and the 180 millisecond travel finishes the thought. A total over 200 milliseconds is a transition, not a confirmation."
+    },
+    {
+      "title": "Interruption has to land somewhere definite",
+      "body": "Animations get interrupted, because people press twice. If the interruption freezes the switch at 60 percent of its travel, the interface now has no answer to the only question it was asked: on or off. An interruptible transition retargets from wherever it is and completes to the new end state, so any interruption produces a settled, nameable result rather than a half position that invites a third press. This is also why the end state, not the journey, is what the test checks: press five times fast, then ask what the control reports."
+    },
+    {
+      "title": "Some moments want no sound at all",
+      "body": "A mute switch that plays a confirmation tone is a small self-contradiction, and it is the easiest way to show that the feedback was added for the designer rather than for the task. Prefer the visual channel, add haptics where the platform offers them, and save audio for events that happen off screen and need attention, such as a long job finishing. Reduced motion belongs in the same review: when the visitor has asked for less movement, drop the travel, keep the state change, and never leave the control undecided."
+    }
+  ],
+  "flow": {
+    "title": "The three beats of one switch",
+    "steps": [
+      {
+        "label": "Trigger",
+        "caption": "A press, a hold, a timeout; every loop starts with one."
+      },
+      {
+        "label": "Feedback",
+        "caption": "The state and the motion land together, inside 100 milliseconds."
+      },
+      {
+        "label": "Settle",
+        "caption": "The loop ends on a state the visitor can name."
+      },
+      {
+        "label": "Reduce",
+        "caption": "With less motion asked for, the end state still arrives."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A switch animation is interrupted halfway by a second press. What should happen?",
+    "options": [
+      "It stays where it stopped until the next press",
+      "It starts again from the beginning on the next press",
+      "It completes to the new target state immediately"
+    ],
+    "answer": 2,
+    "explain": "It completes to the new target state immediately keeps the control's answer definite, which is the only thing the animation was there to deliver. It stays where it stopped until the next press leaves the switch halfway with no readable state, so the visitor has to press again just to find out what happened. It starts again from the beginning on the next press adds a visible delay after every interruption, and repeated presses turn into a queue of restarting journeys instead of one settled answer."
+  }
+}

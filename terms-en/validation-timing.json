@@ -1,0 +1,56 @@
+{
+  "slug": "validation-timing",
+  "question": "The form turns red while I am still typing the address. Is that really what it should do?",
+  "definition": "Validation timing decides when an error message appears, and one that appears too early interrupts the answer it is about.",
+  "example": "An email field announces that the address is not valid the moment the at sign is typed, before the domain has arrived, so the reader is handed a verdict on a value that is not finished. The browser already keeps the layers apart: nothing is judged while typing, checkValidity() returns a verdict on demand, and the built-in message waits for submit. Style follows the same split, because :invalid matches on the first paint while :user-invalid waits until the field has been interacted with.",
+  "summary": "Stay quiet until submit or until the field is left, then speak and stay current. One field carries one message, and it says what to change rather than what is wrong.",
+  "prompts": {
+    "vague": "The form in our app turns red while people are typing and they say it feels hostile. Should we just switch the whole thing off?",
+    "precise": "Goal: fix when an error appears and make the correction feel immediate afterwards. Boundaries: this form's message timing only, no change to the rules themselves, no change to the submit endpoint. Acceptance: a field stays silent until it is left or the form is submitted, focus lands on the first failing field after submit, and correcting one field clears its message at once."
+  },
+  "points": [
+    {
+      "title": "Quiet until the answer is finished",
+      "body": "Keep the focus in a field and type one character at a time: a form that recomputes on every keypress flashes red several times and shifts its height with each flash, so the reader is told they are wrong once per letter. Moving everything to submit is the opposite failure, because now the reader has to scroll back up to find out what happened. The workable rule sits between them; leaving the field and pressing submit both mean the answer is finished, which is when judging starts, and after that the field updates live so a correction clears on the same keystroke."
+    },
+    {
+      "title": "Reach for :user-invalid",
+      "body": "A form with defaults goes red before anyone touches it: a radio group with nothing selected, an address prefilled half way, and the whole block paints in error colours on load. :invalid only asks whether the value satisfies its constraints and never asks whether the reader has been there, which is exactly the difference :user-invalid adds. Same stylesheet, no script, and the colour arrives only after the field is interacted with. Where an older browser lacks the selector, a class added on submit reproduces the timing."
+    },
+    {
+      "title": "One field, one message",
+      "body": "The GOV.UK error message component is precise about the shape: the text says what is wrong and how to fix it, it sits above the field it belongs to, and aria-describedby points the input at it, one message per field. The reason not to stack three is that the reader edits a field, not a list; with three lines under one input, fixing the first means hunting for the other two afterwards. The check is quick: submit a form where everything fails and count the messages attached to each field."
+    }
+  ],
+  "flow": {
+    "title": "When one field is allowed to speak",
+    "steps": [
+      {
+        "label": "Silent while typing",
+        "caption": "A half-written value is not yet a claim worth judging."
+      },
+      {
+        "label": "Judged on leaving",
+        "caption": "Blur is the first signal that the reader considers it done."
+      },
+      {
+        "label": "Checked at submit",
+        "caption": "The whole form is judged once and focus moves to the first failure."
+      },
+      {
+        "label": "Live after an error",
+        "caption": "From then on the field updates and clears as it is fixed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Before a form has been submitted for the first time, when should an error show?",
+    "options": [
+      "Mark every failing field at once so none is missed",
+      "Wait for the submit or for the field to be left",
+      "Update on every keystroke so nobody has to guess"
+    ],
+    "answer": 1,
+    "explain": "The moment that carries information is the one where the reader has finished an answer, so submit and blur are the two events worth reacting to. 'Mark every failing field at once so none is missed' hands the reader a wall of red and no order to fix it in, and on a long form that means scanning every field to find the first one. 'Update on every keystroke so nobody has to guess' treats the first character of an answer as a finished answer, which produces a verdict on every letter and a layout that moves while it is being read."
+  }
+}

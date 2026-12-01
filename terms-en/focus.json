@@ -1,0 +1,56 @@
+{
+  "slug": "focus",
+  "question": "Tabbing through a page tells you nothing about where you are. Why can you not see the focus at all?",
+  "definition": "The focus state is the visible mark on whichever control currently holds keyboard focus.",
+  "example": "Tab into a text field and a two-pixel orange ring appears around it; Tab to the button below and the ring appears there too. Click that same button with a mouse and no ring shows. The ring sits two pixels outside the element's edge rather than on top of it, so it never overlaps the border it is marking and the two edges stay legible as separate lines at small sizes.",
+  "summary": "Never delete the ring without replacing it. Show it for the keyboard and not for the mouse, make it thick enough to find, and keep one focus style across the whole site.",
+  "prompts": {
+    "vague": "Could we add a focus style? Something subtle, so it does not clash with the rest of the design.",
+    "precise": "Goal: one focus treatment for keyboard users. Boundaries: text fields and buttons only, no library, one style site-wide rather than a variant per component. Acceptance: a visible ring on Tab; nothing on mouse click; ring contrast at or above three to one; the ring is not clipped by an overflow container; focus is distinguishable from hover."
+  },
+  "points": [
+    {
+      "title": "The ring is the only signpost",
+      "body": "An outline set to none with nothing behind it leaves a keyboard user with no way to know which control a keypress will hit, so removing the outline is only acceptable when a replacement is drawn in its place. One focus style for the whole site is easier to trust than a site where every component invents its own, because the reader learns the mark once and reads it everywhere. Where a design asks for the outline to go, the question is what takes its spot, not whether the spot can stay empty."
+    },
+    {
+      "title": "Keyboard and mouse are different events",
+      "body": "A ring after a mouse click looks like a rendering fault to a reader who is not touching the keyboard, and a missing ring after Tab is a dead end. :focus-visible draws that line for you, since browsers show it for keyboard interaction and keep it away from a pointer press, which plain :focus does not manage. Touch devices gain as well, because a tap no longer leaves a ring sitting on the last thing pressed."
+    },
+    {
+      "title": "If it cannot be seen it is not there",
+      "body": "Two pixels of solid colour at three to one against its background is a floor rather than a target, and a one-pixel pale grey ring is close to invisible on a laptop in daylight. Start from the brand colour, then check it in the dark theme, where the same hue usually needs a lighter tint to hold the same contrast. Check the containers too: a ring drawn outside the element vanishes inside anything with overflow hidden, which is the usual reason a ring exists in the CSS and nowhere on the page."
+    }
+  ],
+  "flow": {
+    "title": "What the focus mark does on its way through a form",
+    "steps": [
+      {
+        "label": "Enter",
+        "caption": "Tab puts focus on the first control in the document order."
+      },
+      {
+        "label": "Move",
+        "caption": "Each Tab press carries the ring along; the reader follows the ring, not the cursor."
+      },
+      {
+        "label": "Mark it",
+        "caption": "A two-pixel ring, offset from the border, visible in both themes."
+      },
+      {
+        "label": "Activate",
+        "caption": "Enter or Space fires the control the ring is sitting on."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which change does the most damage to a keyboard user?",
+    "options": [
+      "Widening the focus ring from two pixels to four",
+      "Drawing the ring in the brand orange instead of grey",
+      "Deleting the outline and leaving nothing in its place"
+    ],
+    "answer": 2,
+    "explain": "Widening the focus ring from two pixels to four is a size change that leaves the signpost where it was, and a heavier ring is easier to find rather than harder. Drawing the ring in the brand orange instead of grey only matters if the contrast slips, and the answer there is a darker or lighter tint of the same hue, not the deletion of the mark. Deleting the outline and leaving nothing in its place ends the feedback loop entirely, so every keypress becomes a guess about which control will answer it."
+  }
+}

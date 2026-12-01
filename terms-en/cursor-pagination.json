@@ -1,0 +1,56 @@
+{
+  "slug": "cursor-pagination",
+  "question": "Page two repeated an item we had already seen. Where does offset pagination go wrong?",
+  "definition": "Cursor pagination anchors the next page on the position of the last record, so writes made while paging cannot shift it.",
+  "example": "The request carries a cursor such as created_before=2026-11-27T09%3A14%3A02Z; the server sorts newest first, returns twenty rows and hands back the cursor for the following page. Rows written in the meantime produce no duplicates, because the anchor is one record's position and not the number 21.",
+  "summary": "Anchor the next page on the last record instead of on a row number, and new writes stop producing duplicates. Validate the cursor, and index the sort field.",
+  "prompts": {
+    "vague": "Paging sometimes repeats an item and sometimes skips one. Is the front-end cache doing something wrong?",
+    "precise": "Goal: page a feed that is being written to. Boundaries: no client-side deduplication as the fix, no offset parameter left on the endpoint. Acceptance: no duplicates or gaps while rows are inserted; a malformed cursor returns 400 rather than an empty list; the sort field is indexed; the first and last page are marked explicitly."
+  },
+  "points": [
+    {
+      "title": "A position, not an index",
+      "body": "Offset paging reads rows 21 to 40, and one insert in the middle pushes the record that was last on page one onto page two, so it shows up twice. A cursor names the record itself, and however the rows around it change, the next page still starts where the last one stopped."
+    },
+    {
+      "title": "Validate the cursor",
+      "body": "Clients send back whatever they were given, including a truncated or edited value. A parse failure should be a 400 asking for a fresh start, never an empty list, because an empty list tells the client the data has run out and it stops asking for more."
+    },
+    {
+      "title": "Index the sort field",
+      "body": "A cursor query is a range scan on the sort field; without an index it becomes a full table scan and the endpoint times out once the table grows. Index the sort column, cover the filter conditions with a composite index, and paging stays stable as the data grows."
+    }
+  ],
+  "flow": {
+    "title": "The cursor travels with the client",
+    "steps": [
+      {
+        "label": "Start from a record",
+        "caption": "Not from the number of rows already seen."
+      },
+      {
+        "label": "Return the next cursor",
+        "caption": "The client sends it back untouched."
+      },
+      {
+        "label": "Index the sort field",
+        "caption": "Otherwise every page scans the table."
+      },
+      {
+        "label": "Mark both ends",
+        "caption": "So the client never has to guess."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does cursor pagination fix that offset paging cannot?",
+    "options": [
+      "Response bodies that grow too large",
+      "Duplicates and gaps when rows change mid-paging",
+      "The inability to change the page size"
+    ],
+    "answer": 1,
+    "explain": "\"Response bodies that grow too large\" is a separate concern: the payload is governed by the page size, and the same twenty rows come back either way. \"The inability to change the page size\" is not blocked by an offset either, since the count is just a parameter; what differs is what the parameter means. An offset measures distance from a starting point, which moves when rows are inserted or deleted, while a cursor measures from a record that still exists, so the next page begins in the same place regardless."
+  }
+}

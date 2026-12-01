@@ -1,0 +1,56 @@
+{
+  "slug": "sticky",
+  "question": "The table header should stay visible while the rows scroll under it. Why does the sticky rule sometimes do nothing at all?",
+  "definition": "Positioning that holds an element once scrolling passes a threshold and releases it when its container runs out, without taking it out of the flow.",
+  "example": "A long table header carries position: sticky and top: 0. It stays pinned while rows pass beneath it and returns to the flow when the table leaves the viewport, so nothing is ever hidden behind it and the layout does not shift by its height. A single hairline border along its bottom edge makes it read as a layer above the content instead of a band glued over it.",
+  "summary": "Sticky travels only as far as its container allows: give it a tall parent, no clipping ancestor in the way, and a visual edge where it meets the scrolling content.",
+  "prompts": {
+    "vague": "Make the header stick to the top when I scroll.",
+    "precise": "Goal: one sticky table header. Boundaries: the header only, no library, and the content below it must not be covered. Acceptance: it pins at the threshold; it releases at the end of its container; the parent is tall enough to allow the travel; the same behaviour holds on mobile, where the on-screen keyboard changes the viewport."
+  },
+  "points": [
+    {
+      "title": "The parent sets how far it can travel",
+      "body": "A sticky element stays within its containing block, so a parent only as tall as the header itself gives it nowhere to go and it looks broken rather than sticky. The height of that parent is the travel distance plus the original position, which is why a sticky header inside a wrapper sized to the header never pins at all. Check the parent's height before touching anything else: a table wrapped in a container with a fixed height that matches its content is the usual culprit."
+    },
+    {
+      "title": "An ancestor with overflow becomes the scroller",
+      "body": "Sticky attaches to the nearest ancestor that can scroll, and that ancestor is created by overflow set to hidden, scroll, auto or overlay, even when that element is not the one the reader is scrolling. So a wrapper with overflow hidden somewhere above the header quietly becomes its frame, and the header pins to a container that may already be scrolled past. Walk up the tree and look for those values, and for transforms or filters that create a new containing block for fixed and sticky children."
+    },
+    {
+      "title": "Leave an edge where it meets the content",
+      "body": "A pinned element with no boundary looks like a piece of the page stuck to the glass, and the rows sliding under it seem to pass through rather than beneath. A hairline border or a soft shadow at the bottom edge does the whole job, and it should appear only while pinned if the header is otherwise part of the layout. Skipping this step is the difference between a header that reads as deliberate and one that reads as a rendering fault."
+    }
+  ],
+  "flow": {
+    "title": "From scrolling to released",
+    "steps": [
+      {
+        "label": "Scroll begins",
+        "caption": "The header starts in the normal flow with its siblings."
+      },
+      {
+        "label": "Threshold reached",
+        "caption": "top: 0 is met and the element pins."
+      },
+      {
+        "label": "Pinned across the table",
+        "caption": "Rows pass beneath it, the layout holds still."
+      },
+      {
+        "label": "Released at the end",
+        "caption": "The parent's edge arrives and it returns to the flow."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A sticky header will not stick. Where do you look first?",
+    "options": [
+      "The height of the parent, and any ancestor that clips or scrolls",
+      "The browser version, since sticky arrived late to the platform",
+      "The z-index value, which is usually set too low"
+    ],
+    "answer": 0,
+    "explain": "'The browser version, since sticky arrived late to the platform' is out of date as a diagnosis: support has been there for years, and a rule that silently does nothing today is almost always a structural issue rather than a missing feature. 'The z-index value, which is usually set too low' explains an element that sticks but is hidden behind something, which looks different from one that never pins. A parent too short to travel, or an ancestor whose overflow turns it into the sticky element's scroll frame, explains the plain nothing that sends people looking for a browser bug."
+  }
+}

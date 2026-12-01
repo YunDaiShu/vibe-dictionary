@@ -17,7 +17,9 @@
   "question": "多台机器抢同一个任务，怎么保证只有一台真的在执行？",
   "definition": "租约是带过期时间的资源独占权，持有者到期需续约。",
   "example": "定时任务抢到 30 秒租约才执行，执行中每 10 秒续约，崩溃后租约过期别人接手。租约存储选支持条件写与过期删除的存储，抢占操作原子化。租约时长、续约间隔、接管延迟三者写进配置并监控。",
-  "prerequisites": [],
+  "prerequisites": [
+    "distributed-system"
+  ],
   "prompts": {
     "vague": "帮我解决下任务重复执行的问题。",
     "precise": "目标：实现一个任务租约。边界：只做单资源；不引入框架。验收：同一时刻只有一个持有者；租约到期自动释放；持有者可续约；续约失败要主动让位；租约时长与任务耗时匹配。"
@@ -143,6 +145,6 @@
       "url": "https://martinfowler.com/articles/patterns-of-distributed-systems/leader-election.html"
     }
   ],
-  "updated": "2026-11-27",
+  "updated": "2026-12-01",
   "summary": "租约必须会过期，续约要主动，时长与任务匹配；租约是带倒计时的锁，崩溃也能让位。接管无需人工。"
 }

@@ -1,0 +1,56 @@
+{
+  "slug": "interruptible-animation",
+  "question": "The drawer is halfway open, I tap close again, and the interface freezes in the middle. Why does it not just turn around?",
+  "definition": "An interruptible animation lets a new state take over at any moment and still lands on the latest target.",
+  "example": "A drawer opens over 240 ms. At 40 per cent of the way in the reader taps close, and the reverse runs over the 96 ms that distance needs instead of the full 240. Written as a keyframe pair, the same drawer finishes the opening first and only then plays the closing, which spends 240 ms acting on a choice the reader has already replaced.",
+  "summary": "State drives the value, a transition carries it, and the duration comes from the distance left. Interruption then needs no special handling, because there is nothing to interrupt.",
+  "prompts": {
+    "vague": "The drawer animation is fixed at a set length, so should we just let people click it a few times and let it finish?",
+    "precise": "Goal: make the drawer and the sheet interruptible at any point. Boundaries: those two transitions only, no change to what triggers them, 240 ms as the ceiling. Acceptance: a new state takes over within 16 ms, a reversed transition is shortened to the distance remaining, five taps in a row leave no half-open state, and reduced motion switches straight to the end state."
+  },
+  "points": [
+    {
+      "title": "Transitions are interruptible already",
+      "body": "When the target value changes, a CSS transition continues from the value the element currently has, so the new destination takes over on the spot and almost no script is involved. A keyframe animation runs its own timeline to the end, and while it does, the property belongs to the animation, so a new state has to queue behind it or stop it outright. That is the whole source of an interface that pauses in the middle of a panel: nothing is broken, the wrong tool was chosen for a value that changes at any time."
+    },
+    {
+      "title": "Time the trip that is left",
+      "body": "Playing the full duration from wherever the animation happens to be is what makes a reversal feel sluggish, because a short return inherits the timing of a long journey. Scale the duration to the distance remaining and a near-closed panel finishes in something closer to 90 ms, which reads as responsive rather than abrupt. The eye judges the speed by what moves on screen, not by the number in the stylesheet, so shortening the duration as the distance shrinks keeps the apparent speed constant."
+    },
+    {
+      "title": "The end state is always reachable",
+      "body": "Tap five times and each tap must resolve onto the newest target, with no panel left at half height and no shadow stuck mid-fade. The way to guarantee that is to keep one state variable and let the styles read it, so the interface is a function of the state rather than a record of the paths taken to reach it. Any implementation that stores intermediate positions or counts queued animations will eventually disagree with the state, and the disagreement shows up as a drawer that is open in the markup and shut on screen."
+    }
+  ],
+  "flow": {
+    "title": "Four conditions for interruption",
+    "steps": [
+      {
+        "label": "Transition, not keyframes",
+        "caption": "A transition can be taken over from any point on the way."
+      },
+      {
+        "label": "State drives style",
+        "caption": "A new target recomputes the value from where it stands."
+      },
+      {
+        "label": "Duration from distance",
+        "caption": "A short return should not inherit the full travel time."
+      },
+      {
+        "label": "End state reachable",
+        "caption": "Every interruption has to settle on the newest target."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which implementation lets a panel be interrupted at any moment?",
+    "options": [
+      "A keyframe animation played from the start",
+      "A fixed-duration script timer",
+      "A CSS transition driven by state"
+    ],
+    "answer": 2,
+    "explain": "A transition picks up from the current computed value the instant the target changes, which makes interruption the default rather than something to add. 'A keyframe animation played from the start' owns its property until the timeline ends, so a reversal waits for the opening to finish or cuts it off mid-frame. 'A fixed-duration script timer' measures the wrong thing, since it runs for the length it was given regardless of how far the panel still has to travel, and stacking two of those is how an interface ends up out of step with its own state."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "throttle",
+  "question": "Does that feedback really have to run for every single scroll event?",
+  "definition": "Throttling forces a fast-firing callback to run on a fixed interval, so it executes at most once every N milliseconds.",
+  "example": "A scroll listener throttled to 100 milliseconds turns a burst of some sixty callbacks in one second into ten calls. Keeping one call at the start and one at the end is what stops the state from freezing short of the bottom: when the scroll stops, the progress number still matches the real position instead of sitting at the value it had a hundred milliseconds earlier.",
+  "summary": "Throttle keeps a rhythm while the input keeps coming, debounce waits for the input to stop. Pick the interval in frames and keep both the first and the last call.",
+  "prompts": {
+    "vague": "Scrolling feels heavy, so I will add a throttle and set it to a few hundred milliseconds. That should be enough, right?",
+    "precise": "Goal: throttle the scroll listener and the drag resize handler. Boundaries: only those two listeners, leave the animation code alone, interval fixed at 100 milliseconds. Acceptance: no more than ten calls in a second; one call at the start and one at the end of each gesture; when the scroll ends the displayed number matches the final position."
+  },
+  "points": [
+    {
+      "title": "A rhythm, not a pause",
+      "body": "The two tools answer different questions. Throttling says at most once per interval and keeps talking for as long as the input keeps arriving, which is what a scroll progress bar or a dragged panel width needs. Debouncing says nothing until the input has been quiet for a while, which suits a search box or a form that saves on its own. Reach for the wrong one and the result is an interface that feels both laggy and numb: a debounced progress bar only moves after the reader lifts their finger off the wheel, and a throttled search box fires a request every interval while the word is still being typed."
+    },
+    {
+      "title": "The tail call is the one that goes missing",
+      "body": "An implementation that only drops calls by interval loses the last event, and the last event is the one carrying the final position. Measured on a one-second scroll of 63 events arriving every 16 milliseconds with a 100 millisecond interval: the version that fires at the start and once at the end produced 10 calls, while the same interval with no trailing call produced 9 and its last call landed 96 milliseconds before the final event. A progress bar stuck at that point is what users report as a bar that never quite fills, and in a long list the gap between the bar and the row on screen is exactly the missing tail."
+    },
+    {
+      "title": "Count the interval in frames",
+      "body": "The interval has to come from the frame budget rather than from a feeling about what numbers look reasonable. At 16 milliseconds a throttle runs once per frame, which is the same as no throttle at all and only costs a wrapper. At a full second the interface looks stuck between updates, and a drag starts to feel like a slideshow. The band that holds up for scroll and drag work is around 100 to 150 milliseconds: fast enough that the movement still looks continuous, slow enough that the main thread gets six to ten times fewer jobs than it would otherwise."
+    }
+  ],
+  "flow": {
+    "title": "Four decisions before adding a throttle",
+    "steps": [
+      {
+        "label": "Measure the firing rate",
+        "caption": "Per frame, or per hundred events a second, or worse."
+      },
+      {
+        "label": "Pick the interval from frames",
+        "caption": "A whole number of frames, not a number that sounds round."
+      },
+      {
+        "label": "Keep both edges",
+        "caption": "One call at the start of the gesture and one at the end."
+      },
+      {
+        "label": "Send quiet-waiting work to debounce",
+        "caption": "Anything that should run only after the input stops is not a throttled job."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A panel is resized by dragging its edge. Which treatment belongs on the pointer move handler?",
+    "options": [
+      "Debounce, so the width updates once the drag stops",
+      "Neither, recompute the layout on every pointer move",
+      "Throttle, so the panel keeps following the pointer while it moves"
+    ],
+    "answer": 2,
+    "explain": "Debounce, so the width updates once the drag stops freezes the panel at its starting width for the whole gesture and then jumps at the end, which reads as a hang rather than a resize. Neither, recompute the layout on every pointer move is the unthrottled version: the handler runs for events the screen cannot show in between, so it pays for a layout per event and still looks no smoother. A throttle near a hundred milliseconds keeps the edge under the pointer, spends a tenth of the work, and because the trailing call is kept, the width lands exactly where the drag finished."
+  }
+}

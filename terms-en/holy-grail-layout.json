@@ -1,0 +1,56 @@
+{
+  "slug": "holy-grail-layout",
+  "question": "Header, footer and three columns in between: why was this classic layout so hard to write?",
+  "definition": "The holy grail layout is a fixed header and footer with three columns between them: a flexible main column and two side columns.",
+  "example": "A detail page has a 56-pixel header, a 64-pixel footer, a 220-pixel table of contents on the left, an article taking whatever is left and a 280-pixel rail on the right. Grid builds it in four rows and three columns, the article comes first in the document so it is read first, and below the breakpoint the whole page folds into a single column.",
+  "summary": "Grid delivers the holy grail in three columns and four rows: article first in the DOM, the middle row absorbing the leftover height, one column on narrow screens.",
+  "prompts": {
+    "vague": "Three columns with a footer that stays at the bottom used to take floats and negative margins. Is it still that bad?",
+    "precise": "Goal: build header, footer and three columns with grid. Boundaries: no floats, no calc-based heights, no duplicated markup for small screens. Acceptance: the article comes first in the DOM; the middle row fills the viewport; the side columns keep their widths; under 1024 pixels it is one column."
+  },
+  "points": [
+    {
+      "title": "DOM order sets the reading order",
+      "body": "The table of contents looks like it comes first, but a screen reader should reach the article first. Write the article first in the markup and place it in the middle with a grid area, and the visual position and the semantic position each get what they need, with no keyboard user tabbing through a whole column of links to reach the text."
+    },
+    {
+      "title": "Let the grid carry the height",
+      "body": "The old recipe stretched the middle band with negative margins and calc, and the first change to the header height broke it. With explicit rows and minmax, header and footer take a row each and the middle row eats what is left, so resizing any part no longer collapses the rest of the page."
+    },
+    {
+      "title": "Narrow screens have to fold",
+      "body": "Three columns on a tablet squeeze the article into 380 pixels, a measure too narrow to read comfortably. Below 1024 pixels the layout drops to one column and the side rails move under the text, which is the point at which the structure is genuinely responsive rather than merely fluid."
+    }
+  ],
+  "flow": {
+    "title": "Grid, four rows, three columns",
+    "steps": [
+      {
+        "label": "Set the tracks first",
+        "caption": "Three columns and four rows, decided once."
+      },
+      {
+        "label": "Article first",
+        "caption": "First in the DOM, placed in the middle area."
+      },
+      {
+        "label": "Fill the height",
+        "caption": "The middle row takes the leftover space."
+      },
+      {
+        "label": "Fold on narrow",
+        "caption": "The side rails move under the text."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does the article belong in the DOM of a holy grail layout?",
+    "options": [
+      "First, so screen readers and Tab reach the body text first",
+      "In the middle, matching where it appears on screen",
+      "Last, so the navigation columns are announced first"
+    ],
+    "answer": 0,
+    "explain": "\"In the middle, matching where it appears on screen\" folds two different orders into one: grid already decides the visual position, and the DOM decides reading order, so writing it in the middle buys nothing and costs the order that matters. \"Last, so the navigation columns are announced first\" gets the priority backwards, since a reader would cross an entire column of links before reaching the article they came for. The visual arrangement belongs to the layout, the source order belongs to the people who never see the layout."
+  }
+}

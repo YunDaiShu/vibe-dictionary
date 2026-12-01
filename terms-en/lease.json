@@ -1,0 +1,56 @@
+{
+  "slug": "lease",
+  "question": "Several machines could pick up the same scheduled job. How do I make sure only one of them actually runs it?",
+  "definition": "A lease is exclusive rights to a resource for a limited time, which the holder renews for as long as it is still working.",
+  "example": "The job takes a 30 second lease before it starts and renews every 10 seconds while it runs. If the holder dies, nothing renews, and the next node can take over once the term lapses. Measured against that timetable: a holder whose last renewal landed at 40 seconds and then vanished kept the resource locked until 70, so the takeover delay is set by the last renewal plus the full term rather than by the moment the process died.",
+  "summary": "A lease has to expire, the holder has to renew on purpose and step down when renewal fails, and the term has to outlast the renewal interval while staying under the delay the job can tolerate.",
+  "prompts": {
+    "vague": "Our scheduled job sometimes runs twice at the same time. People are seeing duplicate emails, please sort it out.",
+    "precise": "Goal: a lease around one scheduled job. Boundaries: a single resource, no new framework, do not change what the job does. Acceptance: only one holder at a time; the lease releases itself on expiry; the holder can renew; a failed renewal makes the holder step down; the term is matched to how long the job actually takes."
+  },
+  "points": [
+    {
+      "title": "It has to expire",
+      "body": "Expiry is the whole difference between a lease and an ordinary lock. A lock whose holder is killed keeps the resource locked until somebody notices and deletes it by hand, which for a nightly job means the work stops for a day and nobody learns why until the reports are missing. A lease carries its own deadline, so a holder that stops renewing simply loses its claim and the next node proceeds without an operator. The store has to make that safe, which means an atomic conditional write for the acquire step and deletion on expiry, not a read followed by a write with a gap between them."
+    },
+    {
+      "title": "Renewal is an activity, not a setting",
+      "body": "A holder that renews on schedule is still the owner; the moment a renewal comes back refused, ownership is in doubt, and continuing to run is how two nodes end up editing the same records. The honest response is to stop, return what it is safe to return, and let whoever holds the lease now finish the work. That refusal is information rather than an error to retry through: it usually means the holder paused long enough for the term to lapse, and the work it was doing during the pause was already being done elsewhere."
+    },
+    {
+      "title": "The term has to fit the job",
+      "body": "Three numbers have to agree before this goes anywhere near production. The term has to be comfortably longer than the renewal interval, or a single slow renewal ends the lease while the holder is still healthy. It also has to stay under the delay the job can tolerate before a takeover is acceptable, or a crash leaves the work stalled long past the point where anyone cares about it. Term, renewal interval and tolerated takeover delay belong in configuration next to each other and in monitoring, because a term hard-coded in one file and a renewal interval chosen in another drift apart quietly, and the symptom is work that runs twice."
+    }
+  ],
+  "flow": {
+    "title": "One lease from claim to release",
+    "steps": [
+      {
+        "label": "Acquire",
+        "caption": "One conditional write against a deadline, and only one node wins it."
+      },
+      {
+        "label": "Hold and work",
+        "caption": "The job runs while the term counts down."
+      },
+      {
+        "label": "Renew",
+        "caption": "A renewal well inside the term pushes the deadline forward."
+      },
+      {
+        "label": "Release or expire",
+        "caption": "Finish and hand it back, or stop renewing and let it lapse."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What separates a lease from an ordinary lock?",
+    "options": [
+      "It carries an expiry, so a dead holder releases it",
+      "It is more reliable, because only one node can hold it",
+      "It only works on resources that live in a database"
+    ],
+    "answer": 0,
+    "explain": "It is more reliable, because only one node can hold it describes exactly what an ordinary lock also does, so exclusivity cannot be the distinguishing feature; what exclusivity lacks is a way out when the holder disappears. It only works on resources that live in a database is a claim about where the state is kept, and leases are kept in anything that can do a conditional write and drop a key on expiry. The property that changes behaviour is the deadline: it turns a forgotten lock into a claim that frees itself, which is what lets the next node start without a person being paged."
+  }
+}

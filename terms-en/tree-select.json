@@ -1,0 +1,56 @@
+{
+  "slug": "tree-select",
+  "question": "Picking one person out of a department tree: how do you make that both accurate and quick?",
+  "definition": "A tree select is a dropdown that shows a hierarchy and returns whichever node was picked inside it.",
+  "example": "Choosing an approver: open Engineering, then Web, then tick Ana Ruiz, and the trigger reads Engineering / Web / Ana Ruiz. The path earns its place because two departments can each hold a person with the same name, and a bare name would leave the reader unable to say which one they picked. Typing a few letters filters the tree to the matches, opens every ancestor on the way and scrolls the hit into view, so finding one person among forty departments does not mean forty clicks.",
+  "summary": "A tree select shows the chosen node as a full path, searches straight to the node and opens the parents on the way. Reach for it when the data is deep, and never flatten that depth into one long list.",
+  "prompts": {
+    "vague": "Could we have a person picker that goes department by department? A search would be nice too.",
+    "precise": "Goal: a department tree select that returns exactly one node. Boundaries: single selection, expand and collapse inside the panel, no component library. Acceptance: nodes open and close; arrows move through them; the chosen node is highlighted; the trigger shows the full path; search locates a node and opens its ancestors; Esc closes the panel and hands focus back to the trigger."
+  },
+  "points": [
+    {
+      "title": "Depth is the point",
+      "body": "Departments are a hierarchy, so the control that picks from them should keep the shape. Flattened into one dropdown, every option has to carry its own breadcrumb inside the label, and a list of a few hundred rows reading department, team, person takes longer to scan than the tree it came from. The tree keeps the intermediate levels as places a reader can stop, which is also what makes a search result land somewhere recognisable rather than in a wall of names."
+    },
+    {
+      "title": "The trigger carries the path",
+      "body": "Two departments can hold a person with the same name, and in any organisation of a reasonable size the same name appears more than once. A trigger showing only the name leaves the reader unable to confirm what the field holds, and the fix is one string: Engineering / Web / Ana Ruiz. It also serves the reader who comes back to the page later and needs to know the current value without opening the panel again, which is most of what a closed form field is for."
+    },
+    {
+      "title": "Search goes straight to the node",
+      "body": "Typing part of a name should filter the tree to the matches, open every ancestor of each match and scroll the first one into view, so the hit is visible the moment it exists. Without that, search is decoration and the reader is back to clicking through levels. The keyboard path has to hold as well: arrows open and close nodes and step between them, the focus lands on the selected node when the panel opens, and Esc closes the panel and returns focus to the trigger."
+    }
+  ],
+  "flow": {
+    "title": "Two routes to the same node",
+    "steps": [
+      {
+        "label": "Open the panel",
+        "caption": "The trigger opens a tree with the current selection already in view."
+      },
+      {
+        "label": "Walk the levels",
+        "caption": "Open Engineering, then Web, keeping the levels between readable on screen."
+      },
+      {
+        "label": "Pick the node",
+        "caption": "Tick the person; the panel closes and the trigger shows the path."
+      },
+      {
+        "label": "Or search instead",
+        "caption": "A few letters match the node, open its ancestors and scroll it into view."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What belongs in the trigger of a tree select once a node has been chosen?",
+    "options": [
+      "Only the node's own name, kept short",
+      "Only the department the node sits in",
+      "The full path from the root down to the node"
+    ],
+    "answer": 2,
+    "explain": "Only the node's own name, kept short leaves two people with the same name indistinguishable, and a field whose value cannot be confirmed is one the reader reopens every time. Only the department the node sits in names the place but not the occupant, so it answers a different question than the one the field is asking. The path settles both in one string, and it keeps the closed field as informative as the open panel."
+  }
+}

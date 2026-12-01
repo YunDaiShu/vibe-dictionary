@@ -1,0 +1,56 @@
+{
+  "slug": "icon-system",
+  "question": "The icons on this page came from four different places and the weight and size are all over the shop. Can they be pulled into one set?",
+  "definition": "An icon system fixes one canvas, one stroke weight and a small set of display sizes, so a whole set of icons shares a single origin.",
+  "example": "Start with the canvas: a 24 by 24 viewBox with the artwork kept inside 20 by 20, which leaves two pixels of clearance on every side. Display at 16, 20 and 24 only, scaled through width and height instead of redrawing path data per size. Stroke weight fixed at 1.5, fill written as currentColor, and the light and dark themes stop needing two separate exports of the same folder.",
+  "summary": "One canvas, three display sizes, one stroke weight and a colour that inherits from the text: the set is not drawn icon by icon, it grows out of the same coordinates.",
+  "prompts": {
+    "vague": "The icons look like they came from a pile of downloads. The weights are different, the sizes are different, and none of them sit right next to the text.",
+    "precise": "Goal: bring the icon set back to one canvas, one stroke and a fixed set of display sizes. Boundaries: change the icons and how they are referenced, leave the page layout alone, do not redraw the artwork. Acceptance: every svg carries the same viewBox value; display sizes come from three tiers at most; changing the text colour changes the icons with it."
+  },
+  "points": [
+    {
+      "title": "One canvas, or nothing lines up",
+      "body": "The viewBox is a coordinate system, not a size, and that distinction is where visual mismatches come from. Both icons can be displayed at 24 pixels, yet if one is drawn inside a 24 grid and the other inside a 32 grid, the same artwork filling 20 units renders at 20 pixels in the first and at 15 pixels in the second, because the scale ratio is 24 over 32. In a button row the first one holds the line height and the second one shrinks, and no amount of nudging fixes a difference that comes from the canvas. The check is one pipeline, grep -ho 'viewBox=\"[^\"]*\"' icons/*.svg | sort -u, and more than one distinct value means the canvas never closed. Pointed at a folder holding two icons on a 24 grid and one on a 32 grid, it prints both values, and that printout is the whole finding."
+    },
+    {
+      "title": "The stroke has to follow the scale",
+      "body": "A stroke weight of 1.5 is a statement about a 24 canvas, and it scales with everything else. Displayed at 16 the ratio is two thirds, so the stroke lands at one pixel; only at the 24 tier is it the 1.5 that was drawn. A set that looks right at navigation size therefore looks one step thin at input size, and dense small icons start to blur together. The test is arithmetic rather than opinion: stroke width times display size over canvas size, and anything that falls below one pixel argues for a bolder variant drawn for the small size, not for thickening the whole folder."
+    },
+    {
+      "title": "Colour belongs to the text",
+      "body": "A fill written as a fixed grey locks the icon to the background it was designed against. Move it to a dark theme and it either disappears or needs a second export, and from that moment two files drift apart one commit at a time, with the disabled and hover states needing their own copies as well. Writing currentColor hands the decision to the text, so a disabled button dims its icon by dimming its label. The check is direct: change the colour once at the document root, then compare screenshots, and the icons that stay put are the ones with colour baked into the path."
+    }
+  ],
+  "flow": {
+    "title": "From one canvas to three sizes on the page",
+    "steps": [
+      {
+        "label": "Fix the canvas",
+        "caption": "A 24 by 24 viewBox with the artwork kept inside 20 by 20."
+      },
+      {
+        "label": "Allow three sizes",
+        "caption": "16, 20 and 24; anything else is an exception that needs a reason."
+      },
+      {
+        "label": "Set the stroke and the colour",
+        "caption": "One stroke weight, and currentColor so the icon follows the label."
+      },
+      {
+        "label": "Check both themes",
+        "caption": "Walk the pages in light and dark and look for the icons that did not change."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Icons from the same folder look like different sizes inside one button row. Where do you look first?",
+    "options": [
+      "Whether every svg carries the same viewBox value",
+      "Whether the icons were exported as PNG bitmaps",
+      "Whether one of the icons picked up a drop shadow"
+    ],
+    "answer": 0,
+    "explain": "Whether the icons were exported as PNG bitmaps names a material rather than a cause: a bitmap looks soft, but with one viewBox and one display size it still occupies the same space, so blur and mismatch are different problems. Whether one of the icons picked up a drop shadow confuses the symptom with the source, since a shadow makes an icon look heavier without changing the size of the artwork. What sets the visual size is the canvas and the scale ratio, so the first question is whether the viewBox values agree."
+  }
+}

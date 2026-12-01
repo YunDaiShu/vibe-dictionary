@@ -1,0 +1,56 @@
+{
+  "slug": "honeypot-field",
+  "question": "There is an input on the signup form that no person can see. How does that stop a bot?",
+  "definition": "An input hidden from people that a script fills anyway, which marks the submission as automated before anyone has to solve a puzzle.",
+  "example": "The signup form carries one extra input named website, positioned outside the viewport at left: -9999px, marked aria-hidden with a tabindex of -1 so neither a screen reader nor a keyboard reaches it, and labelled for the rare person who lands on it to leave it empty. Nobody fills it in by hand. A script that walks the form and fills every input fills this one too, and the submission is refused while the honest visitor never sees a challenge at all.",
+  "summary": "A second door only a script walks through: hidden from eyes, screen readers and keyboards alike, named like a real field, and refused on a hit without banning anyone.",
+  "prompts": {
+    "vague": "Just put a captcha on it. Why bother with tricks when a captcha does the job?",
+    "precise": "Goal: replace part of the captcha load with a honeypot field. Boundaries: one hidden input, no change to the other form validation, refusal plus a log entry on a hit. Acceptance: neither a sighted nor a screen reader user encounters the field; a script filling it is refused; the log records time and source; a refused person has a way to reach support."
+  },
+  "points": [
+    {
+      "title": "Hidden from everyone, not just from sight",
+      "body": "Moving a field off screen hides it from the eyes and leaves it in the accessibility tree, so a screen reader announces an extra text box and a keyboard user tabs into a field nobody can explain. The other cheap version, opacity or a height of zero, has the same defect. Take it out of the viewport, set aria-hidden, and give it a tabindex of -1, so the three senses that could find it, sight, speech and focus, all come up empty. A field that a real user can reach is a field that will be reported as broken."
+    },
+    {
+      "title": "A name that does not give the game away",
+      "body": "Called honeypot, trap or hidden_field, the input is skipped by anything written in the last decade, since the bot only has to check the name before deciding. Called website, company or fax, it looks like a field the form might genuinely want, so a script that fills everything fills it without a second look. The name is the whole disguise, and the value the bot types into it is what you check: any content in that field is the signal, so leave the test at non-empty rather than trying to match something specific."
+    },
+    {
+      "title": "A false positive needs somewhere to go",
+      "body": "Browser autofill sometimes writes into fields that are off screen, which means a real person can be refused by a filter built for bots. Refusing the submission outright turns that into a support ticket with no explanation, so log the hit with the time and the source, and on the page offer a short line saying the submission was not accepted and where to write. Keep the block narrow as well: refuse this submission rather than the account, since a repeatable refusal is a nuisance and a ban is an incident."
+    }
+  ],
+  "flow": {
+    "title": "Four conditions for a trap",
+    "steps": [
+      {
+        "label": "Hide it properly",
+        "caption": "Off viewport, aria-hidden, tabindex of -1."
+      },
+      {
+        "label": "Name it plausibly",
+        "caption": "Website or company, never honeypot."
+      },
+      {
+        "label": "Refuse on a hit",
+        "caption": "Any value in the field means automated."
+      },
+      {
+        "label": "Leave an appeal path",
+        "caption": "Log it and tell the person where to write."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How should the honeypot input be hidden?",
+    "options": [
+      "Set its opacity to zero and leave it where it sits",
+      "Move it to the bottom of the page, below the submit button",
+      "Take it off screen and out of the reading order as well"
+    ],
+    "answer": 2,
+    "explain": "'Set its opacity to zero and leave it where it sits' keeps the element focusable and announced, so a keyboard user tabs into an invisible field and a screen reader reads it out, which is how an anti-bot measure becomes an accessibility bug. 'Move it to the bottom of the page, below the submit button' hides it from view only, and the same two users still find it. Off screen plus aria-hidden plus a negative tabindex is what makes the field invisible to sight, speech and focus at once, and invisible to all three is the only version that costs a real person nothing."
+  }
+}

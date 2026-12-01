@@ -1,0 +1,56 @@
+{
+  "slug": "kerning",
+  "question": "The capital W and the A sit next to each other and leave a hole between them. Why?",
+  "definition": "Kerning nudges the space between specific pairs of characters so a word looks evenly spaced to the eye.",
+  "example": "In a heading, W next to A, V next to o and T next to a all sit wider than they should by default; tightening each of those pairs evens the line out. Body text at a small size needs no pair by pair work, because the font already carries that decision.",
+  "summary": "Kerning belongs to specific pairs, not to whole runs: it earns its keep in large Latin headings and does nothing useful in body text or between ideographs.",
+  "prompts": {
+    "vague": "Letters look cramped. I will just open up the letter spacing a little across the page and everything will be fine.",
+    "precise": "Goal: fix the pair spacing in a large heading. Boundaries: three or four pairs in the heading only; body tracking stays as it is; no tightening of the whole run. Acceptance: no visible hole between W and A or between T and a; the line reads as evenly dense; small body text keeps the default; the result holds across browsers."
+  },
+  "points": [
+    {
+      "title": "Pairs against the whole run",
+      "body": "Letter spacing is applied to every character in a run, while kerning is applied to a named combination, and the difference decides which tool can fix a problem. Closing a hole after W by pulling the whole heading tighter also pulls together the pairs that were already correct, so one visible improvement arrives with a dozen smaller defects. The slanted sides of A, V, T and W are what create the gap in the first place: the glyphs overlap in their boxes, and only a pair specific value can close it without moving anything else."
+    },
+    {
+      "title": "It only matters at large sizes",
+      "body": "A correction of 0.02em between two letters is invisible at 14 pixels and obvious at 40, which is why the effort belongs to headings and button labels rather than to paragraphs. Font designers already built pair tables into the file, and the browser applies them by default, so the base case is correct before you touch anything. What remains is the handful of pairs at display sizes where the built in table is not generous enough for the particular word on the page."
+    },
+    {
+      "title": "Ideographs have no pairs to fix",
+      "body": "Chinese, Japanese and Korean characters are drawn inside fixed width boxes, so there is no irregular gap between two of them for kerning to close, and applying it to such a run changes nothing. What does need attention in mixed text is the space where a Latin word meets an ideograph and the baseline both sit on, which is spacing and line height work rather than pair work. Set font-kerning on Latin headings, leave the ideographic runs alone, and fix mixed text by adjusting the gap between scripts."
+    }
+  ],
+  "flow": {
+    "title": "Four things to check before touching a pair",
+    "steps": [
+      {
+        "label": "Look at the default first",
+        "caption": "Most fonts already carry pair tables, and the browser applies them."
+      },
+      {
+        "label": "Keep it to the headings",
+        "caption": "At body sizes the correction is smaller than the eye can resolve."
+      },
+      {
+        "label": "Fix the named pairs",
+        "caption": "W and A, T and a, and the two or three others on the page."
+      },
+      {
+        "label": "Judge the line, not the pair",
+        "caption": "The goal is even density across the whole heading."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does kerning do the most good?",
+    "options": [
+      "A few letter pairs inside large Latin headings",
+      "Every paragraph of body text",
+      "Between characters of Chinese text"
+    ],
+    "answer": 0,
+    "explain": "'A few letter pairs inside large Latin headings' is the case the technique was built for: the gaps are big enough to see and few enough to fix by hand. 'Every paragraph of body text' would need hundreds of corrections that no reader could detect, which is why the font already carries them. 'Between characters of Chinese text' has no gap to close, since those glyphs are fixed width boxes, and the real work in mixed text is the space between the two scripts rather than between two ideographs."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "hover",
+  "question": "A button darkens when the pointer crosses it. What is that fraction of a second for?",
+  "definition": "Hover is the visual feedback that appears while a pointer rests over an element, confirming that the element can be interacted with.",
+  "example": "The button's background deepens one step and a link grows an underline, both finishing inside 150 milliseconds. Hover and pressed are two separate steps, the hover lighter and the press darker, so a person can tell resting from clicking. Only colour and opacity change, never size or position, because a hover that reflows the row under the pointer turns a confirmation into a moving target.",
+  "summary": "Hover is a signpost, not a performance: one readable step of change inside 150 milliseconds, nothing that moves layout, and a pressed state so a finger gets the same answer a pointer does.",
+  "prompts": {
+    "vague": "Can you add a hover effect to the buttons? Keep it simple.",
+    "precise": "Goal: implement one set of hover states. Boundaries: buttons and links only; no new dependency. Acceptance: the change is clearly visible on hover; it completes within 150 milliseconds; no required information depends on hover; touch devices get equivalent feedback; contrast holds in both states."
+  },
+  "points": [
+    {
+      "title": "The change has to be legible",
+      "body": "Hover answers one question, which is whether this thing responds, and the answer has to be visible without staring. A shade too subtle is the same as no hover at all, while a jump in size or a colour that flips completely reads as an event rather than a state. One step of background, one underline, or one border colour is enough, and it stays enough no matter how many times the page is restyled."
+    },
+    {
+      "title": "Finish it quickly",
+      "body": "Around 150 milliseconds feels immediate, and anything much longer feels sticky, especially when a pointer sweeps across a row of five buttons and each one takes its time to catch up. The transition is a confirmation that arrives while the pointer is still moving, so a slow one is answering a question that has already moved on. Fast and small beats dramatic and late."
+    },
+    {
+      "title": "Touch needs an equivalent",
+      "body": "A phone has no pointer resting anywhere, so a state that only exists on hover never renders at all on a handset. The pressed state is the touch version: it has to be there, and it has to be visible for as long as the finger is down. Building both is not extra work so much as the check that tells you whether hover was carrying information that should have been visible all along."
+    }
+  ],
+  "flow": {
+    "title": "One hover, from approach to release",
+    "steps": [
+      {
+        "label": "Recognise",
+        "caption": "The pointer arrives and the element says it is interactive."
+      },
+      {
+        "label": "Change",
+        "caption": "Colour or underline shifts by one visible step."
+      },
+      {
+        "label": "Time it",
+        "caption": "The transition completes within 150 milliseconds."
+      },
+      {
+        "label": "Match it on touch",
+        "caption": "A pressed state gives the finger the same confirmation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is a hover state actually doing?",
+    "options": [
+      "Replacing the feedback shown after a click",
+      "Confirming that an element can be clicked",
+      "Adding decorative colour for its own sake"
+    ],
+    "answer": 1,
+    "explain": "Hover is the confirmation that arrives before the click, which is why it has to be legible and quick rather than memorable. \"Replacing the feedback shown after a click\" confuses two states: hover ends the moment the pointer leaves, and the click itself still needs a pressed state to acknowledge it. \"Adding decorative colour for its own sake\" spends attention on an element that is answering no question, and on touch it is colour nobody ever sees."
+  }
+}

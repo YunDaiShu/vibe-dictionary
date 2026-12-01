@@ -1,0 +1,60 @@
+{
+  "slug": "subscribe-message",
+  "question": "The visitor closes the mini program and the shipping notice never arrives. Can anything reach them after they leave?",
+  "definition": "A message the platform delivers outside the app, where each tap of consent buys one send rather than a standing permission.",
+  "example": "The order is placed and the app asks whether it may tell the visitor when the parcel ships. That question appears inside the tap that finished the order. Asked on the way in instead, the platform reads it as abuse of a channel that interrupts people, the request fails, and the refusal is remembered, so the same dialog will not simply come back later. What the tap buys is one notice: the platform records the grant against the user, the server spends it when the parcel leaves the warehouse, and once it is spent there is nothing left to send with.",
+  "summary": "Consent is bought one message at a time, only inside a tap the user made, and a refusal has to be caught by something else on the page.",
+  "prompts": {
+    "vague": "We want to tell people when their order ships, but once they close the mini program nothing gets through. Where do we start?",
+    "precise": "Goal: get one shipping notice delivered after the visitor leaves, and say what the channel can and cannot do. Boundaries: one scenario only, no SMS fallback, and measure the grant rate before widening the scope. Acceptance: explain why the request needs a user action; show the full path from tap to delivery; name what happens after a refusal."
+  },
+  "points": [
+    {
+      "title": "The request has to sit inside a tap",
+      "body": "The platform treats this channel as high-interruption, so it only honours a grant the user made in response to something they did. A request fired on page load gets refused, and the refusal is the expensive part: the user never sees the dialog and the platform remembers that the app asked at a moment it should not have. Put the request where the intent already exists, after the order is confirmed and before the page moves on, and it reads as a service rather than a toll."
+    },
+    {
+      "title": "One grant, one message",
+      "body": "This is not a subscription in the newsletter sense. Each consent is spent by a single delivery, which is why the second notice needs its own question at its own moment. A plan that assumes a standing permission, a weekly digest or a reminder series will run out of grants on the first send and then sit silent, and the failure looks like a broken integration rather than a used-up permission. Count grants and sends in the same place, and the arithmetic stays visible."
+    },
+    {
+      "title": "A refusal needs somewhere to land",
+      "body": "Some people decline, and after that the channel is closed to them. If the only path to the shipping status was that notice, the feature is now missing for exactly the users who were paying attention. Keep a second surface: the status on the order page, a message inside the app the next time it opens, and a line on the confirmation screen that says where to look. The notice is a convenience on top of that, not the record itself."
+    }
+  ],
+  "flow": {
+    "title": "One consent, one delivery",
+    "steps": [
+      {
+        "label": "A tap the user made",
+        "caption": "The request is sent from the action that confirms the order."
+      },
+      {
+        "label": "The platform records it",
+        "caption": "One grant is stored against that user and that template."
+      },
+      {
+        "label": "The server spends it",
+        "caption": "Fields are filled from the template when the parcel ships."
+      },
+      {
+        "label": "The user reads it",
+        "caption": "Outside the app, one notice, and then the grant is gone."
+      },
+      {
+        "label": "Or nothing is sent",
+        "caption": "A declined grant leaves the order page as the way to check."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can the consent request not run while the page is loading?",
+    "options": [
+      "The interface is not ready until the first screen has painted",
+      "The platform only honours a grant made in answer to a user action",
+      "It would delay the first screen and hurt the load measurement"
+    ],
+    "answer": 1,
+    "explain": "'The interface is not ready until the first screen has painted' is a timing problem that would be solved by waiting a moment, and waiting is not the fix here. 'It would delay the first screen and hurt the load measurement' weighs the cost in milliseconds, which is not what decides the request; a fast load with a dialog nobody asked for still gets refused and remembered. The channel exists for notices that interrupt people, so the platform only counts consent that answers something the user just did, which is why the request belongs inside the tap that confirmed the order."
+  }
+}

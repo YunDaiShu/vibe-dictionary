@@ -1,0 +1,56 @@
+{
+  "slug": "cors-header",
+  "question": "The front end says the cross-origin call is blocked. Is adding one response header really the fix?",
+  "definition": "The headers a server returns to say which origins may read its responses, and what they are allowed to ask for.",
+  "example": "The page at https://shop.example.com wants POST /api/orders with a content-type header, which is not a simple request, so the browser asks first: OPTIONS /api/orders, carrying Origin: https://shop.example.com, Access-Control-Request-Method: POST and Access-Control-Request-Headers: content-type. The server answers 204 No Content with Access-Control-Allow-Origin: https://shop.example.com, Access-Control-Allow-Methods: GET, POST, Access-Control-Allow-Headers: content-type, Access-Control-Max-Age: 600 and Vary: Origin. If that origin is not on the list, the first line is missing and the POST is never sent at all.",
+  "summary": "Answer with a named origin from a list, not a wildcard, keep credentials and wildcards apart, never echo whatever origin asked, and let caches split by origin.",
+  "prompts": {
+    "vague": "The front end reports a cross-origin error and asked me to add a header on the server. Can I just send a wildcard?",
+    "precise": "Goal: allow the origins that should be allowed and get the preflight to pass. Boundaries: response headers only, no change to authentication logic, and no wildcard standing in for a list. Acceptance: say what each of the four key response headers controls; state what changes when the request carries credentials; explain the risk of echoing the request's origin straight back."
+  },
+  "points": [
+    {
+      "title": "A wildcard and credentials cannot coexist",
+      "body": "When a request carries cookies or other credentials, the browser requires the server to name the origin instead of answering with the wildcard, because a wildcard means anyone and credentials mean a specific someone. The header the browser will not accept is not the only one affected: for credentialed requests the methods and headers lists must also name what is allowed rather than star out. Get this wrong and the whole response is discarded, no matter how permissive the rest of it looked, so the fix is a maintained list of origins rather than a wider wildcard."
+    },
+    {
+      "title": "Never echo the origin back",
+      "body": "The quickest way to make an error go away is to copy whatever arrived in Origin into the allow header, which produces a server that trusts everybody while looking as though it has a policy. That is not a cross-origin problem any more, it is an open interface: any page on the web can read the responses, including the ones that carry a session. Compare against a list, write the origin only when it matches, and when it does not match, send no allow header at all and let the browser refuse."
+    },
+    {
+      "title": "Vary: Origin so caches do not mix them up",
+      "body": "One URL now answers differently depending on who asked, which is exactly the case a shared cache gets wrong if nothing tells it otherwise: the response built for one origin can be handed to another, and the second visitor receives an authorisation decision made for the first. Adding Vary: Origin makes the cache key include the origin, so each allowed origin gets its own stored copy. The remaining header, Access-Control-Max-Age, only decides how long the browser may reuse a preflight result, in seconds, before it asks again."
+    }
+  ],
+  "flow": {
+    "title": "One preflight, four headers",
+    "steps": [
+      {
+        "label": "The browser asks first",
+        "caption": "OPTIONS goes out before the request that needed permission."
+      },
+      {
+        "label": "The server names the origin",
+        "caption": "Allowed origin, methods and headers come back on the list."
+      },
+      {
+        "label": "Credentials need a name",
+        "caption": "Cookies rule out the wildcard entirely."
+      },
+      {
+        "label": "Caches split by origin",
+        "caption": "Vary: Origin keeps one origin's answer away from another."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A cookie-carrying request is answered with Access-Control-Allow-Origin: *. What does the browser do?",
+    "options": [
+      "Discards the response, since credentialed requests need a named origin",
+      "Reads it normally, because the wildcard covers every origin that asks",
+      "Allows only GET through and drops the POST that was requested"
+    ],
+    "answer": 0,
+    "explain": "'Reads it normally, because the wildcard covers every origin that asks' treats the wildcard as the most permissive setting, when with credentials it is the one setting the browser refuses, precisely because it says nothing about who is trusted. 'Allows only GET through and drops the POST that was requested' invents a method-based split that does not exist here; the whole response is thrown away, so nothing is read. Naming the origin is what makes a credentialed answer usable, which is why the allowlist has to be real rather than a star."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "liquid-glass",
+  "question": "One frosted panel looks like plastic stuck on the screen and another looks like it has real thickness. What makes the difference?",
+  "definition": "Liquid glass adds an edge highlight and a slight refraction to a frosted panel, so it reads as a solid with depth.",
+  "example": "A floating control bar sits over scrolling content with sixteen pixels of blur behind it, a one-pixel highlight along the inner top edge, a faint dark rim outside that, and a touch of dispersion where the background crosses the corner. Content sliding underneath is squeezed and bent at the edge instead of simply fading, which is what separates a pane of glass from a translucent rectangle. Take the rim away and the same panel flattens back into a grey wash.",
+  "summary": "Thickness lives at the edge: a highlight and a slight bend, used in small areas, with a solid colour waiting underneath for the readers who ask for it.",
+  "prompts": {
+    "vague": "Frosted glass with a highlight along the top would look more premium, right?",
+    "precise": "Goal: a liquid glass treatment for the floating control bar. Boundaries: this one bar rather than the whole site, blur under twenty pixels, no new dependency. Acceptance: the edge highlight reads without blowing out; body text over the panel holds four and a half to one; the distortion while scrolling does not drop frames; a solid colour replaces the glass when reduced transparency is requested."
+  },
+  "points": [
+    {
+      "title": "The edge does the work",
+      "body": "Depth comes almost entirely from the rim: a one-pixel inner highlight plus a very faint dark line just outside it, and the panel stops being a colour and starts being an object. Without that ring, more blur only produces a thicker smear, because a smear has no boundary for the eye to read as a surface. The highlight also belongs on the side the light would arrive from, which is why a symmetric rim ends up looking flat."
+    },
+    {
+      "title": "Refraction, kept at the edge",
+      "body": "Real glass bends what sits behind it, and on the web that is approximated with a blurred backdrop plus a small scale or displacement near the border. Spread the distortion over the whole panel and the text on top becomes hard to read while the compositor does more work on every frame. Confining it to a band along the edge keeps both costs small: the reader sees the bend where the glass ends, and nothing moves underneath the words."
+    },
+    {
+      "title": "Small areas only",
+      "body": "Every glass panel makes the browser read the pixels behind it and blur them, and the bill arrives as dropped frames rather than as a slower load. A mid-range phone can fall to thirty frames per second when a full-width glass layer scrolls over a busy background, and no amount of styling makes that feel smooth. Keep glass for a control bar, a popover or a floating layer, put body content on a solid surface, and offer the solid colour as the fallback when transparency is reduced."
+    }
+  ],
+  "flow": {
+    "title": "Building one panel of glass",
+    "steps": [
+      {
+        "label": "Blur and tint",
+        "caption": "A backdrop blur plus a translucent fill gives the base material."
+      },
+      {
+        "label": "Inner highlight",
+        "caption": "One pixel along the lit edge turns the fill into a surface."
+      },
+      {
+        "label": "Edge bend",
+        "caption": "Slight displacement near the rim, never across the whole panel."
+      },
+      {
+        "label": "Pay the bill",
+        "caption": "Small areas, frames measured, and a solid colour for the fallback."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What separates liquid glass from a plain translucent block?",
+    "options": [
+      "An edge highlight and a slight bend that give it thickness",
+      "A fill with a higher transparency and no tint",
+      "Larger corner radii across the whole panel"
+    ],
+    "answer": 0,
+    "explain": "A fill with a higher transparency and no tint moves the panel further toward invisible and leaves a lighter smear, since transparency changes how much shows through rather than whether the surface has an edge. Larger corner radii across the whole panel change the outline of a flat shape and nothing about its material, so the panel still reads as a colour with rounded corners. The thickness comes from the rim, where a highlight and a small bend of the background give the eye a boundary and something to read as depth."
+  }
+}

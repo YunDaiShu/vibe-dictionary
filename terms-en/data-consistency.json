@@ -1,0 +1,56 @@
+{
+  "slug": "data-consistency",
+  "question": "An order is placed, the confirmation page says it does not exist, and a second later it does. Is that a bug?",
+  "definition": "Eventual consistency allows copies of the data to disagree for a while, on the promise that they converge once the updates arrive.",
+  "example": "The order is written to the primary and answered immediately. The query database, the cache and the search index learn about it from a change event a few hundred milliseconds later. A visitor who refreshes inside that window reads a copy that has not caught up, sees no order, and concludes the purchase failed.",
+  "summary": "Eventual consistency is a delay, not an error, and the interface has to say so. Either the read goes back to the primary, or the screen admits the work is in progress; nothing else bridges the window.",
+  "prompts": {
+    "vague": "A customer placed an order, the order page said it did not exist, then it appeared two seconds later. Bug or normal?",
+    "precise": "Goal: state which reads in this flow may be eventual and which must be strong. Boundaries: the order path only; no storage changes; any degraded state must say so on screen. Acceptance: the asynchronous step in the current path named; a visible compensation for the visitor described; the three reads that must be strongly consistent listed."
+  },
+  "points": [
+    {
+      "title": "Sort the reads before touching the pipeline",
+      "body": "Consistency requirements are a property of the read, not of the system, so the useful work is a list. A payment deduction is strong: the balance a decision is made on cannot be a copy that is a few hundred milliseconds behind. A product view counter can be eventual, and nobody suffers if the number is one refresh stale. Search results can lag. Writing that list down turns an architectural argument into a table, and the table is what tells you which endpoints may read a replica and which have to go to the primary."
+    },
+    {
+      "title": "The window is a screen, not an exception",
+      "body": "Inside the window the data is not wrong, it is early: the write happened and the copy has not caught up. Presenting that as an error teaches the visitor that the product is unreliable, and the natural reaction is a second order. Present it as work in progress, order received and being prepared, with the order number already on screen, and the same delay reads as thoroughness. The copy does more for trust than any amount of replication tuning, because the visitor cannot see replication and can see the message."
+    },
+    {
+      "title": "Never put a synchronous check on an asynchronous path",
+      "body": "The intermittent missing record comes from asking a question of a system that was designed to answer it later. Two repairs exist, and they are not interchangeable. Send this particular read to the primary so it sees its own write, which costs a little capacity on one endpoint. Or accept the staleness and design the screen around it. What does not work is adding replicas, which lengthens the lag rather than shortening it, or clearing caches on every write, which hides the delay until the next path nobody thought about."
+    }
+  ],
+  "flow": {
+    "title": "Two paths after one order",
+    "steps": [
+      {
+        "label": "Write to the primary",
+        "caption": "The order is stored and the answer is immediate."
+      },
+      {
+        "label": "Copy asynchronously",
+        "caption": "Query database, cache and index catch up a moment later."
+      },
+      {
+        "label": "Read too early",
+        "caption": "The visitor refreshes inside the window and sees nothing."
+      },
+      {
+        "label": "Compensate or wait",
+        "caption": "Read the primary, or say the order is being prepared."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An order is written, and a read one second later returns nothing. What is happening?",
+    "options": [
+      "The read reached a copy that has not caught up yet",
+      "The write was rolled back and has to be retried",
+      "A cache entry is stale and has to be cleared"
+    ],
+    "answer": 0,
+    "explain": "The read reached a copy that has not caught up yet is what the timing describes: the write succeeded on the primary and the replica was still behind when the read ran. The write was rolled back and has to be retried predicts a record that never appears, whereas here it turns up a second later, which rules out a rollback. A cache entry is stale and has to be cleared describes one possible source of staleness, and clearing it per write leaves the replica lag underneath untouched, so the same gap returns through the next read that misses the cache."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "margin",
+  "question": "This gap is 16 and that one is 24. Who decided, and why those numbers?",
+  "definition": "Margin is the space outside an element's border, and it sets the distance between that element and its neighbours.",
+  "example": "Cards sit 16 pixels apart, paragraphs 24, sections 48, so the gap grows with the size of the group it separates. The values live in variables, which means changing the scale in one place moves the whole page. Negative margins are reserved for the rare case where something has to break the alignment on purpose; used as a normal tool they turn a layout into a set of exceptions nobody can reproduce.",
+  "summary": "Spacing is a scale rather than a number: 8, 16, 24 and 48 cover most of a page, the gap grows with the size of the group, and the whole scale steps down one notch on a narrow screen.",
+  "prompts": {
+    "vague": "Can you adjust the spacing? It feels a bit cramped.",
+    "precise": "Goal: define one spacing scale. Boundaries: outer margins only; four steps; no new dependency. Acceptance: the steps grow in a fixed ratio; elements at the same level share one step; the scale shrinks on narrow screens; the values are variables that can be reused; the resulting density still reads comfortably."
+  },
+  "points": [
+    {
+      "title": "Multiples, or nothing lines up",
+      "body": "Multiples of 8 cover nearly every gap a page needs: 8, 16, 24, 48. Values written by feel, a 13 here and a 17 there, produce a page where nothing quite aligns with anything else, and the eye reads that as sloppiness without being able to name it. A scale also makes the question answerable later, because a gap can be looked up instead of re-argued."
+    },
+    {
+      "title": "The gap grows with the group",
+      "body": "Elements inside a group sit closer than the groups themselves sit to each other, and that difference is what shows the structure without drawing a single line. When the gap between two sections equals the gap between two lines inside one, the page flattens into a list and the reader has to work out the hierarchy from the words. Pick the step by the size of what is being separated, not by how the corner looks in isolation."
+    },
+    {
+      "title": "Narrow screens step down",
+      "body": "The same 48 pixel gap that separates sections on a wide screen looks like a hole on a phone. Dropping one step, to 36 or 32, keeps the proportion between elements while fitting more into a column that is a third as wide. The scale is what makes this a one-line change, and density that follows the screen is the difference between a page that was designed for a phone and one that was merely shrunk into it."
+    }
+  ],
+  "flow": {
+    "title": "A spacing scale, end to end",
+    "steps": [
+      {
+        "label": "Define it",
+        "caption": "Four steps, written down, ordered small to large."
+      },
+      {
+        "label": "Apply it",
+        "caption": "Everything at the same level takes the same step."
+      },
+      {
+        "label": "Adapt it",
+        "caption": "Narrow screens drop one step across the whole scale."
+      },
+      {
+        "label": "Read it back",
+        "caption": "Check that the density still reads before shipping."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What makes a margin scale hold up over time?",
+    "options": [
+      "A single value used at every level",
+      "A fixed set of steps, one per level",
+      "Whatever each individual gap needs"
+    ],
+    "answer": 1,
+    "explain": "A fixed set of steps gives every gap a relationship to the others, so the page aligns and any change can be reasoned about before it is made. \"A single value used at every level\" removes the differences that show which elements belong together, and the page reads as one undifferentiated list. \"Whatever each individual gap needs\" produces numbers with no relationship to each other, so nothing lines up and the next change has no rule to follow."
+  }
+}

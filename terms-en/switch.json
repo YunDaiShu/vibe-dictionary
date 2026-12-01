@@ -1,0 +1,56 @@
+{
+  "slug": "switch",
+  "question": "The dark-mode toggle, switch or checkbox? I want it to take effect the moment it is flipped.",
+  "definition": "A switch is a two-state control that commits the moment it moves: on or off, with no save step after it.",
+  "example": "In a settings panel the dark-mode switch goes from off to on, and the page turns dark before the finger leaves the screen. The control reports aria-checked as true, so a screen reader says dark mode, on. Tapping the label text works as well as tapping the knob, the knob and track keep enough contrast to read in both themes, and the touch target is at least 44 by 44 pixels.",
+  "summary": "Flip it and the change is already live. A switch is about now, so the whole label row takes the tap and the state gets announced rather than only drawn.",
+  "prompts": {
+    "vague": "I need an on-off thing for dark mode in the settings panel. A switch is nicer than a checkbox, so shall I just use one and wire it to the theme?",
+    "precise": "Goal: let people turn dark mode on and off from the settings panel. Boundaries: this one setting, applied immediately, no save button and no page reload; the label row is part of the target. Acceptance: the theme changes on the flip, aria-checked follows the state, the label text toggles it, the target is at least 44 pixels square, and the control still reads in both themes and in forced colours."
+  },
+  "points": [
+    {
+      "title": "It has to take effect at once",
+      "body": "A switch says the change is live. If the value waits for a save button, the control that matches that behaviour is a checkbox, because it was always a form field with a commit step. Flip a switch and nothing happens and the reader reads it as broken, so they flip it back and forth to make sure, which is a small interaction that teaches them to distrust the next one."
+    },
+    {
+      "title": "The state has to be sayable",
+      "body": "Keep aria-checked honest on every change. The knob sitting at one end of its track is a picture of the state, not the state itself, and a screen reader has no way to see which end it is at. Colour is the same trap: a subtle shift from grey to a slightly darker grey tells nobody anything, so keep the position, the colour and the announced value telling one story in both themes."
+    },
+    {
+      "title": "The whole label row is the target",
+      "body": "Tapping the words dark mode should do the same as tapping the knob. A knob-sized target is a few pixels of travel on a phone, and the ones that miss are indistinguishable from a control that does not work, so the feature gets abandoned rather than reported. Wrapping the label around the input costs nothing and turns a fiddly target into the length of the row."
+    }
+  ],
+  "flow": {
+    "title": "One flip, three things that have to agree",
+    "steps": [
+      {
+        "label": "Flip",
+        "caption": "The knob moves and the change is applied immediately, with no confirmation step."
+      },
+      {
+        "label": "Announce",
+        "caption": "aria-checked updates in the same action, so the state is readable without sight."
+      },
+      {
+        "label": "Widen the target",
+        "caption": "The label text toggles the switch as well, and the box is at least 44 pixels square."
+      },
+      {
+        "label": "Check both themes",
+        "caption": "The track and knob keep their contrast against the page in light and dark."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A settings switch flips its knob but nothing happens until the form is saved. What is the honest fix?",
+    "options": [
+      "Keep the switch and add a note that saving is required",
+      "Make it a checkbox that submits with the form",
+      "Keep the switch and remove the save button"
+    ],
+    "answer": 1,
+    "explain": "A switch promises that the value is already committed. A control that waits for submit is a checkbox, so the control should follow the behaviour rather than the other way round. \"Keep the switch and add a note that saving is required\" asks every reader to unlearn the interaction first, and the note gets read once and then stops being seen. \"Keep the switch and remove the save button\" only works if the whole page saves as you type, and then every other field on it needs the same treatment and a way to undo a stray tap, which is a far larger change than picking the right control."
+  }
+}

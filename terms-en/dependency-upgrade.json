@@ -1,0 +1,56 @@
+{
+  "slug": "dependency-upgrade",
+  "question": "Two years without touching dependencies, and now every upgrade breaks something. Where do you start?",
+  "definition": "Moving dependencies forward in small batches chosen by risk, so a failure names one package instead of a dozen.",
+  "example": "A project left alone for two years holds 26 dependencies, 9 of them a major version behind. The first attempt takes every one of them to latest at once: the install ends in a wall of errors, the dialog library changed its API, the state library changed a default and the build plugin dropped the major it was on. Nine days later the branch is rolled back with nothing kept. Taking the same nine one at a time finishes in three days, and seven of them merge on the day they are done.",
+  "summary": "The work is not the version number, it is turning which one broke this into a question with one answer, so each step can be reverted on its own.",
+  "prompts": {
+    "vague": "Our dependencies are far behind and I want to take a weekend and move everything to latest in one go.",
+    "precise": "Goal: work through the packages that are a major version behind in batches that can each be reverted. Boundaries: one dependency per step, no business logic changes, no other build configuration touched. Acceptance: one commit per dependency with the lock file updated alongside; a clean install with the lock in CI passes; a failure can be reverted by reverting that one commit."
+  },
+  "points": [
+    {
+      "title": "Measure before you plan",
+      "body": "Let the tool list the gap instead of working from memory. npm outdated puts current, wanted and latest side by side, where wanted is the newest version still satisfying the range in the manifest and latest is whatever the registry tags as latest, and the rows a major or more behind are the risky ones. After installing, npm ls with a package name shows what the tree actually resolved, so a package that looks upgraded but is pinned by something else is visible rather than assumed. Order matters as much as content: leaves with nothing depending on them first, shared foundations last."
+    },
+    {
+      "title": "Editing the range is not an upgrade",
+      "body": "The failure mode is not in the code, it is in the lock file. The range in the manifest changes, the lock does not, and then a local install may pull the new version while CI installs from the lock and gets the old one, so the same commit behaves two ways and the difference is invisible in the diff. There is a safeguard for exactly this: npm ci exits with an error instead of updating the lock, so a manifest that disagrees with it fails the build rather than being quietly reconciled. Change the range, install once, commit the lock with it."
+    },
+    {
+      "title": "The range prefix decides who gets in",
+      "body": "Written as 1.2.3 the version is only a version; the prefix is what admits other releases. A caret allows anything below the next major, so ^1.2.3 reaches up to but not including 2.0.0. A tilde allows patch releases only, so ~1.2.3 stops below 1.3.0. Bare 1.2.3 admits nothing but itself. That is the lever worth using here: for a package with a history of breaking changes, narrowing the prefix turns an automatic entry into a decision you make, while the quiet packages can keep the wider range."
+    }
+  ],
+  "flow": {
+    "title": "One dependency at a time",
+    "steps": [
+      {
+        "label": "List what is behind",
+        "caption": "Current, wanted and latest, with the majors flagged."
+      },
+      {
+        "label": "Move one",
+        "caption": "Change the range, install, run the regression once."
+      },
+      {
+        "label": "Commit the lock with it",
+        "caption": "A manifest without its lock installs the old version in CI."
+      },
+      {
+        "label": "Leave it revertable",
+        "caption": "One commit per package, so a rollback is a single move."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why take dependencies one major version at a time instead of in a single sweep?",
+    "options": [
+      "It needs less code written than the batch upgrade does",
+      "A failure points at one package and reverts on its own",
+      "It gets through the whole set faster than a batch does"
+    ],
+    "answer": 1,
+    "explain": "'It gets through the whole set faster than a batch does' is the opposite of the truth: one at a time usually takes longer in total, because a single blast becomes a series of small steps with a regression run after each. 'It needs less code written than the batch upgrade does' mistakes the work for volume, when the volume of adaptation is roughly the same and the small steps may even mean more runs of the tests. What the method buys is diagnosis and escape: any error has exactly one possible author, and undoing it is one revert rather than unpicking a branch."
+  }
+}

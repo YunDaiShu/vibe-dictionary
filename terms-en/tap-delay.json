@@ -1,0 +1,56 @@
+{
+  "slug": "tap-delay",
+  "question": "On a phone, a tap on a link feels a beat late. Who is adding those three hundred milliseconds?",
+  "definition": "Tap delay is the pause a mobile browser inserts after a tap while it waits to see whether a second tap is coming, which would mean a double-tap zoom.",
+  "example": "An older page waits roughly 300 milliseconds before it follows a link, because the browser is still listening for the second tap that would zoom. Declare the viewport width and the wait mostly disappears: the press state appears at once and navigation starts immediately. MDN's touch-action page spells out the mechanism: disabling double-tap to zoom removes the need for browsers to delay the generation of click events when the user taps the screen.",
+  "summary": "The delay is the browser waiting to see whether you meant to zoom. A declared viewport, plus touch-action where a gesture belongs to the page, takes the wait away, and the pressed state has to appear inside 100 milliseconds either way.",
+  "prompts": {
+    "vague": "Buttons on the phone feel sluggish. It is probably the network, right?",
+    "precise": "Goal: remove the lag between a tap and the response. Boundaries: only the click response changes, not the business logic; pinch zoom keeps working. Acceptance: visual feedback appears within 100 milliseconds of the press; navigation starts within 50 milliseconds of the click; no 300 millisecond touch shim is added; double-tap zoom still works."
+  },
+  "points": [
+    {
+      "title": "The wait is for the second tap",
+      "body": "The browser cannot know whether a tap is the first half of a double-tap zoom, so it holds the click for about 300 milliseconds and then decides. Once the page declares its viewport width, the browser knows the layout was designed for a phone, so waiting buys nothing and the delay goes away. The fix is a declaration, not a library, and it is measured in the time between the finger lifting and anything visibly happening."
+    },
+    {
+      "title": "Feedback inside 100 milliseconds",
+      "body": "The threshold where an interface starts to feel stuck sits around 100 milliseconds, and people notice that threshold in the press state rather than in the final result. If the button darkens within 50 milliseconds of the finger landing, the remaining wait reads as the system working rather than the system ignoring the tap. A press state that arrives with the navigation is not a press state at all, it is a receipt."
+    },
+    {
+      "title": "Do not script the wait back in",
+      "body": "A homemade 300 millisecond timer, usually added years ago to tame double-tap zoom, puts back exactly what the browser stopped compensating for. Correct viewport and touch-action settings let the browser resolve tap against scroll and zoom correctly, which removes both the delay and the guesswork. Measuring the two versions side by side settles it quickly: the page with the timer responds later than the page without it."
+    }
+  ],
+  "flow": {
+    "title": "Where the delay comes from and how it goes",
+    "steps": [
+      {
+        "label": "Why the wait exists",
+        "caption": "The browser is holding the click until it rules out a second tap."
+      },
+      {
+        "label": "Declare the viewport",
+        "caption": "The width tells the browser the layout was made for this screen."
+      },
+      {
+        "label": "Give gestures to the browser",
+        "caption": "touch-action says which gestures the page handles and which it does not."
+      },
+      {
+        "label": "Drop the shim",
+        "caption": "A scripted timer on top of a working browser only adds latency."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a modern mobile browser, what mostly made tap delay disappear?",
+    "options": [
+      "Pages declaring their viewport width",
+      "Faster screen refresh rates",
+      "Users getting used to waiting"
+    ],
+    "answer": 0,
+    "explain": "A declared viewport tells the browser the layout targets the phone, so holding the click to rule out a double-tap zoom stops buying anything. \"Faster screen refresh rates\" change how smoothly a repaint is shown, not when the browser decides a tap was a click, so a faster panel renders the delay just as faithfully. \"Users getting used to waiting\" describes perception, and the event still fires late no matter how calm the person has become."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "hanging-punctuation",
+  "question": "A paragraph that opens with a quotation mark always looks a little indented compared with the one under it. Why?",
+  "definition": "Hanging punctuation pushes punctuation at the start or end of a line outside the text column, so the ink edge stays straight.",
+  "example": "A pull quote begins with an opening quotation mark, and the left half of that mark sticks out 6 pixels past the text column, which puts the first letter in line with every other paragraph. The full stop at the end of a line can hang in the same way, and the right edge stops looking chewed.",
+  "summary": "Punctuation that carries blank space on one side is moved outside the column so the ink edges line up, while the cases the feature does not cover are left as they were.",
+  "prompts": {
+    "vague": "The quote at the top of the page looks misaligned with everything below it, can you nudge it straight?",
+    "precise": "Goal: align the quote block optically with the body text. Boundaries: the quote block and nothing else, no change to the font stack or the measure; keep one declaration so it can be reverted. Acceptance: confirm the first letter of the quote sits on the same vertical line as the paragraph below it, and check that with the feature switched off the block falls back to its current appearance rather than breaking."
+  },
+  "points": [
+    {
+      "title": "Optical alignment is not numeric alignment",
+      "body": "A typesetter aligns by glyph box, and a Chinese opening quotation mark carries blank space on its left side, so the line looks pushed in by half a character. The eye judges the edge of the ink, not the edge of the box. Push the mark out and the ink lines up, which is a rule older than the web and the reason printed text looks even at the margin."
+    },
+    {
+      "title": "Only a few marks hang, and only at the ends",
+      "body": "Quotation marks, full stops, commas and their relatives carry blank space on one side, which is what makes hanging them work: the blank space moves outside and the ink moves onto the line. Dashes and ellipses are close to full width, so hanging one collapses the end of the line inward instead. Restricting the feature to the small set of marks with side bearing is what makes the whole idea hold together."
+    },
+    {
+      "title": "Where it is unsupported, leave it alone",
+      "body": "Few engines implement hanging punctuation, so the honest options are a feature query or a negative text-indent standing in for it, and the difference is small enough that readers will not notice. Positioning each line by hand to get the last half character right costs far more to maintain than the improvement is worth, and it breaks the moment the text or the measure changes."
+    }
+  ],
+  "flow": {
+    "title": "Two marks at the ends, then the metrics",
+    "steps": [
+      {
+        "label": "The opening quote",
+        "caption": "Half of it hangs outside the left edge of the column."
+      },
+      {
+        "label": "The closing full stop",
+        "caption": "The right edge gets the same treatment at the end of a line."
+      },
+      {
+        "label": "Adjust the metrics",
+        "caption": "Kerning is nudged afterwards, not before."
+      },
+      {
+        "label": "Fall back quietly",
+        "caption": "Unsupported means unchanged, which is still acceptable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What problem is hanging punctuation there to solve?",
+    "options": [
+      "Punctuation being typed incorrectly",
+      "Line height being set too small",
+      "The ragged edge punctuation leaves at line starts and ends"
+    ],
+    "answer": 2,
+    "explain": "A mark carries blank space on one side, so aligning by glyph box leaves the ink edge half a character out of line from paragraph to paragraph, and moving the mark outside the column restores the straight edge. \"Punctuation being typed incorrectly\" describes a content mistake that no layout property can address, and \"Line height being set too small\" is vertical spacing, which changes how tight a paragraph feels but not where its edge falls."
+  }
+}

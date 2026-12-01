@@ -1,0 +1,56 @@
+{
+  "slug": "mesh-gradient",
+  "question": "That soft background where several colours bleed into each other - why does my version come out as horizontal bands?",
+  "definition": "A mesh gradient blends several colour points so that no single direction governs the transition between them.",
+  "example": "The hero carries three radial gradients: one leaning blue in the top left, one leaning purple on the right, one leaning cyan along the bottom, each with a different spread radius, and the three overlap into something closer to cloud than to stripe. One linear gradient cannot do it, because its colour always travels along a straight line and the boundary stays visible wherever the eye looks.",
+  "summary": "Three or more colour points placed off-centre, spread over different radii and stacked with transparency. The background can be busy, but the text on top still has to clear 4.5 to 1.",
+  "prompts": {
+    "vague": "Just put a gradient behind the hero, pull a line across it, that should be enough.",
+    "precise": "Goal: three layers of mesh gradient behind the hero. Boundaries: background only, no image overlay, three layers at most. Acceptance: no straight edge is visible between two colours, body text stays at or above 4.5 to 1 against the busiest part of the background, the dark theme gets its own set of points, and reduced motion means no animation on the background."
+  },
+  "points": [
+    {
+      "title": "Place the points off-centre",
+      "body": "Line the centres of every radial gradient up and the interpolation collapses toward a single band, because each pixel is being pulled in the same direction. Move the centres into different corners and stagger the radii, and every pixel takes its colour from a different mix of the points, which is what the eye reads as diffusion. Three points is where it starts working and five is roughly where control starts slipping, so add them with a reason."
+    },
+    {
+      "title": "Stack with transparency",
+      "body": "Each layer runs from a transparent edge to a solid centre, and the overlap fades into itself without any hand-tuned meeting point. Give the topmost layer a little transparency as well and the transitions soften further, with no hard seam where two layers meet. The alternative, computing where the gradients should intersect, is work that has to be redone for every viewport, while an alpha stack keeps working at any size."
+    },
+    {
+      "title": "A busy ground, steady text",
+      "body": "Text over a gradient background can land on the one patch where the mix falls below 3 to 1, and the failure is invisible to whoever wrote the copy because they read it on a different part of the screen. Put a translucent panel or a dimming layer under the text block and hold the body at 4.5 to 1 against the worst patch rather than the average one. Decoration is allowed to be as loud as it likes as long as it never becomes the reason a paragraph cannot be read."
+    }
+  ],
+  "flow": {
+    "title": "Four things a mesh gradient needs",
+    "steps": [
+      {
+        "label": "Several points",
+        "caption": "Three colour points at the very least."
+      },
+      {
+        "label": "Staggered radii",
+        "caption": "Different spreads are what make it read as cloud."
+      },
+      {
+        "label": "Overlap with alpha",
+        "caption": "Transparent edges let the layers merge without seams."
+      },
+      {
+        "label": "Text that still reads",
+        "caption": "Hold the body text at 4.5 to 1 on the worst patch."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What separates a mesh gradient from a linear one?",
+    "options": [
+      "Several colour points blend with no single direction",
+      "It uses a larger number of colours",
+      "It has to be exported as an image"
+    ],
+    "answer": 0,
+    "explain": "The difference is geometric: a linear gradient interpolates along one axis, so its boundary is a straight line the eye can find, while a mesh has every pixel influenced by several points at once. 'It uses a larger number of colours' confuses the count with the arrangement, and two well-placed points can produce the soft look while a dozen lined up on one axis still gives bands. 'It has to be exported as an image' is simply not the case, because three stacked radial gradients in plain CSS are enough."
+  }
+}

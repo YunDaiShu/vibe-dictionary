@@ -1,0 +1,56 @@
+{
+  "slug": "z-index",
+  "question": "A dialog keeps losing to other elements, and raising the z-index to something enormous does not help. Why?",
+  "definition": "Z-index sets the stacking order of positioned elements along the axis that points out of the screen.",
+  "example": "The whole site works off four bands: content at 1, floating surfaces at 10, the header at 100, dialogs at 1000, with room left between them for anything that lands mid-way. Before typing a number, two checks come first, whether the element is positioned at all and whether an ancestor has formed a stacking context. The bands live as named variables with a comment each, a backdrop sits one step below its dialog, and layering inside a dialog uses local values that never compete with the global bands.",
+  "summary": "Four bands with room between them, a positioned element before any number is written, and the ancestor stacking context checked first: most z-index failures are one of those two, not a number that was too small.",
+  "prompts": {
+    "vague": "The dialog is being covered by something. Can you fix it?",
+    "precise": "Goal: define one layering scheme. Boundaries: layering only; four bands; no new dependency. Acceptance: the bands are distinct; there is room between them; elements in one band never cover each other; a dialog is always on top; no loose z-index numbers remain in component styles."
+  },
+  "points": [
+    {
+      "title": "Bands, not guesses",
+      "body": "Content, floating surfaces, header and dialog take 1, 10, 100 and 1000, which leaves space to insert a layer later without renumbering anything. Numbers written ad hoc, a 3 here and a 999 there, carry no information about what outranks what, so when something covers something else there is nothing to read and no way to reason about it. A band tells you immediately which layer a component was meant to sit in."
+    },
+    {
+      "title": "Positioned first, then the number",
+      "body": "Z-index has no effect on a static element, so a component that never set position can carry any value and stay exactly where it was. That is why raising the number feels like it does nothing: it is not being compared at all. Check position before touching the value, and the fix is usually one declaration rather than four more digits."
+    },
+    {
+      "title": "A stacking context isolates its children",
+      "body": "Once an ancestor forms a stacking context, its descendants are compared among themselves and the whole group is placed as one item, so a child's z-index of 9999 loses to a sibling of its parent at 2. Looking for the boundary first, a transform, an opacity below 1, a filter, a positioned parent, explains the result in one step. Raising the number cannot win that comparison, because the comparison is not the one being made."
+    }
+  ],
+  "flow": {
+    "title": "One layering call, start to finish",
+    "steps": [
+      {
+        "label": "Assign the band",
+        "caption": "Decide which of the four layers the element belongs to."
+      },
+      {
+        "label": "Set the value",
+        "caption": "Take the band's number, leaving room between bands."
+      },
+      {
+        "label": "Check the peers",
+        "caption": "Elements in one band must not need to cover each other."
+      },
+      {
+        "label": "Verify the dialog",
+        "caption": "A dialog still wins with the page scrolled and a menu open."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a z-index of 99999 do nothing at all?",
+    "options": [
+      "The number is not large enough",
+      "The browser version is too old",
+      "The element is not positioned, or a parent isolates it"
+    ],
+    "answer": 2,
+    "explain": "Both causes sit outside the number: a static element is not compared by z-index at all, and a child inside a stacking context is only compared with its siblings inside that context. \"The number is not large enough\" misreads the symptom, since once the ancestor boundary is dealt with a value of 1 is usually enough. \"The browser version is too old\" does not explain it either, because this comparison has worked the same way since the property existed."
+  }
+}

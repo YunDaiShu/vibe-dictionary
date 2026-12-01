@@ -1,0 +1,56 @@
+{
+  "slug": "ruby-annotation",
+  "question": "How do you put small pronunciation text above characters without wrecking the line spacing?",
+  "definition": "Ruby annotation sets small gloss text above the base characters and keeps the two bound together by the ruby element.",
+  "example": "Take a rare two-character word that most readers cannot pronounce. The pinyin sits above the characters at two steps below body size, wrapped in one ruby element so each gloss stays over its own base character. The paragraph's line height is set for the annotated line, and every other line matches it, so the block stays even instead of swelling wherever the pronunciation appears. Drop the ruby wrapper and place small text by hand, and the annotation drifts the moment the type is resized.",
+  "summary": "Ruby binds a gloss to its base characters, the line height has to be reserved for the gloss above it, and assistive technology should read the base character first and the annotation after.",
+  "prompts": {
+    "vague": "Can we not just put a little text next to it so people know how it sounds?",
+    "precise": "Goal: annotate the rare words in the article body. Boundaries: only the rare words are annotated, base text size is unchanged; no gloss longer than four characters. Acceptance: each gloss maps to exactly one base character; annotated lines are the same height as the rest of the paragraph; a screen reader reads the base before the gloss; browsers without ruby support still show the text unobstructed."
+  },
+  "points": [
+    {
+      "title": "One gloss, one base character",
+      "body": "The annotation has to travel with the character it explains, which is what the ruby element does: resize the type or reflow the line and the pair stays together. Hand-placed small text sits at fixed coordinates, so the first font-size change or the first line break puts the gloss over the wrong character. One wrapper around the pair costs nothing and removes the whole class of misalignment."
+    },
+    {
+      "title": "Reserve the height the gloss needs",
+      "body": "The gloss sits above the glyph, so an annotated line is taller than a bare one, and a paragraph that keeps its old line height swells on exactly those lines and collides with the line above. Set the paragraph's leading from the annotated line and apply it to all of them, and the rhythm stays even. Compressing it back to the unannotated value is the other half of the same mistake, and it is the one that produces overlapping strokes."
+    },
+    {
+      "title": "Base first, gloss second",
+      "body": "A reader of the text hears the character and then its pronunciation, and the standard ruby structure is what lets assistive technology follow that order. Dropping the gloss into the sentence as a plain span turns one word into two unrelated runs, and a screen reader then reads a stray syllable in the middle of a sentence. Check it with a screen reader rather than assuming, since the difference only shows up in the reading order."
+    }
+  ],
+  "flow": {
+    "title": "Four rules for annotation",
+    "steps": [
+      {
+        "label": "Bind the pair",
+        "caption": "ruby holds the base character and its gloss together."
+      },
+      {
+        "label": "Size the gloss down",
+        "caption": "Two steps smaller at most, so it never competes with the base."
+      },
+      {
+        "label": "Reserve the leading",
+        "caption": "Otherwise the annotated lines push the paragraph apart."
+      },
+      {
+        "label": "Check the reading order",
+        "caption": "Base character first, gloss after, in the screen reader's voice."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which typographic measure does an annotation most easily break?",
+    "options": [
+      "Line height and the rhythm of the paragraph",
+      "The colour of the body text around it",
+      "The width of the column that holds the text"
+    ],
+    "answer": 0,
+    "explain": "The gloss is drawn above the base character and adds height that the line box did not have, so lines carrying annotations get taller than their neighbours. \"The colour of the body text around it\" is unaffected: the gloss inherits its own colour and does not touch the glyphs beside it. \"The width of the column that holds the text\" stays as it is, because ruby grows upward over its own base character rather than pushing the measure outward."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "oklch",
+  "question": "The lightness number is the same, and yet the blue looks far darker than the yellow. Why?",
+  "definition": "OKLCH describes a colour through perceptual lightness, chroma and hue, so equal lightness reads as equal weight across hues.",
+  "example": "Set the brand blue to oklch(0.62 0.16 250) and the brand yellow to oklch(0.62 0.16 95) and the two carry roughly the same visual weight, so a row of swatches reads as one family. Do the same in hsl and the blue at the same lightness number comes out visibly darker than the yellow, which is why a hand-tuned palette needs its steps adjusted one colour at a time.",
+  "summary": "OKLCH splits perceptual lightness, chroma and hue into three numbers, so one lightness value holds across hues; the gamut still needs a fallback for engines that cannot parse it.",
+  "prompts": {
+    "vague": "Colours are written in hex and that has always worked. Is there a reason to use that strange three-number form instead?",
+    "precise": "Goal: move the brand palette onto OKLCH. Boundaries: the palette definitions only, no component or interaction changes, keep a hex fallback for older engines. Acceptance: steps at the same lightness look equally light; changing lightness does not break the chroma; the dark theme reuses the same hues; older browsers still get a usable solid colour."
+  },
+  "points": [
+    {
+      "title": "Lightness is what the eye sees",
+      "body": "The lightness inside a hex value is an arithmetic result of three channels, which is why a blue and a yellow that share a number can look nothing alike. OKLCH starts with perceptual lightness, so the first number is close to what a reader calls bright or dark. That makes the number useful for decisions rather than storage: change it once and the whole ramp of a palette moves together, and a row of ten swatches at the same lightness finally looks like a row instead of a slope."
+    },
+    {
+      "title": "Chroma and hue are separate knobs",
+      "body": "Raising chroma from 0.16 to 0.22 makes the colour stronger while the lightness stays where it was put, and lowering it walks the same colour towards grey instead of sliding towards black. Hue is a separate angle, so a theme can reuse one set of hues and vary only the other two numbers. Hue-based models like HSL tie these together in practice, because raising saturation there also moves the apparent lightness, which is exactly the feedback loop that turns colour work into trial and error. Chroma starts at 0 for grey and rises from there; how far it can go before the display gives up depends on the lightness and hue, and values past what a screen can show get clipped towards the gamut."
+    },
+    {
+      "title": "The gamut needs a fallback",
+      "body": "A high-chroma value can sit outside the range a given screen can reproduce, and an engine that does not understand the syntax drops the declaration entirely. Both failures land in the same visible place, which is a grey block or a missing colour, so the palette should carry two layers: a hex declaration first, then the OKLCH value for the engines that can use it. A feature query on the colour function decides whether to go further, and a slightly lower chroma keeps most of the intent inside the gamut rather than relying on clipping to produce something acceptable."
+    }
+  ],
+  "flow": {
+    "title": "The three numbers in an OKLCH colour",
+    "steps": [
+      {
+        "label": "Lightness first",
+        "caption": "Perceptual brightness, so a family of hues shares one weight."
+      },
+      {
+        "label": "Then chroma",
+        "caption": "Zero is grey, and higher is stronger up to what the screen can show."
+      },
+      {
+        "label": "Then hue",
+        "caption": "One angle around the wheel, reused across light and dark themes."
+      },
+      {
+        "label": "Then the fallback",
+        "caption": "A solid hex value first, the new syntax second."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does OKLCH give you that HSL does not?",
+    "options": [
+      "Smaller output for the same palette in the stylesheet",
+      "A wider range of hues than HSL is able to name",
+      "One lightness number that holds across different hues"
+    ],
+    "answer": 2,
+    "explain": "Smaller output for the same palette in the stylesheet is a size claim rather than a colour one, and the OKLCH form is if anything the longer string of the two. A wider range of hues than HSL is able to name confuses reach with consistency: both can point at a wide wheel, and neither is short of angles. The practical gain is that lightness means the same thing in every hue, so a blue and a yellow sharing one value look equally heavy and a palette stops needing every step adjusted by eye."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "double-diamond",
+  "question": "We started drawing screens and found out three weeks later the direction was wrong. How is that avoided?",
+  "definition": "The double diamond splits design into two widen-then-narrow passes, one to find the problem and one to solve it.",
+  "example": "Take the request to make the add-to-cart button easier to find and walk it three steps backwards. Five recordings of the checkout flow show three people leaving at the delivery address step, and two follow-up interviews explain why: they assumed a card had to be linked first. The problem statement moves from the button is not prominent to new buyers do not know an address has to be added before ordering, and the second diamond changes with it, since what has to be added is an explanation at the address step.",
+  "summary": "Each diamond widens once and closes once, and the close is a single sentence with no interface noun in it. The four phases can be compressed; that sentence cannot.",
+  "prompts": {
+    "vague": "We went straight to the screens, found out halfway through that nobody wanted the feature, and lost three weeks. What should we have done first?",
+    "precise": "Goal: separate exploring from deciding with the double diamond. Boundaries: this one requirement, no full design process, one named output per phase. Acceptance: each diamond says what it opens and what it closes, every phase has an artefact named, and the cost of skipping the first close is stated in terms of what cannot be recovered later."
+  },
+  "points": [
+    {
+      "title": "Both diamonds close",
+      "body": "A diamond that only widens is a brainstorm, so each pass has to end in something smaller than it started with. The close of the first one is a sentence, not a page of options, and there is a cheap way to test whether it qualifies. Put the sentence through grep: echo 'the add-to-cart button on the detail page is not prominent' | grep -oE 'button|page|modal|interaction' prints button, which says the line is still built from screen nouns. Run grep -cE over 'new buyers do not know an address has to be added before ordering' and it prints 0, which is what a problem looks like before a solution has been chosen."
+    },
+    {
+      "title": "The problem statement decides",
+      "body": "That earlier release wrote the problem as the button is not prominent, and the team spent three weeks on motion, colour and an experiment. Four weeks after launch the new-buyer add-to-cart rate measured 4.1 per cent, and only then did anyone watch the recordings, where people were leaving at the address step and never reaching the button. The expensive part was not the three weeks. It was that those three weeks convinced everyone the approach had been tested, so the second round had to start from interviews again for want of one piece of evidence about where people stopped."
+    },
+    {
+      "title": "Four phases, not four ceremonies",
+      "body": "The Design Council writes the framework as Discover, Define, Develop and Deliver, and the same page adds that this is not a linear process as the arrows on the diagram show, because teams that meet a new underlying problem in Develop get sent back to the start. Compressing the phases is therefore allowed: changing one line of copy can skip both discoveries as long as the statement of the problem still exists. Opening a product line cannot, because nobody can supply that sentence on someone else's behalf. The actions are optional and the sentence is not."
+    }
+  ],
+  "flow": {
+    "title": "Two passes, each opening then closing",
+    "steps": [
+      {
+        "label": "Widen on the problem",
+        "caption": "Five recordings and two interviews show where people stop."
+      },
+      {
+        "label": "Close on a direction",
+        "caption": "One sentence naming who is stuck, where and on what."
+      },
+      {
+        "label": "Widen on solutions",
+        "caption": "Several options side by side, each with its cost written down."
+      },
+      {
+        "label": "Close on delivery",
+        "caption": "One option, with the metric and the failure test named in advance."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which step in the double diamond is skipped most often, and costs the most when it is?",
+    "options": [
+      "Closing the first diamond on one problem statement",
+      "Exploring widely during the second diamond",
+      "Checking the release before it ships"
+    ],
+    "answer": 0,
+    "explain": "The close of the first pass is what everything downstream is measured against, and it is the step with no visible artefact, so it goes first. 'Exploring widely during the second diamond' is not usually skipped at all: drawing screens happens at this layer, and teams tend to do too much of it rather than too little. 'Checking the release before it ships' can be repaired after the fact with another test round or a different metric window, whereas a missing problem statement cannot, because the work it produced was an answer to a question nobody asked."
+  }
+}

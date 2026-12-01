@@ -1,0 +1,56 @@
+{
+  "slug": "top-layer",
+  "question": "A dialog beats every z-index on the page. Which layer is it sitting in?",
+  "definition": "The top layer is a rendering layer the browser keeps above the document, and anything opened into it is painted there regardless of document order.",
+  "example": "A dialog, a popover and a fullscreen element all enter the top layer when they open, so none of them needs a z-index to sit above the page, and none of them can be escaped by an ancestor that hides its overflow. Two overlays stack in the order they were opened, later on top, and each leaves the top layer when it closes. A modal dialog in the top layer also takes the rest of the document out of the interaction, which is why the page behind it stops responding to pointer input.",
+  "summary": "The browser owns the top layer: open a dialog or a popover and it paints above everything, stacking follows the order opened, and closing has to take the backdrop, the scroll lock and the focus back out with it.",
+  "prompts": {
+    "vague": "When the popup gets covered, just keep raising the z-index until it wins.",
+    "precise": "Goal: replace magic numbers with the top layer. Boundaries: change how overlays are mounted, not how they look; a small set of named layering variables stays. Acceptance: an overlay sits above all content without a z-index; multiple overlays stack in the order opened; no backdrop is left behind after closing; scrolling and focus inside the overlay behave normally."
+  },
+  "points": [
+    {
+      "title": "Let the browser hold the order",
+      "body": "Everything in the top layer is painted above the whole document, which an ancestor with overflow hidden or a stacking context cannot override, because those rules only apply inside the document. Opening a dialog with showModal, or a popover with its own trigger, puts the element there in one line. Numbers stop being a negotiation and the argument about whose page section outranks whose disappears with them."
+    },
+    {
+      "title": "Stacking follows the order opened",
+      "body": "Two popovers open at once and the newer one sits on top, which is what a person expects after opening it. When an overlay genuinely needs a fixed order, a few named variables cover the case, because the top layer already resolved the layering that used to need four-digit numbers. Going back to a large number to force one overlay above another reintroduces the problem the top layer removed."
+    },
+    {
+      "title": "Closing has to leave nothing behind",
+      "body": "Leaving the top layer is not the same as cleaning up: the backdrop, the scroll lock and the focus all have to go back where they came from. A backdrop that stays in the DOM leaves the page permanently dimmed, and focus that never returns leaves a keyboard user stranded at the end of the document with no visible cursor. Run the close path with the keyboard only, tab onwards, and the leaks show up in one pass."
+    }
+  ],
+  "flow": {
+    "title": "What the top layer changes",
+    "steps": [
+      {
+        "label": "Ignores the stacking order",
+        "caption": "No z-index is involved, and none is needed."
+      },
+      {
+        "label": "Stacks by opening order",
+        "caption": "The later overlay is painted above the earlier one."
+      },
+      {
+        "label": "Escapes parent clipping",
+        "caption": "Ancestor overflow cannot cut it off."
+      },
+      {
+        "label": "Leaves on close",
+        "caption": "Closing is automatic; the backdrop, scroll lock and focus still need handling."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Once an element is in the top layer, does it still need a z-index to beat the page?",
+    "options": [
+      "Yes, 9999 or higher is required",
+      "Yes, a negative value also works",
+      "No, the top layer already paints above"
+    ],
+    "answer": 2,
+    "explain": "The top layer renders outside the document's stacking contexts, so an opened overlay is above the page before any number is typed. \"Yes, 9999 or higher is required\" keeps the number contest alive: an ancestor stacking context still wins against any value, because the comparison never reaches the root. \"Yes, a negative value also works\" moves the element the wrong way, dropping it behind its own siblings instead of lifting it over them."
+  }
+}

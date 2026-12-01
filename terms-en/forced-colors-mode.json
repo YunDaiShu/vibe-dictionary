@@ -1,0 +1,56 @@
+{
+  "slug": "forced-colors-mode",
+  "question": "With high contrast on, all those carefully coloured buttons turned into identical grey boxes. What took over?",
+  "definition": "Forced colours mode hands the page palette to the operating system so that extreme contrast needs stay readable.",
+  "example": "The ground turns black and the text turns white, and the primary and secondary buttons that differed only by fill become the same rectangle. The version that differs by border weight and by one word after the label still reads as primary, and an icon drawn as inline SVG picks up the text colour and stays visible where a background image would have vanished.",
+  "summary": "Forced colours mode takes colour away, so meaning has to live somewhere else: in border weight, in words, in inline SVG, and in a focus ring you define yourself.",
+  "prompts": {
+    "vague": "High contrast is the operating system's business, so a website does not have to care, does it?",
+    "precise": "Goal: keep the main flow usable under forced colours. Boundaries: add borders and icons only, no change to the light theme, no blanket opt-out of the mode. Acceptance: buttons stay distinguishable by border rather than fill, icons do not disappear, the focus ring is visible, and every state that mattered by colour is also stated in words."
+  },
+  "points": [
+    {
+      "title": "Colour cannot carry the meaning alone",
+      "body": "Once the system owns the palette, a primary button and a secondary button that were separated by fill collapse into the same block, and the reader has no way to tell which is which. A heavier border or a word after the label gives the difference a second route that the override cannot remove. This is worth doing before the mode is ever switched on, because the same fallback helps anyone reading a washed-out screen in daylight."
+    },
+    {
+      "title": "Background images disappear",
+      "body": "Icons, tick marks and dividers drawn as background images often vanish under forced colours, since the image is not something the system can recolour for you. Move the shapes that matter into inline SVG, which inherits the text colour, or into real characters, and they keep rendering when the palette changes. The same reasoning covers gradients and filters: anything whose meaning lives in a picture is the first thing to go, and anything that lives in geometry or text survives."
+    },
+    {
+      "title": "Draw the focus ring yourself",
+      "body": "The default outline can thin out or land on a background of the same colour once the system is choosing both, which leaves a keyboard reader with no idea where they are. Define the ring explicitly with outline and outline-offset, and keep it at least two pixels and solid in this mode so it never depends on a fill it can no longer see. The test is a few tab presses with the mode on: if you cannot follow the ring, neither can anyone else."
+    }
+  ],
+  "flow": {
+    "title": "Four things the system takes over",
+    "steps": [
+      {
+        "label": "Colours are replaced",
+        "caption": "Backgrounds and text move to the system palette."
+      },
+      {
+        "label": "Shadows disappear",
+        "caption": "Depth has to come from a border instead of a shadow."
+      },
+      {
+        "label": "Icons may vanish",
+        "caption": "Background images and filters go first."
+      },
+      {
+        "label": "Focus gets louder",
+        "caption": "The ring must read against the system ground."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Under forced colours, what is the most reliable way to tell a primary button from a secondary one?",
+    "options": [
+      "A deeper fill and a heavier drop shadow",
+      "A wider button placed further to the left",
+      "A heavier border and a word in the label"
+    ],
+    "answer": 2,
+    "explain": "Border and text are the two channels the override leaves alone, so a heavier outline plus a word in the label keeps the hierarchy readable when the fills are identical. 'A deeper fill and a heavier drop shadow' is exactly what the system replaces, and the shadow in particular is often dropped entirely rather than recoloured. 'A wider button placed further to the left' changes the geometry of the layout to carry meaning, which costs alignment everywhere else and still leaves two buttons that look otherwise the same once colour is gone."
+  }
+}

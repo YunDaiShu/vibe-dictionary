@@ -1,0 +1,56 @@
+{
+  "slug": "currentcolor",
+  "question": "Do I really have to set every icon colour by hand, or can the icons just follow the text beside them?",
+  "definition": "currentColor makes an element adopt the text colour around it, so icons and strokes follow the text with no rule of their own.",
+  "example": "An inline icon draws its stroke in currentColor. The link is dark grey at rest, turns blue on hover and lightens in dark mode, and the icon tracks all of those states without a single colour declaration written for the icon; inside a button the icon and the label are always the same colour. Swapping the whole theme touches the text rules and nothing else.",
+  "summary": "Draw icons and strokes in currentColor and they inherit the text colour, so four states are defined once. Inline SVG also survives forced-colours mode, where a background image does not.",
+  "prompts": {
+    "vague": "Every icon needs its own colour rule and the icons keep drifting out of sync with the labels next to them.",
+    "precise": "Goal: make icons inherit the surrounding text colour. Boundaries: inline SVG only, no icon font, no per-state icon rules. Acceptance: hover, focus, dark theme and disabled all match the label; forced-colours mode keeps the icon visible; no colour is hardcoded on an icon."
+  },
+  "points": [
+    {
+      "title": "One declaration, every state",
+      "body": "With currentColor, hover, focus, dark mode and the disabled state need no icon rule at all. A hardcoded colour has to be reset in each of them, and the one place somebody forgets shows up as text that turned blue while its icon stayed grey, which readers take for a theme bug rather than an icon bug."
+    },
+    {
+      "title": "It fills backgrounds too",
+      "body": "A button background set to currentColor becomes a solid block in the text colour, which is handy for badges and small labels. Watch the container: with no colour declared anywhere above it, the keyword falls back to the initial black, and the block comes out far darker than the design asked for."
+    },
+    {
+      "title": "Forced colours keeps what it can see",
+      "body": "System forced-colours mode overrides author colours, and an icon that depends on a background image or a filter tends to vanish outright. An inline SVG using currentColor is painted as part of the text colour, so the browser's palette substitution keeps it on screen instead of removing it."
+    }
+  ],
+  "flow": {
+    "title": "One keyword, four surfaces",
+    "steps": [
+      {
+        "label": "Icon stroke",
+        "caption": "The stroke is set to currentColor."
+      },
+      {
+        "label": "Inside a button",
+        "caption": "Label and icon change together."
+      },
+      {
+        "label": "Hover and dark",
+        "caption": "No second rule for the icon."
+      },
+      {
+        "label": "Print and forced colours",
+        "caption": "The icon still shows against the ground."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the biggest gain from drawing an inline icon in currentColor?",
+    "options": [
+      "The icon file downloads faster",
+      "It follows the text colour without per-state rules",
+      "The icon can be rendered in more colours"
+    ],
+    "answer": 1,
+    "explain": "\"The icon file downloads faster\" has no mechanism behind it: the keyword changes which colour is painted, not what is transferred, and an inline icon was already part of the document. \"The icon can be rendered in more colours\" runs the other way, since one inherited colour is exactly one colour at a time, and multi-tone art needs its own fills. The gain is consistency: the colour is declared once by the text, and hover, dark mode and disabled follow it without extra work."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "api-versioning",
+  "question": "We have to drop a field, but the app build from last year is still asking for it. How do we change the endpoint without breaking them?",
+  "definition": "An API version puts a set of incompatible changes behind a stable identifier, so old and new clients can be served side by side.",
+  "example": "The path carries v1 and v2 while both are routed to the same logic with a translation in front. Nothing about v1 moves while it is on life support: the field stays, the shape stays, and the new shape appears only under v2. The maintenance cost is visible in the same commit, because there are now two response shapes to test.",
+  "summary": "Open a new version when a change cannot be made compatible, run both for a stated window, and retire the old one against measured traffic rather than a date someone remembers.",
+  "prompts": {
+    "vague": "We are deleting a field from the response, but the old clients are still reading it and they will break. Not sure what the options are here.",
+    "precise": "Goal: a way for one breaking change to coexist with the old shape. Boundaries: one group of endpoints, no site-wide refactor, a stated retirement date. Acceptance: say which changes count as breaking; give two ways to express the version; explain how the old version gets retired."
+  },
+  "points": [
+    {
+      "title": "Adding is usually compatible",
+      "body": "A new optional field is ignored by a client that does not know it exists, so the old build keeps working and the new one gets its data. Removing a field, changing its type or changing what it means breaks the old client, and the last of the three is the quiet one: the value still parses, so nothing throws, and a report simply starts totalling something else. That is why the review question is about meaning rather than shape. Compatible changes ship in place; incompatible ones need a version, or a deprecation window long enough to move every client first."
+    },
+    {
+      "title": "Every version costs maintenance",
+      "body": "A retained version is a set of regression runs, a set of bug fixes that may have to be applied twice, and a set of documents that both describe current behaviour. Two versions running for a quarter is a manageable overlap; five versions running for a year is a permanent tax on every change, and the tax is paid by whoever is on call when the oldest one breaks. Version count is a budget rather than a feature, so the number should be set at the moment the version is opened, together with the date it closes."
+    },
+    {
+      "title": "Retire on traffic, not on memory",
+      "body": "Retiring from an impression of who is still calling is how an endpoint goes dark while a client is still using it: the caller nobody remembered is usually a scheduled job or an old mobile build that cannot be updated. Instrument the version, count the calls, and require a continuous stretch at zero before switching it off. Even then the shutdown is a two-step move: announce the date while the numbers are visible, ship the warning, and check the count again on the day rather than trusting the plan."
+    }
+  ],
+  "flow": {
+    "title": "How old and new shapes run together",
+    "steps": [
+      {
+        "label": "Judge the change",
+        "caption": "Removing a field or changing its meaning is breaking; adding one usually is not."
+      },
+      {
+        "label": "Open a version",
+        "caption": "The old shape keeps serving exactly as it did."
+      },
+      {
+        "label": "Move the clients",
+        "caption": "Each client switches on its own release schedule."
+      },
+      {
+        "label": "Close the old one",
+        "caption": "Announce a date and confirm the call count has gone to zero."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these changes usually ships in place without breaking the clients already running?",
+    "options": [
+      "Adding an optional field that older clients ignore",
+      "Changing what an existing field means while keeping its type",
+      "Removing a field that older clients still read"
+    ],
+    "answer": 0,
+    "explain": "Changing what an existing field means while keeping its type is the most dangerous of the three, because the payload still parses: nothing throws, and the client quietly computes something else with the same number. Removing a field that older clients still read fails the moment it is deployed, since the reader is looking for a key that is no longer there. An added optional field asks nothing of the old client, which ignores what it does not recognise, so the two shapes coexist without a version at all."
+  }
+}

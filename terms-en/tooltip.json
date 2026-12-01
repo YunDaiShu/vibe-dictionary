@@ -1,0 +1,56 @@
+{
+  "slug": "tooltip",
+  "question": "That little question mark next to the button shows a note on hover. How do keyboard users get to see it?",
+  "definition": "A tooltip is a short note that appears on hover or focus, adds detail to a control and never blocks the task.",
+  "example": "Hovering the Retry button brings up, after about 150 milliseconds, the line Last failed at 16:12. Click to resend. Keyboard focus brings up the same note, moving away or pressing Escape dismisses it, and focus never leaves the button while the note is open.",
+  "summary": "Short, supplementary, triggered by both hover and focus, never stealing focus, closable with Escape. Anything the reader must know belongs on the page, not in the bubble.",
+  "prompts": {
+    "vague": "Can you add a hover note to this button, so a small explanation pops up when the pointer is over it?",
+    "precise": "Goal: build a button with an attached note. Boundaries: hover and focus are the only triggers; no more than 20 words per bubble; the bubble must not cover the element that opened it. Acceptance: visible on hover; visible on keyboard focus; gone when the pointer leaves or focus moves; focus stays on the button; Escape closes it."
+  },
+  "points": [
+    {
+      "title": "It explains, it does not carry the message",
+      "body": "Whatever sits in the bubble is only available to people who can produce a hover or a focus, and only for as long as they hold it there. So the bubble answers a secondary question, why this exists or what it is for, while anything the reader needs in order to finish belongs on the surface. A form whose only statement of a password rule lives in a tooltip has hidden a requirement behind a gesture, and the people who lose it are the ones on touch screens and the ones using a screen reader."
+    },
+    {
+      "title": "Focus earns the same treatment as hover",
+      "body": "A bubble wired to hover alone is invisible to every keyboard user, which is the defect this component is most often shipped with. Write the visible rule once against both :hover and :focus-visible, so the two paths cannot drift apart when one of them is edited later. Escape has to close it as well, since the note covers content and there is no other way out of it, and focus must stay on the trigger so the next Tab continues from where the reader was rather than from inside a floating box."
+    },
+    {
+      "title": "A short delay pays for itself",
+      "body": "Notes that appear the instant the pointer crosses them fire while the user is on their way somewhere else, and each one has to be waited out or chased away. Around 150 milliseconds is long enough that a passing pointer produces nothing and short enough that a deliberate pause feels immediate. Keep the delay in a shared constant rather than in each component, because a set of bubbles that open at slightly different speeds reads as an interface that is unsure of itself."
+    }
+  ],
+  "flow": {
+    "title": "One bubble, from opening to closing",
+    "steps": [
+      {
+        "label": "Hover or focus",
+        "caption": "The pointer arriving and the keyboard arriving are the same event as far as this component is concerned."
+      },
+      {
+        "label": "A short wait",
+        "caption": "Enough delay that a pointer passing through leaves nothing behind."
+      },
+      {
+        "label": "The note appears",
+        "caption": "Placed next to the trigger, never on top of it."
+      },
+      {
+        "label": "It goes away",
+        "caption": "Pointer leaves, focus moves, or Escape is pressed; focus has not shifted."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the right set of triggers for a tooltip?",
+    "options": [
+      "A click, after which it stays open",
+      "Hover and keyboard focus together",
+      "The pointer resting on it, and nothing else"
+    ],
+    "answer": 1,
+    "explain": "'Hover and keyboard focus together' is the pair that reaches everyone, and adding Escape to close plus leaving focus alone completes it. 'The pointer resting on it, and nothing else' silently excludes every keyboard user, who then has no way to reach the note at all. 'A click, after which it stays open' has changed the component into a popover: it now needs a close control, a place in the focus order and a rule for when several are open, which is far more machinery than a short explanation is worth."
+  }
+}

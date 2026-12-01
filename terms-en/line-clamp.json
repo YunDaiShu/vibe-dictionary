@@ -1,0 +1,56 @@
+{
+  "slug": "line-clamp",
+  "question": "The blurbs in our list should all be three lines. How do you cut the rest off without it looking broken?",
+  "definition": "Line clamping holds text to a fixed number of lines and closes the overflow with an ellipsis.",
+  "example": "A card's definition is held to three lines with an ellipsis closing the third, and an expand button sits in the top right corner. At three different widths it stays exactly three lines, and one long English word cannot push the third line into half a word.",
+  "summary": "A fixed line height makes three lines mean three lines, an ellipsis tells the reader there is more, and the whole text stays reachable through an expand control or a screen reader.",
+  "prompts": {
+    "vague": "The text in these cards runs to different lengths and the grid looks messy, can you trim it?",
+    "precise": "Goal: hold card blurbs to three lines without losing content. Boundaries: the card blurb only, no change to the card width or to the full text stored in the data; no ellipsis-only treatment. Acceptance: confirm the blurb is exactly three lines at three widths including a narrow one, an expand control reveals the rest, the full text is present in the markup for assistive technology, and checking a card with a very long word shows no layout break."
+  },
+  "points": [
+    {
+      "title": "Clamping is not deleting",
+      "body": "Three lines is a visual decision about the list, and the paragraph still exists. Keep an expand control, a link to the detail page, or at the very least the full string in the markup where a screen reader reads it out. That line is what separates a design choice from a defect: the first shows less on purpose and can show more, the second loses content for everyone who cannot open the card."
+    },
+    {
+      "title": "Pin the line height",
+      "body": "The clamp counts lines, so if the line height floats with the metric of whatever font loaded, the third line can be cut through the middle of a glyph and the row below it moves by a pixel or two. Set an explicit line height and size on the container, then hide the overflow, and three lines means three lines at every width and on every font that wins the race."
+    },
+    {
+      "title": "Long words have to be allowed to break",
+      "body": "A long identifier, a URL, or a run of symbols will punch straight through the container and the clamp stops working at all, because the overflow is horizontal rather than vertical. Give the container a word-breaking rule so an unbroken string wraps inside the line, and the card keeps its height no matter what the data contains."
+    }
+  ],
+  "flow": {
+    "title": "Three lines, four decisions",
+    "steps": [
+      {
+        "label": "Fix the count",
+        "caption": "Three lines, measured against a pinned line height."
+      },
+      {
+        "label": "Close with an ellipsis",
+        "caption": "The reader is told the text continues."
+      },
+      {
+        "label": "Offer the whole text",
+        "caption": "Expand in place, or link to where it all lives."
+      },
+      {
+        "label": "Keep it readable whole",
+        "caption": "Clipped on screen, complete in the markup."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What gets forgotten most often when a three line clamp is built?",
+    "options": [
+      "The colour of the ellipsis",
+      "The line spacing after the clamp",
+      "The full text staying reachable once clamped"
+    ],
+    "answer": 2,
+    "explain": "A clamp is a visual compromise, and the information has to survive it: an expand path plus the complete string for assistive technology is what makes it a design decision rather than a loss. \"The colour of the ellipsis\" is a styling detail that no reader needs, and \"The line spacing after the clamp\" is set by the same pinned line height the clamp already depends on, so it cannot drift on its own."
+  }
+}

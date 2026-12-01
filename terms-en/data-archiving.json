@@ -1,0 +1,56 @@
+{
+  "slug": "data-archiving",
+  "question": "Three years of records cannot be deleted and cannot be allowed to slow the main table down. Where do they go?",
+  "definition": "Data archiving moves rarely accessed history onto cheaper storage while keeping it queryable.",
+  "example": "An orders table holds 90 million rows, most of them older than the current year, while 99 percent of support queries land in the last twelve months. Everything older than twelve months moves out in batches, the primary table drops to 7 million rows, and paging goes from 1.8 seconds to 40 milliseconds. Historical lookups stop hitting the primary database and are routed by date range instead, so a customer asking about an old order gets an answer without a scan. The step that cannot be skipped is reconciliation after each batch, comparing row counts and a few key fields segment by segment.",
+  "summary": "Move the rows nobody queries onto cheap storage, keep them reachable through a lookup that routes by date, reconcile after every batch, and remember that retrieval takes a restore request rather than a moment.",
+  "prompts": {
+    "vague": "Regulation says we keep five years of data, and the main database is already struggling.",
+    "precise": "Goal: move cold data to cheaper storage while queries and compliance still hold. Boundaries: one table only; no API changes; the move has to be verifiable before and after. Acceptance: explain how archiving differs from deleting; give the order of the move and the verification; say how a query reaches archived data afterwards."
+  },
+  "points": [
+    {
+      "title": "Archiving is not deleting",
+      "body": "Measure first, with one query: SELECT date_trunc('year', created_at), count(*) FROM orders GROUP BY 1 ORDER BY 1; which shows how much of the table is cold. Then time one paged query against the oldest year to see what it is costing. If both numbers are small the work is not worth doing, because archiving has its own bill: every row is read once and written once, and the archive side has a minimum storage duration, so moving early means paying for a period nobody needed yet."
+    },
+    {
+      "title": "The move has to check itself",
+      "body": "The worst outcome is not an error, it is silence. A batch script loses its connection on the third batch, the rerun skips rows it thinks already exist, two thousand rows go missing and every log line says success. Months later someone cannot find an old order, and by then the shape of the gap is unknown. Write the move so it can be repeated safely, and at the end of every batch compare the count and a checksum of a few key fields against the source, stopping rather than continuing when they disagree."
+    },
+    {
+      "title": "Queries have to route",
+      "body": "Reading from the archive is not a normal read. In the S3 storage class documentation, retrieval for Glacier Instant Retrieval is measured in milliseconds, Glacier Flexible Retrieval in minutes to hours, and Glacier Deep Archive in hours, and archived objects have to be restored before they can be accessed at all. Minimum storage durations and per-object overheads finish the design: Deep Archive charges 180 days whether or not the object stays that long, the Glacier classes carry 40 KB of extra metadata per archived object, and Standard-IA and One Zone-IA bill a minimum of 128 KB even for something smaller. Which is why recent data goes to the primary database and old data goes through a restore-and-return-later path, never a synchronous query."
+    }
+  ],
+  "flow": {
+    "title": "From the primary table to the archive",
+    "steps": [
+      {
+        "label": "Set the retention",
+        "caption": "Decided by compliance and by how often the data is actually read."
+      },
+      {
+        "label": "Move in batches",
+        "caption": "Small transactions written to the archive, not one long copy."
+      },
+      {
+        "label": "Reconcile",
+        "caption": "Row counts and key fields compared segment by segment."
+      },
+      {
+        "label": "Route the lookups",
+        "caption": "Historical queries go to the archive instead of the primary."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How does archiving old rows differ from deleting them?",
+    "options": [
+      "Archived rows stay queryable; deleted rows are gone",
+      "Archived rows come back faster than live ones",
+      "Archived rows take up no space anywhere"
+    ],
+    "answer": 0,
+    "explain": "The data still exists and can still be answered for, which is the whole reason archiving satisfies a retention rule that deleting cannot. \"Archived rows come back faster than live ones\" inverts the trade: a restore request precedes the read and the wait is minutes to hours, while what gets faster is the primary table. \"Archived rows take up no space anywhere\" treats cheap as free, when archive storage is billed by volume and carries a minimum storage duration."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "layout-shift",
+  "question": "The article body jumps down once the images load. Can that be fixed without dropping the images?",
+  "definition": "A layout shift is an element moving when nothing the reader did asked for it, which breaks reading and causes mistaps.",
+  "example": "The lead image in an article carried no width or height, so it grew from zero height to 320 pixels once it decoded and pushed the whole body down, and the accumulated shift came to 0.32. Declaring the aspect ratio and reserving the space first brought it under 0.01, and the text now stays where it is. Figures here are illustrative.",
+  "summary": "Reserve the space before the content arrives: declare image size, pick fallback fonts whose metrics sit close, and give late blocks a fixed height.",
+  "prompts": {
+    "vague": "The page sort of jumps around while it loads and people complain, so should we just make the images smaller and hope it settles?",
+    "precise": "Goal: stop the article from moving while it loads. Boundaries: images, fonts and late blocks on this page only, no change to the copy, no removing the images. Acceptance: every image declares a size or aspect ratio, the fallback font metrics are checked against the custom face, the block inserted after first paint has a reserved height, and the shift figure is re-measured after the change."
+  },
+  "points": [
+    {
+      "title": "Declare the image size",
+      "body": "A width and height, or an aspect ratio, lets the browser work out the box before the bytes arrive, so the space is already the right shape when the picture lands. An image with no size at the top of an article is the single most common cause of a page that moves: one decode can push a full screen of text out from under the reader's eyes. The declaration costs two attributes."
+    },
+    {
+      "title": "A font swap moves text as well",
+      "body": "A custom face and its fallback rarely have the same widths, so the moment the real font arrives a paragraph re-flows, the line count changes and everything below shifts with it. Choosing a fallback whose metrics are close, and limiting how much layout the swap can reach, takes this kind of movement down to something nobody notices. Text that re-wraps is the same class of problem as an unsized image, just harder to see while it happens."
+    },
+    {
+      "title": "Late blocks need a hole to fill",
+      "body": "Ad slots, banners and recommendation strips usually load after the first screen, and inserting them pushes the article down at the exact moment somebody is reading it. Give those containers a fixed height up front and let the content fill the space that already exists, and the reader's position survives the arrival. A reserved empty box is cheaper than a reader who loses their place and taps the wrong thing."
+    }
+  ],
+  "flow": {
+    "title": "Three arrivals that move the page",
+    "steps": [
+      {
+        "label": "Size the image",
+        "caption": "Width and height or an aspect ratio, so the box exists before the bytes do."
+      },
+      {
+        "label": "Match the fallback font",
+        "caption": "Close metrics mean the swap re-flows little or not at all."
+      },
+      {
+        "label": "Reserve the late block",
+        "caption": "A fixed-height container for anything that loads after the first screen."
+      },
+      {
+        "label": "Re-measure the shift",
+        "caption": "Confirm the accumulated figure dropped instead of trusting the fix."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "An image at the top of an article has no width or height and pushes the text down when it loads. What is the fix?",
+    "options": [
+      "Load the image lazily so it arrives after the text",
+      "Declare the aspect ratio so the space exists first",
+      "Give the image a fixed height in pixels"
+    ],
+    "answer": 1,
+    "explain": "The space has to exist before the bytes land, and an aspect ratio lets the browser reserve the right box from the width it already knows. \"Load the image lazily so it arrives after the text\" moves the jump further down the page instead of removing it, and whoever scrolls to it takes the same shove. \"Give the image a fixed height in pixels\" reserves space and then crops or stretches the picture as soon as the viewport changes, which trades a shift for an image that looks wrong."
+  }
+}

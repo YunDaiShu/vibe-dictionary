@@ -1,0 +1,56 @@
+{
+  "slug": "time-picker",
+  "question": "Picking a meeting time should be one tap. Why does the scrolling wheel keep landing on the wrong half hour?",
+  "definition": "A time picker is the control that takes a time of day, usually as a wheel or as a panel of slots.",
+  "example": "A scheduler lists half-hour slots from 09:00 to 18:00. Tap 14:30 and the field fills in; type 14:30 into the field and it resolves to the same slot. Slots already past are greyed out, the arrow keys walk the list, and a screen reader says the chosen slot out loud instead of leaving the reader to count entries.",
+  "summary": "Slots instead of a wheel, a range that refuses impossible times, and typing kept as a second path. A time picker should land on the slot that was tapped, not on the one next to it.",
+  "prompts": {
+    "vague": "Build me a time picker for meetings, half-hour steps, whatever looks normal.",
+    "precise": "Goal: a meeting time picker for the booking form. Boundaries: half-hour slots only, 09:00 to 18:00, no library, no date handling. Acceptance: the slots are reachable by keyboard, the current choice is marked, selecting fills the field, past slots are greyed out, Escape closes the panel, and a typed 14:30 resolves to the same value as the tap."
+  },
+  "points": [
+    {
+      "title": "Slots beat a wheel",
+      "body": "A wheel is small and slippery on a phone: the target is a few millimetres tall, momentum carries past the intended row, and the value under the marker is rarely the value the thumb meant. A list of half-hour slots gives every choice its own full-width target, so the tap lands where it was aimed and the reader can see the neighbourhood of the choice rather than a window three rows tall. On a desktop the same list works with the arrow keys, which is the part a wheel was never good at anyway."
+    },
+    {
+      "title": "Constrain the range",
+      "body": "Offer the slots that exist and grey out the rest. Letting someone pick 07:30 for a meeting that cannot start before nine spends a round trip to tell them no, and the rejection arrives after the effort of choosing. A disabled slot with the reason next to it answers the question in place, and it keeps one source of truth: the list itself is the rule, so nobody has to remember the boundary at validation time."
+    },
+    {
+      "title": "Typing stays available",
+      "body": "Some people know the time before they open the panel, and making them scroll to it is a tax on knowing. Keep the field editable, parse a typed 14:30 into the same slot the tap would have chosen, and the two paths cannot disagree. The screen reader announcement matters for the same reason: the selected slot is stated in words, so the value is confirmed by content rather than by the position of a highlight."
+    }
+  ],
+  "flow": {
+    "title": "Choosing one meeting time",
+    "steps": [
+      {
+        "label": "Open",
+        "caption": "The field opens a panel of half-hour slots."
+      },
+      {
+        "label": "Browse",
+        "caption": "Arrow keys or a finger walk the list of slots."
+      },
+      {
+        "label": "Choose",
+        "caption": "The tap or the Enter key takes the slot under it."
+      },
+      {
+        "label": "Fill",
+        "caption": "The panel closes and the value lands in the field."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a list of slots buy over a scrolling wheel?",
+    "options": [
+      "It looks more modern than a wheel",
+      "The panel needs less script to render",
+      "A tap lands accurately and a phone handles it well"
+    ],
+    "answer": 2,
+    "explain": "Accuracy is the whole point of the change: a full-width slot is a target a thumb can hit, and the neighbours stay visible so the choice can be checked before it is taken. 'It looks more modern than a wheel' is a taste claim that would not survive a reader who is now choosing correctly without noticing the styling at all. 'The panel needs less script to render' is not true in any useful sense, since a list of buttons and a wheel are both a few lines of markup, and the list is the one that carries past slots, keyboard handling and the announcement."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "rtl-mirroring",
+  "question": "The Arabic build flips the interface, so why did only some of the icons flip with it?",
+  "definition": "RTL mirroring flips the interface horizontally for right-to-left reading, but not every element on the page should flip.",
+  "example": "Navigation moves to the right, the progress bar fills from the right, the back arrow points right. The clock face, the play triangle and the brand mark keep their direction. The rule behind that list is short: mirror what carries direction or reading order, and leave alone what shows a real object or a universal symbol.",
+  "summary": "Set the direction first and then use logical properties: directional icons follow the flip, while clocks, play buttons, numbers and code stay left-to-right.",
+  "prompts": {
+    "vague": "We ship Arabic next month. Do we just flip the whole layout and call it done?",
+    "precise": "Goal: mirror the layout for right-to-left without mirroring content that must not flip. Boundaries: one stylesheet plus a direction attribute, no hand edits per icon without a reason. Acceptance: spacing mirrors; arrows and progress mirror; clock, play and brand do not; numbers and code blocks stay left-to-right."
+  },
+  "points": [
+    {
+      "title": "Set the direction before the styles",
+      "body": "dir on the root element plus logical properties mirrors most of the layout with no second stylesheet. Copying each margin-left into a mirror rule costs maintenance and guarantees that the next rule somebody adds is forgotten, which is the failure the approach exists to prevent."
+    },
+    {
+      "title": "Sort icons into two piles",
+      "body": "Arrows, back and next say which way the reading goes and have to flip; a clock face, a play triangle or a camera depict objects and look wrong once mirrored. Give the directional icons a mirror rule of their own and leave everything else untouched by default."
+    },
+    {
+      "title": "Numbers and code keep their own direction",
+      "body": "Phone numbers, dates and code blocks still read left to right inside a right-to-left page, so they need a direction override or an isolate around them. Without it a phone number rearranges itself into a sequence that nobody can dial, and code stops parsing in the reader's head."
+    }
+  ],
+  "flow": {
+    "title": "Flip the frame, not the content",
+    "steps": [
+      {
+        "label": "Mirror the layout",
+        "caption": "One dir attribute moves the spacing."
+      },
+      {
+        "label": "Mirror directional icons",
+        "caption": "Arrows, back, progress."
+      },
+      {
+        "label": "Leave content alone",
+        "caption": "Clocks, play buttons, brand marks."
+      },
+      {
+        "label": "Numbers and code",
+        "caption": "They still read left to right."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these should keep its original direction when the interface is mirrored?",
+    "options": [
+      "A clock face and a play button",
+      "A back arrow in a toolbar",
+      "The step order in a wizard"
+    ],
+    "answer": 0,
+    "explain": "\"A back arrow in a toolbar\" points along the reading direction, so it has to turn with the page; left as it was, it points forward and sends people the wrong way. \"The step order in a wizard\" encodes reading order as well, and a progress sequence still running left to right beside mirrored text reads as a different sequence. Universal symbols and pictures of real objects carry no reading direction, so mirroring them invents information: a play button that points backwards, a clock running counter-clockwise."
+  }
+}

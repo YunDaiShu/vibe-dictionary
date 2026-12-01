@@ -1,0 +1,56 @@
+{
+  "slug": "shadow-dom",
+  "question": "The buttons inside my component keep picking up the page's global CSS. How do I keep the two apart?",
+  "definition": "Shadow DOM gives a component its own style scope, so page styles stay out and component styles stay in.",
+  "example": "A date picker arrives from a design system and is dropped into a checkout page. The page carries a rule that turns every button in the cart orange, and the picker's next-month arrow stays grey, because that selector never reaches inside the shadow root. The reverse holds too: a rule written inside the picker does not leak onto the buttons standing beside it. Neither side has to be re-checked against the other after a restyle, which is the part that saves real time.",
+  "summary": "A component carries its own style scope. Page selectors stop at the boundary, and anything you want across it has to travel through a slot, a part, or an inheritable custom property.",
+  "prompts": {
+    "vague": "My component keeps getting restyled by the page, so can I just wrap its markup in a div with a very specific class name and call it finished?",
+    "precise": "Goal: move the date picker's markup and styles into a shadow root so page CSS cannot restyle it. Boundaries: the picker only, no edits to the page stylesheet, no changes to the build; the light DOM children keep their current slot. Acceptance: the page's button rules no longer reach the picker, the picker's rules do not leak out, the theme switch still recolours it, and keyboard and screen reader behaviour are unchanged."
+  },
+  "points": [
+    {
+      "title": "Styles stop at the boundary",
+      "body": "Inside a shadow root the component reads its own stylesheet and nothing else, so a page class name has no way in and a rule written inside has no way out. That isolation costs nothing to maintain: no prefix convention to enforce, no specificity war when the page restyles a shared selector. A design system that has to survive four products restyling their own pages is exactly where this earns its keep."
+    },
+    {
+      "title": "Slots are the opening you leave on purpose",
+      "body": "When a component has to show content it did not author, a slot takes the light DOM nodes and renders them where the slot sits. That is the interface, and the same idea from the other direction is part, which lets a component expose one inner element for styling without exposing the rest. Both are deliberate openings. Everything not named is meant to be left alone, and reaching past the boundary with a deep selector is how a component ends up impossible to update."
+    },
+    {
+      "title": "Theme colours have to be inheritable",
+      "body": "Once the component is sealed, the page font and colours no longer reach the inside, and a hardcoded palette will happily sit there ignoring a dark theme. Custom properties inherit through the boundary, so declare the colours on the host, read them inside, and a theme switch stays a one-line change that the component follows. The test is quick: flip the theme and confirm the component moved with the page instead of staying put."
+    }
+  ],
+  "flow": {
+    "title": "What crosses the boundary and what does not",
+    "steps": [
+      {
+        "label": "Attach a root",
+        "caption": "The host element gets a shadow root, and its contents live in a separate tree."
+      },
+      {
+        "label": "Scope the styles",
+        "caption": "The component's own sheet applies inside and nowhere else."
+      },
+      {
+        "label": "Leave a slot",
+        "caption": "Light DOM children render where the slot sits, which is the sanctioned way in."
+      },
+      {
+        "label": "Pass the theme down",
+        "caption": "Inheritable custom properties cross the boundary; a hardcoded hex does not."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A page-wide theme switch never reaches the colours inside a component. What keeps it themable without opening the boundary?",
+    "options": [
+      "Repeat the page colours inside the component stylesheet",
+      "Move the component styles into the page stylesheet",
+      "Publish the colours as inheritable custom properties"
+    ],
+    "answer": 2,
+    "explain": "Custom properties inherit across the shadow boundary, so the component reads the same value the page sets and the next theme is one line on the host. \"Repeat the page colours inside the component stylesheet\" survives until the following redesign, and then the component keeps a private copy of the old palette that nothing points at. \"Move the component styles into the page stylesheet\" hands back the isolation the component was built for: a page-wide selector now reaches inside, which is the exact problem the shadow root was there to remove."
+  }
+}

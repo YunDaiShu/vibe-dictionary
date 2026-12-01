@@ -1,0 +1,60 @@
+{
+  "slug": "hot-cold-storage",
+  "question": "Years of orders live in one table and every query on it is getting slower. Do we need a bigger machine?",
+  "definition": "Hot and cold storage keeps frequently read data and rarely read data apart, so cost and query time are paid where they are earned.",
+  "example": "The last three months of orders stay in the primary table and everything older moves to an archive table with the same columns. The order history page keeps working, because the query layer decides which table to read from and stitches the two results, and the live table stops growing with the calendar instead of with usage.",
+  "summary": "Split by how often the data is read, keep the queries answering without the reader knowing which table replied, and take a snapshot before anything moves.",
+  "prompts": {
+    "vague": "The orders table is enormous and queries crawl, so should we move the old rows somewhere else and see what happens?",
+    "precise": "Goal: keep the live orders table small enough to stay fast, without breaking the history page. Boundaries: orders only, schema of both tables identical, no change to what the history page shows. Acceptance: the cut-off rule is stated, old records that are read often have been identified, queries spanning both sides return the same results as before, a snapshot exists before the move, and row counts match on both sides afterwards."
+  },
+  "points": [
+    {
+      "title": "Split by access, not only by age",
+      "body": "A date cut is the simplest rule and a reasonable default, and it is also the one that moves data nobody reads and keeps data everybody reads. An account that has been with the product for years gets its history opened every week, and sending that to the cold side turns the archive into the slow path for the people who rely on it most. Look at what is queried before deciding where the line goes, then write the rule down."
+    },
+    {
+      "title": "Queries have to route without anyone noticing",
+      "body": "The split is only worth having if the history page still answers. A query that starts failing once the rows have moved reads as lost data to whoever was using it, and the money saved on the primary table comes back as a support queue plus an afternoon of restoring a backup. The query layer, or a view over both tables, has to make the two sides look like one again before the rows go anywhere."
+    },
+    {
+      "title": "Snapshot first, count afterwards",
+      "body": "An archive job that drops a batch leaves those rows reachable only from a backup nobody has tested. Take the snapshot before the move, run the move, then compare row counts on both sides before the source rows are deleted. That comparison is the whole safety net, it takes a minute, and it is the step that gets skipped when the job has already run cleanly a few nights in a row."
+    }
+  ],
+  "flow": {
+    "title": "Moving rows without losing them",
+    "steps": [
+      {
+        "label": "Find the real boundary",
+        "caption": "Which old records are read often, and which recent ones are never opened."
+      },
+      {
+        "label": "Copy, do not move",
+        "caption": "The archive table takes a copy while the source rows are still in place."
+      },
+      {
+        "label": "Route the reads",
+        "caption": "The query layer or a view answers from both sides as if nothing changed."
+      },
+      {
+        "label": "Compare the counts",
+        "caption": "Both tables counted before the source rows are removed."
+      },
+      {
+        "label": "Delete the originals",
+        "caption": "Only after the counts agree and the history page has been loaded once for real."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "You plan to move orders older than three months into an archive table. Which check decides whether the split is safe?",
+    "options": [
+      "The archive table has the same columns and indexes",
+      "The move runs on a schedule every night",
+      "Row counts match and history queries still answer"
+    ],
+    "answer": 2,
+    "explain": "A split is safe when nothing has fallen out of reach and the pages that read the old rows still respond, so the count comparison plus one real load of the history page is the test. \"The archive table has the same columns and indexes\" makes the destination look like the source and says nothing about whether every row arrived or whether the query layer was pointed at it. \"The move runs on a schedule every night\" makes the job repeatable and repeats any mistake it contains, with a fresh chance to drop a batch each night."
+  }
+}

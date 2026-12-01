@@ -1,0 +1,56 @@
+{
+  "slug": "glassmorphism",
+  "question": "That frosted panel look: why does it read as expensive on one site and as a dirty smudge on another?",
+  "definition": "Glassmorphism makes a surface feel like frosted glass by combining a translucent fill with a blur of whatever sits behind it.",
+  "example": "A sticky toolbar holds a light fill at 0.62 opacity, an 18 pixel background blur and a one pixel white inner edge. Content scrolls underneath and stays faintly visible, while the label on the toolbar stays sharp. Put the same panel on an all-white page and it nearly disappears, because there was nothing behind it to blur.",
+  "summary": "Glass works on three conditions at once: something has to be behind the panel, the text on it still has to reach 4.5 to 1, and an environment without backdrop blur needs a solid fallback. Miss the third and the panel turns into text on text.",
+  "prompts": {
+    "vague": "Adding a backdrop blur gives that frosted glass look, right?",
+    "precise": "Goal: apply glassmorphism to the sticky toolbar only. Boundaries: toolbar and popovers, never the article cards; blur stays at or under twenty pixels. Acceptance: body text reaches 4.5 to 1 against the panel; separation is still visible on a white background; a solid fallback renders where backdrop blur is unsupported; scrolling holds a steady frame rate; the effect degrades without hiding any text."
+  },
+  "points": [
+    {
+      "title": "There has to be something behind it",
+      "body": "The blur is doing work only when it has something to blur. Over a hero photograph, a coloured cover or content that scrolls past, the panel picks up a soft moving texture and the sense of depth arrives for free. Over a flat white page the same rules produce a slightly grey rounded rectangle, and the only thing the visitor can read from it is that the designer liked the effect. So decide the placement first: glass earns its place over images and scrolling content, and it earns nothing over empty background."
+    },
+    {
+      "title": "Contrast does not give way to the style",
+      "body": "A translucent fill pulls the text toward whatever is underneath it. With a light fill at 0.62 the body text still clears the 4.5 to 1 threshold that normal-size text needs; drop the fill to 0.3 and a mid grey label lands near 2.6 to 1, which is technically visible and practically unreadable. The fixes are ordinary: raise the opacity of the fill, darken the text, or add a slight scrim under the text run. The style can step back; the reading cannot."
+    },
+    {
+      "title": "Ship a solid fallback",
+      "body": "Where backdrop blur is missing or the visitor has turned effects off, a translucent fill stops being a panel and becomes a window onto whatever is behind it, which is usually other text. A feature query detects the missing support and swaps in a nearly opaque fill, 0.94 or thereabouts: the panel loses its glassiness and keeps every word readable. Blur also costs composition work on every scroll frame, so keep it to small surfaces and check that the frame rate holds while the content moves underneath."
+    }
+  ],
+  "flow": {
+    "title": "The four ingredients of a glass panel",
+    "steps": [
+      {
+        "label": "A translucent fill",
+        "caption": "Around 0.6, low enough to see through, high enough to read on."
+      },
+      {
+        "label": "A background blur",
+        "caption": "Somewhere between 12 and 20 pixels."
+      },
+      {
+        "label": "An edge",
+        "caption": "A fine light border and a soft shadow keep the shape legible."
+      },
+      {
+        "label": "A fallback and a contrast check",
+        "caption": "Solid fill where the blur is unsupported, text measured, not assumed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A glass panel is placed on a plain white page. What does the visitor get?",
+    "options": [
+      "The blur has nothing to blur, so a pale rounded box is all that remains",
+      "The blur raises an error and the panel fails to render",
+      "The text automatically turns white to keep the contrast"
+    ],
+    "answer": 0,
+    "explain": "The blur has nothing to blur, so a pale rounded box is all that remains: the fill still tints the area, but the depth cue that made the effect worth doing has no source. The blur raises an error and the panel fails to render describes a failure that does not happen, since blurring a flat colour is a valid operation that returns the same flat colour. The text automatically turns white to keep the contrast reverses the responsibility, because contrast is decided by the fill you choose, not by the browser reacting to it."
+  }
+}

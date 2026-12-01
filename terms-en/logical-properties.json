@@ -1,0 +1,56 @@
+{
+  "slug": "logical-properties",
+  "question": "The Arabic page runs right to left. Why did all the space on the left jump over to the right side?",
+  "definition": "Logical properties describe margin, padding and borders by writing direction, so they mirror themselves between left-to-right and right-to-left.",
+  "example": "A card written with margin-inline-start and padding-inline-end keeps its space on the left in English and on the right in Arabic without a second rule. Written as margin-left instead, the space is pinned to the left edge and the whole page goes crooked the moment the language changes.",
+  "summary": "Logical properties name a side by writing direction, so one stylesheet mirrors itself between left-to-right and right-to-left with no second copy to maintain.",
+  "prompts": {
+    "vague": "The Arabic build has everything shifted sideways. Do we need a second stylesheet just for that language?",
+    "precise": "Goal: express spacing and borders so both directions work from one stylesheet. Boundaries: no direction-specific overrides unless a component proves it needs one. Acceptance: no physical left or right left in the component styles; the card reads correctly in both directions; radii and borders included; verified by switching the language, not by reading the CSS."
+  },
+  "points": [
+    {
+      "title": "Direction comes from the writing mode",
+      "body": "inline-start means the side the text starts from: the left in English, the right in Arabic, the same value producing opposite results, which is the point. Writing left and right hardcodes one direction and quietly assumes every reader on earth writes the same way."
+    },
+    {
+      "title": "Corners mirror too",
+      "body": "A chat bubble with a squared bottom-right corner marks who sent it; under right-to-left that corner belongs at the bottom left. The logical radius properties follow the writing mode, so one declaration covers both directions and there is no second file to drift out of step with the first."
+    },
+    {
+      "title": "Icons are the same problem in another shape",
+      "body": "Arrows, back chevrons and progress direction have to mirror as well, and fixing only the spacing leaves a page flipped everywhere except the arrow that still points right. Use direction-neutral icons, or render the directional ones per direction instead of assuming one of them."
+    }
+  ],
+  "flow": {
+    "title": "Four swaps and a check",
+    "steps": [
+      {
+        "label": "Left and right become inline",
+        "caption": "margin-left turns into margin-inline-start."
+      },
+      {
+        "label": "Top and bottom become block",
+        "caption": "The same move for block-start."
+      },
+      {
+        "label": "Borders and radii follow",
+        "caption": "One set of rules, mirrored."
+      },
+      {
+        "label": "Verify by switching",
+        "caption": "Change the language and look at the page."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a right-to-left page, which side does margin-inline-start apply to?",
+    "options": [
+      "The text start side, which in this case is the right",
+      "Always the left, whatever the page direction is",
+      "Whichever side the browser picks at runtime"
+    ],
+    "answer": 0,
+    "explain": "\"Always the left, whatever the page direction is\" describes the physical property that the logical one replaces: pinned to the left, it stays left in Arabic and the layout looks shifted, which is the symptom that sends people hunting for a translation bug. \"Whichever side the browser picks at runtime\" is not how the value resolves, because the writing direction set by the document decides it. inline-start follows the direction the text runs, and that is exactly what lets one stylesheet serve both."
+  }
+}

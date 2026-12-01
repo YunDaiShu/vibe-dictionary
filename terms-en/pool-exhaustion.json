@@ -1,0 +1,56 @@
+{
+  "slug": "pool-exhaustion",
+  "question": "The service times out after an hour and a restart fixes it. Are the connections not going back?",
+  "definition": "Pool exhaustion happens when borrowed connections are never returned, so every later request waits for one and eventually gives up.",
+  "example": "A four-core box sized from the HikariCP rule, core count times two plus the effective spindle count, lands somewhere near ten connections rather than a hundred. Then requests begin to time out, a restart clears it, and an hour later it returns. That shape is the fingerprint of a leak: the restart refilled the pool. The leaking method borrowed a connection, closed it on the normal branch, and threw on the other one, and that connection never came back.",
+  "summary": "Exhaustion is a return problem wearing the costume of a capacity problem. Watch whether the active count falls when traffic falls; if it does not, the leak is on an exception path, and a bigger pool only delays the queue.",
+  "prompts": {
+    "vague": "The service times out after a while and a restart makes it fine, so the database is probably not keeping up. Add a machine?",
+    "precise": "Goal: find the path that borrows a connection without returning it, and get the active count to fall at low traffic. Boundaries: fix that borrow-and-return logic; nothing outside the pool size configuration changes; no extra database instance. Acceptance: active connections return to baseline ten minutes after a load test; connection count does not climb after one injected exception; the pool wait limit is shorter than the upstream timeout."
+  },
+  "points": [
+    {
+      "title": "Sizing up delays the symptom instead of fixing it",
+      "body": "Moving the pool from ten to fifty connections does not stop the leak; it postpones the empty pool until the fiftieth failing request, and the climb on the monitoring chart gets slower and flatter, which makes it easier to miss. The useful question is not how large the pool is but whether the active count comes back down when traffic does. Plot borrowed connections against request volume on the same axis: two lines that rise together and do not fall together settle most of the argument before anyone opens the source."
+    },
+    {
+      "title": "The leak lives on the path nobody tests",
+      "body": "Borrow and return are obvious when they sit next to each other, and the leak is almost always in the space between a try block and its catch. A connection acquired outside the try, a close written as the last line inside it, and a rethrow in the catch: when the exception fires, that last line is never reached. The mechanical check is to list every method that borrows a connection and confirm the release sits in a finally block, which is also what the try-with-resources form gives you for free. The symptom is distinctive: the database itself is healthy while every request in one layer sits waiting for a connection."
+    },
+    {
+      "title": "The wait limit has to nest inside the upstream timeout",
+      "body": "Once the pool is empty, each request waits up to the connection timeout, and the HikariCP default for that is 30000 milliseconds, thirty seconds. If the gateway in front gives up at ten, the visitor left twenty seconds ago while the server still holds a thread for a request nobody is waiting for. That is how pool exhaustion spreads into thread exhaustion and takes the whole service down rather than one endpoint. Order the numbers explicitly, pool wait under upstream timeout under total service timeout, and keep them in one table so changing one forces a look at the other two."
+    }
+  ],
+  "flow": {
+    "title": "How one connection goes missing",
+    "steps": [
+      {
+        "label": "Borrow",
+        "caption": "Take one from the pool, or queue for up to thirty seconds."
+      },
+      {
+        "label": "Return on the happy path",
+        "caption": "The query finishes, the close runs, the active count drops."
+      },
+      {
+        "label": "Escape on the exception path",
+        "caption": "A close at the end of the try block is simply never reached."
+      },
+      {
+        "label": "Queue once the pool is empty",
+        "caption": "Every new request waits out the full timeout and then fails."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Restarting the service clears the timeouts for a while. What does that point to?",
+    "options": [
+      "The database is too slow to answer the queries",
+      "Some code path borrows a connection and never returns it",
+      "The pool was configured with too few connections"
+    ],
+    "answer": 1,
+    "explain": "Some code path borrows a connection and never returns it explains the part a restart could possibly change, since the restart refills the pool and the leak then starts filling it again. The database is too slow to answer the queries cannot produce that pattern, because a restart neither speeds up queries nor changes the plan behind them. The pool was configured with too few connections only decides how soon the queue forms; a restart leaves the configuration untouched and the symptom still clears."
+  }
+}

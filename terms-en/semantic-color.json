@@ -1,0 +1,56 @@
+{
+  "slug": "semantic-color",
+  "question": "Do we call that variable blue or do we call it primary? What actually turns on the name?",
+  "definition": "Semantic colour names a value by what it is for, primary, success, danger, muted, rather than by what it looks like.",
+  "example": "A variable called danger points at red, and in the dark theme it points at a lighter red rather than the same one. Components reference danger and nothing else, so a theme change is one file and two hundred buttons plus every inline notice follow it without being opened.",
+  "summary": "Name by use, keep a palette layer under the semantic layer, let a theme change only the values, and measure contrast separately in each of the two themes.",
+  "prompts": {
+    "vague": "We are adding a dark mode and the colours are scattered everywhere, can you sort the colour setup out?",
+    "precise": "Goal: reorganise colour into a palette layer and a semantic layer so a theme can be switched in one place. Boundaries: colour tokens and their consumers only, no change to layout, typography or component structure; no component may reference a palette value directly. Acceptance: confirm every component consumes semantic names only, switching the mode changes no component file, and check the contrast ratio of each text-on-surface pair in both modes rather than in one."
+  },
+  "points": [
+    {
+      "title": "The name should state the job",
+      "body": "A variable called blue either gets renamed or starts lying the day the brand changes, and every place that reads it has to be found and judged. A variable called primary just gets a new value. The payoff of naming by use arrives on a single day, the one where the theme or the brand changes, and until that day the two naming schemes look equally fine, which is why the choice is usually made by accident."
+    },
+    {
+      "title": "Two layers, not one",
+      "body": "The palette layer holds every red you are willing to ship, red 500 and red 600 among them. The semantic layer picks one of those and calls it danger. Collapse the two and the dark theme has to invent a new value inside the semantic layer, which drifts away from the palette, and the next interface added picks its own red because there is nothing to pick from. Two layers cost one extra file and keep the set of reds finite."
+    },
+    {
+      "title": "A theme switch is the test",
+      "body": "A danger red that reads clearly on white can sit near 3 to 1 against a dark surface, where a warning ends up dimmer than the body text around it and the error becomes the hardest thing on the screen to read. Semantic tokens have to be given new values in the dark theme, and each pair measured there rather than inherited by assumption. Passing on one background says very little about the other."
+    }
+  ],
+  "flow": {
+    "title": "From a raw red to a named intent",
+    "steps": [
+      {
+        "label": "Name the job",
+        "caption": "Primary, danger, warning, muted."
+      },
+      {
+        "label": "Sit a palette underneath",
+        "caption": "Each semantic name resolves to a numbered step."
+      },
+      {
+        "label": "Let the theme swap values",
+        "caption": "Dark mode rewrites tokens, never components."
+      },
+      {
+        "label": "Measure both themes",
+        "caption": "The pair that passes on white can fail on black."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should a semantic colour variable be named after?",
+    "options": [
+      "By its use, such as danger, success or primary",
+      "By its hue, such as blue, red or green",
+      "By its numeric step, such as 500 or 600"
+    ],
+    "answer": 0,
+    "explain": "A component is asking what a colour means, not what colour it is, and a name that states the job can be repointed for a new theme or brand without opening a single component. \"By its hue, such as blue, red or green\" forces a translation step on everyone who reads it, and every adjustment has to be redone by hand at each use site, which eventually produces a blue that is not the brand blue. \"By its numeric step, such as 500 or 600\" belongs one layer lower, in the palette, where numbers describe a shade; promoting a shade number to a semantic name tells the reader nothing about intent and strands the component on one exact red."
+  }
+}

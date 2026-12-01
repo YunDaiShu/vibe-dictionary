@@ -1,0 +1,56 @@
+{
+  "slug": "stagger",
+  "question": "Ten cards appearing at once looks messier than the same cards arriving one after another. Why?",
+  "definition": "A stagger gives each item in a list a slightly later start, so the group arrives in a rhythm instead of all at once.",
+  "example": "Twelve cards in a grid fade and rise 40 milliseconds apart, and the whole group has finished inside 700 milliseconds. All at once, what the reader sees is the page flashing; staggered, attention is walked across the grid in reading order instead.",
+  "summary": "A step of about 40 milliseconds, a cap on the whole run, a direction that follows reading order, and new items that start their own rhythm rather than joining the first one.",
+  "prompts": {
+    "vague": "Add a delay to the list animation. The fancier it looks the better, right?",
+    "precise": "Goal: stagger the entrance of a card grid. Boundaries: opacity and an 8 pixel offset only; the whole run stays under 800 milliseconds. Acceptance: neighbouring items start about 40 milliseconds apart; the total is capped; with reduced motion on everything appears at once; cards loaded later stagger from their own position."
+  },
+  "points": [
+    {
+      "title": "The step size sets the rhythm",
+      "body": "Between 30 and 60 milliseconds is the window where the eye reads the group as arriving one at a time rather than as a single event. Below about 20 milliseconds the offsets blur together and the work is wasted, and above about 100 the sequence stops reading as rhythm and starts reading as lag. Forty milliseconds sits in the middle of that window and is a safe default for any list that does not have a reason to differ."
+    },
+    {
+      "title": "Cap the total run",
+      "body": "Fifty cards at 40 milliseconds each means the last one waits two seconds, by which point the reader has scrolled past the place it was going to appear. The delay accumulates, so the number to control is not the step but the finish: compress the step as the list grows, or run the later groups as a second batch, and the tail never grows without limit. Whatever the cap is, the visible result should be that the items already on screen complete while the ones far below have not started waiting."
+    },
+    {
+      "title": "Follow the reading direction",
+      "body": "A stagger that runs left to right and top to bottom matches the order the eye already moves in, so the motion feels like the page being read rather than performed at. Running it from the bottom right backwards pulls attention against its own habit and reads as a mistake unless there is a reason the reader knows about. Index times step, in document order, is the whole rule; anything cleverer has to justify itself against a reader who is trying to find one card."
+    }
+  ],
+  "flow": {
+    "title": "The four settings of a stagger",
+    "steps": [
+      {
+        "label": "Pick the step",
+        "caption": "Somewhere between 30 and 60 milliseconds between neighbours."
+      },
+      {
+        "label": "Cap the finish",
+        "caption": "The last item must not be left waiting at the end of a long list."
+      },
+      {
+        "label": "Keep one direction",
+        "caption": "The offsets increase along the reading order."
+      },
+      {
+        "label": "New items start again",
+        "caption": "Cards added later stagger from their own position, not the first card's."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "With a very long list, what most needs controlling in a staggered entrance?",
+    "options": [
+      "The corner radius on each card",
+      "The total run time, so the tail does not wait",
+      "The colour each card animates to"
+    ],
+    "answer": 1,
+    "explain": "'The total run time, so the tail does not wait' is the only quantity that grows with the list, because the delays accumulate with every item added. 'The corner radius on each card' is fixed by the card style and stays the same whether the list holds five items or fifty. 'The colour each card animates to' affects how each entrance looks and nothing about when it happens, so the last card still starts two seconds late no matter what colour it travels through."
+  }
+}

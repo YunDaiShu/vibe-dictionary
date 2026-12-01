@@ -1,0 +1,56 @@
+{
+  "slug": "typing-indicator",
+  "question": "Those three dots that mean someone is typing: when should they appear, and when should they stay away?",
+  "definition": "A typing indicator animates while the other person is composing, so the next message reads as expected rather than missing.",
+  "example": "The dots appear 1.2 seconds after the first real keystroke and disappear 2 seconds after typing stops. Switching to another window with the caret still sitting in the composer must not light them, or the other person spends the wait watching three dots for a sentence that is never going to arrive.",
+  "summary": "The indicator listens to real keystrokes only, appears a beat late, clears two seconds after the last one, and is styled as part of the message bubble rather than as progress.",
+  "prompts": {
+    "vague": "Should the three dots show whenever the other person has the chat window open in front of them?",
+    "precise": "Goal: drive the typing indicator from keystrokes and nothing else. Boundaries: no presence change on the server, keep the existing animation. Acceptance: appears about a second after the first key; clears two seconds after the last; stays dark when the caret is parked; visually distinct from a loading spinner."
+  },
+  "points": [
+    {
+      "title": "A parked caret is not typing",
+      "body": "Listen to real key events, not to focus. Plenty of people leave the caret in the composer while they think, and three dots on the other side read as a message about to land; half a minute of nothing after that is worse than no signal at all. After a few false alarms the indicator gets ignored even on the occasions when it is true."
+    },
+    {
+      "title": "Let it arrive a beat late",
+      "body": "Lit on the first key, dark after every backspace, lit again on the next character, the dots flicker into noise. A delay of about a second filters out the hesitation, and what remains is the moment someone is actually shaping a reply, which is the only moment the animation says anything."
+    },
+    {
+      "title": "Do not let it read as a spinner",
+      "body": "Three dots and a loading spinner look alike, and both sit at the end of the message list, so a user cannot tell whether the other side is writing or their own connection has stalled. Attach the indicator to the other person's side of the thread and style it like a bubble instead of like progress, and the two separate at a glance."
+    }
+  ],
+  "flow": {
+    "title": "Four rules for three dots",
+    "steps": [
+      {
+        "label": "Real keys only",
+        "caption": "A parked caret does not count as typing."
+      },
+      {
+        "label": "One beat late",
+        "caption": "Lit on the first key, the dots strobe."
+      },
+      {
+        "label": "Clear on stop",
+        "caption": "Two seconds without a key and they go."
+      },
+      {
+        "label": "Not a spinner",
+        "caption": "Keep it separable from a stalled connection."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Someone leaves the caret in the composer without typing. What should the indicator do?",
+    "options": [
+      "Stay dark, driven by real keystrokes alone",
+      "Light up, showing they are looking at the thread",
+      "Light up as a static icon instead of an animation"
+    ],
+    "answer": 0,
+    "explain": "\"Light up, showing they are looking at the thread\" promises something different from what the indicator means: presence in a window is not a message under construction, and the other person waits on a sentence nobody is writing. \"Light up as a static icon instead of an animation\" keeps the false report and only removes the motion, which was the one honest part of it. The signal earns its place by being reliable, so it answers exactly one question: is the next line being produced right now."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "skip-link",
+  "question": "Keyboard users press Tab twenty-odd times before they reach the article. Is that just how it is?",
+  "definition": "A skip link is the first focusable element on the page: it jumps straight to the main content.",
+  "example": "One anchor sits first in the document, points at the main landmark, and CSS keeps it out of the viewport until it takes focus. A keyboard user presses Tab once, the link appears in the top left corner, Enter sends focus into the article, and the twenty-one navigation links on the page are never visited. Someone using a mouse never sees it, so nothing about the page changes for them.",
+  "summary": "Make the jump-to-content link the first focusable element: first in the document, invisible until focused, and pointed at a target that can actually take focus.",
+  "prompts": {
+    "vague": "Our nav has a lot of items and keyboard users say they have to sit on Tab for ages before they get past it.",
+    "precise": "Goal: add a jump-to-content link and prove it works. Boundaries: one link only, no navigation restructure, invisible to mouse users. Acceptance: say why it has to come first; give the implementation points; show that one Tab reaches it and Enter puts focus in the article."
+  },
+  "points": [
+    {
+      "title": "It has to come first",
+      "body": "Checking it takes one action: reload, keep the hand off the mouse, press Tab once, and see whether the focus ring sits on the jump-to-content link. If it lands on the logo or the first nav item, the link is behind them, and all of its value comes from being hit by the very first Tab. In second place it may as well not exist."
+    },
+    {
+      "title": "Hiding it is where it usually breaks",
+      "body": "The wrong hiding method kills the link along with the visual. display: none removes the element from the focus order, so the link is there in the source and can never be reached; throwing it off-canvas with a large negative offset drags the focus ring out of the viewport with it, and the user loses track of where they are. WebAIM's recipe has three parts: hidden by default, still reachable by keyboard navigation, clearly visible once focused. Drop one and the link only serves screen readers, while the people who need it most are sighted keyboard users."
+    },
+    {
+      "title": "The target has to take focus",
+      "body": "Where focus ends up depends on the element it points at. A main landmark is not focusable by default: the browser scrolls to it, focus stays on the link, and the next Tab starts again from the top of the document. tabindex=\"-1\" on the main element lets a script move focus there without adding it to the Tab order. The difference shows on the second keypress, not at the moment of the click."
+    }
+  ],
+  "flow": {
+    "title": "Two paths through the same page",
+    "steps": [
+      {
+        "label": "Page loads",
+        "caption": "Focus sits at the start of the document."
+      },
+      {
+        "label": "First Tab",
+        "caption": "The skip link is hit, not the navigation."
+      },
+      {
+        "label": "Enter moves focus",
+        "caption": "Focus lands inside the main region."
+      },
+      {
+        "label": "Read on",
+        "caption": "No twenty-one presses needed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does a skip link have to sit on the page?",
+    "options": [
+      "In the middle of the nav list, so half the links get skipped",
+      "First among the focusable elements, hit by the very first Tab",
+      "Right after the site logo, so the brand is seen before the jump"
+    ],
+    "answer": 1,
+    "explain": "\"Right after the site logo, so the brand is seen before the jump\" fails on focus order: the logo is usually a link itself, so the first Tab lands on the logo and the skip link costs a second press, while its whole value is the first hit. \"In the middle of the nav list, so half the links get skipped\" solves half the problem and leaves the other half, because the links before it still have to be tabbed through to reach it. Position here is not a layout preference: being the first focusable element in the document is the only way this mechanism works."
+  }
+}

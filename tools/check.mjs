@@ -155,11 +155,16 @@ say('更新日期（updated）', updatedBad === 0 ? '无未来日期（本地今
 
 // 拼接痕迹守卫：summary 曾被系统性地拼进重复片段（53 条出现「。，」+ 上一句尾巴重复），
 // 页面上直接可见，但任何字段级断言都放行。这里守住三种可机检的形状。
+// 覆盖全部读者可见的长文本字段：早先只扫 summary/definition/example，prompts、points、quiz 是盲区。
+// 注意：这里只能抓「标点形状」和「字面重复」；意思重复而用词不同（例如同一条约束换个说法说两遍）机检抓不到，只能靠读。
 let spliceBad = 0;
 for (const t of terms) {
-  for (const key of ['summary', 'definition', 'example']) {
-    const s = t[key];
-    if (typeof s !== 'string') continue;
+  const targets = [];
+  for (const key of ['summary', 'definition', 'example', 'question']) if (typeof t[key] === 'string') targets.push([key, t[key]]);
+  for (const key of ['vague', 'precise']) if (t.prompts && typeof t.prompts[key] === 'string') targets.push(['prompts.' + key, t.prompts[key]]);
+  for (const [i, p] of (t.points || []).entries()) if (p && typeof p.body === 'string') targets.push(['points[' + i + '].body', p.body]);
+  if (t.quiz && typeof t.quiz.explain === 'string') targets.push(['quiz.explain', t.quiz.explain]);
+  for (const [key, s] of targets) {
     if (/[。！？]\s*，/.test(s)) { spliceBad++; problems.push('拼接痕迹（句号后紧跟逗号）：' + t.slug + '.' + key); }
     if (/[。！？]{2,}/.test(s)) { spliceBad++; problems.push('拼接痕迹（连续句号）：' + t.slug + '.' + key); }
     if (/[。！？][ \t]/.test(s)) { spliceBad++; problems.push('拼接痕迹（句号后跟空格）：' + t.slug + '.' + key); }
@@ -170,7 +175,7 @@ for (const t of terms) {
     }
   }
 }
-say('拼接痕迹（summary/definition/example）', spliceBad === 0 ? '无重复片段与错位标点' : spliceBad + ' 处问题');
+say('拼接痕迹（全部长文本字段）', spliceBad === 0 ? '无重复片段与错位标点' : spliceBad + ' 处问题');
 
 // 关系完整性：canonical / prerequisites 指向的 slug 必须存在；prerequisites 不得成环；
 // 自测题三个选项长度不得差一个数量级（否则答案被长度暴露）。

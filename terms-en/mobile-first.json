@@ -1,0 +1,56 @@
+{
+  "slug": "mobile-first",
+  "question": "Build the desktop layout first and shrink it down. Why does that always end in a mess?",
+  "definition": "Designing content and interaction for the smallest screen first, then adding to it, rather than cutting a wide layout down.",
+  "example": "The term page starts as one column at 375px: heading, definition, example, points, in that order, with the navigation folded into a single row of buttons. From 768px a contents sidebar is added. At 1200px a third column appears beside the body. Every step is an addition, and no step has to delete anything to make room for a phone, which is the difference between this and starting at 1200px and taking things away.",
+  "summary": "Small screen decides what matters, base styles serve it, and every media query adds from there instead of stripping back.",
+  "prompts": {
+    "vague": "We will build it wide and let the phone shrink it, that works too, doesn't it?",
+    "precise": "Goal: rebuild the term page mobile first. Boundaries: layout and breakpoint structure only, nothing removed from the content. Acceptance: base styles target 375px; media queries only add; no horizontal scrolling at 375px and no target under 44px; nothing looks empty at desktop width."
+  },
+  "points": [
+    {
+      "title": "The smallest screen forces the ranking",
+      "body": "A 375px column leaves room for one thing at a time, so it asks a question no wide layout ever asks: what has to survive. Answer it once, in order, and the wide version becomes that order plus the sidebar and the related links coming back. Do it the other way and the ranking is never made, so every narrow-screen problem is solved by deleting a piece, and the last round of deletions leaves something nobody would have designed."
+    },
+    {
+      "title": "Media queries that only add",
+      "body": "Written as min-width, each query describes what appears past that point and inherits everything below it, so the rules stack in one direction and never argue. Written as max-width, each query has to undo what the wider layout did, and the undoing accumulates: spacing fought against, columns collapsed, float cleared, each patch written by someone who could not see the whole set. The second arrangement works until it does not, and then nobody can say which rules apply at a given width."
+    },
+    {
+      "title": "Touch sizes belong in the base layer",
+      "body": "Set the button height and the gap between buttons where the phone will read them, 44 and 8, and let the wider layout scale up from there. Start from a 32px button on desktop and every small screen needs a cluster of overrides to push it back, and any button that misses its override stays at the size a mouse wants and a thumb does not. The same argument applies to line length: constrain it in the base styles and relax it later, rather than capping it once the text has already run wide."
+    }
+  ],
+  "flow": {
+    "title": "Additions, in order",
+    "steps": [
+      {
+        "label": "Rank the content",
+        "caption": "What survives on the smallest screen, in what order."
+      },
+      {
+        "label": "Base styles for small",
+        "caption": "One column, real touch sizes, no media query yet."
+      },
+      {
+        "label": "Add the sidebar",
+        "caption": "From 768px, contents appear beside the body."
+      },
+      {
+        "label": "Grow to three columns",
+        "caption": "From 1200px, related links join the same content."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "How should the media queries in a mobile-first stylesheet be written?",
+    "options": [
+      "Both directions, with max-width rules undoing the min-width ones",
+      "max-width only, peeling features away as the screen narrows",
+      "min-width only, with the base styles serving the smallest screen"
+    ],
+    "answer": 2,
+    "explain": "'Both directions, with max-width rules undoing the min-width ones' builds two opposing sets of rules in one file, and the width where they disagree is decided by source order rather than by intent. 'max-width only, peeling features away as the screen narrows' is the wide-first arrangement: it can be made to work, but every narrow case is a subtraction from something designed elsewhere, and the subtractions pile up until the small-screen result is nobody's design. Base styles for the smallest screen plus min-width additions keep the cascade moving in one direction."
+  }
+}

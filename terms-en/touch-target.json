@@ -1,0 +1,56 @@
+{
+  "slug": "touch-target",
+  "question": "The close button on the settings screen keeps getting missed. Is the icon too small, or is the area around it?",
+  "definition": "The area a finger can actually hit, which WCAG 2.2 puts at a floor of 24 by 24 CSS pixels.",
+  "example": "That 24px close icon on the settings screen is missed again and again. getBoundingClientRect() on the element returns width 24 and height 24, so the tappable box is exactly the icon and there is no slack anywhere. Change the style to padding: 10px and the icon still draws at 24 while the box measures 44 by 44, because padding belongs to the element. The thing you can hit grew; the thing you can see did not.",
+  "summary": "A target is the box a finger meets, not the glyph inside it: 24 by 24 CSS pixels is the floor, and padding is how the box grows without the icon following.",
+  "prompts": {
+    "vague": "On my phone I keep hitting the button next to the close icon, and users report the same. Is it just too small, and how big should it be?",
+    "precise": "Goal: lift the key buttons above the normative floor without changing how large the icons look. Boundaries: the tappable box only, no change to the drawn icon, no effect on neighbouring spacing or alignment, no new dependency. Acceptance: measure the target rectangle before and after in the developer tools; explain how the box grows without the icon growing; tap two neighbouring buttons ten times each at 375px width and count the misses."
+  },
+  "points": [
+    {
+      "title": "The hotspot can be larger than the glyph",
+      "body": "Success Criterion 2.5.8 Target Size (Minimum) is Level AA and its requirement reads 24 by 24 CSS pixels, a number smaller than the 44 that circulates in design decks. The 44 comes from 2.5.5 Target Size (Enhanced), which is Level AAA and therefore a target to aim past rather than the bar to clear. Either way, 24 is a floor and not a plan: failing it is a defect. The way to meet it without redrawing anything is to keep the icon at its drawn size and let padding build the box around it."
+    },
+    {
+      "title": "Spacing counts as much as size",
+      "body": "Two targets of exactly the right size can still be too close to tell apart. The same criterion has a spacing exception for this: a target smaller than 24 by 24 CSS pixels still passes if a circle 24 CSS pixels in diameter, centred on the target, does not intersect another target or another undersized target's circle. So the developer tools inspection is two measurements, not one: every target rectangle, and the gap between neighbouring rectangles. Two 24px buttons set flush together fail the circle test even though each one is nominally the right size."
+    },
+    {
+      "title": "Desktops have fingers too",
+      "body": "Filed under phones, this goes wrong on the first touchscreen laptop. A mouse finds a 16px close icon without effort; a fingertip on the same spot lands on the cancel button beside it, and those two do opposite things. The reverse overcorrection costs something as well: pushing every table row and toolbar icon to 44 leaves less on the screen for the mouse users who are still the majority there. The compromise is the same move as before, a full-size target around a smaller drawn icon, with spacing tightened so the layout barely moves."
+    }
+  ],
+  "flow": {
+    "title": "Three sizes and a gap",
+    "steps": [
+      {
+        "label": "24px",
+        "caption": "Box equals icon, and the finger misses at the edge."
+      },
+      {
+        "label": "40px",
+        "caption": "Usable, still tight when buttons sit side by side."
+      },
+      {
+        "label": "44px",
+        "caption": "Icon unchanged, padding carries the extra area."
+      },
+      {
+        "label": "The gap between",
+        "caption": "Enlarging targets that touch each other just moves the mistake."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The icon is fixed at 24px and the button has to be easier to hit. What changes?",
+    "options": [
+      "Padding around the icon, so the target box reaches 44",
+      "Scale the icon up until it is 44 on its own",
+      "Lower the opacity so the button reads softer"
+    ],
+    "answer": 0,
+    "explain": "'Scale the icon up until it is 44 on its own' changes the drawing, and the drawing was never the problem: a bigger glyph crowds the toolbar, breaks the alignment and makes the interface look clumsy, while the finger accuracy it buys is no better than the padding gives. 'Lower the opacity so the button reads softer' has nothing to do with hit testing, since opacity moves the element down the visual order and leaves the rectangle exactly where it was, now harder to find. Padding is the one change that grows the box and leaves the icon alone, and 24 with 10 on each side is 44."
+  }
+}

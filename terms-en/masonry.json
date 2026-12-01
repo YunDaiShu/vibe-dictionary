@@ -1,0 +1,56 @@
+{
+  "slug": "masonry",
+  "question": "Why does a wall of uneven images feel better stacked in columns than laid out in equal rows?",
+  "definition": "Masonry stacks cards into columns that each grow on their own, so uneven heights fill the vertical space without leaving holes.",
+  "example": "An inspiration wall of four columns with a 16 pixel gutter, each card as wide as its column and as tall as its image ratio asks for. In equal rows every card is forced to the height of the tallest one in its row, which leaves a band of empty space under the short ones; stacked columns let each card end where its picture ends, and the wall reads as one block instead of a grid with missing bricks.",
+  "summary": "Stacked columns fill a wall of uneven cards, so long as the reading order still matches the document, the column count follows the width, and new cards are appended at the tail.",
+  "prompts": {
+    "vague": "The images are all different heights so let us just lay them out as a masonry wall. That looks more modern anyway, right?",
+    "precise": "Goal: a four-column masonry wall for the inspiration page. Boundaries: vertical layout and incremental loading only, no drag reordering, columns step down on narrow screens. Acceptance: the reading order survives the layout; the tallest and shortest column differ by no more than one card; the column count steps down correctly; loading more content does not move what is already being read."
+  },
+  "points": [
+    {
+      "title": "It is not free placement",
+      "body": "The tightest wall comes from dropping each new card into whichever column is currently shortest, and that is exactly what breaks the connection between document order and visual order. A screen reader and the keyboard both walk the document, so a reader moving by tab lands on the second card of the third column while their eye is at the top left. Two repairs work: keep the items that matter earliest in both orders, or assign cards to columns by index so each column's contents are contiguous in the document. Either way the wall is a reading experience with a shape, not a bin."
+    },
+    {
+      "title": "The column count follows the width",
+      "body": "Four columns are generous on a wide desktop and untenable on a tablet, where the same four leave each card too narrow for a two-line title to stay readable. The count should step down with the container: four on a large screen, three in the middle, two on a small one, with the gutter held constant so the rhythm survives the change. Testing one width is how walls end up with columns of squeezed titles on the device most people actually arrive on, and the fix is a couple of breakpoints rather than a new layout."
+    },
+    {
+      "title": "New cards go at the tail",
+      "body": "Incremental loading is where a stable wall earns its keep. If the next batch is inserted at the top of the list, everything the reader is looking at shifts down by the height of the new content, and the scroll anchor is lost: they were reading row four and now they are reading something else. Appending to the end of each column keeps the viewport still, and a skeleton placeholder at the loading edge reserves the height before the image arrives, so the layout does not jump when the file lands."
+    }
+  ],
+  "flow": {
+    "title": "Four things a masonry wall has to hold",
+    "steps": [
+      {
+        "label": "Stack per column",
+        "caption": "Each column grows on its own instead of matching its neighbours."
+      },
+      {
+        "label": "Keep the order readable",
+        "caption": "What the eye reads in one order, the document should offer in the same order."
+      },
+      {
+        "label": "Step the columns down",
+        "caption": "The count follows the container, and the gutter stays constant."
+      },
+      {
+        "label": "Append at the tail",
+        "caption": "New cards join the ends of the columns, so the scroll anchor holds."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a masonry wall ask you to watch that an equal-row grid does not?",
+    "options": [
+      "That every card ends up exactly the same height",
+      "That the visual order still matches the order in the document",
+      "That every image is lazy-loaded before the first paint"
+    ],
+    "answer": 1,
+    "explain": "That every card ends up exactly the same height describes the layout masonry exists to avoid: equalising heights is what turns a wall of uneven pictures back into rows with gaps under the short cards. That every image is lazy-loaded before the first paint inverts the technique, since lazy loading deliberately holds images back and is a loading decision rather than a layout one. The risk that belongs to stacking is that placement by column height and the document order drift apart, which is what keyboard and screen reader users follow."
+  }
+}

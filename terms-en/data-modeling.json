@@ -1,0 +1,56 @@
+{
+  "slug": "data-modeling",
+  "question": "Same data, and a colleague needs two tables where I built eight. Where did the extra six come from?",
+  "definition": "Data modelling arranges tables around entities and their relationships, which sets what every later query has to pay.",
+  "example": "One order requirement, two models. The eight-table version gives the address three dictionary tables for region, city and district, gives the status a table of its own, and splits the amount across a line-item table and a totals table. The two-table version keeps the address as one JSON field, the status as a text column with a CHECK on it, and the amount on the order row. Nothing separates them on tidiness; the difference is how many tables one request has to cross, and reading an order for the detail page costs the first version five or six joins.",
+  "summary": "The grain of a table is set by the shape of the query, not by how normalised it looks. A join table earns its place only when the relationship carries columns of its own, and constraints belong in the schema.",
+  "prompts": {
+    "vague": "Our table count keeps growing and one page now reads a dozen of them. Did we get the design wrong at the start?",
+    "precise": "Goal: choose table grain from the queries, and put the constraints into the schema. Boundaries: table design only, no change to business rules, no splitting across databases. Acceptance: it says when to split and when to merge, it names the condition that justifies a join table, and it shows one verification that a bad row cannot get in."
+  },
+  "points": [
+    {
+      "title": "Model for the query",
+      "body": "The line between two tables and eight is not a normal form, it is how many tables one request has to cross: data for a single detail page spread over eight tables means seven joins or seven round trips, and each hop is another chance for the planner to pick the wrong index or for someone to write an N+1 loop. Splitting what two tables could hold buys a tidier diagram and pays for it on every read. The other direction has a boundary too: once three pages each query the same field through the same join, the question of duplicating it becomes a real one, decided by how often it is read against how costly it is to keep consistent."
+    },
+    {
+      "title": "A join table needs its own columns",
+      "body": "The condition for a middle table is that the relationship itself became a thing: many-to-many, and the relation carries values such as when it was granted, what role it plays in the project, or where it sorts. List the columns and the answer appears, because a table whose only columns are two foreign keys is a pure link and can be folded into either side or into an array column. A table with a timestamp, a state or an amount on it is an entity, and it needs a primary key and indexes like any other, since something will eventually query it directly."
+    },
+    {
+      "title": "Let the database hold the constraints",
+      "body": "The layer most often left out of a model is the constraints, and the cost shows up later as application code full of defensive checks. Test it by trying to write three bad rows: a foreign key pointing at nothing, a status outside the allowed set, and a duplicate on a unique key. All three should be refused by the database, and PostgreSQL declares CHECK, UNIQUE and foreign keys at table creation, so every write path is covered, including the back-office import that bypasses the service layer. Validation in application code only protects the requests that happen to run through that code."
+    }
+  ],
+  "flow": {
+    "title": "From requirement to schema in four decisions",
+    "steps": [
+      {
+        "label": "List the query shapes",
+        "caption": "What a page reads, writes and sorts by, written down first."
+      },
+      {
+        "label": "Set the grain",
+        "caption": "How many tables one request crosses decides split or merge."
+      },
+      {
+        "label": "Middle table or not",
+        "caption": "Many-to-many with its own columns is the only reason to add one."
+      },
+      {
+        "label": "Push constraints down",
+        "caption": "Foreign keys, unique and CHECK live in the schema, not in a service."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When does a many-to-many relationship need a table of its own?",
+    "options": [
+      "A many-to-many whose relationship has its own columns",
+      "Two entities that each already own a primary key",
+      "A read path that happens to need a join"
+    ],
+    "answer": 0,
+    "explain": "The trigger is the relationship becoming an entity, which happens when it carries values such as when it was granted or what role it has in that project. 'Two entities that each already own a primary key' describes every table in a healthy schema and says nothing about whether a link is needed. 'A read path that happens to need a join' confuses reading with modelling, since ordinary one-to-many relations join constantly and need no middle table at all; follow that rule and the schema fills with tables whose only columns are two foreign keys."
+  }
+}

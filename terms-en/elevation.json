@@ -1,0 +1,56 @@
+{
+  "slug": "elevation",
+  "question": "How far should a card float? Am I supposed to give every element its own shadow value?",
+  "definition": "Elevation is a small fixed set of levels that say how far a surface sits above the page, expressed through shadow and surface brightness.",
+  "example": "A content card sits at the first level: a one pixel shadow, a two pixel blur, just enough edge to separate it from the page. A dropdown menu goes to the second level, four pixels down and ten pixels of blur, so it reads as lying over the content. A dialog takes the third, twelve pixels down and twenty-eight of blur, because it covers everything. Three levels, and nobody has to ask which surface is on top.",
+  "summary": "Elevation is a vocabulary, not a slider. Three levels cover almost every interface, and the only thing that breaks the vocabulary is a shadow that disagrees with what actually covers what.",
+  "prompts": {
+    "vague": "My page has shadows everywhere and it looks messy. Did I add too many?",
+    "precise": "Goal: collapse the floating surfaces into three fixed levels stored as design tokens. Boundaries: touch shadows and surface brightness only, not layout; no one-off shadow values for a single element. Acceptance: each level's shadow written as a token; card, menu and dialog assigned to levels one to three; no raw shadow value left in a component file; dark mode shows separation without relying on shadow."
+  },
+  "points": [
+    {
+      "title": "Three levels, and no fourth",
+      "body": "A level exists so that a glance can answer which surface covers which. At five or seven levels the difference between neighbours is smaller than the eye can resolve, so the levels stop carrying information and turn into decoration with extra maintenance. Three is enough: something that sits on the page, something that floats over the content, something that takes over the page. Everything else is a variant of one of those, and a design token per level means a change lands everywhere at once instead of drifting per component."
+    },
+    {
+      "title": "Shadow has to agree with the stacking order",
+      "body": "The surface that looks highest should also be the one that receives the click. When a heavy shadow belongs to an element that turns out to be underneath something else, the visitor presses the raised thing and nothing happens, and the natural conclusion is that the interface is broken rather than that the stacking is. Shadow and z-order are two descriptions of the same fact, so they belong in the same review: any surface at level three has to be at the top of the stacking order as well, and a dialog that can be covered by a sticky bar is a bug in both places."
+    },
+    {
+      "title": "Dark themes swap shadow for lightness",
+      "body": "On a dark background there is almost no shadow to spend: the shadow is dark, the background is dark, and the result is a slightly muddier rectangle. The separation has to come from the surface itself, so a raised surface gets a step lighter and a fine border, one pixel, at low contrast. The check is the same one used in light mode, run with the lights off: can you still tell which surface is above which, without moving the pointer and without relying on the shadow that is no longer visible?"
+    }
+  ],
+  "flow": {
+    "title": "Collapsing the shadows into three levels",
+    "steps": [
+      {
+        "label": "Write the level table",
+        "caption": "Three levels, each a token with a name."
+      },
+      {
+        "label": "Content sits at level one",
+        "caption": "A card only needs an edge, not a lift."
+      },
+      {
+        "label": "Menus take level two",
+        "caption": "Dropdowns, popovers and toolbars float over content."
+      },
+      {
+        "label": "Dialogs take level three",
+        "caption": "The surface that covers the page leaves no doubt."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In a dark theme the shadows stop reading. What is the usual fix?",
+    "options": [
+      "Push the shadow to pure black and make it heavier",
+      "Lighten the raised surface and add a fine border",
+      "Remove elevation from every surface in the theme"
+    ],
+    "answer": 1,
+    "explain": "Lighten the raised surface and add a fine border works because it moves the separation into a channel the dark background leaves available: brightness plus an edge. Push the shadow to pure black and make it heavier fails for the same reason the original shadow failed, since a darker shadow on a dark ground has nothing to contrast against and only smears the edge. Remove elevation from every surface in the theme throws away the information the levels were carrying, which is which surface covers which."
+  }
+}

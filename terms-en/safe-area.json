@@ -1,0 +1,56 @@
+{
+  "slug": "safe-area",
+  "question": "The button at the bottom sits under the home indicator. How much room am I actually supposed to leave?",
+  "definition": "The safe area is the part of the screen that the notch, the rounded corners and the gesture bar do not cover.",
+  "example": "The padding of the fixed bottom bar is the design padding plus env(safe-area-inset-bottom). On a device with no gesture bar that value is 0 and nothing moves, on one that has a bar it comes out at 34 px and the button clears the indicator, and there is no second version of the layout to maintain for either case.",
+  "summary": "Read the inset instead of guessing one, add it to the padding you already have, and test in landscape as well. On a device without a notch the value is 0 and the same rule still holds.",
+  "prompts": {
+    "vague": "Twenty pixels of space at the bottom should cover it, phones are all roughly the same, right?",
+    "precise": "Goal: keep the bottom action bar clear of the gesture bar on every device. Boundaries: padding on fixed elements only, no change to other spacing, both orientations tested. Acceptance: a device without a gesture bar has no extra gap, a device with one shows the whole button, landscape edges with a notch in them do not clip anything, and a larger text size does not cause an overlap."
+  },
+  "points": [
+    {
+      "title": "Do not guess a number",
+      "body": "A fixed 34 px looks right on the device it was measured on and wrong everywhere else: too much empty space where there is no gesture bar, and a button pressed against the indicator where there is one. The system already knows the real value and hands it over through an environment variable, so reading it is both more accurate and less work than keeping a table of devices. The four sides are available separately, which matters as soon as the phone is turned sideways."
+    },
+    {
+      "title": "Add it, do not replace it",
+      "body": "The inset belongs on top of the padding the design already asked for, so the two jobs stay separate: one creates the visual spacing, the other keeps content out of the system's way. Written as an addition inside calc, changing the design spacing later does not disturb the avoidance, and the avoidance does not quietly eat the spacing. Replacing the padding instead gives a bar that looks correct on exactly one kind of device and cramped on the rest."
+    },
+    {
+      "title": "Landscape needs its own test",
+      "body": "Turn the phone and the notch moves to one side, where a left-aligned heading can lose half of its first letters, and the same treatment is needed on the left and right edges as on the bottom. Test both orientations on a device that actually has the cutout, because a resized browser window reproduces none of this. It is also worth confirming the zero case, since a value of 0 has to leave the layout untouched rather than collapse it."
+    }
+  ],
+  "flow": {
+    "title": "Four places the safe area shows up",
+    "steps": [
+      {
+        "label": "Read the value",
+        "caption": "The system exposes one inset for each of the four edges."
+      },
+      {
+        "label": "The bottom bar",
+        "caption": "The gesture bar is the collision everyone meets first."
+      },
+      {
+        "label": "Landscape edges",
+        "caption": "Side insets only appear once the phone is turned."
+      },
+      {
+        "label": "Zero is normal",
+        "caption": "No notch means the value is 0 and the layout holds."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the dependable way to clear the bottom gesture bar?",
+    "options": [
+      "Give the bottom bar a scroll area of its own",
+      "Add the inset to the padding already there",
+      "Set a fixed 34 px on every device"
+    ],
+    "answer": 1,
+    "explain": "The inset is the only number that matches the device in hand, and adding it keeps the visual spacing intact while it does the avoidance. 'Give the bottom bar a scroll area of its own' turns a spacing problem into a scrolling one, so the button can still be pushed under the indicator until the reader drags it back into view. 'Set a fixed 34 px on every device' is right on the model it was measured from and wrong on both sides of it, adding a gap where there is no bar and still colliding where the bar is taller."
+  }
+}

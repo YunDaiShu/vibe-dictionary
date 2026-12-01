@@ -1,0 +1,56 @@
+{
+  "slug": "video",
+  "question": "Why does a video on a page sometimes start talking at me before I have asked for anything?",
+  "definition": "A video element plays moving pictures inside the page, and it needs captions and controls before it counts as finished.",
+  "example": "A tutorial clip sits behind a still frame with a play button. Nothing is requested until the visitor presses it. Once playing, captions can be switched on, the progress bar can be dragged or stepped with the arrow keys, and when the clip ends the frame offers a replay instead of freezing on the last frame.",
+  "summary": "A video on a page is a guest, so it waits to be invited: a poster frame, a play button, captions ready, controls reachable from the keyboard. The cost of getting this wrong is not aesthetic, it is a startled visitor and a data bill nobody agreed to.",
+  "prompts": {
+    "vague": "Embed a tutorial video, no autoplay, and add subtitles.",
+    "precise": "Goal: build one tutorial video block. Boundaries: a single clip; captions included; no player library. Acceptance: nothing autoplays; controls are visible; captions can be toggled; a poster frame shows before playback; playback, progress and volume are reachable by keyboard; a failed load shows a readable message; the clip file is not requested until the visitor presses play."
+  },
+  "points": [
+    {
+      "title": "Autoplay is a decision taken on the visitor's behalf",
+      "body": "Sound that starts on its own interrupts whatever the visitor was doing, in whatever room they are in. It also spends their data allowance on a clip they may not have wanted, and most browsers now block the audible version anyway, so the feature tends to exist only in the developer's browser and not in the visitor's. A poster frame with a play button hands the decision back, costs one extra press, and still shows what the clip contains, which is the only thing autoplay was buying."
+    },
+    {
+      "title": "Captions are part of the clip",
+      "body": "Someone in an open-plan office with the sound off, someone on a train, someone who is deaf: three large groups who get nothing from an uncaptioned clip. A caption track shipped alongside the file, with a toggle in the controls, covers all three and improves comprehension for everyone else as a side effect. Treating captions as a later feature is how a video ships half finished, because the transcript is cheap to produce at authoring time and expensive to add once the clip is published and linked."
+    },
+    {
+      "title": "The controls have to answer the keyboard",
+      "body": "A player that only responds to a pointer locks out everyone who navigates with the keyboard: play and pause, the progress slider, the volume, the caption toggle all need focus states and key handlers, with the arrow keys stepping the timeline rather than jumping to an unrelated control. While you are in there, keep the clip file off the first load. A poster frame costs a fraction of the video, and deferring the request until the first press saves the visitor a download they never used."
+    }
+  ],
+  "flow": {
+    "title": "One clip, from page load to replay",
+    "steps": [
+      {
+        "label": "Load",
+        "caption": "A poster frame and a play button, nothing heavier."
+      },
+      {
+        "label": "Play",
+        "caption": "The visitor starts it, so the file is requested now."
+      },
+      {
+        "label": "Control",
+        "caption": "Progress, volume and captions, by pointer and by keyboard."
+      },
+      {
+        "label": "End",
+        "caption": "A replay control, not a frozen final frame."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A tutorial clip goes into a documentation page. Which default respects the reader and the data bill at once?",
+    "options": [
+      "Autoplay muted, looping until someone dismisses it",
+      "Autoplay with sound, since the reader opened the page",
+      "A poster frame with a play button, nothing fetched until the press"
+    ],
+    "answer": 2,
+    "explain": "A poster frame with a play button, nothing fetched until the press, gives the reader the decision and keeps the clip off the first load, so the page is lighter for everyone who never plays it. Autoplay muted, looping until someone dismisses it, still spends the download and still moves on screen while the reader is reading something else. Autoplay with sound, since the reader opened the page, assumes that opening a page is consent to be spoken to, which it is not, and most browsers block it regardless."
+  }
+}

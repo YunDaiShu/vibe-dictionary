@@ -1,0 +1,56 @@
+{
+  "slug": "tree",
+  "question": "Those folders-inside-folders lists, how do you build one that keyboard users can actually drive?",
+  "definition": "A tree is a control for data with parents and children, where a node opens to reveal the level below it.",
+  "example": "A file tree: open the src folder inside a project and components appears inside that; the selected file is highlighted, and closing src then opening it again leaves the selection where it was. Focus sits on one row, not on the whole panel, and the arrow keys do the walking.",
+  "summary": "Levels are shown by indentation, opening and closing are done from the keyboard, the open state is announced rather than only drawn, and the selection survives a collapse.",
+  "prompts": {
+    "vague": "We have a folder list in the sidebar, can you make it collapsible and keyboard friendly?",
+    "precise": "Goal: a tree control with expanding nodes and full keyboard operation. Boundaries: this sidebar only, no change to the file data model, no new dependency; depth stays at two levels. Acceptance: confirm Tab enters the tree once, arrow keys move between rows, Right and Left open and close, Enter selects, the open state is announced to assistive technology, and collapsing then reopening a folder restores both the open children and the selection."
+  },
+  "points": [
+    {
+      "title": "Indentation is the level",
+      "body": "Indent each level by a fixed step and the nesting is visible before anyone reads a word. Too shallow and the parent-child relation disappears; too deep and half the sidebar is empty margin. Around 16 pixels per level holds up, and a thin guide line down the left of each level makes the shape plainer still at three levels deep."
+    },
+    {
+      "title": "The open state has to be readable",
+      "body": "A rotated arrow is a picture, and a picture is a closed box to a screen reader: the user cannot tell whether the row is open, or whether it opens at all. Expose the state as aria-expanded on the row, so it is announced as the folder being expanded, and keep the arrow's direction in step with that value rather than the other way round. Drawing follows state, never the reverse."
+    },
+    {
+      "title": "A collapse must not throw work away",
+      "body": "Close a folder, open it again, and everything inside is folded back to the root with the selection gone. In a deep tree, finding the same file again means a dozen more clicks, and after two rounds people stop using the tree and go looking for a search box. Keep the open children and the selected node, restore them on reopen, and the tree stays usable at four and five levels."
+    }
+  ],
+  "flow": {
+    "title": "Four keys, one row at a time",
+    "steps": [
+      {
+        "label": "Enter the tree",
+        "caption": "Tab lands on one row; the arrow keys walk up and down from there."
+      },
+      {
+        "label": "Open a folder",
+        "caption": "Enter or the Right arrow moves one level down."
+      },
+      {
+        "label": "Close it again",
+        "caption": "The Left arrow folds the folder without losing anything inside."
+      },
+      {
+        "label": "Select a node",
+        "caption": "Enter takes the focused row as the current one."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which key pair opens and closes a folder in a tree control?",
+    "options": [
+      "The Right arrow opens, the Left arrow closes",
+      "Space opens the folder, Tab closes it",
+      "Enter opens the folder, Escape closes it"
+    ],
+    "answer": 0,
+    "explain": "The tree convention is one direction per level: arrows move, Right goes in, Left comes out, Enter takes the row. File trees and menu trees both follow it, so a keyboard user arrives already knowing the keys. \"Space opens the folder, Tab closes it\" breaks the second half badly, because Tab is how everything else in the page is reached and spending it on a collapse traps the user inside the widget. \"Enter opens the folder, Escape closes it\" overloads Enter, which in this pattern is the selection key, and Escape belongs to dismissing a layer, not to folding one row."
+  }
+}

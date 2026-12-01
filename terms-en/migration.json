@@ -1,0 +1,56 @@
+{
+  "slug": "migration",
+  "question": "I changed a table by hand and it works locally. Why does production break at deploy?",
+  "definition": "A database migration is a schema change written as a replayable script, applied in order and recorded so every environment can reach the same shape.",
+  "example": "Adding a nickname becomes 001_add_nickname.sql, committed with the code that needs it, with a matching down script that drops the column. The test database runs it, records the version, and a rollback can be exercised the same afternoon. Nobody clicks through a database console at deploy time, and no environment is left one column behind the others.",
+  "summary": "A schema change is code, so it goes in the repository, it gets reviewed, and it comes with a way back. The part that breaks production is never the column; it is the old code that is still running when the column arrives.",
+  "prompts": {
+    "vague": "I added a column in the database directly, my colleague's environment does not have it and nobody wants to touch production. How is this supposed to be managed?",
+    "precise": "Goal: put schema changes under version control and ship them safely. Boundaries: no business logic changes; one column only; every step reversible. Acceptance: migration files named and ordered, with a recorded version; the compatible path for old and new code side by side described; the table shape shown before and after; the down script executed on a test database."
+  },
+  "points": [
+    {
+      "title": "The migration file is part of the change",
+      "body": "A schema change and the code that reads the new shape belong in the same review, because a reviewer who sees only one of them cannot judge the risk. Clicking through a console is where environments drift apart: the local database has the column, the test database does not, and production has whatever the last person remembered to apply. A file in the repository is replayable, so any environment can be brought to the same version, and the version table turns that into a check rather than a conversation."
+    },
+    {
+      "title": "Write the way back before you need it",
+      "body": "A migration with only an up script turns every incident into manual surgery under time pressure. The down script is not a formality: it forces the author to state what the previous shape was, and it is the only artefact that makes a rollback a command instead of a decision. Run it on a test database as part of the change, because a down script nobody has executed is a guess, and the guess is discovered at the worst possible moment."
+    },
+    {
+      "title": "Ship it in stages, not in one step",
+      "body": "The failure that surprises people is not the migration, it is the window where old instances and new instances share one database. Adding a column and switching to it in a single deploy guarantees a few minutes of disagreement. The safer order: add the column as nullable, deploy code that writes both shapes, backfill the existing rows, move reads across, and drop the old column in a later release. Each stage is reversible on its own, and each stage can be paused if the numbers look wrong."
+    }
+  ],
+  "flow": {
+    "title": "One column, from file to release",
+    "steps": [
+      {
+        "label": "Write the file",
+        "caption": "Name, type, default and the down step, all in one place."
+      },
+      {
+        "label": "Run it forward",
+        "caption": "Test database first, version recorded as it is applied."
+      },
+      {
+        "label": "Release alongside the code",
+        "caption": "Add the column, dual write, backfill, then switch the reads."
+      },
+      {
+        "label": "Roll back if needed",
+        "caption": "A tested down script, not a manual repair at midnight."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A live table with existing rows needs a column that cannot be empty. Which order is safest?",
+    "options": [
+      "Add the column as NOT NULL with a default and move on",
+      "Copy the table, rewrite it, then swap the two names",
+      "Add it as nullable, backfill the rows, then add the constraint"
+    ],
+    "answer": 2,
+    "explain": "Add it as nullable, backfill the rows, then add the constraint gives you three steps that each succeed or fail on their own, and each can be reverted without losing the data the other two produced. Add the column as NOT NULL with a default and move on collapses everything into one irreversible change, and any value that has to be computed rather than defaulted has no place to be computed. Copy the table, rewrite it, then swap the two names duplicates a live table, which costs space and time proportional to the data and leaves two sources of truth during the copy."
+  }
+}
