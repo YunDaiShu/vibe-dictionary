@@ -632,6 +632,15 @@ html[data-page="home"] .support a:focus-visible{ outline: 2px solid var(--accent
 
 .support .support-wont__item::before{ content: ""; position: absolute; left: 4px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
+.support .support__sec .support-pay__plain{ margin: var(--sp-4) 0 0; max-width: 46em; font-size: 15px; line-height: 1.75; color: var(--text-3); }
+
+.support .support-qr__item:hover{ transform: scale(1.05); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+
+/* 彩蛋小字：紧跟二维码，居中，比正文轻一档。
+   带 .support__sec 是为了压过 .support .support__sec p（0,2,1）的自带段落间距，
+   否则这句的 margin 会被那条段落规则吃掉。 */
+.support .support__sec .support-pay__motto{ margin: var(--sp-4) 0 0; font-size: 15px; line-height: 1.75; text-align: center; color: var(--text-3); }
+
 .support .support-help__item:hover{ border-color: var(--border); }
 
 .support .support-help__title{ margin-right: 8px; font-weight: 700; color: var(--text); }
@@ -720,7 +729,21 @@ html[data-page="home"] .support a:focus-visible{ outline: 2px solid var(--accent
 @supports (corner-shape: squircle){
   html[data-page="home"] :where(.home-start__link, .start-route__time, .start-gap__word){ corner-shape: round !important; }}
 
+/* 手机与平板竖屏：双码上下竖排，宽度自适应到容器的 80%，整块居中。
+   断点取 768 而页面内距那档是 720：平板竖屏并排两张码会挤，宁可早一点竖过来。 */
+@media (max-width: 768px){
+  .support .support-qr{ flex-direction: column; align-items: center; max-width: 360px; margin-left: auto; margin-right: auto; }
+
+  .support .support-qr__item{ width: 100%; max-width: 80%; }
+
+  .support .support-qr__img{ width: 100%; }}
+
 @media (max-width: 720px){
   .support{ padding: 24px 18px 56px; }
 
   .support .support-ident__row{ grid-template-columns: minmax(0, 1fr); }}
+
+/* 这一页的动效只有悬停描边、链接色与二维码的放大；系统要求减少动效时全关，
+   放大是位移型的，直接不放大——但阴影加深留着，还能看出指着哪一张码 */
+@media (prefers-reduced-motion: reduce){
+  .support .support-qr__item:hover{ transform: none; }}

@@ -2804,13 +2804,22 @@ function startPage(data, terms, base) {
    钱的事只写能核实的：GitHub Pages 免费、没有后端，所以不存在服务器账单，成本是时间；
    不写任何金额、笔数、进度百分比与支持者人数——这些现在都是零，写上去就是编的。
 
-   收款入口统一由下面的 SUPPORT_LINKS 控制：
-   - 留空（当前状态）时，这一节只出一句「渠道正在开通」的说明，一个 href 都不生成
-     （不允许 href="#" 或假按钮占位）；
-   - 拿到真实地址后，往数组里加一项 { label, url }，这一节就渲染成链接列表。 */
+   收款入口分两层，互不依赖：
+   - 打赏二维码（DONATE_CODES）：微信 / 支付宝各一张，是真的收款码，和 SUPPORT_LINKS 无关；
+   - SUPPORT_LINKS：两条码之外的收款链接（爱发电、Ko-fi 这类）。留空（当前状态）时一个 href
+     都不生成，也不会出现「点了没反应」的假按钮；拿到真实地址后加一项 { label, url }，
+     这一节就在二维码上方把这些链接渲染成按钮列表，两种入口可以并存。 */
 const SUPPORT_LINKS = [
   // 例：{ label: '爱发电', url: 'https://afdian.com/a/your-id' },
   // 没有真实地址就让它空着，构建不会生成任何假按钮。
+];
+
+/* 打赏二维码：两张都是真图，原分辨率直接进 <img>，显示尺寸交给 CSS。
+   不压缩、不缩放源文件——码面上每条边框都要能被相机分辨，识别率优先。
+   width/height 写的是图片真实像素：图片懒加载前后先把位置占住，避免布局跳动。 */
+const DONATE_CODES = [
+  { src: 'assets/donate-wechat.png', alt: '微信赞赏收款二维码', label: '微信赞赏', width: 904, height: 904 },
+  { src: 'assets/donate-alipay.png', alt: '支付宝打赏收款二维码', label: '支付宝打赏', width: 753, height: 753 },
 ];
 
 // 页面上的 GitHub 地址：账号是仓库 remote 与 Issues 链接里已经公开的事实，不再引别的身份信息
@@ -2888,8 +2897,13 @@ const SUPPORT_COPY = {
     id: 'pay',
     num: '06',
     title: '收款入口',
-    pendingText: '渠道正在开通，暂时可以通过下面这些方式帮忙',
-    pendingNote: '收款渠道开通后，这一节会出现真实的链接；在那之前不会用假按钮占位。',
+    intro: '两张都是能直接扫的收款码，指向同一个人，扫哪个都行。',
+    qrLabel: '打赏二维码',
+    /* 彩蛋：一行小字，紧跟在二维码下面。不写金额、笔数、进度与支持者人数——
+       这些现在都是零，写上去就是编的（原设计注释的禁令照旧）。 */
+    motto: '打赏非必需，你的使用是我坚持更新的最大动力',
+    // SUPPORT_LINKS 为空时出现在二维码下方：说明除这两张码之外没有别的渠道，不放假按钮
+    linksNote: '除这两个码之外的渠道暂时不开；页面上不放点了没反应的按钮。',
     helpTitle: '其他帮忙方式',
     help: [
       {
@@ -2947,16 +2961,30 @@ function supportWontHtml(items) {
   return '<ul class="support-wont">' + list + '</ul>';
 }
 
-/* 收款区块：SUPPORT_LINKS 为空时只出一句说明，一个 <a> 都不生成；填了才渲染链接列表 */
-function supportPayBlockHtml(copy) {
-  if (SUPPORT_LINKS.length === 0) {
-    return '<div class="support-pay">'
-      + '<p class="support-pay__note">' + esc(copy.pendingText) + '</p></div>'
-      + '<p class="support-pay__plain">' + esc(copy.pendingNote) + '</p>';
-  }
+/* 打赏二维码：每张码一个 <figure>，<figcaption> 是码的名字；外面一个容器统一排布，
+   role="group" + aria-label 让读屏软件知道这几张图是一组（打赏用的收款码）。 */
+function supportQrHtml(copy, base) {
+  const items = DONATE_CODES.map((code) => '<figure class="support-qr__item">'
+    + '<img class="support-qr__img" src="' + base + esc(code.src) + '" alt="' + esc(code.alt) + '"'
+    + ' width="' + code.width + '" height="' + code.height + '" loading="lazy" decoding="async">'
+    + '<figcaption class="support-qr__cap">' + esc(code.label) + '</figcaption></figure>').join('');
+  return '<div class="support-qr" role="group" aria-label="' + esc(copy.qrLabel) + '">' + items + '</div>';
+}
+
+/* 收款区块：二维码永远在（那是本页真实可扫的入口）；SUPPORT_LINKS 为空时一个 <a> 都不生成，
+   只在码下面留一句「别的渠道暂时不开」，填了才在码上方多出一排按钮。 */
+function supportPayBlockHtml(copy, base) {
   const links = SUPPORT_LINKS.map((item) =>
     '<li class="support-pay__item"><a class="support-pay__link" href="' + esc(item.url) + '" target="_blank" rel="noopener">' + esc(item.label) + '</a></li>').join('');
-  return '<div class="support-pay"><ul class="support-pay__list">' + links + '</ul></div>';
+  const plain = SUPPORT_LINKS.length === 0
+    ? '<p class="support-pay__plain">' + esc(copy.linksNote) + '</p>'
+    : '';
+  return '<div class="support-pay">'
+    + '<p class="support-pay__note">' + esc(copy.intro) + '</p>'
+    + (links ? '<ul class="support-pay__list">' + links + '</ul>' : '')
+    + supportQrHtml(copy, base)
+    + '<p class="support-pay__motto">' + esc(copy.motto) + '</p></div>'
+    + plain;
 }
 
 function supportHelpHtml(copy) {
@@ -2994,7 +3022,7 @@ function supportPage(terms, base) {
       supportParagraphsHtml(c.spend.paragraphs, numbers)
       + '<p class="support__more"><a href="' + base + esc(c.spend.more.href) + '">' + esc(c.spend.more.label) + '</a></p>')
     + supportSecHtml(c.wont, supportWontHtml(c.wont.items))
-    + supportSecHtml(c.pay, supportPayBlockHtml(c.pay) + supportHelpHtml(c.pay))
+    + supportSecHtml(c.pay, supportPayBlockHtml(c.pay, base) + supportHelpHtml(c.pay))
     + '</article>';
   // page 取 home：与 /start.html、/about.html 一致，顶栏、页脚、暗色变量都按 data-page="home" 出样式
   return layout({ title: '支持本站 · ' + SITE_NAME, desc: c.pageDesc, path: '/support.html', base, body, wide: false, side: false, page: 'home' });

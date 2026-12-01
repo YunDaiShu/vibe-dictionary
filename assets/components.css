@@ -2330,13 +2330,33 @@ html[data-page="home"] .support a:focus-visible { outline: 2px solid var(--accen
 .support .support-wont { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .support .support-wont__item { position: relative; padding-left: 18px; font-size: 16px; line-height: 1.85; color: var(--text-2); }
 .support .support-wont__item::before { content: ""; position: absolute; left: 4px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-/* 收款入口：渠道没开通时只有一句话和虚线框，框里没有任何链接 */
-.support .support-pay { margin: 4px 0 0; padding: 16px 18px; border: 1px dashed var(--border-hover); border-radius: var(--r-3); background: var(--bg-soft); }
+/* 收款入口：原来框里只有一句「渠道正在开通」，用虚线框表示还没开通；现在框里是两张能直接扫的码，
+   虚线会被读成「还没开通」，所以框本身只留间距，边框交给每张码自己的卡片。 */
+.support .support-pay { margin: 4px 0 0; }
 .support .support-pay__note { margin: 0; font-size: 16px; line-height: 1.75; color: var(--text-2); }
-.support .support-pay__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.support .support-pay__list { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }
 .support .support-pay__link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--accent-line); border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-size: 16px; font-weight: 650; text-decoration: none; transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 .support .support-pay__link:hover { border-color: var(--accent); background: var(--surface); }
-.support .support-pay__plain { margin: 12px 0 0; max-width: 46em; font-size: 15px; line-height: 1.75; color: var(--text-3); }
+.support .support__sec .support-pay__plain { margin: var(--sp-4) 0 0; max-width: 46em; font-size: 15px; line-height: 1.75; color: var(--text-3); }
+/* 打赏二维码：原图 904/753px 直接进 <img>，这里只控显示尺寸。
+   桌面并排居中；单张卡片 1px 极细线 + 12px 内距（--sp-3），圆角走 R9 令牌。
+   悬停放大 1.05 并加深阴影，让「现在指着哪一张码」看得出来。 */
+.support .support-qr { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-4); margin: var(--sp-5) 0 0; }
+.support .support-qr__item { margin: 0; padding: var(--sp-3); border: 1px solid var(--border-light); border-radius: var(--r-2); background: var(--surface); box-shadow: var(--shadow-1); transition: transform var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease), border-color var(--dur-1) var(--ease); }
+.support .support-qr__item:hover { transform: scale(1.05); border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+.support .support-qr__img { display: block; width: 220px; max-width: 100%; height: auto; }
+.support .support-qr__cap { margin: var(--sp-2) 0 0; font-size: 14px; line-height: 1.6; text-align: center; color: var(--text-2); }
+/* 彩蛋小字：紧跟二维码，居中，比正文轻一档。
+   带 .support__sec 是为了压过 .support .support__sec p（0,2,1）的自带段落间距，
+   否则这句的 margin 会被那条段落规则吃掉。 */
+.support .support__sec .support-pay__motto { margin: var(--sp-4) 0 0; font-size: 15px; line-height: 1.75; text-align: center; color: var(--text-3); }
+/* 手机与平板竖屏：双码上下竖排，宽度自适应到容器的 80%，整块居中。
+   断点取 768 而页面内距那档是 720：平板竖屏并排两张码会挤，宁可早一点竖过来。 */
+@media (max-width: 768px) {
+  .support .support-qr { flex-direction: column; align-items: center; max-width: 360px; margin-left: auto; margin-right: auto; }
+  .support .support-qr__item { width: 100%; max-width: 80%; }
+  .support .support-qr__img { width: 100%; }
+}
 /* 其他帮忙方式：三条并排会挤，做成一列一行，悬停只变描边 */
 .support .support-help { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .support .support-help__item { padding: 12px 14px; border: 1px solid var(--border-light); border-radius: var(--r-2); background: var(--surface); font-size: 16px; line-height: 1.75; color: var(--text-2); transition: border-color var(--dur-1) var(--ease); }
@@ -2346,11 +2366,14 @@ html[data-page="home"] .support a:focus-visible { outline: 2px solid var(--accen
   .support { padding: 24px 18px 56px; }
   .support .support-ident__row { grid-template-columns: minmax(0, 1fr); }
 }
-/* 这一页的动效只有悬停描边与链接色（160ms ease-out）；系统要求减少动效时全关 */
+/* 这一页的动效只有悬停描边、链接色与二维码的放大；系统要求减少动效时全关，
+   放大是位移型的，直接不放大——但阴影加深留着，还能看出指着哪一张码 */
 @media (prefers-reduced-motion: reduce) {
   .support a,
   .support .support-pay__link,
-  .support .support-help__item { transition: none; }
+  .support .support-help__item,
+  .support .support-qr__item { transition: none; }
+  .support .support-qr__item:hover { transform: none; }
 }
 /* 付款胶囊改回纯圆：squircle 会压在 999px 上（RULES.md R11 已知误伤） */
 @supports (corner-shape: squircle) {
