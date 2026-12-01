@@ -1,0 +1,56 @@
+{
+  "slug": "acid",
+  "question": "The debit went through, the credit failed, and the books no longer balance. What is supposed to stop that?",
+  "definition": "ACID is the four promises a transaction makes: atomic, consistent, isolated and durable.",
+  "example": "Transfer 100 from account A to account B, with the debit and the credit in one transaction: if either statement fails, the whole group rolls back and both balances are untouched. If the debit is in the database and the credit is made by another service, the transaction never covered it, and that is no longer a transaction problem but a distributed consistency problem.",
+  "summary": "One side of the transfer goes out and the other goes in, or neither happens at all. Of the four letters, A is the most overrated: it governs the inside of your transaction and nothing beyond its boundary.",
+  "prompts": {
+    "vague": "We write two updates together and every so often only one of them sticks. What is going on?",
+    "precise": "Goal: explain what a transaction does and does not guarantee, using the four properties. Boundaries: single-database transactions; no distributed systems; one transfer as the running example. Acceptance: each property explained; the step most often misunderstood; what has to be added on top of the transaction."
+  },
+  "points": [
+    {
+      "title": "Atomicity stops at the boundary",
+      "body": "It guarantees all-or-nothing within one transaction, and it makes no promise across systems. Start by counting the places one business action writes to: the database, the cache, the message queue, the third party's API, each of them a separate state that has to agree. More than one, and the transaction cannot be expected to wrap the group, whatever the isolation level says. The classic wreck is writing the cache first: the database rolls back, the cache already holds the new price, and the user refreshes and sees the version that was cancelled. The fix is ordering and compensation, not a larger transaction."
+    },
+    {
+      "title": "Isolation is a choice with a price",
+      "body": "The SQL standard defines four levels, and the two most common databases do not agree on the default: MySQL's InnoDB defaults to repeatable read while PostgreSQL defaults to read committed. The same code moved between them behaves differently under concurrency, which is worth knowing before an incident rather than after one. Account balances and reporting usually justify the cost of a stricter level, because a phantom read there is a wrong number in a ledger; an ordinary list page usually does not. Once a level is raised, the number to watch is how often conflicts get retried, because a climbing retry count means the concurrency is now fighting itself."
+    },
+    {
+      "title": "Side effects are outside the promise",
+      "body": "An SMS that went out and an API that was called are not coming back because the transaction rolled back, and none of the four letters reaches them. There are two placements that work: move the action after the commit, which is simple and loses the work if the process dies in between, or write a pending record inside the transaction and let a worker send it once the commit is durable, which costs a table and can be replayed. The deciding question fits in a sentence. Can this action be taken back? Anything that cannot belongs on the far side of the commit, or behind a compensating step that knows how to reverse it."
+    }
+  ],
+  "flow": {
+    "title": "Four gates one transfer passes",
+    "steps": [
+      {
+        "label": "Atomic",
+        "caption": "Two updates are bound together, and one failure takes both back."
+      },
+      {
+        "label": "Consistent",
+        "caption": "Constraints hold throughout, so the balance never goes negative."
+      },
+      {
+        "label": "Isolated",
+        "caption": "Concurrent transactions never see each other's intermediate state."
+      },
+      {
+        "label": "Durable",
+        "caption": "Once committed, a power cut does not take the data with it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does the atomicity of a transaction guarantee?",
+    "options": [
+      "Operations inside the same transaction all take effect or none do, never half",
+      "The data is always correct",
+      "Any system involved can be rolled back"
+    ],
+    "answer": 0,
+    "explain": "The data always being correct is a job for constraints, foreign keys and validation in the code, and a transaction with a wrong business rule in it happily commits wrong data all-or-nothing. Any system being rollable is further out than the transaction can reach, because its boundary ends at its own database connection; once another service, a message or an SMS is involved, only compensation and retries are left. Atomicity covers the set of operations inside one transaction: they land together or not at all, which is exactly what the transfer needs and exactly as far as it goes."
+  }
+}

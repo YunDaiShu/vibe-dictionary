@@ -1,0 +1,56 @@
+{
+  "slug": "branch-protection-review",
+  "question": "The protection rules have been on for months and somebody still pushed straight to main. Are the rules broken?",
+  "definition": "A branch protection review checks on a schedule that the rules still cover every path and every role.",
+  "example": "Three things get checked against each other: which people and accounts are exempt, whether the branch patterns actually match every branch that matters, and whether the recent commits on the protected branch went through a review. Rules that look correct at the top-level settings can be bypassed by any of those three.",
+  "summary": "Protection rules drift while nobody edits them: people leave, bots get added, a temporary allowlist stays. The review is the step that finds the exemption nobody remembers granting.",
+  "prompts": {
+    "vague": "We definitely turned on branch protection, and yet somebody pushed to main anyway.",
+    "precise": "Goal: find the paths that bypass the protection rules and close them. Boundaries: one repository; no change to what the rules mean; audit before editing. Acceptance: the three common bypass routes; a review checklist; why the admin exemption has to be confirmed separately."
+  },
+  "points": [
+    {
+      "title": "The admin exemption is the usual hole",
+      "body": "In the default configuration an administrator can still force push to a protected branch, so the rule shows as enabled and every path around it stays open. Anyone reading the settings page sees a green switch and concludes the branch is protected, while the only question that matters is which accounts are exempt from it. That is why the exemption list is confirmed on its own rather than as one line in a longer review: a rule that binds everybody except the people who can push is a rule about those people. Turning the exemption off is the change that makes the rest of the settings mean anything, and it usually needs a conversation, because somebody added it for a reason they have since forgotten."
+    },
+    {
+      "title": "Bot accounts get their own line",
+      "body": "Automation that commits to a protected branch needs an exemption to work at all, and that exemption is granted once and then never revisited. The result is an account that can write to main with no review, no checks and no second pair of eyes, which is a bypass that looks like infrastructure instead of a policy hole. It is worth knowing what that identity is allowed to do and whether anything it writes is reviewed at all, because a compromised token with that access is the same as a compromised main branch. If the bot only needs to open pull requests, the exemption can be narrower than the one that was probably granted."
+    },
+    {
+      "title": "The review needs a cadence",
+      "body": "Rules do not fail loudly, they fail slowly through the things around them: people change teams, another bot is added, a temporary allowlist is created for one release and never removed. Six months of that and the settings still read as protected while several paths walk around them, which is why a fixed interval beats good intentions. The rules themselves are the third thing to re-read rather than trust, because what protects the branch is the combination of a required check, at least one approving review and no force pushes, and a set that has lost one of the three still reads as enabled. Quarterly is enough, and the output is not only the tightened setting but the reason recorded next to it, since the next person to audit cannot tell an exemption granted for a reason from one left behind by accident. Each pass is short: list who is exempt, list which branches the patterns match, and sample the recent history of the protected branch for commits that never saw a review."
+    }
+  ],
+  "flow": {
+    "title": "Who gets around the rule",
+    "steps": [
+      {
+        "label": "List who is exempt",
+        "caption": "People, teams and accounts the rule does not bind."
+      },
+      {
+        "label": "Check the patterns",
+        "caption": "Whether the branch matching leaves a route uncovered."
+      },
+      {
+        "label": "Read the history",
+        "caption": "Did the recent commits on the branch pass a review?"
+      },
+      {
+        "label": "Tighten and record",
+        "caption": "Tell the people affected and write down why each exemption stays."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What most often makes a branch protection rule ineffective?",
+    "options": [
+      "An administrator or bot account is exempt, so it can push without review",
+      "The rule itself was written incorrectly",
+      "The Git version in use is too old"
+    ],
+    "answer": 0,
+    "explain": "The rule being written incorrectly is possible and is also the failure that announces itself, because a wrong pattern shows up as a rejected push the first time somebody tries it, and it gets fixed that afternoon. An old Git version has nothing to do with it, since protection is enforced by the hosting service rather than by the client, and a newer client changes nothing about who may write where. An exemption is the failure that stays quiet: the default lets administrators bypass the rule and automation is commonly added to an allowlist to keep it working, so the settings page keeps saying protected while those accounts push straight through, and only a periodic review of the exemption list finds it."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "merge-rebase",
+  "question": "A colleague keeps telling me to rebase instead of merge. What is actually different between them?",
+  "definition": "Merge keeps the fork in the history; rebase replays your commits on the end of the target branch.",
+  "example": "Five scattered local commits to fold into one. Before git rebase -i HEAD~5, write down the hashes from git log --oneline -5; afterwards the same command prints different ones, because in the local run two commits were replayed as 0b53f16 and 5a84344 while the originals 89e015c and 8e472d9 still sit in the object store and git reflog can still find them. Do this on a branch a colleague also has, and every local branch built on the old hashes produces a pile of duplicate commits at the next pull: identical content, different hashes.",
+  "summary": "A merge leaves a fork and a commit with two parents; a rebase replays the commits on the tip and changes every hash. On a branch that has been pushed, merge is the only one of the two that does not cost other people work.",
+  "prompts": {
+    "vague": "I have five messy local commits and I want one before pushing. Is rebase safe, or will it eat somebody else's work?",
+    "precise": "Goal: explain that a rebase rewrites hashes, and where the local-only boundary sits. Boundaries: never touch a shared branch that has been pushed; no changes to team convention; the recovery route has to be given. Acceptance: the interactive rebase command; why a shared branch is off limits; the steps that undo a wrong one."
+  },
+  "points": [
+    {
+      "title": "Rebase means new hashes",
+      "body": "A rebase takes each commit out and commits it again on the new base, so the hashes change wholesale: in the local run, 89e015c and 8e472d9 came back as 0b53f16 and 5a84344 with not one original name left. The shape shows up in git log --oneline --graph as well, since a merge leaves a commit with two parents while a rebase leaves a straight line. That matters because a hash is the only coordinate anyone else has for your commit. When it moves, their branches, their review links and their CI caches point at a piece of history that no branch owns any more, and git does not delete it, but nothing carries it forward either."
+    },
+    {
+      "title": "Never rebase a shared branch",
+      "body": "There is exactly one test for this: has anybody else pulled the commit. After they have, their next git pull sees the same change as two different commits, the conflict text on both sides is identical, and the difference is the hash rather than the content. When a rebase runs into it, git stops rather than guessing, with CONFLICT (content): Merge conflict in f.txt, and offers the three exits: --continue to finish once the conflict is resolved, --skip to drop this one commit, --abort to take the whole thing back. All three work locally, and a rewrite that is already pushed is not one of the things they can undo. The only route back is a force push, which buries the accident instead of resolving it."
+    },
+    {
+      "title": "Locally, tidy as much as you like",
+      "body": "On a branch nobody has seen, the cost of a rebase is close to zero, because the only thing it can break is something you alone were looking at. The way out of a mistake is reflog: after the experiment above, git cat-file -t on 89e015c still answers commit, the first line of git reflog reads rebase (finish): returning to refs/heads/feat, and copying that hash into git reset --hard 89e015c puts you back before the tidy-up. This rescue needs no backup, but it expires; reachable commits are kept for 90 days by default, with gc.reflogExpire as the knob. So git rebase -i HEAD~5 is safe, and the safety has two conditions: not pushed yet, and you know where reflog is."
+    }
+  ],
+  "flow": {
+    "title": "One set of changes, two history shapes",
+    "steps": [
+      {
+        "label": "The fork point",
+        "caption": "A branch cut from the mainline at some earlier commit."
+      },
+      {
+        "label": "merge",
+        "caption": "One extra commit with two parents, and the fork stays in the graph."
+      },
+      {
+        "label": "rebase",
+        "caption": "The commits are replayed and every hash is replaced."
+      },
+      {
+        "label": "How to choose",
+        "caption": "Shared branches merge; local tidying repairs itself with reflog."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "In which situation should a rebase be avoided?",
+    "options": [
+      "The branch has already been pushed and other people are working on it",
+      "The commits have not been pushed anywhere yet",
+      "You want to fold several small commits into one"
+    ],
+    "answer": 0,
+    "explain": "Unpushed commits and folding several commits into one are the two legitimate uses, not the hazards: nobody holds those hashes, so rewriting them owes nobody anything, and pressing five work-in-progress commits into one leaves a reviewer reading a change that stands on its own. A pushed branch with colleagues on it is the case to avoid, because a new hash turns the commits their branches point at into orphans they have to replay by hand. On a shared branch a merge commit with two parents looks worse in the graph and keeps every person's coordinates intact, which is the better trade."
+  }
+}

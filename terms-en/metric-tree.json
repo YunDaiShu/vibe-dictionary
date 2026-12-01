@@ -1,0 +1,56 @@
+{
+  "slug": "metric-tree",
+  "question": "The boss watches one total number. How do I show what my change at the bottom of the product contributed to it?",
+  "definition": "A metric tree breaks the top-level goal into operational metrics, one layer at a time.",
+  "example": "Total usage splits into daily active users times uses per user; uses per user splits again into sessions divided by daily active users, times sessions per user; sessions split once more into sessions that arrive from search plus sessions that arrive from bookmarks. Every layer has a number in the report, and the bottom layer lines up with a specific change such as a new version of the search result click-through.",
+  "summary": "It takes one big number down to the layer where a code change can move it and the movement shows up tomorrow. The test is unforgiving: the lower layers have to multiply back to the one above, and the bottom has to be measurable.",
+  "prompts": {
+    "vague": "We reworked search but the boss only asks whether overall activity went up. How do I show the change was worth making?",
+    "precise": "Goal: break the top-level metric down to a layer a specific change can move. Boundaries: one chain only; the definitions of the metrics do not change; every layer has to be measurable. Acceptance: draw a three-level tree; state how each layer is computed; say which layer your change can move."
+  },
+  "points": [
+    {
+      "title": "A product is the clearest link",
+      "body": "The first thing to do with a finished tree is multiply it back. Daily active users at 8,412 times 3.7 uses each is 31,124.4, and the report says total usage is 31,098, which is 26 short. Those 26 are where the definitions disagree: sessions crossing midnight counted twice, internal accounts never excluded, a backfill counted twice. It is usually one of those three. A breakdown that does not multiply back is not a breakdown, it is two independent numbers, and moving the lower one explains nothing about the upper one. Try addition and multiplication both: a relation that can be written as a product puts the responsibility in one place, since whichever factor moved is the one at fault, and a part that only adds up means a dimension is still missing."
+    },
+    {
+      "title": "Break it down until it can be touched",
+      "body": "The experience is good and search success rate differ by one layer of implementability, not by adjective. The first has no numerator and no denominator, returns no number from any query, and maps onto no change anyone could ship. The second is searches that produced a click divided by total searches, computed from two events, and yesterday's ranking change shows up in it today. Two questions decide whether a node stays in the tree: what is the denominator of this metric, and which line of code did we change the last time it moved. If either one has no answer, the layer is still a concept and is better cut than left on the diagram pretending to be a metric."
+    },
+    {
+      "title": "If it cannot be measured, replace it",
+      "body": "A node with no data behind it stays in the tree and sends the bill two weeks later. Tracking ships three days late, the chart is empty for three days, so somebody starts typing numbers in by hand or estimating from last week, and at the next meeting the estimate has become the baseline that every later attribution is built on. Nobody remembers it was an estimate. So the rule has to be set in advance: a new node runs its query once before it is drawn, and only then does it earn a place in the chart; if the query returns nothing, substitute a proxy that can be measured and label it as a proxy. A blank on a chart is far more honest than a number that was invented."
+    }
+  ],
+  "flow": {
+    "title": "From one big number to a number you can act on",
+    "steps": [
+      {
+        "label": "Set the north star",
+        "caption": "One top-level metric that stands for user value."
+      },
+      {
+        "label": "Split it into a product",
+        "caption": "Daily active users times uses per user, and the like."
+      },
+      {
+        "label": "Keep splitting until it can be touched",
+        "caption": "Search success rate, result click-through."
+      },
+      {
+        "label": "Every layer measurable",
+        "caption": "A metric with no data is only a concept."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which layer of a metric tree is the hardest to get right?",
+    "options": [
+      "The bottom: it has to be specific enough to match one change and still measure on the day",
+      "The top: the north star metric",
+      "The multiplicative links in the middle"
+    ],
+    "answer": 0,
+    "explain": "The top is usually the easiest, since the north star has been repeated often enough that nobody argues about it. The multiplicative links in the middle look like the hard part and are actually exhaustible: split a layer into two or three factors, and if it multiplies back the split is right and if not you try another one, which converges in a few rounds. The bottom is genuinely hard, because it has to be specific enough to match one change, measurable on the same day, and actually moved by that change. Miss any of the three and the tree becomes a good-looking diagram: the bottom moves and the top does not, and after a few rounds nobody opens it again."
+  }
+}

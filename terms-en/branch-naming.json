@@ -1,0 +1,56 @@
+{
+  "slug": "branch-naming",
+  "question": "There are dozens of branches here and the names tell me nothing about who is working on what. How should we name them?",
+  "definition": "Branch naming uses a fixed set of prefixes to state intent, so nobody has to open the code to know what a branch is for.",
+  "example": "feat/search-input and fix/128-copy-empty. The prefix says whether this is new work or a defect, the phrase says what changed, and the ticket number in the middle goes straight back to the issue that asked for it.",
+  "summary": "A branch name states whether it fixes a defect or adds a feature, and that is the cheapest piece of documentation in the repository. Written properly, neither finding a branch nor deleting one turns into a question for a person.",
+  "prompts": {
+    "vague": "The branches keep piling up and they are all called dev1, tmp and test. Nobody can tell which ones are safe to delete.",
+    "precise": "Goal: a naming rule that states intent and makes cleanup possible. Boundaries: new branches only; no renaming of history; no new tooling. Acceptance: the mapping from prefix to meaning; three real examples; which branches may safely be deleted."
+  },
+  "points": [
+    {
+      "title": "Three prefixes carry most of it",
+      "body": "feat, fix and chore cover the large majority of changes without becoming a taxonomy nobody remembers. The value of a fixed set is that a machine can read it: the pipeline decides which checks to run from the prefix, the release notes group by it, and review routing keys off it. Checking whether the rule is real takes one command, listing the remote branches and looking at the distribution of prefixes. Names like update, test2 or zhangjia in that list mean the convention lives in a document and nowhere else, which is the normal failure for this kind of rule."
+    },
+    {
+      "title": "The name has to be findable",
+      "body": "Hyphens and ticket numbers, in that order. A branch name travels into shell commands, pull request links and ticket fields, and case is the thing that quietly changes when people copy and paste, so search-input survives the trip and searchInput comes back as searchinput in somebody else's terminal. The ticket number pays off even more directly: in fix/128-copy-empty the 128 links the branch back to the issue, and git log --grep=128 pulls every commit that mentions it, which is one command instead of an afternoon of scrolling. Listing the family is then just git branch --list 'fix/*'."
+    },
+    {
+      "title": "Merged means deleted",
+      "body": "A merged branch that stays around is a branch nobody dares remove six months later, and the remote quietly grows to hundreds of them. The rate is easy to estimate: three branches a week merged is around a hundred and fifty a year. The decision does not have to rely on memory either, because git branch --merged lists the branches already merged into the one you are on, and those are safe to drop, with the remote side finished off by git push origin --delete. The one legitimate reason to keep a branch is that it still owes an unmerged fix, and that reason expires the moment it lands."
+    }
+  ],
+  "flow": {
+    "title": "Intent visible in the name",
+    "steps": [
+      {
+        "label": "Prefix names the type",
+        "caption": "feat, fix, chore or docs, and no more inventiveness than that."
+      },
+      {
+        "label": "Hyphens for the content",
+        "caption": "search-input reads the same in a terminal, a link and a ticket."
+      },
+      {
+        "label": "Carry the ticket number",
+        "caption": "fix/128-copy-empty makes the jump from branch back to issue one step."
+      },
+      {
+        "label": "Delete on merge",
+        "caption": "A merged branch left in place only makes the next cleanup harder."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What should a branch name make clear before anything else?",
+    "options": [
+      "Whether this change fixes a defect or adds a feature",
+      "Which developer wrote it",
+      "When it was created"
+    ],
+    "answer": 0,
+    "explain": "The developer name fails the actual test, which is that the name has to survive the person leaving: three months later nobody can tell which piece of work the branch belongs to, and for a colleague picking it up the name is worth nothing. The creation date only says how old the branch is, and the questions asked of a branch name during review and cleanup are whether it can be merged and whether it can be deleted, neither of which a date answers. The type prefix answers the question that gets asked every time someone scans the branch list, which is what kind of change is sitting in there."
+  }
+}

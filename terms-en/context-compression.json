@@ -1,0 +1,56 @@
+{
+  "slug": "context-compression",
+  "question": "A hundred turns in it starts forgetting things. Can we just compress the earlier conversation?",
+  "definition": "Context compression reduces a long conversation or document to points, cutting the space it takes without losing what still governs the answers.",
+  "example": "By turn 40 the previous 39 turns hold more than 30,000 tokens. What has to survive is three constraints (output JSON only, never touch the production database, amounts are in cents) and two decisions already settled (go with plan B, ship on Thursday). Copy those sentences verbatim into a fresh system message, reduce the rest to 8 bullets, and the footprint drops from 30,000 to 4,000 with room for another 20 turns.",
+  "summary": "Context compression trades what was said for what still has to be obeyed: drop the process, keep the constraints, keep the decisions already settled. The risk is not how much it drops, it is whether the sentence it rewrote was the one that changes later behaviour.",
+  "prompts": {
+    "vague": "Long chats get slower and it starts forgetting the rules we set at the beginning. Can we just shorten the history?",
+    "precise": "Goal: reduce the history to points while the standing constraints survive. Boundaries: touch only how history is handled, not the system prompt, and the compressed version has to be able to restate the key rules. Acceptance: when compression runs and what it keeps; the shape of the summary; a demonstration that a rule set at the start is still obeyed afterwards."
+  },
+  "points": [
+    {
+      "title": "Compress the process, not the conclusions",
+      "body": "When compression goes wrong the room stays quiet. The summary says the user wants structured output, and the next turn arrives as a Markdown table; or ship on Thursday becomes ship this week, and Wednesday turns up in the schedule. That is the whole difference between process and conclusion. The probing, the pleasantries, the can we try that again are safe to drop, because the conclusion already absorbed them. A constraint or a settled decision is not: rewrite one word and every following turn obeys the new wording while looking perfectly cooperative. The workable line is mechanical. Sentences that must survive get copied character for character, never through the summariser, and the summary is only allowed to own the parts you could skip without changing an answer."
+    },
+    {
+      "title": "The summary loses things too",
+      "body": "The evidence for that is not just intuition. Liu et al. 2023 (arXiv:2307.03172) placed the answer in document 1, 10 or 20 of 20 documents, with the same questions and the same total length, and in that multi-document setting GPT-3.5-Turbo scored below the same model given no context at all. Putting the needed fact in the middle of a long context is worse than not providing it. That has a direct consequence for compression: shortening is not the same as moving information towards the front. A summary is itself a lossy rewrite, so a rule that ends up mid-way down a long summary gets skipped for the same reason. The few sentences that matter most get their own slot at the top; they do not go inside the summary."
+    },
+    {
+      "title": "Compression needs a trigger",
+      "body": "Set the trigger from a measurement, not a feeling. Every call returns usage with this turn input token count, called prompt_tokens at OpenAI and input_tokens at Anthropic, and summing it gives current occupancy. You can also count locally by serialising the messages array through a tokenizer, which lands within single digits of the bill. With that number the threshold is arithmetic: a window of 200,000 tokens, 40,000 kept back for replies and tool output, so occupancy past 160,000 has to compress. Doing it every turn is the most expensive version of the same idea, because each compression is a request of its own and repeating it turn after turn rewrites the same history over and over until the meaning wears through."
+    }
+  ],
+  "flow": {
+    "title": "When to compress, and what comes out",
+    "steps": [
+      {
+        "label": "Watch the occupancy",
+        "caption": "Compression only earns its cost when usage approaches the window limit."
+      },
+      {
+        "label": "Pull out the load-bearing lines",
+        "caption": "Conclusions, constraints, and the decisions that have already been settled."
+      },
+      {
+        "label": "Replace the raw history",
+        "caption": "The summary takes its place and gives the budget back."
+      },
+      {
+        "label": "Pin the rules again",
+        "caption": "The earliest constraints are the first to be lost, so they are kept on their own."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which part of a long history has to survive compression word for word?",
+    "options": [
+      "The standing constraints and the decisions already settled",
+      "The pleasantries at the start of each exchange",
+      "The dead ends explored before the decision was made"
+    ],
+    "answer": 0,
+    "explain": "The pleasantries carry nothing that could change an answer: drop them and the model's next reply is the same as before, so keeping them just spends budget. The dead ends are the other tempting one, and they are already absorbed by the conclusion, since what has to survive is that B was chosen, at most with one line on why the other two were rejected. Constraints and settled decisions are different in kind. Every following turn has to obey them again, so changing one word changes the instruction, and they are the one part of compression that has to be copied across by hand rather than summarised."
+  }
+}

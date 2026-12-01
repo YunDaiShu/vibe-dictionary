@@ -1,0 +1,56 @@
+{
+  "slug": "monorepo",
+  "question": "Three projects share one component library, and every change means three repositories. Is there another way?",
+  "definition": "A monorepo keeps several packages in one repository, so code and tooling are shared instead of copied.",
+  "example": "packages/ui and packages/site live side by side, and a change to a component is available to the site the moment it is saved, with no release in between.",
+  "summary": "One repository for several packages: a change lands once and every consumer sees it, at the price of heavier builds and coarser access control.",
+  "prompts": {
+    "vague": "We have three front-end projects sharing components and the code is copy-pasted everywhere. Should we merge them into one repository?",
+    "precise": "Goal: decide whether merging makes sense and describe how the sharing would work. Boundaries: share one component package first, do not migrate every project, each package stays independently releasable. Acceptance: name two gains and two costs; show the directory layout and how one package depends on another; demonstrate that one edit reaching two places."
+  },
+  "points": [
+    {
+      "title": "Shared code is the real gain",
+      "body": "Change a component once and every project that uses it already has the change, with no version to publish and no dependency to bump. That is the plainest return a monorepo offers, and it is worth being precise about what it saves: not typing, but the window in which three projects run three different versions of the same component because only one of them was upgraded."
+    },
+    {
+      "title": "Build by scope or the build wins",
+      "body": "A whole-repository build grows with the repository, so a pipeline that rebuilds everything on every change spends most of its time on packages that did not move. CI has to work out which packages a change touches and run only those, including their dependents. This is the single decision that determines whether a monorepo lasts: with scoped builds it scales, and without them every commit ends up waiting on the whole tree."
+    },
+    {
+      "title": "Access control gets coarser",
+      "body": "One repository means one permission: whoever can read it can read every package in it, including the history of a package they have no business seeing. That is an acceptable trade for a shared design system and a poor one for anything sensitive, which is why sensitive work usually stays out rather than being walled off after the fact. Decide this before the first migration, because pulling a package back out of a merged history is not a clean operation."
+    }
+  ],
+  "flow": {
+    "title": "Who is affected when one component changes",
+    "steps": [
+      {
+        "label": "Share the code",
+        "caption": "The component is written once, and one edit reaches all three projects."
+      },
+      {
+        "label": "Skip the releases",
+        "caption": "No package to publish, no dependency to bump, no upgrade order to get right."
+      },
+      {
+        "label": "Pay in build time",
+        "caption": "The repository is bigger, so CI has to filter by what the change touched."
+      },
+      {
+        "label": "Pay in permissions",
+        "caption": "Access to the repository is access to every package inside it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What has to be settled before a monorepo can be lived with?",
+    "options": [
+      "Builds and CI that run only what a change affects, or the pipeline keeps getting slower",
+      "Package names, which would otherwise collide",
+      "That nothing can be released on its own any more"
+    ],
+    "answer": 0,
+    "explain": "Every package shares one pipeline, so a change that triggers a full build makes the wait grow with the number of packages, and after a few dozen it is a ten-minute wait per commit. That is why scoping the build is what decides whether the layout survives contact with a real team. Name collisions are a naming problem with a naming fix and have nothing to do with the layout. Independent releases are not lost either: they are the reason the workflow has to record which packages changed, not a casualty of merging."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "page-lifecycle",
+  "question": "The page is off screen already, so why is my timer still ticking and still firing requests?",
+  "definition": "The page lifecycle is the set of hooks the platform calls on its own as a page is created, shown, hidden and destroyed.",
+  "example": "Address parameters and the first request belong in onLoad. Switching to a chat and coming back runs onShow alone, so anything that has to refresh on return goes there too. Timers, polling and any toast raised from the page are cleared in onUnload, otherwise the page object is gone while its callbacks keep running.",
+  "summary": "The platform calls these hooks for you: onLoad once, for parameters and the first request; onShow and onHide for every trip out of the foreground and back; onUnload for the cleanup. Whatever you start inside a page has to be stopped at the same level.",
+  "prompts": {
+    "vague": "I started a timer on the page to run a countdown and now I get errors about a missing component after leaving the page. What is going on?",
+    "precise": "Goal: explain when each page hook fires and who is responsible for cleanup. Boundaries: page-level hooks only, no app-level or component-level ones; do not restructure the existing page; the page cleans up after itself. Acceptance: list which hooks fire for open, switch away, come back and close; say which two hooks own the timer and the request; show how to verify that the errors stop once the cleanup is in place."
+  },
+  "points": [
+    {
+      "title": "onLoad happens once",
+      "body": "Reading the address parameters, sending the first request and setting up the initial data all belong here, and the whole block runs exactly once, when the page is created. That is why a rule written as refresh every time the user comes back quietly stops working: returning from a detail page does not rebuild the list page, it hands back the same object with the data it already had. The user sees an unchanged screen and concludes the refresh failed."
+    },
+    {
+      "title": "onShow and onHide are the foreground pair",
+      "body": "Opening a chat, locking the screen, taking a call and raising the share sheet all land in onHide; coming back lands in onShow. Anything that should pause while invisible and resume when seen, such as a countdown, a poll or a video, needs both halves written. Stop in onHide without resuming in onShow and the user returns to a page that looks frozen and never recovers."
+    },
+    {
+      "title": "onUnload has to close the books",
+      "body": "Timers, event listeners and any toast or dialog the page raised are cleared one by one in onUnload. The failure is not loud at the moment you leave: it arrives seconds later as a stream of errors saying a node cannot be found, because the callback is still running and the view it wants to write to no longer exists. The habit that prevents it is cheap: the line that writes setInterval also writes clearInterval, and both live in the same function."
+    }
+  ],
+  "flow": {
+    "title": "One page, four moments",
+    "steps": [
+      {
+        "label": "Open: once only",
+        "caption": "onLoad runs as the page is created; the address parameters arrive here, and so does the first request."
+      },
+      {
+        "label": "Show: every return",
+        "caption": "onShow runs each time the page appears; onReady runs once, after the first render finishes."
+      },
+      {
+        "label": "Hide: invisible, still alive",
+        "caption": "A chat, a call or the share sheet fires onHide, and the page object stays in memory."
+      },
+      {
+        "label": "Close: actually destroyed",
+        "caption": "Going back, or the platform dropping the page off the page stack, fires onUnload; stop the timers and listeners here."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The user presses Home and the platform goes to the background. Which hook fires for the page on screen?",
+    "options": [
+      "onHide: the page is alive, just not visible",
+      "onUnload: the page has been destroyed",
+      "onLoad: the page is created again from scratch"
+    ],
+    "answer": 0,
+    "explain": "Backgrounding covers the page rather than removing it, so the object stays in memory, onHide fires, and onShow brings it back with its data intact. onUnload is wrong because it waits until the page is really closed and taken off the page stack, which backgrounding is not. onLoad is wrong for a worse reason: if it reran on every return to the foreground, each switch would re-send the first request and throw away a half-filled form."
+  }
+}

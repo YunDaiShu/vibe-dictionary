@@ -1,0 +1,56 @@
+{
+  "slug": "npm",
+  "question": "Why does a project need an install command before it will run on a machine that just cloned it?",
+  "definition": "A package manager downloads dependencies, pins the versions that were resolved and records who depends on what.",
+  "example": "npm install reads package.json and writes the version each package actually landed on into package-lock.json. From then on npm ci installs from the lock alone, no version is allowed to move, and a lock that disagrees with package.json makes it exit with an error instead of guessing.",
+  "summary": "The manager decides what gets installed and the lock file decides which copy, which is what makes two machines agree; it says nothing about whether those packages are any good.",
+  "prompts": {
+    "vague": "I sent a colleague the project and it would not start, something about missing dependencies. Why does it run on my machine?",
+    "precise": "Goal: explain why installed dependencies stay out of version control and how two people end up with the same versions. Boundaries: do not upgrade anything; do not switch package managers; deal with the lock file only. Acceptance: confirm the lock file is committed; give the commands that take a fresh clone to a running app; state the difference between the caret and the tilde in a version range."
+  },
+  "points": [
+    {
+      "title": "The lock file goes into version control",
+      "body": "With a lock and without one, two installs can differ a great deal. A range such as ^4.17.0 states an interval, and npm install picks the newest matching 4.x at the moment it runs: this week 4.17.21, and a colleague three months later 4.17.25. With the lock committed, that one line decides, and every node_modules is byte for byte the same. CI should call npm ci rather than npm install, because npm ci wipes node_modules, installs strictly from the lock and fails on any disagreement, which turns works on my machine into a failure at the install step instead of a mystery in the pipeline."
+    },
+    {
+      "title": "node_modules stays out of version control",
+      "body": "Size is the first reason, and it is worth measuring rather than guessing: run du -sh node_modules and find node_modules -type f | wc -l at the project root and look at the two numbers together. Every git status and every checkout pays for that directory again, and once it is committed it is there for good. The stronger argument is that it carries no information: the same lock reproduces the same tree, so storing it is treating build output as source. The trade is real in one direction, since npm ci needs the registry and an offline machine cannot install at all; the answer to that is an internal mirror or a local cache, not a commitment of node_modules."
+    },
+    {
+      "title": "Read the two range symbols",
+      "body": "The expansions are spelled out in the node-semver README: ~1.2.3 means >=1.2.3 <1.3.0, so patches only, while ^1.2.3 means >=1.2.3 <2.0.0, so minor releases too. The same README carries a line worth remembering, that the caret allows upgrades which do not change the leftmost non-zero element, which is why ^0.2.3 stops below 0.3.0 and ^0.0.3 permits nothing at all. Packages still on 0.x are a large part of the ecosystem, and reading the caret as upgrade freely is how people get their first surprise on one."
+    }
+  ],
+  "flow": {
+    "title": "Four steps of one install",
+    "steps": [
+      {
+        "label": "Read the manifest",
+        "caption": "package.json says what is wanted, mostly as ranges."
+      },
+      {
+        "label": "Consult the lock",
+        "caption": "The lock file pins every package to one exact version."
+      },
+      {
+        "label": "Download and unpack",
+        "caption": "Everything lands in node_modules, integrity checked on the way in."
+      },
+      {
+        "label": "Record the outcome",
+        "caption": "The lock is updated to match what was actually installed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A colleague ends up with different dependency versions than you do. What should you look at first?",
+    "options": [
+      "Whether the lock file is committed and identical on both sides",
+      "The specs of their machine",
+      "How fast their network is"
+    ],
+    "answer": 0,
+    "explain": "The lock file decides which version is installed, so a difference almost always means it is missing, ignored or out of sync. Machine specs point the wrong way: the Node version and the operating system do affect how native addons compile, but that shows up as a build failure or a module that will not load, not as a different version number, since version resolution never consults the hardware. A slow network changes only how long the install takes, because the registry serves the same resolution to everyone, unless someone edited a range in package.json, which leads back to the lock anyway."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "color-mix",
+  "question": "Every time the brand colour needs to be a little paler, I am back in the colour picker choosing one by eye. Why is there no function for this?",
+  "definition": "color-mix() blends two colours by a ratio inside the stylesheet and works out the in-between shade when the page renders.",
+  "example": "The pressed state mixes the primary colour with black at 88 to 12, and the hover state mixes it with white at 92 to 8. Change the brand colour and one variable moves five state colours with it, so there is no fifth hex to keep and no picker to open.",
+  "summary": "Derive the state colours by mixing at a fixed ratio, name a perceptual space so the result does not go grey, and keep a solid colour as the fallback for older engines.",
+  "prompts": {
+    "vague": "Paler is paler, so I pick a lighter shade in the picker and save it. What is wrong with that?",
+    "precise": "Goal: derive the four button state colours with the mixing function. Boundaries: colour derivation only, no change to sizes or copy, no new hardcoded values. Acceptance: the state colours follow the primary automatically; the mixing ratios are written down; the dark theme reverses the direction; an unsupported engine still gets a solid colour."
+  },
+  "points": [
+    {
+      "title": "Deriving beats picking",
+      "body": "Pick five state colours by eye and how much lighter each one is remains a guess, and a rebrand is five new guesses made on a different day. Derive them and the ratio and the direction stay fixed: the five keep the same relation to each other, and the day the brand colour changes there is one variable to edit and nothing to re-inspect."
+    },
+    {
+      "title": "Name the colour space",
+      "body": "The default space is sRGB, and the midpoint it produces often comes out grey and flat. Name oklab or oklch and the blend lands closer to what the eye expects: the brand blue mixed with white stays a lighter version of that blue instead of becoming a different colour with grey mixed into it."
+    },
+    {
+      "title": "Keep the solid fallback",
+      "body": "An older engine does not know the function, so the whole declaration is dropped and a background can come out transparent. Write the solid colour first, then override it with the mixed version behind a feature query, and the colour follows the theme without leaving the old browser with no background at all."
+    }
+  ],
+  "flow": {
+    "title": "Four things mixing is good for",
+    "steps": [
+      {
+        "label": "Derive the states",
+        "caption": "Lighter on hover, darker when pressed."
+      },
+      {
+        "label": "Mix with transparent",
+        "caption": "A tinted overlay comes out of the same call."
+      },
+      {
+        "label": "Name the space",
+        "caption": "So the result does not come out grey."
+      },
+      {
+        "label": "Fall back to solid",
+        "caption": "A fixed value for the engine that does not support it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why name a colour space such as oklab when mixing two colours?",
+    "options": [
+      "So the in-between colour does not come out grey and flat",
+      "So the palette ends up with more colours in it",
+      "So rendering gets faster"
+    ],
+    "answer": 0,
+    "explain": "The default blend interpolates the numbers in sRGB, which does not match how the eye reads light, so midpoints drift towards grey. Mixing in a perceptually even space keeps the hue clean whether the result is lighter or darker. More colours is the opposite of the point, since the whole reason to mix is to stop storing extra hexes by hand, and speed is not a property of this at all: both versions resolve to one colour before paint."
+  }
+}

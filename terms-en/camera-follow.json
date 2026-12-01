@@ -1,0 +1,56 @@
+{
+  "slug": "camera-follow",
+  "question": "The map is bigger than the screen. How do I make the view follow the character without showing empty space at the edges?",
+  "definition": "Camera follow moves the view with the character and shows only the patch around them.",
+  "example": "The map is three screens wide and one screen is visible, so something has to decide which patch that is. The character walks right, the camera moves right, and what the player sees is the map retreating left. Two sets of coordinates have to be kept apart: world coordinates, such as the character standing at pixel 1240 of the map, and screen coordinates, used when something is actually drawn. Two ways this goes wrong: the camera glued to the character with no give, so the picture shakes and people feel queasy; and no limit on the range, so at the map edge the view carries on past the boundary and shows blank space.",
+  "summary": "Camera follow keeps logic in world coordinates and subtracts the camera position only while drawing: clamp the camera so the edges never show blank space, and give the follow a little lag so the picture settles.",
+  "prompts": {
+    "vague": "The map is too big for the screen. Just make the camera follow the character for me.",
+    "precise": "Goal: the camera follows the character smoothly and stops at the map edges without showing blank space. Boundaries: the camera only, with no change to the map or the character movement speed, and no zoom or rotation. Acceptance: no blank space at any of the four edges; no shake while the character paces back and forth; two minutes of play on a phone without motion sickness or stutter."
+  },
+  "points": [
+    {
+      "title": "Keep the two coordinate spaces apart",
+      "body": "Where the character is in the world and where it appears on the screen are different numbers, and mixing them produces the strange report that the character drifts off further the longer you walk. The rule is short: do every calculation in world coordinates, and subtract the camera position only at the moment of drawing. Half of the camera problems disappear once that is settled, because most of them are one system reading screen coordinates and another writing world ones, and neither is wrong until they meet."
+    },
+    {
+      "title": "Clamp at the edges",
+      "body": "Walk to the right edge of the map, let the camera keep following, and the view runs past the boundary and shows a strip of nothing that reads to the player as a broken map. Hold the camera inside a range instead: never below zero, never above the map size minus the viewport size. That is two comparisons, and it is the standard answer, yet the usual reaction is to tune the follow speed until the blank space happens to appear less often. Redrawing the map larger only postpones the same moment to a later level."
+    },
+    {
+      "title": "Follow with a little lag",
+      "body": "A camera in perfect sync magnifies every small wobble in the character into movement of the entire frame, and after a minute of that people feel unwell. Let the camera catch up to the target position with a small delay and the picture steadies immediately, with a sense of weight that hard sync cannot produce. The lag has a ceiling too: too much and a character moving fast reaches the screen edge before the camera notices, which is its own kind of unplayable. Enough give to absorb the jitter, not enough to lose the character."
+    }
+  ],
+  "flow": {
+    "title": "Turning a world position into a screen position",
+    "steps": [
+      {
+        "label": "Work out where the camera should be",
+        "caption": "Centre it on the character, but do not glue it there frame by frame."
+      },
+      {
+        "label": "Keep it inside the map",
+        "caption": "At the edges the camera stops, so no blank space is ever shown."
+      },
+      {
+        "label": "Catch up gradually",
+        "caption": "Hard sync shakes; a short delay is what makes the picture stable."
+      },
+      {
+        "label": "Draw at the offset",
+        "caption": "Everything in the world is drawn minus the camera position."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "At the right edge of the map the view shows blank space beyond the boundary. What should be fixed?",
+    "options": [
+      "Clamp the camera position to the map, no higher than map width minus viewport width",
+      "Draw the map larger than it needs to be",
+      "Slow the character movement down"
+    ],
+    "answer": 0,
+    "explain": "Drawing a larger map works until the player reaches the new edge, so it moves the same failure later without touching the cause. Slowing the character down does not even do that much, since the camera still travels past the boundary whenever the character stands at the edge, and it changes how the game feels for a reason unrelated to the bug. The cause is that the camera is allowed to leave the map, so the range has to be limited, with the lower bound at zero and the upper bound at map size minus viewport size."
+  }
+}

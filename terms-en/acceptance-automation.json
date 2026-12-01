@@ -1,0 +1,56 @@
+{
+  "slug": "acceptance-automation",
+  "question": "The release checklist has twenty items and somebody clicks through them by hand. Can the list run itself?",
+  "definition": "Acceptance automation turns the pre-release checklist into a script that a single command runs.",
+  "example": "Three of the twenty go first: the home page opens, the search returns something, a term page shows its body text. They become one npm run verify that finishes in about half a minute, and if any of the three goes red the release stops there.",
+  "summary": "Turn the twenty-item checklist into one command, after cutting it down to the three to five items that would actually block a release. Spreading it wider comes later.",
+  "prompts": {
+    "vague": "We have a twenty-item checklist before each release, it is all clicked by hand and something always gets missed. Can it be automated?",
+    "precise": "Goal: script the one to three moments that matter and get an answer from one command. Boundaries: three main paths first, no attempt at full coverage, a failure has to leave a screenshot. Acceptance: the three kept and why; the command and the shape of its output; a failure that shows which step broke."
+  },
+  "points": [
+    {
+      "title": "Few and right beats complete",
+      "body": "Automating all twenty is expensive to maintain, so the few that matter go first. The filter is one question: if this fails, will a user see it right away? Run the list past that and whether the spacing lines up or whether the console warns get dropped, and what survives is usually three to five items. The real price of keeping all twenty is maintenance: a redesign means rewriting a dozen selectors, the run takes ten minutes, and within two or three weeks somebody starts going around it."
+    },
+    {
+      "title": "One entry point for local and CI",
+      "body": "Two different commands is where the green here, red in the pipeline argument comes from. It takes one step: whatever line the CI configuration calls is the line package.json defines, rather than npm run verify in one place and a direct npx playwright test in the other. With a single entry point the gap narrows to the environment, versions, timeouts, parallelism, which can actually be investigated, while it works on my machine never can."
+    },
+    {
+      "title": "A failure needs evidence",
+      "body": "A screenshot, the current URL and the error text together are what makes a failure locatable. None of the three is for a report somebody else reads; they are for you at the moment it broke. Capture the screenshot when an assertion fails and print the address and the assertion itself into the output. The way to test the check is to break it once yourself: change one letter in a selector, run it, and see whether the output points at the file and the line. If all it says is that something failed, there is no acceptance check to speak of."
+    }
+  ],
+  "flow": {
+    "title": "How a checklist becomes one command",
+    "steps": [
+      {
+        "label": "Pick the fatal few",
+        "caption": "Three to five of the twenty really can stop a release."
+      },
+      {
+        "label": "Write each as a script",
+        "caption": "One assertion per item, with a clear verdict."
+      },
+      {
+        "label": "One command, both places",
+        "caption": "Local and the pipeline share the same entry point."
+      },
+      {
+        "label": "Point at the step",
+        "caption": "A failure has to say which item, not just that it failed."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where do you start when automating a manual acceptance checklist?",
+    "options": [
+      "Cut it down to the three to five truly critical items",
+      "Script all twenty items",
+      "Switch to a faster browser"
+    ],
+    "answer": 0,
+    "explain": "The cost of automation and the upkeep grow with the number of items, so the first move is always cutting rather than tooling. Scripting all twenty fails on that upkeep: a redesign drags a batch of selectors with it, six months on nobody dares touch the suite, and the red line degrades into noise that people scroll past. A faster browser only shortens the run and leaves the cause alone, which is that half of the twenty never had any business blocking a release, so the ones that should gate it are still buried among them."
+  }
+}

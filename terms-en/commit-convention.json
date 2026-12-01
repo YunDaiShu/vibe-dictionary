@@ -1,0 +1,56 @@
+{
+  "slug": "commit-convention",
+  "question": "Our release notes are generated from commit subjects and most of ours just say changed. What format should they follow?",
+  "definition": "A commit convention fixes the type prefix and the shape of the description, so logs can be parsed and searched.",
+  "example": "fix(i18n): use the › separator in breadcrumbs on English pages, matching the Chinese ones. Type fix, scope i18n, one space after the colon, the subject states what changed, then a blank line and the reason. That one line generates a release-note entry and can be found again later by scope.",
+  "summary": "It governs the commit subject: not branch names, and not whether the code is any good. A repository that generates notes from history deserves the rule; an experiment repo that gets force-pushed twice a day will have nobody reading the prefixes.",
+  "prompts": {
+    "vague": "We want the changelog generated automatically but the commit messages are too loose for it, so the output is unusable.",
+    "precise": "Goal: a commit format that can be parsed by a machine. Boundaries: new commits only; no rewriting of history; tooling has a fallback. Acceptance: the list of type prefixes; the format with an example; what happens when the rule relies on discipline alone."
+  },
+  "points": [
+    {
+      "title": "The prefix list is short",
+      "body": "Conventional Commits 1.0.0 ties exactly two types to version numbers: feat is a minor and fix is a patch. The spec keeps build, chore, ci, docs, style, refactor, perf and test as valid types while promising nothing about versioning, which is a useful boundary in practice. If the automatic release is to compute the right number, only feat, fix and a breaking-change marker move it, and any number of the other commits change nothing. A breaking change has two spellings: an exclamation mark after the type or scope, as in feat(api)!: drop the v1 fields, or a body line that starts with BREAKING CHANGE:."
+    },
+    {
+      "title": "The subject says what, the body says why",
+      "body": "Three versions of the same commit show how much information the subject can hold. Writing how it was done, as in update config.js, forces the reader to open the diff to learn which line moved. Writing what was done, as in fix: raise the timeout from 3s to 5s, is readable without the diff. Writing why, as in fix: a 3s timeout misfires on slow networks, raise it to 5s, is what saves the person six months later who wants to put it back to 3s. When the reason does not fit on the subject line, a blank line and a body carry it, and git log --format=%B returns the whole thing. The self-check is to read ten past subjects and ask whether each states its motive; the ones that do not are the evidence that the rule never landed."
+    },
+    {
+      "title": "Something has to check it",
+      "body": "Verification costs one command: git log --format=%s | grep -vcE '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\\(.+\\))?!?: ' counts the subjects that match nothing, and when it prints 0 the rule is a habit rather than a wish. Keeping it at 0 needs enforcement at the point of writing, which is a commit-msg hook: put the same expression in .git/hooks/commit-msg, and exit 1 when it does not match. A hook lives on one machine, so a fresh clone has none of it, and that is why the same subject check also belongs in CI. One of the two alone leaves a gap that fills up within a month."
+    }
+  ],
+  "flow": {
+    "title": "How one commit message gets parsed",
+    "steps": [
+      {
+        "label": "Type prefix",
+        "caption": "Fix, feature, refactor or docs, from a closed list."
+      },
+      {
+        "label": "Scope in brackets",
+        "caption": "The module name, which is also a search key later."
+      },
+      {
+        "label": "One-line subject",
+        "caption": "What changed, not how the author went about it."
+      },
+      {
+        "label": "Generate the notes",
+        "caption": "Grouped by type, which is the whole reason for the format."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a commit convention need a checker rather than a document?",
+    "options": [
+      "Without enforcement the agreement erodes within a few weeks",
+      "The tooling is faster than writing it by hand",
+      "So that a record of the format exists"
+    ],
+    "answer": 0,
+    "explain": "The tooling being faster confuses the method with the goal: a hook saves no meaningful time, and its value is that it refuses the commit, which is a gate rather than a speed-up. Keeping a record gets the order backwards, because git log has always kept the record; the problem was never whether history is stored but whether a program can read it, and a generator parses nothing without a fixed prefix. Format rules rest on memory and goodwill, which are the first things dropped when a deadline arrives, so only a hook or a pipeline check makes it true of every commit instead of most of them."
+  }
+}

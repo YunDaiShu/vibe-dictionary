@@ -1,0 +1,56 @@
+{
+  "slug": "agent-memory",
+  "question": "Every new conversation it has no idea who I am. Can I make it remember my preferences?",
+  "definition": "Agent memory stores what has to survive between sessions and retrieves it when a later conversation needs it.",
+  "example": "It remembers the project paths you use and how you name things, so go back to the old project and change a button knows which folder to open and which conventions to follow.",
+  "summary": "Across sessions, keep three kinds of thing: preferences, facts and decisions. Cap what comes back on each turn, and always give the user a way to delete.",
+  "prompts": {
+    "vague": "Add a memory feature to my AI so next time it still knows who I am and what I like.",
+    "precise": "Goal: memory that survives between sessions. Boundaries: three kinds of thing only, namely preferences, facts and decisions; at most five items retrieved per turn; the user can delete any of them. Acceptance: what is stored and what is not; when writes and retrievals happen; a deletion demonstrated to stop appearing afterwards."
+  },
+  "points": [
+    {
+      "title": "Three kinds are enough",
+      "body": "Preferences, facts and decisions cover what a later conversation can actually use, and almost everything else is noise that costs storage and dilutes retrieval. The test for a candidate is one question: will a future conversation act differently because this is here? If the answer is not obviously yes, it is a transcript entry rather than a memory. Keeping everything feels safer and performs worse, because the retrieval step has to rank a larger pool and the genuinely useful items get pushed down by things that were recorded merely because they were said."
+    },
+    {
+      "title": "Retrieval needs a ceiling",
+      "body": "Loading every memory into every conversation makes cost rise linearly with the size of the store while pushing the current conversation towards the edge of the window, so the system gets more expensive and less attentive at the same time. Retrieve the few most relevant items and stop: five is a workable number, and beyond it the marginal item is a worse bet than the room it takes. What sits outside the ceiling is inventory rather than memory, and treating the two as the same thing is how a memory feature ends up making the assistant worse at the task in front of it."
+    },
+    {
+      "title": "The user must be able to forget",
+      "body": "A memory store with no delete path does not get used, because the first thing anyone wonders is whether one careless sentence will follow them around forever, and they are right to wonder. Every entry has to be viewable, editable and deletable, and a deletion has to remove the row rather than mark it hidden, since a hidden row comes back the moment someone changes the query. That single affordance is what makes the rest of the feature acceptable: the reason to store preferences is convenience, and convenience that cannot be undone is a cost."
+    }
+  ],
+  "flow": {
+    "title": "The life of one memory",
+    "steps": [
+      {
+        "label": "Write",
+        "caption": "Something worth keeping turns up in the conversation."
+      },
+      {
+        "label": "Store",
+        "caption": "It is written to a store outside the model, in a structured form."
+      },
+      {
+        "label": "Recall",
+        "caption": "A later conversation pulls back only what is relevant to it."
+      },
+      {
+        "label": "Forget",
+        "caption": "The user can delete or overwrite anything at any time."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What most needs to be controlled in agent memory?",
+    "options": [
+      "How many memories exist and how many come back per turn",
+      "How fast memories are written",
+      "The format they are stored in"
+    ],
+    "answer": 0,
+    "explain": "Write speed and storage format are engineering details that show up in a profile, not in what the user experiences, and either one can be changed later without touching the design. Volume cannot: an unchecked store raises cost on every turn and dilutes retrieval until the useful items lose to the merely recent, and an unbounded recall crowds out the conversation that is actually happening. The value of memory comes from being selective, which makes the count and the retrieval ceiling the two numbers that decide whether the feature helps or hurts."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "accent-color",
+  "question": "The checkboxes come in that default blue. Can I make them the brand colour without drawing a fake checkbox myself?",
+  "definition": "accent-color is the property that tells the browser to tint its own checkboxes, radio buttons and progress bars in a colour you name.",
+  "example": "One line on the form container points accent-color at the brand green, and a dozen checkboxes, radios and sliders change together. Keyboard handling, screen reader output and forced-colours mode all stay native, and the work comes to about three hundred lines of script less than drawing the controls by hand.",
+  "summary": "One accent-color line recolours native controls and leaves every bit of their behaviour intact. Take the value from a semantic variable, then check the dark theme and forced colours separately.",
+  "prompts": {
+    "vague": "The checkbox is the wrong colour, so I will just draw my own. That cannot be hard, can it?",
+    "precise": "Goal: tint the native controls inside the form in the brand colour. Boundaries: colour only, no replacement widgets, no custom component. Acceptance: checkboxes, radios and progress bars all match; Space still toggles them; still visible in forced-colours mode; the colour is declared again for the dark theme."
+  },
+  "points": [
+    {
+      "title": "Do not rebuild a control for its colour",
+      "body": "A hand-drawn checkbox has to handle Space, the focus ring, the disabled state, the screen reader role and forced-colours mode, and leaving out any one of them is an accessibility defect. accent-color changes the colour and keeps every native behaviour, which is an easy trade to take. The count of behaviours you did not have to write is the whole argument."
+    },
+    {
+      "title": "Let the colour follow the theme",
+      "body": "A brand green that reads well on white goes grey on a dark ground and then disappears. Point the accent at a semantic variable and give the dark theme a lighter shade of the same hue, and the controls stay clear in both modes. Declare it once at the container and every descendant inherits the value, which is what makes a theme switch a one-line change."
+    },
+    {
+      "title": "Forced colours needs its own look",
+      "body": "Under forced colours the browser overrides author colours with its own palette. A background image or a pseudo-element hard-drawing the tick mark will lose that tick, so leave the drawing to the browser, which is most of what this property is worth. The check is one toggle away: turn the mode on and confirm the mark is still there."
+    }
+  ],
+  "flow": {
+    "title": "One property, four kinds of control",
+    "steps": [
+      {
+        "label": "Pick the scope",
+        "caption": "Written on the form container, inherited by everything inside it."
+      },
+      {
+        "label": "Give it a colour",
+        "caption": "A semantic variable, not a hardcoded hex."
+      },
+      {
+        "label": "Keep the native behaviour",
+        "caption": "Keyboard, screen reader and forced colours are untouched."
+      },
+      {
+        "label": "Set dark separately",
+        "caption": "A light green vanishes on a dark ground."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the least work and the most reliable way to turn native checkboxes into the brand colour?",
+    "options": [
+      "Set accent-color on the container",
+      "Redraw the checkbox with pseudo-elements",
+      "Replace the whole control with a background image"
+    ],
+    "answer": 0,
+    "explain": "accent-color changes the colour only, and the keyboard, focus, disabled and forced-colours behaviour stays with the browser, so one line covers it. Redrawing means rebuilding all of that by hand, and every behaviour left out becomes one more place the control fails for somebody. The image swap is worse than it looks: it needs a checked and an unchecked state, a second pair for the dark theme, and a third that survives the high-contrast palette, and none of them can be clicked with a keyboard."
+  }
+}

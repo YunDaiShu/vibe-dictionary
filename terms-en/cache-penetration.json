@@ -1,0 +1,56 @@
+{
+  "slug": "cache-penetration",
+  "question": "Somebody is looping over IDs that were never going to exist and the database is saturated. What is that called?",
+  "definition": "Cache penetration is a query for data that does not exist, so the cache can never answer it and every request lands on the database.",
+  "example": "A loop walks id upward from 1 to some large number. None of those IDs are in the database, none are in the cache either, and every single request travels past the cache into the database. An index does not help, because the query itself is fine; the problem is that there is no answer to remember. GET /api/user?id=99999999 returning 404 Not Found with { \"code\": \"NOT_FOUND\" } is the whole attack, repeated a few thousand times a second.",
+  "summary": "Cache penetration asks for things that were never there, so the cache has nothing to contribute and the whole load arrives at the database. It is not a hot-key problem, it is a count-of-invalid-requests problem.",
+  "prompts": {
+    "vague": "Monitoring shows database QPS spiking and every one of those queries is asking for a record that does not exist. How do we stop it?",
+    "precise": "Goal: tell penetration from breakdown and avalanche, and give the matching defence for each. Boundaries: this one query only; no schema change; the normal hit rate must not drop. Acceptance: how the three differ; the trade-off between caching empty results and a bloom filter; a demonstration that an invalid request gets stopped."
+  },
+  "points": [
+    {
+      "title": "Cache the empty answer, briefly",
+      "body": "Storing the miss is the cheap defence and the TTL is where it goes wrong. Write the not-found result as a value with a short lifetime, as in set(key, 'NULL', EX 60), and the flood of invalid requests turns into cache hits instead of database reads. The failure to avoid is a TTL that is too generous: set it to 24 hours and the day a new product goes on sale, every user who asked about that ID during those hours still gets not found, which is what happened in the incident where support took forty calls in a morning while the record had been in the database since launch. The proportion should be obvious: a normal entry lives an hour, an empty one lives thirty seconds to a minute. Mark the empty value too, an empty string rather than null, so a later investigation can tell really absent from forgot to fill it in."
+    },
+    {
+      "title": "A bloom filter blocks before the cache",
+      "body": "How much a bloom filter catches is measurable rather than theoretical. Built at about 10 bits per key with 7 hash functions, loaded with ten thousand real keys and then asked about ten thousand keys that do not exist, the local run produced 77 false positives, which is 0.77% against a theoretical 0.82%, the gap being hash variance. In practice that means better than 99% of the invalid requests are stopped at the front door, for 12.5 KB of memory and a little hashing. Two properties decide where it belongs: a not present answer is always correct while a present answer carries that false positive rate, and there is no deletion, so a changed key means rebuilding. That makes it a sieve in front of the lookup, never the source of truth."
+    },
+    {
+      "title": "Spread the expiries as well",
+      "body": "The three cache problems are told apart by one question: did the key exist in the cache in the first place? Penetration says no, the ID was never real, so no expiry policy was ever going to help and the answers are validation and a cached miss. Breakdown says yes, a hot key exists and expires at the worst possible moment, so a crowd of requests tries to rebuild it at once and the answer is a mutex or single flight. Avalanche says many keys at once, or the cache service itself gone, and the answer is jitter on the TTLs plus a second tier behind it, with ttl = 300 + Math.floor(Math.random() * 60) spreading a five-minute expiry across a further minute. The monitoring looks different for each: penetration shows slow queries climbing while the hit rate stays flat, avalanche shows the hit rate falling off a cliff. The defences are not interchangeable, and applying the wrong one leaves the system exactly as exposed as before."
+    }
+  ],
+  "flow": {
+    "title": "Penetration, breakdown and avalanche",
+    "steps": [
+      {
+        "label": "Penetration",
+        "caption": "The data does not exist, so the cache is never able to answer."
+      },
+      {
+        "label": "Breakdown",
+        "caption": "One hot key expires, and a crowd of requests rebuilds it together."
+      },
+      {
+        "label": "Avalanche",
+        "caption": "A whole generation of keys expires at once, or the cache goes down."
+      },
+      {
+        "label": "One defence each",
+        "caption": "Cached misses, a single flight, jittered expiry times."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A flood of requests for IDs that do not exist drives database load up. Which problem is that?",
+    "options": [
+      "Cache penetration",
+      "Cache breakdown",
+      "Cache avalanche"
+    ],
+    "answer": 0,
+    "explain": "Breakdown assumes the key was there to begin with: a hot record sits in the cache, it expires at the wrong moment, and a burst of requests rebuilds it, which shows up as a normal hit rate with one spike at the rebuild. The IDs here never existed from the first second, so nothing was ever broken through. Avalanche is wrong on both scale and cause, since it needs a large batch of keys failing together or the cache service itself being unavailable, and its signature is a hit rate falling off a cliff rather than staying flat. Penetration is recognisable in the opposite way: the database finds nothing, the cache finds nothing, every request runs the whole way down, and caching the miss for a few seconds takes the pressure off immediately."
+  }
+}

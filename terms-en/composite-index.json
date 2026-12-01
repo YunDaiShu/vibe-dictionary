@@ -1,0 +1,56 @@
+{
+  "slug": "composite-index",
+  "question": "The same two columns, and the query is ten times slower once I change their order in the index. Why does order matter?",
+  "definition": "A composite index puts several columns into one index in a fixed order, and that order decides how much of it a query can use.",
+  "example": "Order history for one user: with an index on (user_id, created_at) the database walks straight to that user's recent rows. Swap the columns and the identical query reads far more than it needs, because the entry point it relies on is no longer at the front.",
+  "summary": "Equality columns at the front, range columns after them, and one index in the right order usually replaces three. Order is not a detail of the syntax, it is the whole of the design.",
+  "prompts": {
+    "vague": "I indexed both columns separately and the query with both conditions is still slow. What did I miss?",
+    "precise": "Goal: get a multi-condition query onto one composite index. Boundaries: index columns and order only; the SQL semantics stay as they are; do not index every column that appears in a filter. Acceptance: why the leftmost prefix makes order matter; an index design that covers this query; what a range condition in the middle cuts off."
+  },
+  "points": [
+    {
+      "title": "The leftmost column is the entry point",
+      "body": "A composite index is sorted by its first column, then by the second within that, and so on, so it only offers a place to start when the query names the first column. Leave the leftmost column out and the whole index becomes unusable, however many columns were declared in it, because there is no sorted position to seek to. This is the part that surprises people, since a query on the right-hand column looks superficially like it is covered. It is not: on (user_id, created_at) a filter that only mentions created_at has nothing to narrow down, and the plan falls back to reading the table."
+    },
+    {
+      "title": "Equality first, range last",
+      "body": "As soon as the index walk reaches a range comparison, the columns behind it stop helping, because everything after a range is no longer a single contiguous position. That produces the one ordering rule worth memorising: the equality columns go first and the range column goes after them, as in index (user_id, status, created_at). Written that way, user_id = ? and status = ? pin the walk to a short run of entries, and the range on created_at then filters within that run. Put the range in the middle instead and the columns after it are only reachable by reading rows back from the table and checking them one by one."
+    },
+    {
+      "title": "One good index beats three",
+      "body": "Creating an index per column is the usual instinct and it is usually the wrong trade. Three single-column indexes do less for a three-condition query than one composite in the right order, because each of the three can only narrow the rows one condition at a time while the composite narrows on all of them in a single seek. The cost side is easy to forget: every index has to be maintained on insert, update and delete, and each one takes disk, so a table with six overlapping indexes pays on writes for benefits that mostly duplicate each other. The design question is which order of which columns serves the queries that actually run, not how many columns appear in a where clause."
+    }
+  ],
+  "flow": {
+    "title": "Designing one composite index",
+    "steps": [
+      {
+        "label": "Start with the equality columns",
+        "caption": "user_id = ? belongs at the front, where it can pin the walk."
+      },
+      {
+        "label": "Then the range column",
+        "caption": "created_at > ? goes after the equality conditions."
+      },
+      {
+        "label": "Nothing after a range",
+        "caption": "Columns behind a range are reachable only by reading rows back."
+      },
+      {
+        "label": "Confirm against the plan",
+        "caption": "The index counts only once the query plan actually uses it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The query is user_id = ? AND created_at > ?. Which index fits it best?",
+    "options": [
+      "index (user_id, created_at)",
+      "index (created_at, user_id)",
+      "A single-column index on created_at only"
+    ],
+    "answer": 0,
+    "explain": "Leading with the range flattens the walk straight away: created_at > ? sweeps everything after that point, so the user_id column that follows cannot be used to narrow anything and the query reads across all users. A single-column index on created_at alone has the same problem in a cheaper form, scanning every user's rows and then filtering by user afterwards. Putting user_id first pins the walk to one short run and lets the range filter inside it, so the index does exactly the two jobs the query is asking for, in the order it asks for them."
+  }
+}

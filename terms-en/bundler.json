@@ -1,0 +1,56 @@
+{
+  "slug": "bundler",
+  "question": "My code sits in dozens of files and the browser fetches each one separately. Do I still need a bundler?",
+  "definition": "A bundler turns many modules and assets into the few files a browser can load directly.",
+  "example": "Fifty source files go in and one main.js comes out, minified, with a hash in the name. The first screen asks for a single file instead of fifty.",
+  "summary": "A bundler trades a build step for fewer round trips: it walks the imports out from one entry, joins them into a file, minifies it and stamps a content hash on the name so caching can be aggressive.",
+  "prompts": {
+    "vague": "I split my code into a lot of files and the browser fetches them one by one, which feels slow. Is a bundler still the answer, or is that just a habit from years ago?",
+    "precise": "Goal: explain what a bundler actually solves and when it can be skipped. Boundaries: do not add a dependency; do not rearrange the current directory layout; discuss only the size this project really has. Acceptance: count the modules and the first-screen requests; state what the unbundled alternative looks like; finish with a decision and the reason for it."
+  },
+  "points": [
+    {
+      "title": "The problem it solves is request count",
+      "body": "Dozens of files mean dozens of round trips before the page can finish painting, and each one carries its own latency. Joining them into a single file pulls first-screen requests down to a single digit. Nothing about the source code got faster; the number of things the browser had to ask for did."
+    },
+    {
+      "title": "Modern browsers do not force the issue",
+      "body": "Native ES modules import directly, so a handful of files loads fine from one script tag: <script type=\"module\" src=\"./main.js\">. On a small project skipping the bundler means faster builds, no source maps to decode, and a stack trace that names the file you wrote. Reach for a bundler when the module count, the minification or the old-browser support starts to hurt, not by default."
+    },
+    {
+      "title": "Hashed names are the real payoff",
+      "body": "Once the artifact name carries a hash of its content, you can serve it with a one-year strong cache and never think about it again: edit the stylesheet, the bytes change, the name changes, the old entry in the cache is simply never asked for. A file called app.a1b2c3.css is safe to cache forever precisely because it can never be updated in place. Without the content hash, the long cache becomes a trap: users keep the old file and your release never reaches them."
+    }
+  ],
+  "flow": {
+    "title": "From source files to something the browser runs",
+    "steps": [
+      {
+        "label": "Read the entry",
+        "caption": "Start at main.js and follow the imports until every dependency is accounted for."
+      },
+      {
+        "label": "Join into one file",
+        "caption": "Modules are ordered by dependency and written out as a single artifact."
+      },
+      {
+        "label": "Minify and rename",
+        "caption": "Whitespace goes away, the name gains a hash of the content."
+      },
+      {
+        "label": "Browser loads it",
+        "caption": "One request returns all of the code."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When does a bundler earn the build step it adds?",
+    "options": [
+      "Many modules that also need minifying, splitting and support for older browsers",
+      "A small site with three files",
+      "Whenever you want to write less code"
+    ],
+    "answer": 0,
+    "explain": "The gain scales with the project: many requests, a need for minification and code splitting, and browsers or embedded views that cannot take modules directly. A three-file site is the wrong shape for it, because it pays for a build layer and gives up fast debugging, so a change means waiting for a compile and reading a stack trace through source maps. Writing less code is the one that looks tempting and never happens: a bundler merges the files you wrote, it does not write them for you."
+  }
+}

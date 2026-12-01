@@ -1,0 +1,56 @@
+{
+  "slug": "wxml",
+  "question": "The mini program's markup file is called WXML. How is it different from HTML?",
+  "definition": "WXML is the markup language of a mini program page: platform components build the structure and double braces fill in the data.",
+  "example": "A product list is one line: <view wx:for=\"{{goods}}\" wx:key=\"id\">{{item.name}}</view>, and when goods changes in the page's logic file the list on screen changes with it. The tags come from a fixed set the platform renders, view, text, image and the like. Writing div, span or img raises no error at all and simply shows nothing, which is why a copied web page comes out blank.",
+  "summary": "WXML looks like HTML but the vocabulary and the data rules are the platform's own: view and text instead of div and span, double braces for values out of the page data, and wx:for or wx:if as attributes rather than template syntax.",
+  "prompts": {
+    "vague": "I wrote div and span the way the web page looked and the mini program page came out blank. Did the build fail?",
+    "precise": "Goal: rewrite a static HTML block as a WXML page that actually renders. Boundaries: touch the markup only, leave styles and logic alone; replace every tag with a platform component; use the wx: directives for the list and the conditional. Acceptance: text and images appear; the list comes from the page data instead of being typed out; setting the array to empty removes the whole block without an error."
+  },
+  "points": [
+    {
+      "title": "The tags are components the platform supplies",
+      "body": "view is the box, text holds text, image shows a picture, button is a button: these are components built into the platform, and their names do not match the web. The mistake beginners make is pasting div, span and p straight in, which produces no error and no warning, only an empty screen, because the platform has no idea what that tag means. Nothing is broken and nothing is reported, which is exactly why it costs people an afternoon."
+    },
+    {
+      "title": "Double braces hold a variable name",
+      "body": "The braces are a slot, and what goes inside is the name of something in the page data rather than the text to display. Copy all lives in the logic file, so {{shopName}} looks up shopName there; spell it one letter wrong and the result is silence, an empty spot on screen with no error to point at it. So when a value does not appear, compare the spelling in the markup against the data before suspecting anything else."
+    },
+    {
+      "title": "Loops and conditions are attributes",
+      "body": "A list does not need to be written out by hand: put wx:for on a container pointing at the array and the platform renders one node per item. Whether a block appears at all is wx:if on the same element. Give each item a wx:key that is unique, because without it the platform cannot tell one row from another when the list gains or loses entries, and rows end up showing the wrong content or jumping position."
+    }
+  ],
+  "flow": {
+    "title": "The same product list, written twice",
+    "steps": [
+      {
+        "label": "A hard-coded block",
+        "caption": "On the web it is a few divs with the text typed inside them, one line per product."
+      },
+      {
+        "label": "Swap the vocabulary",
+        "caption": "The container becomes view, the text becomes text, the structure stays the same."
+      },
+      {
+        "label": "Fill the slots",
+        "caption": "Typed copy turns into {{item.name}}, with the value coming from the page data."
+      },
+      {
+        "label": "Loop instead of repeating",
+        "caption": "One wx:for replaces the hand-written lines, plus wx:key to identify each item."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What belongs between the double braces in WXML?",
+    "options": [
+      "The name of a value in the page data, such as item.name",
+      "The text you want to display, typed in directly",
+      "A style class name that makes the text look better"
+    ],
+    "answer": 0,
+    "explain": "The braces are a placeholder: the platform looks the name up in the page data, shows whatever it finds, and repaints by itself when that value changes. Typing the wording in directly hard-codes it, so a price edited in the backend leaves the old number on screen until someone ships new markup. A class name is a different mechanism altogether, since appearance is the style file's business and has nothing to do with which character ends up inside the element."
+  }
+}

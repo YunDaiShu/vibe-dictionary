@@ -50,7 +50,7 @@
 | 支持本站 | `support.html` | 成本结构与「不做什么」：不接广告、不卖词条位置、不做付费墙；收款渠道未开通时不渲染假按钮 |
 | 兜底页 | `404.html` | 任意没命中的地址都落到这一页：说明地址没了，再给三条出路（站内搜索 / 起步路线 / 全部词条）。不进 sitemap |
 
-另外有 131 条英文词条放在 `en/`（每条与中文版同源，`terms-en/` 有守卫校验字段完整与不混中文；十个分类的总论都有英文版，各条按「先看哪三条」给出学习顺序），还有 `rss.xml`、`sitemap.xml`（945 条 URL）和 `robots.txt`。
+另外有 206 条英文词条放在 `en/`（每条与中文版同源，`terms-en/` 有守卫校验字段完整与不混中文；十个分类的总论都有英文版，各条按「先看哪三条」给出学习顺序），还有 `rss.xml`、`sitemap.xml`（1020 条 URL）和 `robots.txt`。
 
 ![风格库](docs/styles.png)
 
@@ -100,7 +100,7 @@ node tools/build.mjs
 | 命令 | 作用 |
 | --- | --- |
 | `node tools/build.mjs` | 生成全部页面、`sitemap.xml`、`index.json`、`rss.xml` |
-| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、404 兜底页（单 h1 / 站点前缀 / 不进 sitemap）、别名说明 aliasNotes 的形状与内容、CSS 与首屏 JS 的 gzip 体积 |
+| `node tools/check.mjs` | 字段合规、词条页数量、最少汉字数（600）、单 h1、站内死链、分类计数、sitemap 条数、圆角令牌（R9）、导航首项文案一致性、404 兜底页（单 h1 / 站点前缀 / 不进 sitemap）、别名说明 aliasNotes 的形状与内容、summary 等字段的拼接痕迹、CSS 与首屏 JS 的 gzip 体积 |
 | `node tools/audit.mjs` | 用真实浏览器复查全局规则与无障碍，包括重复 id、按钮可读名称、圆角形状、`[hidden]` 是否真的隐藏、暗色对比度、减少动效下内容是否可见、外部请求数、控制台报错 |
 | `node tools/test-viewport.mjs` | 1920×1080 基准视口逐条实测（词条页 980px、列表页 ≤1840px、叙事页正文列 1080px），再测 1440×900、1366×768、768×1024、375×812 四档回归视口 |
 | `node tools/test-ui.mjs` | 交互实测，覆盖复制按钮、分步演示、自测、键盘聚焦 |
@@ -130,7 +130,7 @@ IndexNow 已经自动接入了，不用手动 POST。仓库根目录的 `<key>.t
 ```text
 Vibe Dictionary/
 ├── terms/                 742 个词条 JSON，一条一个文件
-├── terms-en/              131 条英文词条 JSON
+├── terms-en/              206 条英文词条 JSON
 ├── styles/                52 个风格 JSON，加一个 related-terms.json（相关术语映射，不算风格）
 ├── src/main.js            交互层，管复制、步进、自测、暗色切换、搜索、收藏
 ├── assets/tokens.css      颜色、间距、圆角、字号令牌
@@ -148,7 +148,7 @@ Vibe Dictionary/
 │   miniprogram/ product/
 │   testing/ tooling/
 ├── styles/*.html          生成的 52 个风格页
-├── en/                    生成的英文首页与 131 个英文词条页
+├── en/                    生成的英文首页与 206 个英文词条页
 ├── index.html             生成的首页目录
 ├── all.html               生成的全部词条
 ├── search.html            生成的搜索页
@@ -161,7 +161,7 @@ Vibe Dictionary/
 ├── categories.json        生成的分类与条数
 ├── subcats.json           二级分类的唯一手写来源（10 个一级分类共 66 个，各分类首组为「入门」）
 ├── data/start.json        起步路线的手写内容源（data/ 下其余 cards-*.json 是构建产物）
-├── sitemap.xml            生成的 945 条 URL
+├── sitemap.xml            生成的 1020 条 URL
 ├── rss.xml                生成的订阅源
 ├── docs/                  文档配图
 ├── LICENSE                代码许可（MIT）

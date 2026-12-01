@@ -1,0 +1,56 @@
+{
+  "slug": "mutation-testing",
+  "question": "Coverage is up near ninety and bugs still get through. Is that number worth anything at all?",
+  "definition": "Mutation testing breaks the code on purpose and checks whether the tests notice, which measures how strong the assertions are.",
+  "example": "Turn a greater-than into a greater-than-or-equal and the suite stays green, which says that none of those cases ever tried the boundary. No coverage figure could have told you that, because every one of those cases did run the line.",
+  "summary": "Break the code on purpose and see whether the tests shout. That is the difference between a line being run and a line being checked.",
+  "prompts": {
+    "vague": "Coverage has been above ninety for months and we still ship bugs. Does the metric mean anything any more?",
+    "precise": "Goal: use the share of mutations caught to measure what the tests actually check. Boundaries: one module to start, not the whole repository, mutation score not treated as the only measure. Acceptance: how mutation testing differs from coverage; one mutation that gets caught and one that slips through; which mutations should not count as failures."
+  },
+  "points": [
+    {
+      "title": "Coverage says the line ran",
+      "body": "A high coverage figure proves the lines were executed, not that anybody looked at the result. A line that runs with no assertion behind it has verified nothing, and it will keep verifying nothing when the implementation changes underneath it."
+    },
+    {
+      "title": "Equivalent mutants are not failures",
+      "body": "Some edits leave the behaviour identical, such as swapping the order of two checks that cannot change the outcome. No test will ever catch one, and counting it as a failure is how a report fills with noise until nobody reads it. Whether a mutation is equivalent has to be argued case by case, and the ones that need the argument are worth the time; the rest of the report is a list of real gaps."
+    },
+    {
+      "title": "Start with one module",
+      "body": "Mutation testing across a whole repository is slow, and a few hundred mutants can take tens of minutes per run. Take the modules where a wrong answer costs money, pricing or payments, and run them first, because the return there is a caught bug rather than a better percentage. Widen the scope once the reports are being read."
+    }
+  ],
+  "flow": {
+    "title": "Break one spot, see whether the tests react",
+    "steps": [
+      {
+        "label": "Pick a spot",
+        "caption": "A comparison, a negation, a call deleted outright."
+      },
+      {
+        "label": "Run the suite",
+        "caption": "Every existing case, unchanged."
+      },
+      {
+        "label": "Red means it was caught",
+        "caption": "A failing test is an assertion doing its job."
+      },
+      {
+        "label": "Green means it got through",
+        "caption": "The code changed and nothing complained, which is the gap."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A greater-than becomes greater-than-or-equal and the suite is still green. What does that tell you?",
+    "options": [
+      "No case ever covers the equal boundary",
+      "There was no bug in the code",
+      "The test framework never ran the suite"
+    ],
+    "answer": 0,
+    "explain": "The behaviour changed and the tests did not react, so no case ever fed the function an input where the two operators disagree, which is exactly the equal pair. Add that case and the mutant is caught, and the boundary most likely to break in production is covered at the same time. There being no bug is not the reading, since the change was made on purpose and the suite still failed to see it. A framework that never ran would show no results at all rather than a green summary, which is a different failure and a louder one."
+  }
+}

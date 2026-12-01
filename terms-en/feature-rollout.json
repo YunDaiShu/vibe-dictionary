@@ -1,0 +1,56 @@
+{
+  "slug": "feature-rollout",
+  "question": "The feature is finished but we want a small slice of users on it first. How do I do that without cutting another branch?",
+  "definition": "A feature rollout ships the code once and opens the feature to people by group or by percentage.",
+  "example": "One feature, one code release: 12 internal accounts on a whitelist see it first; once that passes, user IDs are hashed and taken modulo into a 10% bucket, and error rate and conversion are watched for two days; if nothing moves, 50%, then 100%. When something breaks there is no release to undo, set the percentage back to 0 in the config and the next request takes the old path.",
+  "summary": "A rollout splits shipping the code from shipping the feature: the code goes out once and configuration decides who sees it. The cost is not in turning a flag on, it is in turning it off, so every flag needs someone who owns deleting it.",
+  "prompts": {
+    "vague": "We want to try the new feature on a small group first, but a branch is the only tool we have.",
+    "precise": "Goal: control how fast a feature is exposed with a flag and keep a way back. Boundaries: one feature only; no changes to business logic; the flag gets a cleanup plan. Acceptance: explain the difference between targeting a group and targeting a percentage; give the rollback method; state what long-lived flags cost."
+  },
+  "points": [
+    {
+      "title": "A group and a percentage are two different tools",
+      "body": "Whether bucketing is stable can be checked in three lines of code locally: hash the user ID (the first eight hexadecimal characters of an md5, for instance), take it modulo 100, and send anything under 10 to the new version. Run the same ID a hundred times, run it on another machine, and the answer has to be identical. A great many first versions are written as Math.random() < 0.1, and that is the whole difference: the same user can change bucket on a refresh, any stateful change breaks when they fall back, since the new version has already written a new column, and worst of all the data is now a mix of two experiences, so nobody can say whether that 1.8 point lift is the feature or the bucketing wobbling. A whitelist names people and is for internal validation; a percentage comes out of hashing and only then matches the real distribution of traffic."
+    },
+    {
+      "title": "Every flag needs a cleanup plan",
+      "body": "What costs money is not the number of flags, it is one nobody remembers going off on the day a column is dropped. A whitelist opened for one large customer six months ago was never closed; the code reads if (flag) for the new path and else for the old one. One day someone confirms nobody takes the old path any more and drops the old column, and the release looks completely fine, until that whitelisted user's request arrives, the old path reads a column that no longer exists, and returns a 500. So cleanup has to be mechanical enough to count: grep the flag name and the hit count matches what you expect, and every entry in the flag list carries an owner and an expiry date, with an expired flag treated as a release blocker rather than one line in a to-do list."
+    },
+    {
+      "title": "Rolling back means switching it off, not shipping again",
+      "body": "There are two roads back and they do not differ by a little. Flipping a flag is one write to the config service; the next request takes the old path, in seconds, with no build, no CI and nobody to wake up. Reverting a release means reverting the commit, waiting for CI, building the image, redeploying and running health checks, and every link in that chain can fail and have to be retried while the incident keeps costing users by the minute. Worse is failing halfway along it: stuck on the third link you are holding both production is broken and the rollback is broken at the same time. A flag switch just ends. So for anything that can carry a flag, the default way back is switching it off."
+    }
+  ],
+  "flow": {
+    "title": "How one feature gets exposed",
+    "steps": [
+      {
+        "label": "Internal accounts",
+        "caption": "The team walks the main path first."
+      },
+      {
+        "label": "A small percentage",
+        "caption": "One to ten percent, with the metrics watched."
+      },
+      {
+        "label": "Everyone",
+        "caption": "Open it up once the numbers hold."
+      },
+      {
+        "label": "Delete the flag",
+        "caption": "Drop the dead branch once it is stable."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the biggest long-term risk that feature flags carry?",
+    "options": [
+      "Flags are never cleaned up, dead branches accumulate in the code and maintenance cost keeps climbing",
+      "Flags stop taking effect after a while",
+      "They slow the request path down"
+    ],
+    "answer": 0,
+    "explain": "A flag does not expire on its own, it is a configuration value, and as long as the config service answers and the code reads it, it stays in force. That makes flags stopping after a while a misunderstanding of what a flag is: removing it takes a person. Slowing the request path has the size wrong, since one check reads a boolean in memory and a codebase with a few hundred of them is not where the latency lives. The real risk is count and lifetime: two versions of the logic coexist, every later change has to consider both paths, tests run twice, and a newcomer has to work out which branch is live before reading anything, so maintenance climbs release after release."
+  }
+}

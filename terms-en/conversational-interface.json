@@ -1,0 +1,56 @@
+{
+  "slug": "conversational-interface",
+  "question": "If we turn the form into a chat, will users really find the task easier?",
+  "definition": "A conversational interface carries a task through question and answer instead of a structured form.",
+  "example": "A booking flow rebuilt as a conversation: it asks for the destination, then the date, and the answer next Wednesday to Hangzhou is parsed. Halfway through the user says make it Thursday, and the confirmed fields stay in a sidebar where they can be read and edited at any point.",
+  "summary": "A conversational interface asks one thing at a time, lets a correction take effect, keeps the confirmed state permanently visible, and leaves a plain form available for people who would rather not chat.",
+  "prompts": {
+    "vague": "Chat is everywhere now, so turning the form into a conversation must be easier to use, right?",
+    "precise": "Goal: turn the three-field booking form into a conversation. Boundaries: three required fields only, no payment step, and confirmed values stay in a sidebar. Acceptance: one question per turn; a correction applies immediately and the other fields survive it; the summary is visible and editable; a plain form stays reachable throughout."
+  },
+  "points": [
+    {
+      "title": "One question per turn",
+      "body": "Put three questions in a single turn and people either skip one or answer them out of order, and the two failures look identical from the system side: a field with the wrong value in it. One question at a time with a free-text answer that gets parsed keeps the rhythm closer to a conversation than to a multiple-choice quiz, and it makes a wrong answer easy to place, since there is exactly one thing it could belong to. The pace is the feature, not a concession to the medium."
+    },
+    {
+      "title": "A correction has to take effect",
+      "body": "When the user says make it Thursday, the date has to change rather than the question being asked again from the top. Parsing the conversation into structured state is the precondition for that, and it is also the precondition for a chat replacing a form at all: with a state object behind the transcript, any sentence can update one field and leave the rest alone. Without it, the conversation is a form rendered as text, with all of the scrolling and none of the directness, which is the version users describe as slower than the thing it replaced."
+    },
+    {
+      "title": "State has to stay visible",
+      "body": "A transcript scrolls earlier answers off the screen, and nobody remembers what they filled in four messages ago. A persistent editable summary beside the conversation lets anyone verify and change the current values at any moment, which is far more reliable than asking people to scroll back through the log. It also gives the conversation somewhere to be wrong safely: a misparsed value is visible in the summary immediately rather than surfacing at the confirmation step, when the user has stopped paying attention to anything but the button."
+    }
+  ],
+  "flow": {
+    "title": "Four constraints a conversational screen has to meet",
+    "steps": [
+      {
+        "label": "One thing at a time",
+        "caption": "Three questions in one turn and the answers start crossing each other."
+      },
+      {
+        "label": "Accept corrections",
+        "caption": "Make it Thursday has to change the date, not restart the questions."
+      },
+      {
+        "label": "Keep the state on screen",
+        "caption": "Confirmed values stay visible instead of scrolling away."
+      },
+      {
+        "label": "Leave a form entry",
+        "caption": "People who would rather fill a form should still be able to."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Compared with a form, what does a conversational interface most need to add?",
+    "options": [
+      "A summary of the current state that stays visible and editable",
+      "More animation",
+      "A longer introductory message"
+    ],
+    "answer": 0,
+    "explain": "Animation adds polish and answers nothing about the actual problem, which is that the transcript scrolls the earlier answers out of sight. A longer introduction does the opposite of helping: it delays the first question and takes up the space the summary would need. What a chat structurally lacks is a place where the current values sit still, and a persistent editable summary supplies it, which is what lets a conversation carry a task with several fields rather than only a single question."
+  }
+}

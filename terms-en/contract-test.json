@@ -1,0 +1,56 @@
+{
+  "slug": "contract-test",
+  "question": "Both sides pass their own tests and the field names disagree the day they meet. How do I catch that before integration?",
+  "definition": "A contract test checks that the caller and the provider hold the same understanding of an interface.",
+  "example": "The front end reads res.nickname because that is what the document says, and the back end struct declares json:\"nickName\". The day the two are wired together the page prints undefined. Write the field as nickname and mark it required in one shared contract and the provider's verifier fails in CI, because the response has no such key, so the failure lands on that commit instead of on the integration three weeks later. The contract file lives in the repository, is reviewed with the pull request, and every later rename has to get past a check that runs on its own.",
+  "summary": "Write the interface shape into a contract that is versioned with the code, and let each side verify itself against it. What it catches is a disagreement between the two sides, not slowness and not the data.",
+  "prompts": {
+    "vague": "The front end follows the document and the back end follows its own reading, and integration is where we find out about the missing field. Can that be found automatically?",
+    "precise": "Goal: one contract that lets both sides find a mismatch on their own. Boundaries: one endpoint to start with, no change to the implementations, the contract goes into version control. Acceptance: who maintains the contract and where it lives; how the provider and the caller each verify; a renamed field making a test fail."
+  },
+  "points": [
+    {
+      "title": "The contract belongs in the repository",
+      "body": "A contract kept in a document tool lives as long as the document does: nobody updates it, nobody reads it and no test refers to it. A contract in the repository is read twice on every build, by the provider's verifier and by whatever builds the caller's stand-ins, so the moment it goes stale the next commit goes red. Whether it is really in use shows up in its last edit: git log -1 --format='%h %s' -- pacts/user-web.json. If none of the last ten commits that touched the contract also touched code, it is closer to decoration than to a check. A live contract changes about as often as the interface does."
+    },
+    {
+      "title": "One step further than a mock",
+      "body": "A stand-in and a contract solve problems in opposite directions. The stand-in lets you run while the dependency is elsewhere, and what it guarantees is that your code behaves correctly against fake data; the contract guarantees that the real data has the shape of the fake, and that check happens on the provider's side. Without the second half a front end can stay green for a year against data it invented itself while the real response grows a wrapper that nobody hears about. They are not alternatives: isolate with the stand-in first, then use the same contract to constrain both the stand-in and the live response, and the loop closes."
+    },
+    {
+      "title": "Field names are the biggest killer",
+      "body": "Most structural mismatches are a field name, and the cause is almost always case or plurality. Go's json:\"nickName\" goes out with a capital N, and JavaScript reading nickname gets undefined; items and itemList are two names for one thing, each of them natural on its own side. JSON keys are case-sensitive, so nothing errors and nothing warns and the value simply is not there. The check is short: take one real response with curl -s <endpoint> | jq -r 'keys[]' and compare it against the contract field by field, which is more trustworthy than reading the code by eye. What a contract test does is make that single reconciliation a permanent part of CI."
+    }
+  ],
+  "flow": {
+    "title": "One contract, checked from both sides",
+    "steps": [
+      {
+        "label": "Write the contract down",
+        "caption": "Field names, types, and which of them are required."
+      },
+      {
+        "label": "The provider verifies",
+        "caption": "What it actually returns has to match the contract."
+      },
+      {
+        "label": "The caller verifies",
+        "caption": "The front end builds and reads against the same shape."
+      },
+      {
+        "label": "Any mismatch goes red",
+        "caption": "A renamed field is caught immediately."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does a contract test mainly solve?",
+    "options": [
+      "The caller and the provider understanding the interface differently",
+      "A response that takes too long",
+      "A missing database index"
+    ],
+    "answer": 0,
+    "explain": "A slow response is out of scope: a contract test compares structure, and a response that takes 800 milliseconds but carries every field passes it, so latency is left to load testing and tracing. A missing index is a layer too low: the contract checks field names, types and required keys at the HTTP boundary and may never reach the database, which is the provider's own business. That leaves the one target it does hit, the two sides reading the same shape differently, where any disagreement in a field name, a type or a required key ought to fail on the commit rather than on integration day."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "delta-time",
+  "question": "The same game runs like fast-forward on a new phone and crawls on an old one. What is wrong with my code?",
+  "definition": "Delta time is the real time that passed between two frames, and scaling movement by it stops speed following the frame rate.",
+  "example": "Advance by speed multiplied by the frame delta, and a dropped frame takes a longer step while the total distance stays put.",
+  "summary": "How far something travels per second should come out of the clock, not out of the frame count. Multiply by the elapsed time of the frame, cap a runaway delta, and let movement, animation and physics read the same value.",
+  "prompts": {
+    "vague": "My character races on a good phone and crawls on an old one. Is the movement code wrong?",
+    "precise": "Goal: decouple game speed from frame rate. Boundaries: change only how the time step is used, leave the gameplay numbers alone, and do not paper over it by capping the frame rate. Acceptance: why a fixed per-frame step slows down when frames are dropped; the code that scales by the delta; what has to be added when a delta comes back absurdly large."
+  },
+  "points": [
+    {
+      "title": "Per-frame movement drifts",
+      "body": "Add five pixels every frame and the speed is whatever the machine happens to manage. Sixty frames a second puts 16 milliseconds between steps and 300 pixels in a second; thirty frames a second makes each step 33 milliseconds and the same code covers 150. Nothing in the gameplay changed and the feel changed completely, so the same build is easy on one device and sluggish on another, and a bug report about it never reproduces on the machine of whoever wrote the code. Multiplying by the frame delta fixes it at the root: five pixels per frame becomes a speed in pixels per second, and the frame count drops out of the equation."
+    },
+    {
+      "title": "Cap the delta",
+      "body": "Switch to another tab for a minute and come back, and the first frame after the return can report a delta of a minute. Scaled honestly, that is a character leaving the map in a single step. Give the delta an upper bound, fifty milliseconds for instance, so one frame can only ever advance by a small step; the time spent paused is simply thrown away, which is what most games do and what players expect. The cap is not a workaround for bad code, it is the acknowledgement that a gap that large is not gameplay and should not be simulated as though it were."
+    },
+    {
+      "title": "One clock for movement, animation and physics",
+      "body": "Three systems each measuring their own elapsed time will drift apart until the animation has finished while the position has not caught up. Compute the delta once at the top of the frame and have everything downstream read that one value, so movement, animation and physics share a rhythm by construction. It also makes the frame reproducible when you need to debug it: one number goes in, and every system sees the same number. Reading the clock inside each system looks tidier in isolation and is the reason the parts stop agreeing."
+    }
+  ],
+  "flow": {
+    "title": "How far should one frame move",
+    "steps": [
+      {
+        "label": "Note the time this frame",
+        "caption": "Read the clock once, at the start of the frame."
+      },
+      {
+        "label": "Subtract the previous frame",
+        "caption": "The difference is how many milliseconds actually passed."
+      },
+      {
+        "label": "Multiply into the movement",
+        "caption": "Speed times time is the distance this frame is allowed to cover."
+      },
+      {
+        "label": "Cut absurd steps short",
+        "caption": "A delta of a minute must not become one step across the map."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The game comes back from a minute in the background and the character shoots off screen. What is the likeliest cause?",
+    "options": [
+      "That frame reports a huge delta, and the delta needs an upper bound",
+      "The phone got faster while the game was paused",
+      "The speed value on the character is set too high"
+    ],
+    "answer": 0,
+    "explain": "The speed value being too high would show up on every frame, not only on the one after a pause, and it would make the character fast all the time rather than launching it once. The phone getting faster is the opposite of what a background pause does, and it would not produce a single step of half the map either. What is left is the delta: the first frame back carries the whole paused interval, and movement scaled by it turns that interval into distance. Clamping the delta so one frame can only advance a small step discards the paused time, which is what almost every game does."
+  }
+}

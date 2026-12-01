@@ -1,0 +1,52 @@
+{
+  "slug": "wxss",
+  "question": "How far is WXSS from ordinary CSS? Can I paste a web stylesheet straight in?",
+  "definition": "WXSS is the style language of a mini program: close to CSS, with a responsive unit and per-page isolation added.",
+  "example": "A card written as .card { padding: 24rpx; border-radius: 16rpx; } inside pages/index/index.wxss changes the home page and nothing else. When the second page needs the same block, do not paste a second copy: move it into app.wxss, or pull it in at the top of the page's stylesheet with @import.",
+  "summary": "Styles written on a page stay on that page, global ones go into app.wxss, sizes go into rpx while type often should not, and only a fixed set of selectors is supported at all.",
+  "prompts": {
+    "vague": "I pasted our web CSS into the mini program and two rules did nothing. Does it not support CSS?",
+    "precise": "Goal: turn a piece of web CSS into working WXSS and describe what differs. Boundaries: style files only, markup untouched; every size converted to rpx; no new class naming scheme. Acceptance: the two pages do not leak styles into each other; type and spacing keep their proportions on 375-wide and 414-wide screens; list the selectors that did nothing and their replacements."
+  },
+  "points": [
+    {
+      "title": "A page stylesheet speaks for one page",
+      "body": "Every page directory has its own stylesheet, and a rule written there applies on that page without reaching the others. That default removes the need for a great deal of prefixing. The other half of the rule is that anything every page needs, the base font, the colours, the shared spacing, belongs in the root app.wxss; when both files set the same thing, the page wins over the global one, which is worth remembering before hunting for the reason a rule lost."
+    },
+    {
+      "title": "Sizes in rpx, type not all scaled",
+      "body": "Spacing, widths, heights and radii all scaling with the screen is comfortable and right, so those go into rpx once and stay. Type set the same way goes small on a small phone and ballooning on a tablet, and a line that holds three words is tiring to read. Usual practice keeps font sizes in px, or adds one larger step for wide screens, so text stops following the screen past a sensible point."
+    },
+    {
+      "title": "Only some selectors are supported",
+      "body": "What the platform documents as supported is class, id, tag and grouped selectors, plus the ::after and ::before pseudo-elements. The universal selector and a number of attribute selectors are not on that list, and styles copied from the web tend to carry both. The symptom is that a block of rules does nothing at all, with no error anywhere, so trimming the selectors is the first move when a pasted style silently fails."
+    }
+  ],
+  "flow": {
+    "title": "One heading, three rules competing",
+    "steps": [
+      {
+        "label": "The page default",
+        "caption": "Every page exposes a page selector, and the font size set there is the baseline for the whole page."
+      },
+      {
+        "label": "A class is more specific",
+        "caption": "A class rule aimed at one heading narrows the target further and therefore beats the page default."
+      },
+      {
+        "label": "Inline style sits on top",
+        "caption": "A style attribute written onto the tag wins outright; fine for a one-off, expensive as a habit."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The same block of styles is needed on two pages. What is the right move in WXSS?",
+    "options": [
+      "Put it in a shared stylesheet and pull it in with @import",
+      "Copy it into both pages and edit each one as needed",
+      "Write the declarations into the style attribute of every tag"
+    ],
+    "answer": 0,
+    "explain": "@import keeps one source file behind both pages, so one edit reaches both and the two can never quietly diverge. Copying saves typing today and guarantees a miss at the next redesign, which is how two pages end up looking slightly different in a way nobody can date. Inline styles are worse than copying: markup and presentation end up mixed together, a shared adjustment means visiting every tag, and because inline wins the specificity contest, the class you write later to override it will not take effect."
+  }
+}

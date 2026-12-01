@@ -1,0 +1,56 @@
+{
+  "slug": "service-audit",
+  "question": "The API takes millions of calls a day and I still cannot say who is hammering it. Where do I start?",
+  "definition": "An API audit records call volume, latency and errors per caller, so abuse can be found and pinned on somebody.",
+  "example": "One endpoint, one set of numbers for the whole site: 0.4% errors, P95 at 180ms. Split that by appId and one caller is sitting at 12% errors with its P95 up from 180ms to 900ms. That gap does not exist in the site-wide figure, and no amount of staring at the site-wide figure produces it.",
+  "summary": "It answers who is abusing the API, not why the API is slow. Once a caller has a name, the latency question goes back to tracing, and tracing without an appId dimension cannot point at a person either.",
+  "prompts": {
+    "vague": "Our API gets called a huge number of times and we have no idea who is calling or whether any of it is reasonable.",
+    "precise": "Goal: build a per-caller audit view and find the callers that misbehave. Boundaries: external endpoints only; no change to authentication; run it for a week before drawing conclusions. Acceptance: state which dimensions get recorded; give the signals that identify abuse; explain what a total-only view cannot show."
+  },
+  "points": [
+    {
+      "title": "A number with no subject is not an audit",
+      "body": "The same figure means different things at different granularities. 430 million calls today says the fleet is busy, and every possible action you might take is still a guess. Split by appId and the picture organises itself: out of forty callers, two or three usually account for six or seven tenths of the traffic, which is the entire list you needed. The distinction is between a number that describes load and a number that names someone to talk to. This is why appId, or the API key, or the tenant id has to be a label on the metric when it is written: aggregate tables already in the warehouse do not carry it, and there is no way to add it afterwards."
+    },
+    {
+      "title": "Alert on the error rate first",
+      "body": "High volume is often just a busy product. A high error rate usually means the other side is retrying blindly, where a client that resends the moment a request fails turns one outage into twenty times the traffic. There is a standard way to apply the brake: RFC 6585 section 4 defines 429 Too Many Requests, and RFC 9110 section 10.2.3 defines the Retry-After header that tells the client how long to wait, either as an HTTP date or as a number of seconds, for example Retry-After: 120. Put jitter on that number, 30s plus or minus 5s, or every client that was throttled together comes back together, and the second wave is taller than the first. Rate limiting without a Retry-After header mostly teaches clients to retry harder."
+    },
+    {
+      "title": "Audit data has a bill too",
+      "body": "The arithmetic is worth doing before anyone commits to storing every request. Take a peak of 5,000 QPS averaged over half a day and that is 216 million records a day; at 200 bytes a log line it is about 43 GB, and 1.3 TB a month, which is a real database rather than a debugging aid. Roll the same traffic up by minute and appId and it collapses: 1440 minutes times forty callers is 57,600 rows a day, under 1 MB compressed. Trends and leaderboards only ever needed the second shape. Keep the raw requests on a separate channel at a 1% random sample, for the day somebody has to explain one specific call, and let the two paths do different jobs."
+    }
+  ],
+  "flow": {
+    "title": "What one call leaves behind",
+    "steps": [
+      {
+        "label": "Tag the caller",
+        "caption": "appId or the user dimension goes on the metric, not into a log line nobody joins."
+      },
+      {
+        "label": "Record the cost",
+        "caption": "Latency, payload size and how many downstream calls one request turned into."
+      },
+      {
+        "label": "Aggregate",
+        "caption": "By minute and by caller, so trends and rankings are one query away."
+      },
+      {
+        "label": "Spot the anomaly",
+        "caption": "High volume with low value, or a retry storm, is the shape worth acting on."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which metric actually exposes a caller that is abusing the API?",
+    "options": [
+      "Error rate and call frequency, aggregated per caller",
+      "Total call volume for the endpoint",
+      "Average response body size"
+    ],
+    "answer": 0,
+    "explain": "Total call volume is a single number for the whole site, and it cannot answer who: growth in the product and one script hammering the endpoint both push it up, and the figure looks the same either way. Average response body size measures bytes per response, so it says something about bandwidth and nothing about who is calling or how often. What does work is the two curves once they are split by caller: the one that is high on frequency and high on errors at the same time is retrying blind or scraping, and fixing that one is the cheapest win available."
+  }
+}

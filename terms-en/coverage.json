@@ -1,0 +1,56 @@
+{
+  "slug": "coverage",
+  "question": "My manager wants test coverage at 90 percent. Does that number actually say anything about quality?",
+  "definition": "Coverage is the fraction of code that was executed. It shows that a line ran, not that the result of running it was ever checked.",
+  "example": "A test that calls the function and asserts nothing still drives coverage to 100 percent. Nothing in the figure tells that test apart from one that checks the answer.",
+  "summary": "Coverage of 90 percent with nothing asserted behind it stays green while the code underneath is broken.",
+  "prompts": {
+    "vague": "Our coverage is up to 85 percent and production still breaks. So what is the number good for?",
+    "precise": "Goal: say what coverage proves and what it cannot. Boundaries: no target percentage, assertion quality only, no change to the test framework. Acceptance: one counter-example where coverage is high and nothing is asserted; the two measures worth reading instead; one concrete step to strengthen an assertion."
+  },
+  "points": [
+    {
+      "title": "A floor, not a target",
+      "body": "Low coverage says too little is being tested, and that is worth acting on. High coverage says nothing about how hard the testing was on the code: the lines were visited, and a visit is not an examination."
+    },
+    {
+      "title": "The assertion is the content",
+      "body": "A test without an assertion only runs the code. Break the implementation and it stays green, so the run cost time and bought no information. What makes a test a test is the line that says what the result should have been."
+    },
+    {
+      "title": "The change is the cheaper ask",
+      "body": "Covering the lines this change adds is reachable inside the change, and it is where the risk is. Pushing the whole repository up ten points is a campaign with no end, and the number it chases can be met without touching a single assertion."
+    }
+  ],
+  "flow": {
+    "title": "Coverage climbs, the bugs do not stop",
+    "steps": [
+      {
+        "label": "Call it, assert nothing",
+        "caption": "The lines execute, coverage rises, defects still get through."
+      },
+      {
+        "label": "Add the assertion",
+        "caption": "Check the return value and the side effect; only then is it verified."
+      },
+      {
+        "label": "Read the critical paths",
+        "caption": "Whether payment and sign-in are covered matters far more than the percentage."
+      },
+      {
+        "label": "Read the change coverage",
+        "caption": "Whether the new code in this diff was tested at all."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Coverage reads 95 percent and production still has defects. What is the most likely reason?",
+    "options": [
+      "The tests execute but never assert, or the critical paths are not covered",
+      "The coverage report is counting wrong",
+      "The test framework is too old"
+    ],
+    "answer": 0,
+    "explain": "Coverage counts lines that were executed, not results that were verified, so a pile of tests with no assertions and a skipped critical path both push the figure past ninety while every one of them stays green when the implementation breaks. A miscounting report is possible but rare enough to check last, and the tool age has nothing to do with it: a current framework reports the same lines as an old one. Read coverage next to the assertion count, or the number is reassurance and nothing more."
+  }
+}

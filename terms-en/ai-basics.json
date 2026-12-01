@@ -1,0 +1,56 @@
+{
+  "slug": "ai-basics",
+  "question": "I use these models every day, but how does one sentence turn into several paragraphs of answer?",
+  "definition": "AI basics is the core mechanism of a large language model: predict the next token, then pick one from the distribution.",
+  "example": "Give it the fragment the weather today is pretty and the model scores what comes next: good at 0.62, bad at 0.21. It picks one, appends it to the context, and asks itself the same question about a slightly longer sentence.",
+  "summary": "No magic in it: guess the next token, guess it again, and the guesses add up to something that reads well. Temperature sets how far it strays, history supplies the memory, and training is a different thing from use.",
+  "prompts": {
+    "vague": "Tell me how AI actually works and why it seems to know everything.",
+    "precise": "Goal: explain how a large model produces an answer, in plain words. Boundaries: no training detail, one concrete example running through the whole explanation, and no formulas. Acceptance: the next-token prediction described step by step; why the same question gets different answers; what temperature is doing."
+  },
+  "points": [
+    {
+      "title": "It is guessing the next token",
+      "body": "There is no database being consulted and nothing that resembles awareness. Each step is the statistically likely continuation given everything so far, and a whole answer is those steps run one after another. What looks like knowledge comes from regularities in an enormous amount of text seen during training, which is why it can be fluent about a subject and still wrong about a detail inside it. The guessing is also why the same prompt twice produces two different sentences: nothing is being retrieved, so nothing fixes the wording in place."
+    },
+    {
+      "title": "Temperature sets the randomness",
+      "body": "Turn the temperature up and a low-probability token gets picked sometimes, so answers range wider and read more inventive. Turn it down and only the likely tokens survive, which is conservative and repeatable. Two different answers to one question is usually sampling at work rather than the model changing its mind, so a task that needs consistency wants the temperature near zero, and a task that needs variety wants it higher. Loosening the sampling does not add knowledge, it only changes how often the unlikely continuation is allowed through."
+    },
+    {
+      "title": "Training and use are separate",
+      "body": "Training is where the patterns are learned, once, at cost. Using the model does nothing but predict, so it does not pick up your preferences during a conversation and does not remember yesterday's chat. Whatever memory seems to exist is bolted on by engineering: history replayed into the context, notes stored outside the model, a summary carried forward. When a product says it learned your habits, something is writing them down and reading them back, and knowing which one is happening tells you whether you can delete it."
+    }
+  ],
+  "flow": {
+    "title": "How a sentence becomes an answer",
+    "steps": [
+      {
+        "label": "Split into tokens",
+        "caption": "The text is cut into pieces, which are not quite words."
+      },
+      {
+        "label": "Encode each one",
+        "caption": "Every token becomes a vector that carries its meaning in context."
+      },
+      {
+        "label": "Score what comes next",
+        "caption": "The model produces a probability for each candidate token."
+      },
+      {
+        "label": "Sample and repeat",
+        "caption": "One token is chosen and appended, and the whole thing runs again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is a large language model actually doing when it produces an answer?",
+    "options": [
+      "Predicting the next token, over and over",
+      "Looking the answer up in a database",
+      "Copying passages out of its training text"
+    ],
+    "answer": 0,
+    "explain": "Looking it up would require a store that holds the answer, and the failures are the giveaway: a model will produce a confident citation that no index anywhere contains, which is not how a lookup behaves. Copying training text is closer in spirit but wrong in mechanism, since verbatim recall is the exception and the ordinary case is a continuation assembled token by token. What actually happens is repeated prediction: each chosen token joins the context and the next one is scored against everything so far, which is why fluency and invention arrive together."
+  }
+}

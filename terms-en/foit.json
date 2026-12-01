@@ -1,0 +1,56 @@
+{
+  "slug": "foit",
+  "question": "The page opens blank for about a second before any text shows up. What is the browser waiting for?",
+  "definition": "FOIT is the stretch before a custom font is ready in which the text has not been painted at all.",
+  "example": "On a weak connection the first-screen heading stays blank for about 1.7 seconds before it appears. Show the system face first and swap when the font arrives: the same text is then readable within 300 milliseconds, and because the two faces are close in width the paragraph does not move when the swap happens.",
+  "summary": "FOIT is solved by falling back first and swapping afterwards: text readable immediately, a fallback whose metrics are close, and only the first-screen weight preloaded.",
+  "prompts": {
+    "vague": "The custom font looks good, so waiting for it before any text appears is a fair trade, is it not?",
+    "precise": "Goal: remove the blank stretch on the first screen. Boundaries: loading strategy only, no change of font file, the fallback has to be close in metrics. Acceptance: text visible within 500 milliseconds; layout shift at the swap no worse than 0.02; line width change after the swap acceptable; still readable offline."
+  },
+  "points": [
+    {
+      "title": "Readable beats the right typeface",
+      "body": "A blank second is a white screen to the reader, not a sign that a nicer face is on its way. Let the system face hold the space and swap the font in when it arrives, and the same content is on screen the whole way through with no gap in the middle. Nothing in the page moves; only the letterforms change, and they change after the reader has started."
+    },
+    {
+      "title": "The fallback has to be close in metrics",
+      "body": "If the fallback and the custom face differ in width, the swap repaints the whole paragraph and the body jumps down a line, which is worse than the blank stretch because it moves something the reader was already reading. Pick a system face with a similar x-height and width, or apply a size adjustment, and the shift gets small enough that nobody sees it."
+    },
+    {
+      "title": "Preload the one weight you use",
+      "body": "Preloading the face the first-screen heading uses removes most of that 1.7 seconds. Preload only the weight that actually appears above the fold. Preload a dozen weights across the site and the bandwidth is spent on files the first screen never shows, which delays the one thing that mattered."
+    }
+  ],
+  "flow": {
+    "title": "Three orders a font can arrive in",
+    "steps": [
+      {
+        "label": "Wait for the font",
+        "caption": "A blank stretch, and the worst of the three for reading."
+      },
+      {
+        "label": "Fall back first",
+        "caption": "The system face holds the space."
+      },
+      {
+        "label": "Swap afterwards",
+        "caption": "Close metrics are what keep it from jumping."
+      },
+      {
+        "label": "Keep the swap optional",
+        "caption": "The face is replaced only once it has actually arrived."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most effective way to shorten the blank stretch?",
+    "options": [
+      "Show the fallback font first and swap once the custom font is ready",
+      "Make the font file bigger so it covers more",
+      "Wait for the font and then render the whole page"
+    ],
+    "answer": 0,
+    "explain": "The blank stretch exists because the text is waiting on the font, so letting the fallback hold the space makes the content readable at once and leaves one swap for later. A bigger file fails on cause: more glyphs mean more bytes, so the wait that produced the blank stretch gets longer, not shorter. Rendering after the font arrives drags the entire page behind the download and turns a blank heading into a blank document, which is the same mistake with a larger blast radius."
+  }
+}

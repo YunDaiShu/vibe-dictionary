@@ -1,0 +1,56 @@
+{
+  "slug": "multimodal",
+  "question": "I send a screenshot to the AI and it tells me what is written inside it. How does that work?",
+  "definition": "Multimodal means the model takes text, images and audio in one request instead of reading text alone.",
+  "example": "Send a screenshot of an error and it reads the words on the screen together with the layout, then combines that with the code you pasted to suggest a fix.",
+  "summary": "It reads a picture as encoded vectors reasoned over alongside the text. The words on the image deserve a human check, especially numbers, and ask it to keep what is visible apart from what it inferred.",
+  "prompts": {
+    "vague": "Look at this screenshot and tell me what is wrong with it, I cannot make sense of the error.",
+    "precise": "Goal: have the model pull the key information out of one screenshot and give a judgement. Boundaries: interpret only what is visible in the image, say so plainly when something is not there, and answer as a list. Acceptance: how an image reaches the model; an extraction shown and then confirmed; which parts of the image the model is likely to misread."
+  },
+  "points": [
+    {
+      "title": "Small text on an image is what gets misread",
+      "body": "Small type, decorative fonts and compression artifacts are where reading starts to fail, and digits are the first casualty because a wrong digit is still a plausible number. A reading of 302.7 can come back as 302.1 and nothing about the answer looks off. Have the model read a critical number out on its own, then compare that against the original yourself before the value goes anywhere near a decision. It is a cheap habit and it catches the specific failure this input type produces, which is not a refusal but a confident misreading that fits neatly into whatever you were about to do with it."
+    },
+    {
+      "title": "Be suspicious of what the picture does not contain",
+      "body": "Ask where the button is and the model can point at one that is not in the image, because the question implies the answer exists. It completes the scene the way the sentence suggests rather than reporting the picture, and the result is indistinguishable from a correct reading unless somebody looks. Require it to separate what is visible on the image from what it is inferring, and the invented part separates out on its own, since a claim about something not visible has to be filed under the second heading or dropped."
+    },
+    {
+      "title": "Images cost tokens too",
+      "body": "An image is billed by how many tokens its resolution works out to, and a full-size photo can cost as much as a few thousand words of text, which is a lot of budget for a picture whose relevant content is one line of an error message. Compress to the size that still shows what matters, crop to the region being asked about, and if a sentence of text would say the same thing, send the sentence. The cost of an image request is decided before the model sees anything, in the corner of the decision nobody thinks of as a cost decision."
+    }
+  ],
+  "flow": {
+    "title": "How one image gets into the model",
+    "steps": [
+      {
+        "label": "Send it",
+        "caption": "The image is encoded and travels with the request."
+      },
+      {
+        "label": "Encode into patches",
+        "caption": "It is cut into pieces and each piece becomes a vector."
+      },
+      {
+        "label": "Reason over both",
+        "caption": "Text and image are reasoned over together, not one after the other."
+      },
+      {
+        "label": "Answer and mark uncertainty",
+        "caption": "The reading comes back with the uncertain parts flagged."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When asking a model to read an image, what is the most effective guard against invention?",
+    "options": [
+      "Require it to separate what is visible from what it infers",
+      "Send a higher-resolution original",
+      "Ask the same question several times"
+    ],
+    "answer": 0,
+    "explain": "A higher-resolution image improves legibility and does nothing about a model that completes the scene from the question, since the failure is not optical. Asking several times returns several answers with the same bias, and picking the most common one just selects the most fluent invention. Separating the visible from the inferred is the one that works, because the invented claim has to move under a heading that says so, and a heading is something a person can check in a second."
+  }
+}

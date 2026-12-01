@@ -1,0 +1,56 @@
+{
+  "slug": "assertion-style",
+  "question": "This one test has eight assertions in it and when it fails there is no telling which of them broke. How should assertions be written?",
+  "definition": "Assertion style decides whether a failure message is readable, and one check per assertion is the clearest of them.",
+  "example": "The same defect, run twice. assert.deepStrictEqual(user, {... nickName: 'k'}) prints 10 lines, 8 of which are two copies of the whole object compared field by field. assert.strictEqual(user.id, 8) prints 4 lines, and the line that matters is 7 !== 8. Both are testing one bug, and whoever reads the second one does not have to open a debugger. The fix is a single move: take object-equals-object apart into one assertion per field, so the first line of the failure names the field that does not match.",
+  "summary": "Assertion style decides whether a failure hands you a sentence you can read or a wall of object. Write per field, check one thing at a time, and let each failure point at its own spot.",
+  "prompts": {
+    "vague": "When a test fails all it says is that it expected true and got false, and I have no idea where it broke. What do I change?",
+    "precise": "Goal: make every assertion failure name the one thing that did not match. Boundaries: this test only, no change to the code under test, keep the assertion count in hand. Acceptance: why one check per assertion helps; the failure output before and after; where whole-object comparison is still the right call."
+  },
+  "points": [
+    {
+      "title": "The failure message is the product",
+      "body": "What a test produces is not a passing mark, it is those few lines on the day it goes red. Measured here with the assert module that ships with Node: break one field name inside a three-field object and deepStrictEqual prints 10 lines, 8 of them two objects compared field by field; the same mistake through strictEqual prints 4 lines, with 7 !== 8 as the one that matters, carrying the field name and both values. Line count is not a question of taste, it is how many lines you sift while chasing the fault, and a mid-sized repository meets a failure like this dozens of times a week in CI."
+    },
+    {
+      "title": "Whole-object comparison belongs to snapshots",
+      "body": "Where the shape is stable and changes rarely, comparing the whole thing is right: a config object, a serialised form, a one-off snapshot. One assertion covers ten, and a renamed field still gets caught. Point the same check at a response body that gains a field every other week and every change turns it red while the part of the message worth reading is a single line. Six months in the habit is that the test is red again, update the snapshot, and it has gone from a guard to noise and then to a comment. There is a countable test for this: how many times the expected value has been edited in the last thirty days. Past three, it wants splitting."
+    },
+    {
+      "title": "Watch it fail first",
+      "body": "A new assertion has to be seen failing once, or you do not know what it checks. The move is short: run it and confirm the message points at the thing you meant to test rather than at a syntax error or a failed import; write the implementation until it turns green; break the implementation on purpose and confirm it goes red again; put it back. That catches the common empty shell, an assertion sitting outside the async callback or comparing a value against the default it already has, which passes forever and says nothing. Frameworks offer counters for this, expect.hasAssertions() and assertions(3), and what they check is that assertions ran at all, not that any of them faces the behaviour."
+    }
+  ],
+  "flow": {
+    "title": "The failure message sets the debugging cost",
+    "steps": [
+      {
+        "label": "One assertion at a time",
+        "caption": "A failure lands on one field instead of a region."
+      },
+      {
+        "label": "Say what was expected",
+        "caption": "The message names the expectation, not just that something failed."
+      },
+      {
+        "label": "Go easy on whole-object checks",
+        "caption": "A large object that differs tells you nothing about where."
+      },
+      {
+        "label": "See it red first",
+        "caption": "Watching it fail is the only proof it tests anything."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the real problem with piling many assertions into one test?",
+    "options": [
+      "A failure is hard to trace to the one item that broke",
+      "The test runs slower",
+      "Coverage goes down"
+    ],
+    "answer": 0,
+    "explain": "Running slower fails on scale: eighty assertions and eight assertions in one test run the same code, and the difference is milliseconds, while locating one failure costs reruns and file-switching that dwarf it. Coverage going down fails on cause: coverage counts lines that were executed, and the number of assertions does not change which lines those are, so one assertion and eight cover exactly the same ones. What actually gets diluted is the signal in the failure: a test carries one failure slot, the first of the eight hides the other seven, and one run tells you one thing no matter how much was wrong."
+  }
+}

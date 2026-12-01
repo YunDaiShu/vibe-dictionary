@@ -1,0 +1,56 @@
+{
+  "slug": "game-loop",
+  "question": "Why does anything inside a game move on its own? What is running the whole time?",
+  "definition": "The game loop is the code that runs once per frame: read the input, update the state, draw the result.",
+  "example": "Text on a page sits still; a character in a game does not. The browser calls the loop dozens of times a second and each call does three things: note what the player is pressing right now, change position, health and score by the rules, then draw the new state. The call ends and waits to be called again. Almost everything that moves in a small game hangs off that skeleton, so a flying enemy is one more rule in the update step and a new effect is one more layer in the draw step. Those three steps are worth more than any particular piece of syntax.",
+  "summary": "The game loop is three steps repeated dozens of times a second: read input, update state, draw. Keep them apart, scale movement by time rather than by frame, and keep slow work outside the loop.",
+  "prompts": {
+    "vague": "Make me a little character that runs and jumps. It just has to move.",
+    "precise": "Goal: a character that walks on the arrow keys and jumps on space, with the screen refreshing continuously. Boundaries: this one path only, no enemies and no score, and one frame does exactly three things: read input, update state, draw. Acceptance: a stutter on the machine must not teleport the character; switching tabs and coming back must not leave the screen out of control; with the animation toggle off the picture holds still and the position stays sane."
+  },
+  "points": [
+    {
+      "title": "Keep the three steps apart",
+      "body": "Read input, update state, draw, each one separate, because when something goes wrong you need to know which of the three did it. The most common bad habit is editing data inside the draw step: the picture appears to move, the same frame computes twice, and now the thing on screen and the thing in memory disagree, which is close to the hardest class of bug to find because both halves look reasonable on their own. Reading input is also worth keeping narrow, since a key check scattered through the update code turns one press into three different answers within a single frame."
+    },
+    {
+      "title": "Count time, not frames",
+      "body": "Adding five pixels per frame makes the character sprint on a fast machine and crawl on a slow one. Multiply by how much time the frame actually took and the same speed setting produces the same distance everywhere. This is also the root of the report where the character jumps forward when the machine hitches: one long frame, multiplied by a speed, becomes one long stride. A cap on the frame delta handles the extreme case, but the multiplication comes first and is what makes the speed a property of the game instead of a property of the hardware."
+    },
+    {
+      "title": "No heavy work inside a frame",
+      "body": "A frame gets something like sixteen milliseconds. Put one slow computation in that budget and the picture hitches, then the hitch shows up as a jitter in everything else. Reading a large file, solving a long path, parsing a level: all of it belongs somewhere else, done once and cached, not repeated every frame alongside the drawing. The test is plain enough to run in a minute: comment the suspicious block out, and if the picture goes smooth, that block was the problem. There is no need to profile anything before trying that."
+    }
+  ],
+  "flow": {
+    "title": "Three things in a frame, repeated dozens of times",
+    "steps": [
+      {
+        "label": "Read the input",
+        "caption": "Note what the player pressed during this frame, and nothing else."
+      },
+      {
+        "label": "Update the state",
+        "caption": "Position, velocity and health each change once, according to the rules."
+      },
+      {
+        "label": "Draw it",
+        "caption": "Paint from the new state, and do not change data here."
+      },
+      {
+        "label": "Wait for the next frame",
+        "caption": "The browser schedules the next call, and the whole thing runs again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Inside the game loop, what does the update step normally do?",
+    "options": [
+      "Change position, velocity and health according to the rules",
+      "Download the character artwork from the server",
+      "Paint the buttons onto the page"
+    ],
+    "answer": 0,
+    "explain": "Downloading artwork belongs to loading, which happens once before the loop starts and would stall every frame if it were inside one. Painting the buttons belongs to the draw step, which reads state and produces pixels without touching the numbers behind them. The update step is the only place allowed to change data, which is why position and health move there and nowhere else, and why mixing the two is the usual cause of a picture that disagrees with the values it came from."
+  }
+}

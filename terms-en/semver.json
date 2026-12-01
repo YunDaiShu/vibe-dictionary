@@ -1,0 +1,56 @@
+{
+  "slug": "semver",
+  "question": "A dependency went from 1.2 to 2.0 and my colleague says not to click upgrade. Why the fuss?",
+  "definition": "Semantic versioning uses three numbers to say whether a change breaks compatibility, and a major bump means it does.",
+  "example": "1.4.2 to 1.4.3 fixes a defect and will almost certainly break nothing. 1.4.2 to 1.5.0 adds features, and existing calls should keep working unless the release is marked incompatible. 1.4.2 to 2.0.0 is allowed to remove an API, change what a field means or flip a default, so the migration notes get read before anything moves. Read the numbers in that order too: the first one decides how much attention the upgrade needs.",
+  "summary": "Three digits carrying one promise: a change to the first means something stopped being compatible. It tells you how much care an upgrade deserves, not how impressive the version looks.",
+  "prompts": {
+    "vague": "I bumped a dependency to the latest major version and the project stopped starting. How am I supposed to read a version number?",
+    "precise": "Goal: explain what the three numbers mean and settle an upgrade routine. Boundaries: this one dependency only; one upgrade at a time; read the release notes before touching the manifest. Acceptance: state what each digit covers; give the action for patch, minor and major; demonstrate upgrading a patch and verifying before considering a major."
+  },
+  "points": [
+    {
+      "title": "Each digit covers one kind of change",
+      "body": "Where a range actually stops is worth checking against a parser instead of reasoning from memory. The caret in ^1.2.3 allows anything below 2.0.0, so 1.9.9 satisfies it and 2.0.0 does not; the same caret in ^0.2.3 stops below 0.3.0, and in ^0.0.3 below 0.0.4, which means one symbol behaves three different ways depending on the major version, and that is the trap people fall into first. The tilde is narrower in a simpler way: ~1.2.3 allows anything below 1.3.0. A detail that gets missed is that ^1.2.3 does not match 1.3.0-beta.1, because prereleases fall outside ranges unless asked for, and 1.2.3-beta.1 is itself lower than 1.2.3. A one-liner with node -e and the semver package settles all of it faster than reading documentation and hoping."
+    },
+    {
+      "title": "A major version gets read, including inside 0.x",
+      "body": "The rule we only allow minor upgrades, so nothing can break is false below 1.0. semver.org describes 0.y.z as initial development, where anything may change at any time and the public API should not be considered stable, so 0.9 to 0.10 is perfectly entitled to drop a default export. A real instance: a dependency moved from 0.9 to 0.10 and a signature changed from (a, b) to ({ a, b }). The build passed, type checking passed because strict mode was off, and the first call at runtime threw undefined is not a function, while the lock file recorded the whole incident as one changed line. Dependencies on 0.x therefore get the major-version treatment on every minor: read the changes, run the tests."
+    },
+    {
+      "title": "One step at a time",
+      "body": "Upgrading one dependency and upgrading three differ mostly after something fails. With one, bisecting needs a single guess: the new version broke it, so put it back. With three, the first job is to take them apart, revert two, keep one, reinstall, rerun, and repeat until the culprit appears, and each round rewrites the lock and replaces node_modules, so even the combination that worked a moment ago is awkward to restore. The same reasoning applies upwards: between 1.x and 3.x sits a 2.x migration guide, and jumping two levels mixes two sets of breaking changes into one investigation."
+    }
+  ],
+  "flow": {
+    "title": "Three sizes of upgrade",
+    "steps": [
+      {
+        "label": "The patch digit",
+        "caption": "1.4.2 to 1.4.3 fixes defects only, so the risk is the lowest of the three."
+      },
+      {
+        "label": "The minor digit",
+        "caption": "1.4 to 1.5 adds features and stays compatible, so the release notes get a read."
+      },
+      {
+        "label": "The major digit",
+        "caption": "1.x to 2.0 may remove or reshape an API, so the migration guide is mandatory."
+      },
+      {
+        "label": "One level per step",
+        "caption": "Three at once and nobody can tell which one broke it."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A dependency is going from 1.4.2 to 2.0.0. What comes first?",
+    "options": [
+      "Read the migration notes and find the breaking changes",
+      "Upgrade everything to the latest version in one go",
+      "Pin the version and never upgrade again"
+    ],
+    "answer": 0,
+    "explain": "Upgrading everything at once multiplies the risk rather than spreading it, because breaking changes in a major release have to be checked one by one, and a failure across several packages or several majors first has to be untangled before anyone knows who caused it. Refusing to upgrade goes wrong in the other direction: it pins security fixes along with everything else, and the longer it lasts the more majors accumulate, until the eventual move means reading several migration guides back to back. Reading the notes ranks first because it is the cheapest step there is, minutes spent learning which interfaces disappeared and which default changed."
+  }
+}

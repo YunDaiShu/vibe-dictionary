@@ -1,0 +1,56 @@
+{
+  "slug": "cherry-pick",
+  "question": "A colleague's branch is half finished but it contains one fix I need today. Can I take just that commit?",
+  "definition": "Cherry-pick copies a single commit from another branch onto the current one, leaving that branch's other commits behind.",
+  "example": "The release branch is waiting on one fix. After git cherry-pick -x a497be0, the command git log -1 --format='%h a=%ad c=%cd' --date=iso prints a6560eb, with the author date still 2026-09-01 10:00 and the committer date now 2026-11-30 12:00: same content, new identity. Try the same thing with a merge commit and git answers error: commit … is a merge but no -m option was given. followed by fatal: cherry-pick failed. Those two command outputs are the whole of the evidence that it did what you asked.",
+  "summary": "It takes one change from another branch and copies it into a new commit here, while the original stays where it was. You skip merging the whole branch, and you pay by owning two copies of the same change that will drift apart.",
+  "prompts": {
+    "vague": "My teammate's branch is not finished, but there is a fix inside it that I need right now. Is there a way to take only that one commit?",
+    "precise": "Goal: apply exactly one commit from another branch to the current one. Boundaries: a single commit only; the original commit is not modified; the checks run afterwards. Acceptance: state that the pick creates a new hash; the steps when it conflicts; show that the rest of the original branch did not come along."
+  },
+  "points": [
+    {
+      "title": "It copies, it never moves",
+      "body": "Running git rev-parse before and after settles the question: a497be0 is still on the original branch, and the current branch has gained a6560eb, a different hash with the same diff. What changes is the metadata, and it changes in a specific way. The author and the author date are carried over untouched at 2026-09-01 10:00, while the committer and the committer date are replaced with the moment of the pick, 2026-11-30 12:00. So in any statistic about who last touched a line, the picked commit is credited to you, and that is worth knowing before somebody opens a blame. Pass -x to leave a trace: it appends a line reading (cherry picked from commit a497be0…) to the commit body, so the origin is findable months later."
+    },
+    {
+      "title": "Ranges are where it goes wrong",
+      "body": "A range like a497be0..HEAD fails in the other direction: not picking the wrong change but picking too much. The debug prints, the half-written function and the path change that only worked on your machine all sit inside that range and come along for the ride. A merge commit refuses outright, with error: commit … is a merge but no -m option was given. and then fatal: cherry-pick failed, because it has two parents and git has no baseline for the diff. When the merge contains something you need, list the ordinary commits first with git log --oneline a497be0^..a497be0 and take them one at a time; in a batch of ten picks, two are usually the ones you wanted."
+    },
+    {
+      "title": "Verify in two layers",
+      "body": "The first layer looks at the diff itself: git diff a497be0 HEAD should produce exactly the patch you meant to move, and any extra hunk is context that came along with the pick. The second layer asks whether it still runs here. A conflict stops the pick and writes the markers into the files, and from there the three exits are --continue to carry on once resolved, --skip to drop this one, and --abort to go back to before the pick ever started. Whichever exit you take, the tests still have to run, as in git cherry-pick a1b2c3 followed by npm run check. A conflict resolved correctly and semantically wrong is the common bad outcome: it compiles, the suite goes red, and the failing test happens to exercise the one behaviour that only held on the other branch."
+    }
+  ],
+  "flow": {
+    "title": "What one pick actually does",
+    "steps": [
+      {
+        "label": "Find the commit",
+        "caption": "Confirm the hash, so the pick is one commit and not a range."
+      },
+      {
+        "label": "Copy it onto this branch",
+        "caption": "A new commit with a new hash and the same diff."
+      },
+      {
+        "label": "Expect a conflict",
+        "caption": "Different surrounding context is enough to stop it."
+      },
+      {
+        "label": "Run the checks",
+        "caption": "A picked commit has to pass here, where it was never tested."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "After you cherry-pick a commit, what happens to the commit on the original branch?",
+    "options": [
+      "It stays exactly as it was, and the current branch gains a commit with a new hash",
+      "It is deleted from the original branch",
+      "It is moved onto the current branch"
+    ],
+    "answer": 0,
+    "explain": "Being deleted does not happen at all: a pick does not move, delete or rewrite any existing commit, and commits disappearing is what a rebase followed by a force push looks like, not this. Being moved is wrong in the one word that matters, because a move would leave the same hash on both branches, while a pick produces a new hash on the receiving side, a6560eb where the original was a497be0, with the author date preserved and the committer date rewritten. The change therefore exists twice afterwards, and the two copies evolve independently, which is exactly why a picked commit needs its own verification: one copy breaking does not break the other, and the other will not repair it either."
+  }
+}

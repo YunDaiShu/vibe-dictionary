@@ -1,0 +1,56 @@
+{
+  "slug": "color-palette",
+  "question": "The page has picked up five different blues. How do I pull that back in?",
+  "definition": "A palette is a fixed set of colours, each with one job, and the count is deliberately small.",
+  "example": "Five steps of neutral grey, three steps of one primary, and one colour each for success, warning and danger: eleven values in all. Those eleven are the only colours the site may use. Anything outside them goes back to the palette as a new step rather than being written into a page as a new hex.",
+  "summary": "A small count buys fewer decisions and costs expressiveness. Charts, illustrations and a light and dark pair of themes need their own controlled extension set, not a fourteenth blue added to the primary.",
+  "prompts": {
+    "vague": "The interface uses five blues of slightly different weight and it looks unprofessional. How do I narrow that down?",
+    "precise": "Goal: gather the scattered colours into one small palette with a stated job for each. Boundaries: colour only, no layout changes, contrast stays compliant. Acceptance: the palette and what each entry is for; where each colour is allowed to appear; a before and after showing contrast still passing."
+  },
+  "points": [
+    {
+      "title": "Grey does most of the work",
+      "body": "The number can be measured on the spot. Pull every hex value out of the stylesheets and de-duplicate: this site is close to two hundred distinct colours, and the command is to grep the six-digit values out of assets/*.css and run sort and uniq over them, which takes a moment and shows how far there is to go. Among them #2a251d appears about twenty times and #2a251b about six: two dark greys 2/255 apart in the blue channel, indistinguishable to the eye, and code that has to remember which one goes where. That is how a grey scale gets away from you, one new page at a time, each author picking the grey that looked best to them."
+    },
+    {
+      "title": "One hue, one ladder of steps",
+      "body": "Two kinds of multi-step scale are not the same thing and they need different handling. Steps in a state colour carry meaning: primary 500 as the default, 600 on hover, 700 when pressed, and the user can feel the level change. Steps left over from history carry none. Eight shades of one hue usually means eight pages chose separately at eight different times, and side by side they read as if they signalled different states. The way to tell them apart is whether the values sit on one ladder: #2060c0 next to #1f5fbf, less than 2 apart, is drift, while #1f5fbf with #17477f and #2e78e0, stepping evenly in lightness, could be a designed scale."
+    },
+    {
+      "title": "Recheck contrast after the clean-up",
+      "body": "The clean-up itself creates new failures. The usual run: four different mid-greys become one light grey, the page does look cleaner, and that grey on the off-white ground #f7f4ee comes to 2.7 to 1, so setting body text in it quietly turns a paragraph into background texture. Nothing errors and nothing warns; somebody eventually says the text is hard to read, long after the list was closed. So compute before and after: 4.5 to 1 for body text and 3 to 1 for large type are the floors WCAG 2.1 sets out in 1.4.3. Work out the five most common pairs, body, secondary text, links, placeholder and button label, each against its own ground, and five passes mean no screen that reads clean and cannot be read."
+    }
+  ],
+  "flow": {
+    "title": "Keep the count under control",
+    "steps": [
+      {
+        "label": "Grey first",
+        "caption": "Text, borders and backgrounds all come out of the grey scale."
+      },
+      {
+        "label": "One or two steps of primary",
+        "caption": "A default and a hover is enough."
+      },
+      {
+        "label": "Two state colours",
+        "caption": "Success and failure; the rest do not earn a slot."
+      },
+      {
+        "label": "One job per colour",
+        "caption": "A value is only allowed where it was meant to go."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which colours should be unified first when tightening a palette?",
+    "options": [
+      "The neutral greys, which carry most of the interface",
+      "The brand primary",
+      "The illustration colours"
+    ],
+    "answer": 0,
+    "explain": "Greys carry the great majority of text, borders and backgrounds, so as long as they disagree the page looks dirty at first glance, whatever happens to the rest. The brand primary fails on reach: it usually appears only on buttons and links, a handful of places, and five variants of it would still be five small inconsistencies. Illustration colours fail on belonging: an illustration has its own palette and is meant to hold many colours, so starting there fixes the part with the least effect on readability and leaves the greys disagreeing underneath."
+  }
+}

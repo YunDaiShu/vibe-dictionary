@@ -1,0 +1,56 @@
+{
+  "slug": "custom-component",
+  "question": "The same product card shows up on three pages. Do I really have to paste it three times?",
+  "definition": "A custom component packages one piece of interface together with its styles and logic, so any page can reference it.",
+  "example": "The product card appears on the home page, in search results and on the favourites page. Copied three times, one corner radius change becomes three edits; miss the second and two radii coexist on the same screen. Worse, one copy gains a sold-out badge and the other two never show it. Built as a component, all three reference one file with one set of styles and one set of logic, taking their content in as parameters. Change it once and all three move together.",
+  "summary": "A component is one file referenced from many places: a few parameters in, one or two events out, styles that stay inside by default, and a single edit that reaches every user of it.",
+  "prompts": {
+    "vague": "I need this card on three pages. Copying it across is the quickest route, is it not?",
+    "precise": "Goal: turn the product card into one custom component used by the home, search and favourites pages. Boundaries: move that block only, leave the rest of the three pages alone; expose a title, an image and a price plus one small event; nothing else. Acceptance: the card looks identical in all three places; changing the corner radius inside the component changes all three; a missing product adds a sold-out line to that card without disturbing the other two."
+  },
+  "points": [
+    {
+      "title": "Count the cost of the copies",
+      "body": "Copying is fast the first time and expensive from the third edit onward: change one place, miss another, and two versions of the same block now live side by side. A component settles that bill once and afterwards every change happens in a single file. The rule of thumb is blunt enough to be useful: the same block appearing more than twice in a project has earned the extraction, and waiting for the fourth copy only makes the first merge harder."
+    },
+    {
+      "title": "Open only the ports you need",
+      "body": "A component that exposes all of its internal data lets anyone outside reshape it, and reuse turns into mutual interference: two callers pull the same field in different directions and neither can change it safely. The usual shape is a few parameters for input and one or two events for output, with everything else locked inside. Fewer ports make later changes cheaper, because every port is a promise you have to keep or negotiate."
+    },
+    {
+      "title": "Styles stay inside by default",
+      "body": "A component's styles apply within that component, which is protection and trap in one property. Protection, because nothing leaks into the page and the card cannot be broken from a distance. Trap, because a rule written on the page and aimed at an element inside the component quietly does nothing, and people spend an hour discovering that. Either leave a parameter that changes the appearance on purpose, or open that layer of isolation deliberately; guessing at it is the slow path."
+    }
+  ],
+  "flow": {
+    "title": "One piece of interface, three callers",
+    "steps": [
+      {
+        "label": "Pack it once",
+        "caption": "Structure, styles and logic go into a folder of their own."
+      },
+      {
+        "label": "Expose a few parameters",
+        "caption": "A title, an image and a price; the rest stays private."
+      },
+      {
+        "label": "Reference it three times",
+        "caption": "Same file, different data handed in by each page."
+      },
+      {
+        "label": "Edit once, everywhere follows",
+        "caption": "Styles do not leak out and the change does not spill over."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What does turning the product card into a custom component buy you directly?",
+    "options": [
+      "Three pages share one structure, one style and one piece of logic, so one edit changes all three",
+      "Pages load noticeably faster",
+      "You stop having to write styles at all"
+    ],
+    "answer": 0,
+    "explain": "The value is reuse and consistency: three callers reference a single file, so a change happens in one place and two versions of the card never coexist. Loading speed is not what a component changes, since the rendering work is much the same whether the markup came from three copies or from one definition. And the styles still have to be written, just once instead of three times, which is a saving in maintenance rather than a saving in work."
+  }
+}

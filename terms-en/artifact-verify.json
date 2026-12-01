@@ -1,0 +1,56 @@
+{
+  "slug": "artifact-verify",
+  "question": "How do I know the files I built are the ones that actually went live, unchanged and all present?",
+  "definition": "Artifact verification compares the deployed files against a manifest before release, so a missing upload or an edited file stops the deploy.",
+  "example": "One line of CSS, body{color:#333}, hashes to ADnxWA0hjJ80HWpqHw/1aR/9/NrD9gVoS8XXJyysyzQ= in sha256 once the trailing newline is counted. Change the colour to #334 and the same file hashes to ewEQCkn9X2ZxHajaadmWh4M//fXv1Aia3Z7iOWBvbb4=. The two outputs have nothing in common, and neither can be guessed from the other.",
+  "summary": "A manifest of path, algorithm and digest lets you prove after deploying that each file arrived byte for byte; it proves the artifact is the one you built, not that the build was right.",
+  "prompts": {
+    "vague": "We forgot to upload one CSS file once and the whole page came out unstyled. How could we have caught that before release?",
+    "precise": "Goal: confirm before deployment that the artifact is complete and untouched. Boundaries: one extra check layer only; do not change how the build works; a failure has to block the release. Acceptance: say where the manifest comes from and what it records; give the command that compares; show the check failing when one file is deleted."
+  },
+  "points": [
+    {
+      "title": "The manifest needs a digest",
+      "body": "What goes into the manifest decides which mistakes it can catch. Names and sizes catch a file that never arrived, and nothing else: replace app.d4e5f6.css with a version of itself that lost one rule and the name is identical, while the byte count may well be identical too. A content digest changes when a single character changes, which is the whole point of the pair of hashes above. Store path, algorithm and base64 value per file, keep the algorithm as its own field so moving from sha256 to sha384 later does not reshape the file, and generate the manifest once, right after the artifact is written and before anyone can touch it."
+    },
+    {
+      "title": "Verify twice, after the upload as well",
+      "body": "The two checks catch different accidents. Locally, before deploying, recompute each digest and compare it against the manifest: a missing file, an extra file or a wrong value each stop the pipeline, and this is the check that catches uploading the wrong thing. After deploying, pull the files back from the CDN or the object store, hash them again and compare, because that is where in-transit damage shows up: a chunked upload that dropped part of a file, a CDN re-compressing what it serves, someone dropping a hand-edited file into the bucket through the console. The browser can run the same idea for you: give a script tag an integrity attribute holding a sha384 digest and it refuses to execute a file whose bytes do not match, provided crossorigin is set, since a cross-origin script whose contents cannot be read cannot be verified at all."
+    },
+    {
+      "title": "Trace the release back to a build",
+      "body": "Tracing needs an identifier someone can look up later, and the cheapest one is the version plus digest already in the filenames, backed by a release record such as 2026-11-22 · 4d9a37d · 12 files. The failure this prevents is specific: something is wrong in production, so someone rolls back by rebuilding the previous commit and uploading it. It looks like a return to the old version, but every digest is new, the manifest no longer matches, the CDN fills up with a second set of cold files, and the question of which build is actually live still has no answer. A real rollback finds the previous manifest, uploads that exact set of files and runs the remote check again: no rebuild, and the difference is precisely whether the digests change."
+    }
+  ],
+  "flow": {
+    "title": "The check before a release",
+    "steps": [
+      {
+        "label": "Build writes the manifest",
+        "caption": "Name, size and digest recorded for every file."
+      },
+      {
+        "label": "Deploy uploads it",
+        "caption": "Exactly the files the manifest lists, nothing added by hand."
+      },
+      {
+        "label": "Compare item by item",
+        "caption": "Remote files against the manifest, one line each."
+      },
+      {
+        "label": "Record the version",
+        "caption": "So a later incident can be pinned to this build."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which field in the manifest does the most work?",
+    "options": [
+      "The content digest of each file",
+      "The total number of files",
+      "How long the build took"
+    ],
+    "answer": 0,
+    "explain": "Only a content digest can show that the file on the server is the same file the build produced, because it is computed from the bytes rather than typed by anyone. A file count fails in one direction only: it notices a missing upload, and stays silent when the count is right and one of those files was replaced by a different file of the same name, which is the most common kind of hand edit. Build duration is a pipeline metric with no bearing on the artifact at all, so a slow build says the machine was busy, not that a file changed. The field people forget is the algorithm, and without it a later switch from sha256 to sha384 leaves two kinds of values that look alike."
+  }
+}

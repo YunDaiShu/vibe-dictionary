@@ -1,0 +1,56 @@
+{
+  "slug": "transaction",
+  "question": "The money left my account but never arrived in the other one. Where does the money sit while that happens?",
+  "definition": "A transaction makes several database writes succeed together, or roll back together.",
+  "example": "The debit and the credit are two statements inside one transaction. If the second one throws, neither takes effect: the first is undone and the balance is exactly what it was before anyone tried.",
+  "summary": "A group of database operations tied together, any of which failing takes the whole group back out. The group is the whole guarantee, so anything outside the connection is outside the promise.",
+  "prompts": {
+    "vague": "Our transfers sometimes take the money out and the other side never receives it. Are we missing a transaction somewhere?",
+    "precise": "Goal: put two writes that must live or die together into one transaction. Boundaries: only this transfer path; no schema changes; a failure must roll back without leaving dirt. Acceptance: where the transaction starts and ends; both sides returning to their original values when the middle throws; what the isolation level does to concurrency."
+  },
+  "points": [
+    {
+      "title": "A group, not a pile",
+      "body": "Only writes that have to live or die together belong in the same transaction, which usually means a group much smaller than the one people reach for. BEGIN; UPDATE ...; UPDATE ...; COMMIT; is the whole shape, and the lock on those rows is held from the first update until the commit, so everything added to the group extends the time other writers wait. A transaction that pauses in the middle to call an external service holds the lock for as long as that call takes, and under load that turns one slow dependency into a queue. The useful question is what invariant must hold between the two writes; whatever does not bear on that invariant goes after the commit."
+    },
+    {
+      "title": "Rollback does not reach outside",
+      "body": "An email already sent and a payment already taken at a third party are not undoing themselves because a database transaction rolled back. Those actions need either a place after the commit, or a record written inside the transaction that a worker picks up and sends once the commit is durable. The first is simpler and loses the work if the process dies between commit and send; the second costs a table and can be replayed. The deciding question is one sentence long: can this action be taken back? If it cannot, it does not belong in the middle of a transaction, because the transaction can only promise things that the database itself can drop."
+    },
+    {
+      "title": "Isolation is a trade-off, not a dial",
+      "body": "Higher isolation means more safety and less concurrency, and there is no universally right setting. Read committed is enough for most business paths, because each statement sees data committed before it started and that covers the usual read-then-write logic. Serializable is the right answer for account balances and for anything that must not see two writers interleave, and it is the wrong answer for a list page that would then spend its time retrying conflicts instead of serving requests. Once a level is raised, the number to watch is the retry count, because a rising retry count is concurrency blocking itself rather than a bug in the query."
+    }
+  ],
+  "flow": {
+    "title": "Four moments in one transaction",
+    "steps": [
+      {
+        "label": "Begin",
+        "caption": "Everything after this point joins the same batch."
+      },
+      {
+        "label": "Debit",
+        "caption": "One account drops by 100, and no other connection can see it yet."
+      },
+      {
+        "label": "Fail",
+        "caption": "The credit throws, so the whole batch goes back out."
+      },
+      {
+        "label": "Commit",
+        "caption": "Only when both succeed do the changes become visible to everyone."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these can a rollback actually undo?",
+    "options": [
+      "An UPDATE that already ran inside the same transaction",
+      "An email that has already been sent",
+      "A third-party payment that has already been charged"
+    ],
+    "answer": 0,
+    "explain": "An email that has been sent has left the database, and a rollback has no reach into the mail server, which is why that action needs a compensation path or a place after the commit. A charged payment is the same story one step further out: the third party has its own state, the transaction boundary stops at its own connection, and no isolation level extends it. The UPDATE inside the transaction is the one thing the database is holding: it has not been made visible to anyone else yet, so dropping it costs nothing and leaves no trace, which is exactly the guarantee the transaction is offering."
+  }
+}

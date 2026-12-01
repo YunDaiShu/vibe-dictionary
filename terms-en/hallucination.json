@@ -1,0 +1,56 @@
+{
+  "slug": "hallucination",
+  "question": "The function name and the arguments it gave me do not exist anywhere I search. How does it produce them so confidently?",
+  "definition": "A hallucination is content that looks plausible and does not exist, delivered with the same certainty as everything else.",
+  "example": "Ask for a function name from a library and it can invent one that reads exactly as it should: right shape, right argument names, right version number.",
+  "summary": "It invented a function name that does not exist and said it with full confidence. Ask for material instead of a topic, ask for the parts without a source to be marked, and check the answer yourself.",
+  "prompts": {
+    "vague": "The code it gives me keeps calling functions that do not exist, and I end up checking every line online. How do I make it invent less?",
+    "precise": "Goal: turn a question that invites invention into one that has material to stand on. Boundaries: keep the model, change only how the question is asked, and include the verification step. Acceptance: which questions invite invention; a prompt that asks it to mark what it cannot source; one verification pass written out."
+  },
+  "points": [
+    {
+      "title": "The more specific, the more dangerous",
+      "body": "Function names, argument lists, version numbers and links are where invention concentrates, and they are also where it does the most damage, because a specific name is checkable and therefore believed. A wrong explanation of a concept usually collapses on reading; a wrong function name survives right up to the moment somebody runs it. That asymmetry is worth remembering when choosing what to ask: the question that invites a list of exact identifiers is the question most likely to be answered by a list that looks exact."
+    },
+    {
+      "title": "Hand it material, not a topic",
+      "body": "Paste the documentation or the error log and confine the answer to what is in front of it, which is far more reliable than an open question about what exists. The working phrasing is short: answer from the document below, and mark anything it does not cover as not stated. The invented parts do not disappear because the model became careful, they disappear because the space they used to fill has been occupied by text it can read. That is a change in the question, not in the model."
+    },
+    {
+      "title": "Ask it to mark what it cannot source",
+      "body": "Say plainly that parts without a source should be flagged separately, and the answer splits in two: claims that point at something, and claims that do not. What comes back in the second half is the shortlist to check, which is a much better use of your attention than reading the whole thing again with suspicion. In practice a handful of lines get marked on the first attempt, and they are usually the ones you would have wanted to check anyway. Anything flagged deserves a search or a run, not a second opinion from the same model."
+    }
+  ],
+  "flow": {
+    "title": "The same question, asked two ways",
+    "steps": [
+      {
+        "label": "Ask what functions exist",
+        "caption": "With nothing to read, the model fills the list from memory and invents."
+      },
+      {
+        "label": "Ask according to this document",
+        "caption": "Paste the docs and confine the answer to what they contain."
+      },
+      {
+        "label": "Require a source",
+        "caption": "Whatever cannot be pointed at gets marked as uncertain instead."
+      },
+      {
+        "label": "Check it yourself",
+        "caption": "Run it or search it; one execution beats ten paragraphs of explanation."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which question invites invention most?",
+    "options": [
+      "Name every API and argument this library provides",
+      "Summarise the document pasted below",
+      "Explain this error message in plain words"
+    ],
+    "answer": 0,
+    "explain": "A summary of a pasted document has its material in the context, so the answer is bounded by text that is right there and checking it is a matter of reading two things side by side. Explaining an existing error message is bounded the same way, since the input is fixed and the output can be judged against it. The list question is different in kind: it demands a large number of exact identifiers that are nowhere in the context, and that is precisely the gap a model fills from memory in the shape of names that look right."
+  }
+}

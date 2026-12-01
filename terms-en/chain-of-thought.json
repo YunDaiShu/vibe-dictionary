@@ -1,0 +1,56 @@
+{
+  "slug": "chain-of-thought",
+  "question": "It gets the arithmetic wrong when I ask for the answer straight, yet the same sum comes out right when I tell it to work through the steps. Why?",
+  "definition": "Chain of thought has the model write the intermediate results before the conclusion, spreading the work over many tokens instead of one.",
+  "example": "A case holds 24 bottles of 550 millilitres, 8 cases fill a truck, and there are 3 trucks. Asked for the number alone, it may offer something like 3168, which reads plausibly. Asked to write 24 x 550 = 13200 millilitres per case, then x 8 = 105600 per truck, then x 3 = 316800 millilitres, or 316.8 litres, any slip stops on the line where it happens. You can point at that line; against one wrong total you can only guess where it went wrong.",
+  "summary": "Chain of thought turns one jump into a few steps: intermediate results first, conclusion last, so a mistake stops on a line instead of hiding inside the answer. It is not a general speed-up. On a task with no steps to walk, it only makes the output longer.",
+  "prompts": {
+    "vague": "It keeps handing me wrong answers on maths questions. Is there something I can say to make it get them right?",
+    "precise": "Goal: explain when chain of thought is worth its cost and when it is not. Boundaries: change only this prompt, not the model, and keep the output length controlled. Acceptance: a phrasing that asks for the steps; a note on which tasks do not need them; a comparison of accuracy with and without the steps."
+  },
+  "points": [
+    {
+      "title": "Steps first, then the conclusion",
+      "body": "This is not folklore, and the gap has a citable source. Wei et al. 2022 (arXiv:2201.11903) ran GSM8K grade-school maths with the same PaLM 540B and the same 8 examples: asked for the answer alone it scored 17.9%, and with the solution steps written into the examples it scored 56.9% (Table 2 of the paper). The three-fold gap comes from one thing. An autoregressive model emits one token at a time, so squeezing the conclusion onto the first token leaves it nowhere to put the intermediate work; writing the steps spreads that work over dozens of tokens. A reproducible side note: sample five answers to the same problem and take the majority vote (self-consistency, arXiv:2203.11171) and GSM8K goes from 56.5% to 74.4%."
+    },
+    {
+      "title": "Simple tasks do not need it",
+      "body": "Small and large models move in opposite directions under the same prompt. In the same set of experiments, models around 8B parameters did worse with chain of thought than without, and the gain only shows up at much larger sizes, a behaviour the paper calls an ability that emerges with scale. The reason is unglamorous: the intermediate steps a small model writes are themselves wrong, and wrong steps push the answer further off than a direct guess. So adding a line asking it to think step by step is not a universal switch either. Checking a spelling, rewriting one sentence, pulling a date out of a paragraph: none of those has a chain to walk, and the steps only make the output two or three times longer while latency and cost climb with it. The test is crude and it works: take 20 real requests, run them twice, compare accuracy and total tokens. If nothing moves, take the steps back out."
+    },
+    {
+      "title": "The reasoning can be invented too",
+      "body": "A tidy-looking derivation is not a correct one, and the failure has a recognisable shape: a digit changes quietly in the middle, a unit drops out on the way, or the conclusion no longer matches the last line of arithmetic. One check catches all three, and there is only one: copy those lines out and do the sum yourself, with node -e in a terminal rather than in your head. For the drinks example above, 13200 x 8 x 3 takes two seconds and either matches the number it printed or proves one of the middle lines was made up. That is what the steps buy: the error lands on a line you can inspect, instead of inside a total you cannot take apart."
+    }
+  ],
+  "flow": {
+    "title": "Answering in one jump, and answering in steps",
+    "steps": [
+      {
+        "label": "Ask for the answer alone",
+        "caption": "One step produces the total, and there is no way to see which part went wrong."
+      },
+      {
+        "label": "List what is given",
+        "caption": "Write the known quantities and the unknown one down before any arithmetic starts."
+      },
+      {
+        "label": "Derive step by step",
+        "caption": "Each line can be checked on its own, which is the whole point of writing it out."
+      },
+      {
+        "label": "State the conclusion",
+        "caption": "Keep the answer apart from the derivation so the two can be compared."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which kind of task is worth paying for chain-of-thought tokens?",
+    "options": [
+      "A calculation that has to be done in several dependent steps",
+      "Checking how a word is spelled",
+      "Rewriting one sentence of marketing copy"
+    ],
+    "answer": 0,
+    "explain": "Checking a spelling is the wrong shape for this: there are no intermediate steps to unfold, because the answer is either in the vocabulary or it is not, and three paragraphs of derivation before it add latency and nothing else. Rewriting one sentence fails for the same reason, being a single transformation rather than a chain of dependent results. What chain of thought actually needs is a task that can be cut into small steps where each depends on the one before, such as a multi-step sum, a set of conditions checked in order, or a cross-paragraph audit. Then every intermediate result can be inspected on its own, and what you get back is not a higher score by itself but a visible place for the mistake to stop."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "churn",
+  "question": "Someone used it for two months and then just stopped coming. What happened?",
+  "definition": "Churn is a user stopping use, usually judged by not coming back inside a defined window.",
+  "example": "Take the same 1,000 users: 310 of them count as churned on a 7-day window, 120 on a 30-day window. Both numbers are correct, but one is monthly churn and the other is quarterly, and putting them on the same trend chart produces opposite conclusions. So the definition is fixed before anyone looks at a number: 30 days without a visit counts as churn, and the denominator is users active at the start of the month.",
+  "summary": "Churn is not a moment, it is a stretch of time that runs from coming less often to not coming at all. It has to be pinned down first, how many days and who the denominator is, before reducing it means anything.",
+  "prompts": {
+    "vague": "We lose eight percent a month and have no idea how people leave. What can we do?",
+    "precise": "Goal: fix the churn definition and find what the high-churn group has in common. Boundaries: one channel only; no product changes; descriptive analysis first. Acceptance: state the rule for calling someone churned; give three segments worth comparing; point out where an intervention could land early."
+  },
+  "points": [
+    {
+      "title": "Pin the definition first",
+      "body": "The definition moves the answer more than most people expect. On the same users, a 7-day rule reports 31% and a 30-day rule reports 12%. Both are right in their own terms and they do not measure the same thing: one calls a regular visitor who comes every three weeks churned, the other is barely a monthly rate. The denominator needs pinning just as firmly. Start-of-month active, end-of-month active and average active during the period come out several points apart, because users are leaving, end-of-month active is naturally the smallest of the three, and using it makes churn look systematically low. What goes into the document is one full sentence: who the denominator is, how long the window is, and which table and field decide it."
+    },
+    {
+      "title": "The first week decides the rest",
+      "body": "The reciprocal of monthly churn is the average lifetime, and the conversion is done on the spot: 5% a month is 1/0.05 = 20 months, while 4% a month is 25 months, and at an unchanged price per user that is 25% more value per customer. One percentage point sounds like very little and lands as that number. Annualise it while the arithmetic is out: 1 - 0.95^12 comes to roughly 0.46, so 5% monthly churn in an annual report reads as losing nearly half the users in a year, the same fact with a different denominator. Both lines take a second to check in node -e, which settles more than an argument over whether 5% is high."
+    },
+    {
+      "title": "A precursor beats a result",
+      "body": "Whether a precursor is worth anything depends on how many days ahead of the churn it shows. Take a group that has already churned and look at their weekly active counts 14 days before they left, then take a group that did not churn in the same period as a control. If the two separate on the median, one down to 1 and the other still at 5, the signal can drive an early warning. If the distributions overlap heavily it is a story told afterwards, and it should not be the basis for an intervention. That test has to run on historical data, never on memory: the people who seemed to be around less lately and the people who actually leave are often not the same people."
+    }
+  ],
+  "flow": {
+    "title": "How churn gets defined, and caught early",
+    "steps": [
+      {
+        "label": "Fix the window",
+        "caption": "How many days without a visit counts, written down first."
+      },
+      {
+        "label": "Compare segments",
+        "caption": "By source, by first-week behaviour, by plan."
+      },
+      {
+        "label": "Find the precursor",
+        "caption": "Usage frequency usually drops before the exit."
+      },
+      {
+        "label": "Intervene early",
+        "caption": "Before they leave, not after."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "When is the most effective moment to intervene against churn?",
+    "options": [
+      "When how often someone uses it starts to drop",
+      "Once 30 days have passed with no visit",
+      "On the day the person signs up"
+    ],
+    "answer": 0,
+    "explain": "30 days with no visit is too late: by that day the definition already has them gone, and all that is left is a win-back, which converts an order of magnitude worse than normal activation and costs money on top. The sign-up day is too early: the person has had one experience, has not formed a habit, and no behaviour yet says whether they will stay, so the only intervention available is a discount, which amounts to cutting the price for every new user. Churn is a process rather than a moment, and a falling frequency is the earliest signal on that path that can actually be observed, at a point when the person is still there and a reminder or a piece of guidance still has a chance."
+  }
+}

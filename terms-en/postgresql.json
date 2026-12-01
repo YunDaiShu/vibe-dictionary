@@ -1,0 +1,56 @@
+{
+  "slug": "postgresql",
+  "question": "We need strict consistency and we still want to query JSON documents. Why does everyone point at PostgreSQL?",
+  "definition": "PostgreSQL is an open-source relational database with real transactions, JSON storage and a large extension ecosystem.",
+  "example": "Orders go into tables protected by transactions, while product attributes live in JSONB in the same row and stay queryable. Full-text search and geographic queries are built in rather than bolted on. Once large tables are partitioned, the slow query log is on and a connection pool sits in front, the same engine carries a read-heavy dashboard as well, with a cache tier above it.",
+  "summary": "Transactions are the headline, JSONB lets structured and flexible data share a row, and the extension catalogue covers search, geography and time series. It is the first candidate wherever consistency cannot be negotiated.",
+  "prompts": {
+    "vague": "Help me pick a database.",
+    "precise": "Goal: argue whether PostgreSQL fits a given workload. Boundaries: selection only; no instance is provisioned; no migration plan. Acceptance: what transactions and constraints guarantee; where JSON storage applies; which extensions matter; the cases where it is the wrong choice; a conclusion with reasons."
+  },
+  "points": [
+    {
+      "title": "Transactions are the headline",
+      "body": "An order and its payment must move together, and that is the case the database was chosen for. A multi-table update either commits as a whole or rolls back leaving no half-written state, so the failure mode where money left one table and never arrived in the other simply does not occur inside the transaction. Reading never blocks writing and writing never blocks reading, because the engine hands each statement a snapshot instead of taking read locks, and it keeps that guarantee even at the strictest isolation level. That is what lets a dashboard query run while orders are being inserted, without either side waiting for the other."
+    },
+    {
+      "title": "JSONB shares the row with columns",
+      "body": "The usual choice between a table and a document is a false one here, because the two live side by side: the fields every record has become columns with types and constraints, and the attributes that differ per product go into JSONB in the same row. The flexible half is not write-only either, since JSONB supports indexes, so a query that reaches inside a document can still be planned instead of scanning. Validation happens in the database, which moves the failure to the moment of writing rather than a fortnight later when a report finds the odd record. The result is one storage decision instead of two systems to keep in step."
+    },
+    {
+      "title": "One engine covers several needs",
+      "body": "Full-text search, geographic queries and time-series data all have mature options sitting on the same instance, and that changes the operations surface more than it changes features. Three needs met by one engine means one backup routine, one restore rehearsal, one upgrade path and one set of monitoring, which is the part of the choice that keeps paying after the launch. The cost is honest and worth saying out loud: a single engine doing three jobs will not beat a specialist on any one of them, and at very large scale the specialist wins. Below that line, the team's familiarity with one database is worth more than a marginal query speed advantage it will spend its evenings operating."
+    }
+  ],
+  "flow": {
+    "title": "Working through a selection decision",
+    "steps": [
+      {
+        "label": "Requirements",
+        "caption": "Write down what consistency the data actually needs."
+      },
+      {
+        "label": "Capabilities",
+        "caption": "Check transactions, constraints and extensions against that list."
+      },
+      {
+        "label": "Scenarios",
+        "caption": "Look at the mixed case: relational rows plus flexible attributes."
+      },
+      {
+        "label": "Conclusion",
+        "caption": "Record the decision and the reasons, so it is not reopened monthly."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the core reason to choose PostgreSQL for order data?",
+    "options": [
+      "ACID transactions make a multi-table update all-or-nothing",
+      "It is free, open source and has an active community",
+      "It can store JSON fields"
+    ],
+    "answer": 0,
+    "explain": "Being free and having a community are true and are also true of several alternatives, so neither separates one candidate from another on this workload. JSON storage is a genuine feature and still not the reason, because a document alone cannot guarantee that the debit and the credit both happen; a store that accepts JSON without transactions leaves the same gap. What the order case cannot do without is a transaction that commits or rolls back as one unit with the constraints still holding, and that is the requirement the choice has to be argued from."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "radius",
+  "question": "Some interfaces have corners that feel comfortable and others look like a sticker pressed on. What makes the difference?",
+  "definition": "Radius is the curve on the four corners of a control, and it holds together when it comes from one fixed set of steps.",
+  "example": "An 8px button, a 12px card, an 18px overlay, and 999px only where the shape is a pill. This site runs on exactly those four values, the three tokens plus one pill, and a guard script scans the CSS: a hand-written 13px fails the build.",
+  "summary": "A radius scale only makes sense inside one visual system, and it is tied to the size of the thing it wraps. Change the scheme and you take the radius from that scheme's own sample; copy the 18px of a large card onto a filter chip 24px high and the arc eats a slice out of each side until the label looks pressed against the edge.",
+  "prompts": {
+    "vague": "I hand out 4, 8 and 12 as I go and the result looks uneven. What is the rule for radius?",
+    "precise": "Goal: pull the radii down to three steps and say what maps to what. Boundaries: radius only, no change to sizes or spacing, no design system library, keep the current direction. Acceptance: the three values and their jobs; no more than three radii on the site; a before and after screenshot to judge whether it is more even."
+  },
+  "points": [
+    {
+      "title": "The steps follow the size",
+      "body": "The check is mechanical: pull every border-radius value out of the stylesheets and de-duplicate. What should be left is four, three tiers and a pill. This site sits at roughly two hundred uses of --r-1, about eighty of --r-2, a dozen of --r-3 and over a hundred of 999px, plus a few dozen 50% on dots and avatars, and tools/check.mjs scans assets/*.css so a hand-written 13px fails the build. The value of that constraint shows up six months later: nobody remembers why it was 10px, nobody can say what a fourth tier is for, and every new page quietly invents one."
+    },
+    {
+      "title": "A nested corner keeps the difference",
+      "body": "There is a relation you can work out. With padding p, the inner radius wants to be the outer radius minus p, which puts both arcs on the same centre. An 18px outer with 6px of padding wants 12px inside; copy the 18 straight through and the four arcs are no longer evenly spaced, so the corner reads tighter than the middle without anyone being able to say why. The case that shows it worst is a large card holding a small button: 18px outside, 8px inside, only 4px of padding, and the inner arc runs up against the outer one so that patch of space looks narrower than the rest. Go the other way, 18 outside and 4 inside with 6px of gap, and a ring of square corner is left over, like a sticker applied slightly off."
+    },
+    {
+      "title": "Do not go past half the height",
+      "body": "Past half the height the four arcs can no longer meet. A 32px-high button given 16px comes out a pill, because the arcs join on a straight edge. Give the same button 18px and the browser scales it down to the smallest radius, so two different values render as one shape and the 18px you wrote never took effect. The 50% version fails the same way: a 64 by 48 avatar given border-radius: 50% is an ellipse rather than a circle, because the percentage is worked out against width and height separately, so equal sides are what make a circle. One more common miss is overflow: hidden on a rounded container wrapped around square-cornered children, where a child that overflows is cut on a hard, un-antialiased edge that reads as a jagged outline."
+    }
+  ],
+  "flow": {
+    "title": "Three tiers cover the whole site",
+    "steps": [
+      {
+        "label": "Small tier",
+        "caption": "Buttons, chips and inputs, the small controls."
+      },
+      {
+        "label": "Middle tier",
+        "caption": "Cards and panels, the medium containers."
+      },
+      {
+        "label": "Large tier",
+        "caption": "Overlays and drawers, the large floating surfaces."
+      },
+      {
+        "label": "Four values at once",
+        "caption": "4, 8, 12 and 16 in one screen and attention goes to the corners."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A button stands 32px high. Which radius suits it?",
+    "options": [
+      "About 6px",
+      "16px, which turns it into a pill",
+      "0px"
+    ],
+    "answer": 0,
+    "explain": "At 32px high, 6px is about a fifth of the height: the corner is visible and the outline is unchanged, which is the proportion a small control wants. The 16px answer makes a pill out of it, with the radius equal to half the height and the four arcs meeting on a straight edge, and the button then shares no corner language with the input and the chip beside it, so it reads as a different kind of component; a pill is a legitimate shape, but it is its own form and it has to be used everywhere or nowhere. The 0px answer fails in the other direction: square corners look unfinished on any page that rounds everything else, and with no arc the boundary against the neighbouring element is down to colour alone, so two containers of similar tone lose the edge of the clickable area."
+  }
+}

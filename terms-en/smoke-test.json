@@ -1,0 +1,56 @@
+{
+  "slug": "smoke-test",
+  "question": "There is a ten-minute check before every release. What is that supposed to catch?",
+  "definition": "A smoke test walks a few core paths and nothing else, and it is not about coverage.",
+  "example": "Three runs before a release: the home page opens, search returns results, a term page renders. The whole thing is timed, and the static check over every page on the site takes 0.97 seconds on this machine while the browser walking those three paths adds twenty-odd seconds. That order of magnitude is what earns the name. It does not tell you whether the details are right; it answers a blunter question, is this build still usable, and one red stops the release there with the full regression left for the next day.",
+  "summary": "It proves the main paths still run, at a cost of minutes, and answers one question: can this version ship. What you get is a gate before release, not a coverage figure.",
+  "prompts": {
+    "vague": "Every release makes me nervous and the full suite takes an hour, so there is no time. Is there a faster way to check?",
+    "precise": "Goal: cut the pre-release check to under ten minutes, keeping only the three that matter. Boundaries: not a replacement for the full suite, no change to the product, a failure must block the release. Acceptance: the three paths and why they are the three; how they finish inside ten minutes."
+  },
+  "points": [
+    {
+      "title": "It answers pass or fail, nothing else",
+      "body": "Two verdicts, no middle state, which is why coverage has no business appearing in its report. The one hard number is how long it takes: 0.97 seconds for the static check across the site, twenty-odd seconds more for the browser to walk three paths, half a minute in total, short enough that people actually run it before each release. There is a crude way to check it was built right: roll the code back to the last working version and the smoke run should still be all green. If it goes red after a rollback, something that moves with the version has got inside, and it is no longer a smoke test."
+    },
+    {
+      "title": "Three is a filter, not a guess",
+      "body": "The filter is one condition: if this breaks, everything else stops meaning anything. What survives is the entrance, the search and the core content. On this site a home page that will not open means nothing is reachable, a broken search means no term can be found at all, and a term page that fails to render makes the first two pointless. A case about whether the RSS feed gets the timezone right fails that condition, so it belongs in the regression suite; move cases like it in and the run goes from half a minute to fifteen, after which it gets skipped."
+    },
+    {
+      "title": "It has to finish in ten minutes",
+      "body": "A suite grows on its own. The usual shape is three cases at three minutes, a bug ships, somebody adds a case so it cannot happen again, and six months later the run takes forty-one minutes. On release day there is no time, so it runs with --skip, and the run that got skipped happens to carry a wrong asset path, and the site is white for twenty minutes. The defence is a budget that fails the build rather than a case count: past ten minutes the build goes red and somebody has to decide whether the new case belongs in regression or gets deleted. A case count can be padded; a clock cannot."
+    }
+  ],
+  "flow": {
+    "title": "Ten minutes before a release",
+    "steps": [
+      {
+        "label": "Open the home page",
+        "caption": "Static content arrives, not a white screen."
+      },
+      {
+        "label": "Search once",
+        "caption": "Search works and a result opens."
+      },
+      {
+        "label": "Open a term page",
+        "caption": "Body, demo and quiz all render."
+      },
+      {
+        "label": "All green or no release",
+        "caption": "One failure stops it; nothing ships with a known problem."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Where does a smoke test belong?",
+    "options": [
+      "The last check before a release",
+      "In place of the full regression run",
+      "Line-by-line debugging while developing"
+    ],
+    "answer": 0,
+    "explain": "Standing in for the full regression fails on coverage: three paths prove the trunk is still attached, and they cannot prove that a branch changed correctly, so skipping the regression is reading three pages and calling it the book. Line-by-line debugging fails on timing and grain: a smoke run exercises the finished product from the outside and hands you no breakpoints, no variables and no stepping, which is what a unit test or a debugger is for. The minute before a release is where it stands up, because by then there is only one question left, whether this build can go out, and that is the one question it answers."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "artifact-cleanup",
+  "question": "The build output directory keeps growing, the same files in a dozen versions. What can we delete?",
+  "definition": "Artifact cleanup deletes expired build output under a retention policy, so storage does not swell and nobody deploys the wrong build.",
+  "example": "Keep the last ten builds plus whatever production is serving at this moment, and let a scheduled job delete everything older. Run the numbers once and the shape appears: an output directory gaining about 40 GB a month settles around 4 GB under that rule instead of filling the disk.",
+  "summary": "Retention is a rollback decision wearing a storage costume: enough versions to go back, never the one production is serving, and a log of what was deleted so the next incident has a trail.",
+  "prompts": {
+    "vague": "Our build output directory is about to fill the disk and nobody dares delete anything, because we are not sure what still matters.",
+    "precise": "Goal: settle on a retention policy someone can run without asking. Boundaries: one output directory; do not touch the build itself; first agree how many versions a rollback really needs. Acceptance: say how many versions to keep and why that number; give the trigger for automatic deletion; name what breaks when the wrong artifact is deleted."
+  },
+  "points": [
+    {
+      "title": "The number you keep is the rollback you have",
+      "body": "Keeping only the newest build looks tidy until the day something has to go back, and the previous package turns out to be gone. Then the fix happens in place, against production, with no escape hatch, and recovery time stretches from minutes to hours. Choosing ten is not a storage decision, it is an incident decision, and it should be made before the disk is full rather than during the outage."
+    },
+    {
+      "title": "The live build is never a candidate",
+      "body": "The rule has to name the deployed build explicitly, because an age-based sweep will happily delete the one that is serving traffic the moment it looks old enough. Losing the rollback target during a rollback is how a small release problem becomes an outage, and it also takes out any hot-fix path that assumed the old package was still downloadable."
+    },
+    {
+      "title": "Deleting has to be auditable",
+      "body": "Which versions went, when, and under which rule: those three fields are the only trail anyone has when a rollback fails at two in the morning. A cleanup job whose output is a single line saying it finished is indistinguishable from one that removed the wrong thing. Log per artifact, and keep the log longer than you keep the artifacts."
+    }
+  ],
+  "flow": {
+    "title": "An artifact from creation to deletion",
+    "steps": [
+      {
+        "label": "Every build writes one",
+        "caption": "A hash and a timestamp, so two builds are never confused."
+      },
+      {
+        "label": "Deployment points at one",
+        "caption": "Production serves exactly one of them at a time."
+      },
+      {
+        "label": "Policy keeps a set",
+        "caption": "The last however many, plus the one that is live."
+      },
+      {
+        "label": "A job removes the rest",
+        "caption": "Scheduled, with the live build excluded by name."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What must an automatic cleanup always exclude?",
+    "options": [
+      "The build production is currently serving",
+      "The largest artifacts",
+      "The oldest artifacts"
+    ],
+    "answer": 0,
+    "explain": "Cleanup exists to remove expired copies, and the one in use is by definition not expired: delete it and both the rollback and any hot update fail at the worst possible moment. The largest ones are not special, since a huge file from last night may still be the rollback target and size says nothing about whether it is needed. The oldest ones are exactly what a policy based on age is meant to remove, and excluding them leaves nothing for the job to do."
+  }
+}

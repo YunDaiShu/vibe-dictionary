@@ -1,0 +1,56 @@
+{
+  "slug": "css-container-query",
+  "question": "The same card is cramped in the sidebar and too roomy in the main column. Do I really have to fix that by screen width?",
+  "definition": "A container query styles a component by the width of its parent container instead of the width of the viewport.",
+  "example": "One order card: in a 280px sidebar the title wraps onto two lines and the amount is pushed down, move it into the 960px main column and there is room for two more columns of content. The viewport is 1440px the entire time, so a media query can only give one answer for both positions. The fix is container-type:inline-size on the wrapper, then @container (min-width: 480px) switching that section to a two-column layout. The same component stays single column in the sidebar, goes to two columns in the main area on its own, and there is one set of styles.",
+  "summary": "A component that has to look like two different things in two different containers needs the container as its reference, not the viewport. The question it settles is whether a set of styles is about position or about screen size; screen width merely tends to move at the same time.",
+  "prompts": {
+    "vague": "The same component behaves differently in different places and media queries cannot tell them apart. What do I do?",
+    "precise": "Goal: use container queries instead of media queries for component-level adaptation. Boundaries: one component only; no change to the overall layout; keep the old approach as a fallback. Acceptance: state how it differs from a media query; give a working declaration; state the fallback for a browser that does not support it."
+  },
+  "points": [
+    {
+      "title": "A media query cannot see position",
+      "body": "Cut a 1440px page in two and the comparison is immediate: a 280px sidebar on the left, a 960px main column on the right, one viewport number for both, and the width the card actually gets differs by a factor of 3.4. A media query reads the viewport, so two @media (min-width: ...) rules return exactly the same verdict in both positions, and the only move left is to write for one position and patch the other with overrides. A container query reads the nearest ancestor declared as a container, so the same two positions give 280 in one and 960 in the other. What changes is not the name of a function, it is which environment the question about the component belongs to."
+    },
+    {
+      "title": "The parent has to be declared",
+      "body": "There is a check that takes a minute: add container-type, reload, look at the height. A box with inline-size keeps its height and only its width becomes a reference; a box with size enters size containment, so the content stops contributing to the height, an auto-height card collapses to zero on the spot and the page comes up blank. That is the second way this goes wrong, after the one where nothing appears to happen at all. The other half is naming the container: an @container with no name matches the nearest container, so a grid container nested inside the card captures the query. Write the shorthand as container: card / inline-size, and @container card (min-width: 480px) will mean the layer you think it means."
+    },
+    {
+      "title": "Write the fallback",
+      "body": "By MDN's browser compatibility data, @container landed in Chrome 105, Safari 16.0 and Firefox 110, complete across the three in February 2023, so unsupported now only describes a version more than three years old. The fallback does not need two sets of styles: write the single-column layout as the default and wrap the two-column block in @supports (container-type: inline-size), and a browser that does not recognise the at-rule skips it and keeps the single column. Do it the other way round, two columns by default and the single column inside @supports not, and old browsers are handed a two-column layout squeezed until it breaks."
+    }
+  ],
+  "flow": {
+    "title": "From fitting the viewport to fitting the container",
+    "steps": [
+      {
+        "label": "Declare the container",
+        "caption": "The parent becomes the reference for the query."
+      },
+      {
+        "label": "The component follows the container",
+        "caption": "The same component behaves differently in different places."
+      },
+      {
+        "label": "Write the container query",
+        "caption": "The styles live inside @container."
+      },
+      {
+        "label": "Fall back when unsupported",
+        "caption": "Default styles, or a media query as the backstop."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the most essential difference between a container query and a media query?",
+    "options": [
+      "It adapts to the parent container width, so one component can look different in different places",
+      "Its syntax is shorter",
+      "It performs better"
+    ],
+    "answer": 0,
+    "explain": "The difference is the reference point, and neither shorter syntax nor better performance comes into it. Shorter syntax treats the characters as the substance, when both are one at-rule plus a condition and the container version needs an extra container-type declaration, so it is the longer of the two. Better performance has the direction wrong as well: container queries require the browser to establish size containment, which adds a constraint during layout, so the work goes up rather than down, and what it buys is a component that fits wherever it is placed, not more frames per second."
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "slug": "asset-fingerprint",
+  "question": "I changed the styles and users still see the old ones. Why does a hash in the filename fix that?",
+  "definition": "An asset fingerprint puts a content hash in the filename, so the address changes whenever the content does.",
+  "example": "A file named app.ADnxWA0h.css can be served with max-age=31536000, immutable and nobody has to think about it again. index.html cannot be served that way: it needs no-cache, so every visit asks the server once before using the copy it already has. The fingerprint is what makes a new address exist, the HTML is what makes anyone find it, and both halves have to be in place.",
+  "summary": "Hashed filenames let immutable assets be cached for a year while the entry document stays fresh; it only works for static assets, never for API responses, the HTML entry itself or anything carrying user state.",
+  "prompts": {
+    "vague": "We set a one-year cache on our CSS and now users do not see a redesign. How do we get both caching and updates?",
+    "precise": "Goal: static assets that cache for a long time and still change when their content changes. Boundaries: only the filename strategy changes; the directory layout stays as it is; the HTML entry is never cached. Acceptance: say what the hash is computed from; show the cache headers for the HTML and for assets side by side; demonstrate that editing one rule changes the asset filename."
+  },
+  "points": [
+    {
+      "title": "Hash the content, not the build",
+      "body": "The three hash flavours differ in one behaviour: does the name move when the content moves. A content hash, written contenthash in a bundler's config, renames a file only when that file's own bytes change, so editing a component does not touch the CSS; a single build-wide hash changes on every build, and one added comment invalidates the cache of the entire site; a timestamp is worse again, since building the same bytes twice produces two different names and the hit rate collapses to zero. The check costs one build: build twice with nothing edited in between and compare the filenames, which should be identical. If that fails, the rest of this entry cannot work at all."
+    },
+    {
+      "title": "The HTML entry must not be cached",
+      "body": "Verification takes two minutes: open the production page, open the network panel, disable the cache, reload, and read the Cache-Control on index.html. Seeing max-age=31536000 there means a new address can never reach the user, because that cached HTML still points at the old app.8c1f4a.css and the release you just shipped is not referenced by anything. What belongs there is no-cache: storing is allowed, asking before each use is required, and a hit comes back as a 304 for the price of one round trip. Do not overshoot into no-store, which forbids keeping the response at all and forces every page to download everything again."
+    },
+    {
+      "title": "Never move the asset directory",
+      "body": "A familiar accident: somebody tidies up by moving assets/js/ to static/js/. The filenames are unchanged, the hashes are unchanged, but every URL changed, so two things happen together. Old paths start returning 404, which shows up within the hour. New paths are completely cold on the CDN, so every request goes back to origin, and this one is the sneakier of the two: origin saturates, responses time out, users see blank screens and 502s. Move that directory only alongside a version prefix, or pre-warm the new paths before switching traffic to them."
+    }
+  ],
+  "flow": {
+    "title": "Content changes, so the address does",
+    "steps": [
+      {
+        "label": "Hash the bytes",
+        "caption": "Computed from the file's content, never from a timestamp."
+      },
+      {
+        "label": "Put it in the name",
+        "caption": "app.d4e5f6.css, with the digest doing the naming."
+      },
+      {
+        "label": "Cache for a year",
+        "caption": "Immutable is safe because this name can never change content."
+      },
+      {
+        "label": "Leave the HTML uncached",
+        "caption": "The entry document is what hands out the new addresses."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Once static assets carry a content hash in the name, what cache header do they deserve?",
+    "options": [
+      "A one-year strong cache",
+      "no-store",
+      "Five minutes"
+    ],
+    "answer": 0,
+    "explain": "New content means a new name, and an old name can only ever return old content, so a year of caching is safe and is the whole reason for hashing in the first place. no-store is the wrong direction: it stops the browser from keeping the response at all, which throws away every caching gain, forces a full download per page and makes the fingerprint pointless; no-store belongs to responses carrying user state that must never touch disk. Five minutes does not solve the underlying problem either, since during those minutes a user can still pair fresh HTML with stale CSS or the reverse, and a short max-age only shrinks the window that hashing exists to close."
+  }
+}

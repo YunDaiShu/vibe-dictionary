@@ -1,0 +1,56 @@
+{
+  "slug": "wx-request",
+  "question": "One tap here says the domain is not registered, and the same address works fine in my browser. Why?",
+  "definition": "wx.request is how a mini program asks its backend for data, and every address it can reach has to be registered in advance.",
+  "example": "Pulling a list to the bottom shows load more, which is one request behind the scenes: the page asks for /api/orders?page=2&size=10, the backend returns the next ten cards, and they are appended under the rows already on screen. The response carries a hasMore flag, so the list stops asking when that turns false rather than when a page happens to come back short. The hard difference from an ordinary web page is registration: a mini program may only call addresses that were declared in the platform's admin console beforehand, and anything else is blocked. That is why local debugging passes and the phone fails, with an error naming the domain whitelist. The code is fine; the address has not been allowed yet.",
+  "summary": "Every request leaves through a door that has to be registered first. Handle success, failure and timeout as three separate outcomes, and lock the button while a request is in flight.",
+  "prompts": {
+    "vague": "Let me add load more to this list. I can just fire a request whenever, right?",
+    "precise": "Goal: pulling past the end of the list fetches the next page and appends it. Boundaries: this one request only, no change to the page layout; the address must sit on a registered domain and must not be hard-coded inside the page. Acceptance: the last page reports that there is nothing more instead of spinning forever; a dropped network produces one readable message and a retry; two quick taps never send two requests."
+  },
+  "points": [
+    {
+      "title": "The address has to be allowed first",
+      "body": "A mini program cannot call whatever it likes the way a web page can, so the domain goes into the console before any code runs, and the address itself has to be HTTPS rather than a bare IP address. Working locally therefore proves nothing about the phone, which checks every call against the registered list. Changing the address, moving to a staging environment or adding an endpoint all come back to the same step, and skipping it produces the whitelist error rather than an obvious failure."
+    },
+    {
+      "title": "Three outcomes, all of them yours",
+      "body": "Success is one of three. A dead network, a backend that never answers and a response whose shape is not what you expected are all ordinary, and a handler that only has a success branch leaves the user watching a spinner until they give up while you get no error record at all. Write the failure branch first: it is the one that turns a silent hang into a sentence someone can act on."
+    },
+    {
+      "title": "Two taps, two requests",
+      "body": "A quick finger can fire the same button twice before the first response lands, and without a guard the list ends up with duplicate rows. Disable the button as the request leaves and enable it when the callback returns; two lines of code remove a bug that is otherwise very hard to reproduce. The same guard also protects any submit that would create an order or a payment."
+    }
+  ],
+  "flow": {
+    "title": "One load-more round trip",
+    "steps": [
+      {
+        "label": "Check the door is open",
+        "caption": "An unregistered domain cannot be called at all, and this step is where most first attempts fail."
+      },
+      {
+        "label": "Attach the parameters",
+        "caption": "Which page, how many per page, and whatever the backend needs to identify the user."
+      },
+      {
+        "label": "Wait for an answer",
+        "caption": "Success, failure and timeout are three different paths, all of them yours."
+      },
+      {
+        "label": "Append into the list",
+        "caption": "Ten new rows go under the old ones, rather than the whole page rendering again."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Everything works on the simulator, and the phone reports that the domain is not on the whitelist. What is the likely cause?",
+    "options": [
+      "That domain was never registered in the mini program console",
+      "The request was sent with GET instead of POST",
+      "The phone's network is slower than the desktop one"
+    ],
+    "answer": 0,
+    "explain": "The registration list is checked on a real device and the desktop tooling is usually more forgiving, which is exactly why the two environments disagree. A wrong method is not silent about it, since the server answers with a method error rather than a whitelist message, and the browser has no whitelist to complain about in the first place. A slow network changes how long the answer takes, never whether the address is permitted, so no amount of waiting turns that error into a response."
+  }
+}

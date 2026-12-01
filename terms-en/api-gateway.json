@@ -1,0 +1,56 @@
+{
+  "slug": "api-gateway",
+  "question": "All eight of our services implement their own auth, rate limiting and logging. Can that move into one place?",
+  "definition": "An API gateway is the single entry point for outside traffic, handling authentication, rate limiting and routing in one spot.",
+  "example": "A request reaches the gateway first. An invalid token gets 401 without any service being touched, a caller over its limit gets 429, the path decides which service receives the request, and the request ID and latency are recorded at that one door instead of in eight codebases.",
+  "summary": "All outside traffic arrives at a single door where auth, rate limiting and forwarding happen. The price is that when the door goes down the whole site goes with it, so the door has to survive on its own first.",
+  "prompts": {
+    "vague": "Every one of our eight services has its own copy of auth and rate limiting, so one change means editing eight places. Can it all go into one?",
+    "precise": "Goal: move auth, rate limiting and logging into the gateway so services only handle business logic. Boundaries: migrate auth and rate limiting first; no changes inside the services; a staged rollout path is required. Acceptance: which responsibilities belong in the gateway; the migration order; a demonstration that a bad token never reaches a service."
+  },
+  "points": [
+    {
+      "title": "Cross-cutting concerns only",
+      "body": "Auth, rate limiting and logging qualify because every service needs them and none of them is the reason the service exists. The test is duplication: the same token check written in three services is three places that can be forgotten, and the one that gets forgotten becomes the path that bypasses everything. Move it to the gateway and there is a single copy, a new service inherits it on day one, and the audit log finally has one format instead of three. Routing and request IDs come free with the same move, because the gateway already sees every request."
+    },
+    {
+      "title": "Do not push business logic in",
+      "body": "The gateway is a bad place for business rules, because the entry point is the one thing that cannot be replaced cheaply. There is a clean question for the boundary: if this rule changes, would the entry point for every service have to be redeployed? If yes, the rule belongs in the service. Whether a token is valid belongs in the gateway; whether a user may receive a refund does not, because the refund rule changes three times a week with the business, and each of those changes would then be a site-wide deploy where one mistake takes down every route rather than one."
+    },
+    {
+      "title": "It is the new single point of failure",
+      "body": "Everything behind the gateway now depends on it, which turns replication and health checking into part of the feature rather than an operational detail. The verification is concrete: kill one replica and confirm traffic lands normally on the rest, because if that produces a site-wide 502 then the replica count or the probe configuration was never right. Deploys deserve the same treatment, and a rolling restart has to keep at least one old replica serving, or the rollout becomes a planned outage measured in tens of seconds. Capacity headroom belongs in the same review, since the gateway now absorbs the peak of every service at once."
+    }
+  ],
+  "flow": {
+    "title": "What a request passes through",
+    "steps": [
+      {
+        "label": "Authenticate once",
+        "caption": "A bad token gets 401 here and never reaches business code."
+      },
+      {
+        "label": "Count against the limit",
+        "caption": "Per user or per IP, and a caller over the line gets 429."
+      },
+      {
+        "label": "Route",
+        "caption": "The path decides which service gets the request."
+      },
+      {
+        "label": "Log in one format",
+        "caption": "Request ID and latency are stamped at this single point."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which of these belongs inside the API gateway?",
+    "options": [
+      "Token validation and rate limiting",
+      "Order amount calculation",
+      "Database transactions"
+    ],
+    "answer": 0,
+    "explain": "Order amount calculation is a business rule that moves with promotions, so putting it in the gateway means every price change becomes a redeploy of the entry point that all routes depend on. A database transaction has to run on the side that holds the connection and the data, and the gateway is not inside any transaction, so involving it only blurs where the boundary is. Token validation and rate limiting are the opposite case: every service needs them, the logic is identical each time, and one copy at the door is both the shortest path and the one that cannot be forgotten in a new service."
+  }
+}

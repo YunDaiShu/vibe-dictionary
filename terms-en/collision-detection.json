@@ -1,0 +1,56 @@
+{
+  "slug": "collision-detection",
+  "question": "The bullet goes straight through the enemy on screen, so why does the game not count the hit?",
+  "definition": "Collision detection asks once per frame whether two things overlap, and fires a result when they do.",
+  "example": "The bullet and the enemy each have a position and a size. Every frame asks whether the two overlap; if they do, the enemy loses health and the bullet disappears. The trouble is that a bullet covers several pixels in one frame. Ask only at the end of the frame and a fast one skips clean over the enemy, which on screen reads as a pass-through with no effect. The repairs are plain: make the checked area a little larger than the drawing, or ask several times between the two positions. Nine out of ten of these reports come down to a checked area smaller than the sprite.",
+  "summary": "Collision detection answers one question per frame: did they meet. Match the checked area to the drawing, sieve before measuring, resolve a collision once, and fill in the gap for anything fast.",
+  "prompts": {
+    "vague": "Add the hit effect for me, so the enemy loses health when the bullet touches it.",
+    "precise": "Goal: the enemy loses health, the bullet disappears and one hit reaction plays when they meet. Boundaries: this single check only, with no change to level layout or movement, and the checked area derived from the artwork rather than eyeballed larger. Acceptance: a fast bullet never passes through; a graze along the edge does not count; one bullet cannot take health from one enemy twice."
+  },
+  "points": [
+    {
+      "title": "The checked area should match the drawing",
+      "body": "A character drawn forty pixels tall with a ten-pixel box at its centre produces the complaint that I clearly hit it and nothing happened. A box larger than the drawing produces the opposite, damage from empty air. Both are the same fault seen from two sides: the region being tested is not the region being looked at. Draw the box once, on top of the sprite, and the fault is obvious in a second, which is cheaper than reading the numbers and trying to picture them."
+    },
+    {
+      "title": "Sieve first, then measure",
+      "body": "With five things on the field any approach is fast. With two hundred, measuring every pair is twenty thousand measurements a frame, and the frame budget goes on comparisons that were never going to overlap. Put a cheap distance test in front: if the two are further apart than the sum of their sizes, skip the real check. That layer costs almost nothing and removes most of the work, because most pairs on a real screen are nowhere near each other. Only the survivors get the exact test."
+    },
+    {
+      "title": "One collision, one resolution",
+      "body": "Two things that overlap usually keep overlapping for several frames, and deducting health on each of them empties the bar in a blink. Mark the bullet as spent the moment it lands, or record that this pair has already been resolved, so the overlap that continues afterwards costs nothing. Relying on the overlap happening to end after one frame is the version of this that works in testing and fails in front of a player on a slower device, where the same overlap persists for longer."
+    }
+  ],
+  "flow": {
+    "title": "Deciding whether they met, inside one frame",
+    "steps": [
+      {
+        "label": "Check the distance first",
+        "caption": "Far apart means skip the exact test and spend nothing on it."
+      },
+      {
+        "label": "Compare the boxes",
+        "caption": "If the two rectangles overlap, that counts as a hit."
+      },
+      {
+        "label": "Resolve it once",
+        "caption": "One bullet must not take health from one enemy twice."
+      },
+      {
+        "label": "Fill in the gap for fast movers",
+        "caption": "Something crossing the whole target in a frame has to be sampled in between."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "A fast bullet sometimes passes through an enemy without triggering a hit. What is the likeliest cause?",
+    "options": [
+      "In one frame it travels further than the checked area, and the space in between is never tested",
+      "The bullet speed is set so high that the engine ignores the bullet",
+      "The enemy health bar is not refreshing"
+    ],
+    "answer": 0,
+    "explain": "A health bar that is not refreshing is a display problem, and it would hide every hit rather than some of them, including the slow ones. The engine ignoring a fast object is not a behaviour engines have; the object is still drawn, which is exactly why the player sees it cross the enemy. What remains is the sampling gap: the check runs once per frame, the frames are far apart in space at that speed, and the enemy sits between two samples. Test the segment the bullet covered, or widen the checked area to cover it."
+  }
+}

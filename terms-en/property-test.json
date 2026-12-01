@@ -1,0 +1,56 @@
+{
+  "slug": "property-test",
+  "question": "The cases I write by hand keep missing the edge. Can the machine generate its own inputs and run into the ones I did not think of?",
+  "definition": "A property test states something that has to hold for every input, and the tool generates inputs and keeps trying to break the statement.",
+  "example": "Take the property that encoding a string to base64 and decoding it gives the original back. Hand-written cases usually pick hello, one Chinese character, one emoji, and all of them pass. Generate a hundred thousand strings at random, allowing lone surrogates among them, and 45,609 round trips come back unequal. The first counter-example is the three code points U+DFF7 U+DF10 U+F600, which decode into U+FFFD replacement characters and never come back. Take the surrogates out of the generator and the same hundred thousand produce 0 failures. The distance between those two numbers is the answer to where the property holds.",
+  "summary": "Instead of writing input-against-output pairs, write one property that every input has to satisfy and let the tool throw samples at it. When it finds a counter-example it shrinks it to the smallest input that still fails.",
+  "prompts": {
+    "vague": "Our boundary cases always slip through. Can a tool find the counter-examples for us?",
+    "precise": "Goal: turn one reversibility scenario into a property test. Boundaries: one function only, weigh any new dependency before adding it, the counter-example has to reproduce. Acceptance: how a property differs from a case; one suitable property; how the randomness is kept from making the test flaky."
+  },
+  "points": [
+    {
+      "title": "A property is stronger than a value",
+      "body": "One property can stand in for a batch of cases, provided it is stated correctly. The round-trip property above gives two different verdicts under two generators: 45,609 failures out of a hundred thousand while lone surrogates are allowed, 0 once they are not. The test is not wavering; the property has a precondition. UTF-8 encoding replaces an unpaired surrogate, so the round trip only holds inside the domain of valid UTF-8 strings. A property test forces that sentence out into the open, and three hand-written cases never will, because every one of them happens to be a valid string and so the whole set looks correct."
+    },
+    {
+      "title": "Shrinking makes the counter-example readable",
+      "body": "What a random search turns up is usually two or three lines of control characters, which nobody wants to keep as a regression case. Shrinking cuts the input down repeatedly while keeping it failing: the property above ends up as three code points, U+DFF7 U+DF10 U+F600, and the fault is visibly in the surrogate rather than in the length, the spaces or some random position. How well a property tool shrinks is most of what decides whether it is worth using, because shrinking to the minimum turns how to fix it from a guess into a reading."
+    },
+    {
+      "title": "The randomness has to be controllable",
+      "body": "Random input has to be reproducible or a failure cannot be investigated. Keep the seed as a parameter: the generator used here is a linear congruential one on a fixed seed, 12345, and a hundred thousand runs on two separate occasions produce identical results, where a seed taken from the clock might never reach the same counter-example again. Failure output normally carries the seed and the shrink path, so that line goes into the bug and anyone can replay the same inputs. In CI, print the seed and the smallest counter-example on failure, or a property test turns into another kind of flaky test."
+    }
+  ],
+  "flow": {
+    "title": "How a property test runs",
+    "steps": [
+      {
+        "label": "State the property",
+        "caption": "Not the result for one value, but a relation every input shares."
+      },
+      {
+        "label": "Generate inputs",
+        "caption": "The tool builds samples from the types involved."
+      },
+      {
+        "label": "Find a counter-example",
+        "caption": "The first input that breaks it is shrunk to the minimum."
+      },
+      {
+        "label": "Keep it as a regression case",
+        "caption": "Write the small input into an ordinary test."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "What is the biggest advantage of a property test over hand-written cases?",
+    "options": [
+      "It searches a large random input space for counter-examples you did not think of, then shrinks them to a minimal reproduction",
+      "It runs faster",
+      "It needs no assertions"
+    ],
+    "answer": 0,
+    "explain": "Running faster fails on direction: generating a hundred thousand inputs is usually far slower than writing five, and the value is in where it looks rather than in how quickly, so speed comes from fewer samples or stratified sampling. Needing no assertions is the opposite of what happens: the assertion is still there and has become broader, a relation that all inputs must satisfy instead of one input paired with one output, and a property you cannot state means the function is not tested at all. What the tool actually buys is input you would never have typed, and a counter-example small enough to read."
+  }
+}

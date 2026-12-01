@@ -1,0 +1,56 @@
+{
+  "slug": "rpx",
+  "question": "Why does everything in a mini program get measured in rpx? Can I not just use px?",
+  "definition": "rpx is the platform's responsive unit: 750rpx always equals the screen width, so you copy numbers off the design.",
+  "example": "The design is drawn 750 wide and marks 30 of padding at the sides, so the stylesheet says padding: 0 30rpx with the number copied and only the unit changed. On a 375-wide phone that gap renders as 15px, on a 414-wide screen as roughly 16.6px, and the share of the screen it occupies never moves. That is why there is no second set of numbers for the bigger phone.",
+  "summary": "One rule covers the whole unit: 750rpx is the screen width, so a 750-wide design converts by copying the digits and swapping the unit; type is the exception and should not scale without limit.",
+  "prompts": {
+    "vague": "I wrote the mini program styles against a 375-wide design and everything looks small on a big phone. Should I switch to rpx?",
+    "precise": "Goal: explain how rpx relates to px and where each belongs. Boundaries: convert sizes only, do not restructure the layout; at most two type sizes; no new style framework. Acceptance: give the conversion from design measurements to rpx; explain why type should not all be rpx; show the rendered width on two screen sizes before and after the change."
+  },
+  "points": [
+    {
+      "title": "750rpx is the screen width",
+      "body": "Everything else follows from that single line: on a 750-wide screen 750rpx fills it, so 375rpx is half, 150rpx is a fifth. A design drawn at 750 can therefore be transcribed number for number, with no calculator in between and no second set of values for tablets and large phones. The unit is tied to the screen rather than to the element's parent, which is the property that keeps a card and its padding in the same proportion on every device."
+    },
+    {
+      "title": "Type should not scale without limit",
+      "body": "Spacing, widths, heights and corner radii scaling with the screen is a good thing, since the layout breathes the way the design intended. Type is different: set every font-size in rpx and on a large phone or a tablet the text grows until a line holds only a few words, which is harder to read rather than easier. Usual practice is to fix font sizes in px, or add a single larger step for wide screens, so the text stops chasing the screen at some point."
+    },
+    {
+      "title": "It is not a percentage",
+      "body": "A percentage measures against the parent's width, rpx against the screen. When the parent is itself only half the screen wide, 50% comes out as a quarter of the screen while 375rpx is still half of it, and two levels of nesting push the two very far apart. So when something with an identical value renders at a different width than expected, the first thing to check is which element the rule was written on."
+    }
+  ],
+  "flow": {
+    "title": "One measurement, from design to device",
+    "steps": [
+      {
+        "label": "Measure the design",
+        "caption": "Drawn 750 wide, so the card comes out 690 with 30 of padding at each side."
+      },
+      {
+        "label": "Copy the number, swap the unit",
+        "caption": "Whatever the measurement says is what you write; px becomes rpx."
+      },
+      {
+        "label": "Treat type separately",
+        "caption": "Font sizes stay in px, or gain one step on large screens only."
+      },
+      {
+        "label": "Check both ends",
+        "caption": "One narrow phone and one wide one; if the proportions hold, stop there."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "The design is 750 wide and marks a gap of 24. What goes into the stylesheet?",
+    "options": [
+      "24rpx",
+      "24px",
+      "12rpx"
+    ],
+    "answer": 0,
+    "explain": "A design drawn at 750 makes the marked number equal to the rpx number, so copying it keeps the same share of the screen on a narrow phone and on a wide one. 24px is wrong because it pins the size in device pixels, which reads as a wide gap on a small screen and a narrow one on a large screen, exactly the drift the unit exists to prevent. 12rpx is wrong because it halves the measurement by hand, and the page comes out visibly thinner than the design on every device at once."
+  }
+}

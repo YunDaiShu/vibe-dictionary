@@ -1,0 +1,56 @@
+{
+  "slug": "code-review",
+  "question": "A colleague's pull request was a thousand lines and I approved it in ten minutes. Did that count as a review?",
+  "definition": "Code review is a second person checking correctness, edge cases and maintainability before a merge.",
+  "example": "One pull request, one purpose, a description that says what changed and how it was checked, and half an hour spent reading it line by line. That is what a review that finds something looks like.",
+  "summary": "Somebody else reads the logic and the edges before the merge, instead of the author approving their own work. Size decides whether that is possible, and everything else in the practice follows from it.",
+  "prompts": {
+    "vague": "Our pull requests keep getting bigger and the review is basically a formality. How do I make it actually useful without slowing everyone down?",
+    "precise": "Goal: turn review into a check that fits in half an hour. Boundaries: no new process tooling; start with pull request size and description only; no debates about style preferences. Acceptance: a description template covering what changed, how it was verified and where the risk sits; the size above which a change must be split; the four things every review has to look at."
+  },
+  "points": [
+    {
+      "title": "Only small changes get reviewed",
+      "body": "Past four hundred lines a person's attention does not reach the end, and an approval at that point usually means the reviewer gave up rather than found nothing. The two outcomes are measurable against each other: a 1200 line pull request comes back with one comment, while a 200 line one comes back with four, and the change that got skimming is the change that gets reverted a week later. The practical rule fits on one line: above four hundred lines, split it, because a change small enough to hold in mind is the only kind that can be checked. That split costs the author twenty minutes and saves the reviewer an hour of pretending."
+    },
+    {
+      "title": "Check the approach before the code",
+      "body": "The first question is whether this is the right way to solve the problem, because a wrong direction produces a pull request that has to be thrown away no matter how clean the implementation is. Reading the description and the shape of the diff answers it in a couple of minutes, before the reviewer has invested in details that will not survive. After that the four checks that matter are correctness, boundary and error paths, readability, and whether the same thing already exists in the codebase. Style preferences belong to the formatter, and arguing about them here spends the attention the other four need, which is how a review ends up with twelve comments about spacing and none about the missing null check."
+    },
+    {
+      "title": "Ask a question instead of giving an order",
+      "body": "Will this be a problem under concurrency? gets a different answer than add a lock, and the difference is not politeness. The question hands over the reasoning and lets the author find the case the reviewer had in mind, so it also works when the reviewer is wrong. The order gets compliance: the lock goes in, and the next concurrent path nobody mentioned stays broken. A review's purpose is to raise the quality of the change and of the next one, which means the author has to leave with an understanding rather than a diff. When the point is genuinely non-negotiable, saying why it is non-negotiable gets the same result and keeps the habit."
+    }
+  ],
+  "flow": {
+    "title": "A review that can be followed",
+    "steps": [
+      {
+        "label": "Description first",
+        "caption": "What changed, how it was checked, where the risk is."
+      },
+      {
+        "label": "Keep it readable in size",
+        "caption": "Past four hundred lines it should be split, or nobody reads it closely."
+      },
+      {
+        "label": "Work through the checks",
+        "caption": "Correctness, boundaries, readability, and whether this already exists."
+      },
+      {
+        "label": "Ask rather than instruct",
+        "caption": "A question about concurrency beats an order to add a lock."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Which pull request is most likely to get a real review?",
+    "options": [
+      "One purpose, under four hundred lines, with a clear description",
+      "As much as possible in one go, so it is done once",
+      "Code only, with no description to read"
+    ],
+    "answer": 0,
+    "explain": "Loading everything into one pull request makes the reviewer's job impossible rather than efficient: attention runs out somewhere in the middle of a very large diff, and the parts nobody reached are exactly where the problems sit, so one approval covers work that was never read. Leaving the description out removes the fastest way into the change, because the reviewer then has to reconstruct the intent from the diff, which costs the attention that was meant for the logic. A change with one purpose, a size that fits in a single sitting and a description stating what was verified is the only shape where the four checks can actually be completed."
+  }
+}

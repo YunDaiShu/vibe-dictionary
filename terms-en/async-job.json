@@ -1,0 +1,56 @@
+{
+  "slug": "async-job",
+  "question": "The export takes two minutes and the request just spins until it fails. Can the endpoint say accepted and hand back a number?",
+  "definition": "An async job moves slow work to a background worker and returns a task identifier straight away.",
+  "example": "Submit the export, get a task id, and let the front end follow the progress. When the worker finishes, the status carries the download link, and if it fails the status says why instead of leaving the page on processing forever.",
+  "summary": "Two minutes of work becomes a task number and a status page, so the connection is never held open waiting. The whole point is that accepting and doing are now different steps, which is also what makes retrying safe.",
+  "prompts": {
+    "vague": "Our export endpoint keeps timing out and users just click again, which makes it slower every time.",
+    "precise": "Goal: turn a long request into accept-then-poll. Boundaries: this one export feature; no data changes; the task status has to be queryable. Acceptance: why waiting synchronously cannot work; the split of duties across the endpoints; what a user sees when the task fails."
+  },
+  "points": [
+    {
+      "title": "Waiting in the request is what breaks it",
+      "body": "Two minutes of synchronous work sits on a connection that a gateway will cut long before the work is done, and the timeout is not the end of it. The client sees a failure, assumes nothing happened, and sends the same request again while the first attempt is still running, so the same export is executed two or three times over and each copy competes for the same resources. Every retry makes the queue longer, which makes the next timeout more likely, which produces more retries. HTTP has a status for exactly this shape: 202 Accepted, defined in RFC 9110 section 15.3.3 as the request having been accepted for processing while the processing has not been completed. Handing back a task id and a status URL ends the loop, because the client has something to wait on that does not occupy a connection."
+    },
+    {
+      "title": "The status has to be able to fail",
+      "body": "A task that reports processing forever is worse than an error, because the user cannot tell whether to keep waiting or to try again, and neither can support. Three states are the minimum that answers the question: queued or running, succeeded with a link to the result, and failed with a reason a person can act on. The reason is the part that gets skipped and the part that pays: a row-level parse error on line 4000 is something the user fixes in a minute, while failed tells them to open a ticket. Retrying belongs on the same footing, since a failed task should be re-runnable without the user reconstructing their input, and a worker that dies mid-task should leave a status that says so rather than one that never changes."
+    },
+    {
+      "title": "Poll with a widening interval",
+      "body": "Fixed-interval polling is the default and it is wasteful in a way that is easy to see once you look at the answers: a request every second against a task that runs for ten minutes mostly returns what it returned a second ago. Start at 2s and double on each miss, 2s then 4s then 8s, with a cap of 30s, and the same ten minutes costs a few dozen requests instead of hundreds. The cap matters as much as the growth, because an export that runs an hour should still report progress without the tab going quiet. When the client can hold a connection, a push channel replaces the polling entirely, but the status endpoint stays either way, since it is what makes the job inspectable by anything other than the page that started it."
+    }
+  ],
+  "flow": {
+    "title": "From one long request to accept-then-poll",
+    "steps": [
+      {
+        "label": "Submit the task",
+        "caption": "Validate, write the task row, return the id and never wait for the result."
+      },
+      {
+        "label": "Work in the background",
+        "caption": "A queue and a worker do the export, outside the request."
+      },
+      {
+        "label": "Ask for the status",
+        "caption": "The front end polls, or holds a connection for a push."
+      },
+      {
+        "label": "Failure is a state",
+        "caption": "The status names the reason, so the task can be retried."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why does a long operation not belong in a synchronous request?",
+    "options": [
+      "It triggers timeouts and duplicate retries, which makes the load worse",
+      "The code is harder to write that way",
+      "The response body gets too large"
+    ],
+    "answer": 0,
+    "explain": "The response body is not the issue, because the export returns a task id and a link either way; what grows is the time the connection is held, and no response size explains a gateway cutting it off. Difficulty of writing is a real cost and not the reason the design is wrong, since the same code can run in a worker unchanged once the request stops waiting for it. Timeouts and duplicate retries are the actual mechanism: the connection is held until something cuts it, the client reads that as failure and resends, and the same work runs several times while the queue grows. Accepting first and executing separately breaks that cycle, because nothing is waiting on a connection while the work happens."
+  }
+}

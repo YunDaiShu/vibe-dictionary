@@ -151,6 +151,24 @@ for (const t of terms) {
 }
 say('更新日期（updated）', updatedBad === 0 ? '无未来日期（本地今天 ' + localToday + '）' : updatedBad + ' 处问题');
 
+// 拼接痕迹守卫：summary 曾被系统性地拼进重复片段（53 条出现「。，」+ 上一句尾巴重复），
+// 页面上直接可见，但任何字段级断言都放行。这里守住三种可机检的形状。
+let spliceBad = 0;
+for (const t of terms) {
+  for (const key of ['summary', 'definition', 'example']) {
+    const s = t[key];
+    if (typeof s !== 'string') continue;
+    if (/[。！？]\s*，/.test(s)) { spliceBad++; problems.push('拼接痕迹（句号后紧跟逗号）：' + t.slug + '.' + key); }
+    if (/[。！？]{2,}/.test(s)) { spliceBad++; problems.push('拼接痕迹（连续句号）：' + t.slug + '.' + key); }
+    // 相邻两句完全相同（去标点后比较）也算拼接
+    const parts = s.split(/(?<=[。！？])/).map(x => x.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '')).filter(Boolean);
+    for (let i = 1; i < parts.length; i++) {
+      if (parts[i].length >= 6 && parts[i] === parts[i - 1]) { spliceBad++; problems.push('拼接痕迹（相邻两句重复）：' + t.slug + '.' + key); break; }
+    }
+  }
+}
+say('拼接痕迹（summary/definition/example）', spliceBad === 0 ? '无重复片段与错位标点' : spliceBad + ' 处问题');
+
 // 页面校验
 // ⑳ 合并桩：被并 slug 生成 <meta http-equiv="refresh"> 跳转桩，不计词条页、不参与内容检查
 const pageFiles = fs.readdirSync(path.join(ROOT, 't')).filter((f) => f.endsWith('.html'));

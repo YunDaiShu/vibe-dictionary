@@ -1,0 +1,56 @@
+{
+  "slug": "css-variable",
+  "question": "The same blue is hard-coded in thirty places and now we have to change the brand colour. What do we do about that?",
+  "definition": "A CSS variable stores a value under a name, so changing it in one place changes every use of it.",
+  "example": "Define the primary colour as a variable and switching themes means editing that one line, while all thirty references follow along without being touched.",
+  "summary": "Store colours and spacing under a name, and a theme change edits one place.",
+  "prompts": {
+    "vague": "Our blue is scattered across dozens of files and changing the brand colour is miserable. Is there a better way?",
+    "precise": "Goal: collect the repeated values into variables so a theme change is one edit. Boundaries: only repeated colours and spacing, no layout changes; do not rewrite every style at once. Acceptance: say which layer of the tree a definition reaches the most places from; give the dark mode form; show what a vague name costs later."
+  },
+  "points": [
+    {
+      "title": "Define it on the root and the whole site can use it",
+      "body": "Global values such as the primary colour, the text colour, radii and spacing go on the root element, and any selector can reference them from there. The higher up the definition sits, the more places can reach it, which is also why a definition buried inside one component tends to get copied instead of reused."
+    },
+    {
+      "title": "The same name with a new value is a theme",
+      "body": "Dark mode does not need every component rewritten. Reassign the same batch of variables under the dark condition, and every place that references them picks up the new value automatically, with all the change sitting in one spot instead of dozens."
+    },
+    {
+      "title": "Name by role, not by value",
+      "body": "A variable called --blue-500 has to be renamed the day the brand turns red. Called --color-primary, the name still reads correctly after the colour changes. The name describes the role, the value describes the colour, and mixing the two is what makes a rename spread through the codebase later."
+    }
+  ],
+  "flow": {
+    "title": "From scattered values to one name",
+    "steps": [
+      {
+        "label": "Find the repeats",
+        "caption": "The same blue in dozens of places is the candidate."
+      },
+      {
+        "label": "Give it a name that explains itself",
+        "caption": "Name by role, not by colour value."
+      },
+      {
+        "label": "Define it on the root",
+        "caption": "Available everywhere, overridable locally."
+      },
+      {
+        "label": "A theme change edits one place",
+        "caption": "Dark mode overrides the same names and the references follow."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "You want a different set of colours in dark mode. What is the cheapest way to get there?",
+    "options": [
+      "Redefine the same batch of variables under the dark condition",
+      "Write a second set of dark styles for every element",
+      "Walk every element with a script and change the colours"
+    ],
+    "answer": 0,
+    "explain": "A variable resolves late, so a reference picks up whichever value is in force at that point. Reassign the same names under the dark condition and every reference switches over while the component styles are not touched at all. A second set of dark styles per element duplicates the whole stylesheet and drifts the moment either copy is edited. Walking the elements with a script changes rendered styles rather than source, misses anything that renders later, and leaves nothing to maintain."
+  }
+}

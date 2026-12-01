@@ -1,0 +1,56 @@
+{
+  "slug": "font-stack",
+  "question": "There are five families in this font stack, the order decides something, and the last name is a strange generic one. Does that last entry do anything?",
+  "definition": "A font stack is a priority list of families, and when one is missing the browser falls through to the next.",
+  "example": "The body stack reads system-ui, then the Apple system face, then Microsoft YaHei, then Noto Sans SC, then sans-serif, and that last generic family cannot be left out. Most readers never download a font at all: the system face renders the text with no network cost, and the first screen is finished well inside 300 milliseconds.",
+  "summary": "System fonts first, a generic family at the end of every stack, and the Latin and the CJK face chosen together, so most readers download nothing and the text does not jump.",
+  "prompts": {
+    "vague": "A font stack is just a nice CJK face written at the front, is it not?",
+    "precise": "Goal: settle one stack for headings and one for body text. Boundaries: stacks and fallbacks only, no decorative face, no more than five names per stack. Acceptance: a generic family at the end; system faces first to avoid downloads; the Latin and CJK faces aligned on the same baseline; text still readable when a face is missing."
+  },
+  "points": [
+    {
+      "title": "The generic family at the end is not optional",
+      "body": "A stack that names only specific families leaves a device that has neither YaHei nor Source Han to the browser's own default, where the weight and the line height can be completely wrong. Add sans-serif or another generic family and the result at least lands in the right category, which is the part you can predict. It costs one word and it is the only entry in the stack that cannot be absent from any device."
+    },
+    {
+      "title": "The system font is the cheapest and the fastest",
+      "body": "Put system-ui first and most readers never need a font file at all, which means the first screen is finished well inside 300 milliseconds on a connection where a download would not be. Bring in the brand face later, once it really does change how the page reads, and let the download be justified by what it buys rather than by taste."
+    },
+    {
+      "title": "Latin and CJK have to be chosen together",
+      "body": "Choose a face for the CJK text alone and the Latin letters and the digits fall to another family, so the two scripts sit at different heights and the spacing jumps wherever they meet. Write the Latin face and the CJK face into the same stack, or pick one family that covers both, and the punctuation and the numerals stop stepping out of line."
+    }
+  ],
+  "flow": {
+    "title": "The four slots in a stack",
+    "steps": [
+      {
+        "label": "System first",
+        "caption": "Download nothing if it can be avoided."
+      },
+      {
+        "label": "A CJK face",
+        "caption": "YaHei and Source Han, ordered by platform."
+      },
+      {
+        "label": "A generic family",
+        "caption": "The last entry, and it is not decoration."
+      },
+      {
+        "label": "Line up the two scripts",
+        "caption": "The Latin and the CJK face set together."
+      }
+    ]
+  },
+  "quiz": {
+    "question": "Why can the generic family at the end of a font stack not be left out?",
+    "options": [
+      "It guarantees a predictable fallback on any device",
+      "It makes the font load faster",
+      "It makes CJK text sharper"
+    ],
+    "answer": 0,
+    "explain": "Every named face may be missing on a given device, and at that point the browser picks a default of its own, where the weight and the line height are outside your control. A generic family puts the fallback in the right broad category, which is the most the stack can promise. Loading faster is not something it does, since the generic name names no file to fetch. Sharpness is a property of the rendering stack and the display, not of the last entry in a list."
+  }
+}
