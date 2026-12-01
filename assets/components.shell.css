@@ -1394,6 +1394,21 @@ html[data-page="home"] .spwrap{ flex: 1 1 auto; min-height: 0; container-type: s
 /* 平滑滚动只在词条页生效；减少动效偏好下退回瞬时跳转 */
 html[data-page="term"]{ scroll-behavior: smooth; }
 
+/* 锚点落点让开吸顶的站点头与页内顶栏 */
+:is(html[data-page="term"],html[data-page="en"]) .detail-body :is(section, .flow-details)[id]{ scroll-margin-top: 88px; }
+
+
+/* ── 24. 关于本站：单一阅读列（正文不超过约 40 个汉字一行），小节用细分割线隔开 ── */
+.about{ max-width: 720px; margin: 0 auto; padding: 56px 24px 72px; }
+
+.about__eyebrow{ margin: 0 0 10px; font-size: 12px; letter-spacing: 0.14em; color: var(--text-3); }
+
+.about__lede{ margin: 0 0 18px; max-width: 32em; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.72; color: var(--text-2); }
+
+.about__meta{ margin: 0; padding-top: 16px; border-top: 1px solid var(--border-light); font-size: 13px; color: var(--text-3); }
+
+.about__sec{ margin-top: 36px; padding-top: 34px; border-top: 1px solid var(--border-light); scroll-margin-top: 88px; }
+
 
 /* 25. 内容页页头与空状态 */
 .page-head{ margin: 0 0 22px; }
@@ -1405,6 +1420,9 @@ html[data-page="term"]{ scroll-behavior: smooth; }
 html[data-page="home"] .nav-primary-item.is-current{ color: var(--brand); background: var(--bg-soft); }
 
 html[data-page="term"] .nav-primary-item.is-current{ color: var(--brand); }
+
+/* 时间轴：一天一条，条与条之间 24px + 24px 的呼吸 + 1px 细线 */
+.log__month{ scroll-margin-top: 96px; }
 
 
 /* 27. 图标精灵与离屏卡片跳过绘制 */
@@ -1445,6 +1463,16 @@ html[data-page="term"] .vh-logo-mark,
 .cat-chips--top .catalog-filter-chip[aria-current="page"],
 .cat-chips--top .catalog-filter-chip[aria-pressed="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
 
+.start .start__eyebrow{ margin: 0 0 10px; font-size: 14px; letter-spacing: 0.12em; color: var(--text-3); }
+
+.start .start__h1{ margin: 0 0 14px; font-size: clamp(28px, 3vw, 38px); font-weight: 720; line-height: 1.26; letter-spacing: -0.02em; }
+
+.start .start__lede{ margin: 0 0 14px; font-size: 17px; line-height: 1.8; color: var(--text-2); }
+
+.start .start__meta{ margin: 0; padding-top: 14px; border-top: 1px solid var(--border-light); font-size: 14px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.start .start-route{ margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border-light); scroll-margin-top: 88px; }
+
 .support .support__head{ max-width: 44em; }
 
 .support .support__eyebrow{ margin: 0 0 10px; font-size: 14px; letter-spacing: 0.12em; color: var(--text-3); }
@@ -1454,6 +1482,8 @@ html[data-page="term"] .vh-logo-mark,
 .support .support__lede{ margin: 0 0 14px; font-size: 17px; line-height: 1.8; color: var(--text-2); }
 
 .support .support__meta{ margin: 0; padding-top: 14px; border-top: 1px solid var(--border-light); font-size: 14px; color: var(--text-3); }
+
+.support .support__sec{ margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border-light); scroll-margin-top: 88px; }
 
 .support .support__h2{ display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; font-size: clamp(20px, 1.9vw, 25px); font-weight: 700; line-height: 1.32; }
 
@@ -1783,6 +1813,15 @@ html[data-page="term"] .vh-logo-mark,
 /* 付款胶囊改回纯圆：squircle 会压在 999px 上（RULES.md R11 已知误伤） */
 @supports (corner-shape: squircle){
   html[data-page="home"] :where(.support-pay__link){ corner-shape: round !important; }}
+
+
+@media (max-width: 1023px){
+  /* 窄屏锚点偏移：吸顶导航 108px，低于它的偏移会盖住标题 */
+  :is(html[data-page="term"],html[data-page="en"]) .detail-body :is(section, .flow-details)[id],
+  .about__sec,
+  .start .start-route,
+  .support .support__sec,
+  .log__month{ scroll-margin-top: 116px; }}
 
 @keyframes cardIn{ to { opacity: 1; transform: none; } }
 
