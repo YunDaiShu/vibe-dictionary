@@ -41,7 +41,43 @@
         "label": "Watch for the others",
         "caption": "A leading wildcard, a wrapped date, or an implicit conversion."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One SQL statement, two plans",
+      "panes": [
+        {
+          "title": "No index",
+          "tone": "bad",
+          "head": [
+            "Plan",
+            "20-run average"
+          ],
+          "rows": [
+            [
+              "SCAN orders",
+              "2.62ms"
+            ]
+          ],
+          "note": "Reads it end to end"
+        },
+        {
+          "title": "user_id indexed",
+          "tone": "good",
+          "head": [
+            "Plan",
+            "20-run average"
+          ],
+          "rows": [
+            [
+              "SEARCH USING COVERING INDEX",
+              "0.013ms"
+            ]
+          ],
+          "note": "Finds by value"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Why is a filter written as DATE(created_at) = '2026-11-22' slow on a column that has an index?",

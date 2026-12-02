@@ -41,7 +41,39 @@
         "label": "Close: actually destroyed",
         "caption": "Going back, or the platform dropping the page off the page stack, fires onUnload; stop the timers and listeners here."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Page lifecycle log",
+      "panelTitle": "Console",
+      "stages": [
+        {
+          "label": "onLoad",
+          "detail": "Runs once"
+        },
+        {
+          "label": "onShow / onReady",
+          "detail": "On each show"
+        },
+        {
+          "label": "onHide",
+          "detail": "Goes to background"
+        },
+        {
+          "label": "onUnload",
+          "detail": "Page destroyed"
+        }
+      ],
+      "log": [
+        "onLoad gets id=1024",
+        "onShow page visible, countdown starts",
+        "onReady first render done, sizes can be measured",
+        "onHide page covered, countdown pauses",
+        "onShow back from chat, countdown resumes",
+        "onUnload page destroyed, timer cleared"
+      ],
+      "result": "A timer left running outlives onUnload and writes into a page that is gone"
+    }
   },
   "quiz": {
     "question": "The user presses Home and the platform goes to the background. Which hook fires for the page on screen?",

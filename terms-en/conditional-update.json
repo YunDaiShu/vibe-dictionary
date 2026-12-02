@@ -41,7 +41,47 @@
         "label": "Move the test into the WHERE",
         "caption": "One statement, and only the affected row count is read afterwards."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Rows affected by two decrement styles",
+      "panes": [
+        {
+          "title": "Read then write",
+          "tone": "bad",
+          "head": [
+            "Two requests",
+            "Result"
+          ],
+          "rows": [
+            [
+              "Both read qty = 1",
+              "qty becomes -1"
+            ]
+          ],
+          "note": "Each SQL is right, together they are wrong"
+        },
+        {
+          "title": "Conditional update",
+          "tone": "good",
+          "head": [
+            "Two requests",
+            "Rows affected"
+          ],
+          "rows": [
+            [
+              "First",
+              "1"
+            ],
+            [
+              "Second",
+              "0, returns 409"
+            ]
+          ],
+          "note": "0 rows means it lost"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "How does a conditional update prevent overselling?",

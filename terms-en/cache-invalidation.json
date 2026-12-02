@@ -41,7 +41,33 @@
         "label": "Guard the edges",
         "caption": "Re-delete on a delay, or version the value, so the gap cannot be served."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One price change end to end",
+      "stages": [
+        {
+          "label": "Write the row",
+          "detail": "price 99 → 89"
+        },
+        {
+          "label": "Delete the key",
+          "detail": "product:1042"
+        },
+        {
+          "label": "Refill on the next read",
+          "detail": "reads 89 and writes it back"
+        }
+      ],
+      "panelTitle": "Cache log",
+      "log": [
+        "UPDATE products SET price=89 WHERE id=1042",
+        "DEL product:1042",
+        "GET product:1042 → miss",
+        "Refilled product:1042 = 89"
+      ],
+      "result": "No refresh needed; the next read returns the new price"
+    }
   },
   "quiz": {
     "question": "A price changes and only the key built from the row id is deleted. Two other keys exist, one for the list page and one per filter combination. What do users see?",

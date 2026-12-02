@@ -41,7 +41,38 @@
         "label": "Read straight after a write",
         "caption": "Might be the old row, so this one goes back to the primary."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Where a write lands and a read lands",
+      "panes": [
+        {
+          "title": "App",
+          "status": "routes",
+          "lines": [
+            "writes to the primary",
+            "reads from replicas",
+            "reads the primary right after a write"
+          ]
+        },
+        {
+          "title": "Primary",
+          "status": "the only writer",
+          "lines": [
+            "runs UPDATE",
+            "writes the binlog"
+          ]
+        },
+        {
+          "title": "Replica ×2",
+          "status": "spreads queries",
+          "lines": [
+            "replays the binlog",
+            "can lag a few hundred ms"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "An order was just placed and the order page says it does not exist. What is the likely cause?",

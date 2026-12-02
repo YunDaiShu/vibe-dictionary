@@ -41,7 +41,33 @@
         "label": "Run independent calls together",
         "caption": "Anything that can run in parallel should not queue."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One request, two ways to write it",
+      "panes": [
+        {
+          "title": "Nested callbacks",
+          "tone": "bad",
+          "lines": [
+            "fetch(url, (err, res) => {",
+            "  if (err) return cb(err)",
+            "  parse(res, cb)",
+            "})"
+          ],
+          "note": "error path easy to miss"
+        },
+        {
+          "title": "await, top to bottom",
+          "tone": "good",
+          "lines": [
+            "const res = await fetch(url)",
+            "const data = await res.json()"
+          ],
+          "note": "one try/catch catches everything"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "An async function is called without await. What comes back?",

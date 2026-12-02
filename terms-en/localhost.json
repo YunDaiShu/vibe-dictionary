@@ -41,7 +41,70 @@
         "label": "Restart on 0.0.0.0",
         "caption": "The server then listens on every interface, and your network address opens it from the same wifi."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Opens here, not on other machines",
+      "panes": [
+        {
+          "title": "Your browser",
+          "tone": "good",
+          "head": [
+            "Item",
+            "Result"
+          ],
+          "rows": [
+            [
+              "localhost:5173",
+              "200, page loads fine"
+            ],
+            [
+              "Where from",
+              "Your own machine"
+            ]
+          ],
+          "note": "Loopback uses an internal path, not the network card"
+        },
+        {
+          "title": "Coworker's laptop",
+          "tone": "bad",
+          "head": [
+            "Item",
+            "Result"
+          ],
+          "rows": [
+            [
+              "192.168.1.24:5173",
+              "Connection refused"
+            ],
+            [
+              "Why",
+              "Server listens on 127.0.0.1 only"
+            ]
+          ],
+          "note": "Their 127.0.0.1 means their own machine"
+        },
+        {
+          "title": "After 0.0.0.0",
+          "tone": "good",
+          "head": [
+            "Item",
+            "Result"
+          ],
+          "rows": [
+            [
+              "192.168.1.24:5173",
+              "200, it opens"
+            ],
+            [
+              "Scope",
+              "Anyone on the LAN can reach it"
+            ]
+          ],
+          "note": "Same port, the listen scope changed"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "A colleague opens the http://localhost:5173 you sent him and gets a blank page. Most likely cause?",

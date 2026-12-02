@@ -41,7 +41,51 @@
         "label": "No key, no pruning",
         "caption": "A query without the partition key reads every partition, which is the single table again with extra steps."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two ways to clean up",
+      "panes": [
+        {
+          "title": "DELETE 30 million rows",
+          "tone": "bad",
+          "head": [
+            "Cost",
+            "Risk"
+          ],
+          "rows": [
+            [
+              "Marks rows one by one",
+              "Locks and rollback grow"
+            ],
+            [
+              "A failure means a rollback",
+              "Live queries slow down"
+            ]
+          ],
+          "note": "The transaction grows with the row count"
+        },
+        {
+          "title": "Drop one partition",
+          "tone": "good",
+          "head": [
+            "Cost",
+            "Risk"
+          ],
+          "rows": [
+            [
+              "Changes metadata only",
+              "Nearly instant"
+            ],
+            [
+              "No huge transaction",
+              "If the boundary is clean"
+            ]
+          ],
+          "note": "The data already lands in partitions by time"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Why is dropping a partition so much faster than deleting the same rows?",

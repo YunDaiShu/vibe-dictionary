@@ -41,7 +41,38 @@
         "label": "Open, or use the desktop route",
         "caption": "Menu on release, same items from right-click or F10."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Timeline of one long press",
+      "panelTitle": "Gesture check",
+      "stages": [
+        {
+          "label": "touchstart",
+          "detail": "Records start point and time"
+        },
+        {
+          "label": "500ms",
+          "detail": "Long press menu opens"
+        },
+        {
+          "label": "Move 10px",
+          "detail": "Cancels, hands off to scroll"
+        },
+        {
+          "label": "touchend",
+          "detail": "No trigger means a tap"
+        }
+      ],
+      "log": [
+        "Press at (240, 612), timer starts",
+        "At 260 ms the finger moves 14 px, read as a scroll, timer cancelled",
+        "Second hold stays still, at 500 ms the message grows 2%",
+        "On release the menu offers copy, forward, delete",
+        "On desktop, right click and Shift F10 open the same menu"
+      ],
+      "result": "Long press and scroll stay apart, no false triggers"
+    }
   },
   "quiz": {
     "question": "In the middle of a long press, the finger slides past the tolerance. What should happen?",

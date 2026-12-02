@@ -1603,11 +1603,11 @@ function termPagePart2(t, all, base, body, scripts) {
 /* 首页卡片演示区（card-demo 233px 容器内）：按 flow.mock.kind 渲染该词条的真实演示紧凑版。
    纯展示（aria-hidden、无 data-* 交互），几何由 assets/components.css 的 .cd 系列控制；
    同 kind 用真实 JSON 文本渲染，不同数据内容不同。未覆盖的 kind 回退 thumbFor。 */
-function cardDemo(t) {
+function cardDemo(t, locale) {
   const m = t.flow && t.flow.mock;
-  if (!m) return thumbFor(t);
+  if (!m) return thumbFor(t, locale);
   if (m.kind === 'duo' || m.kind === 'workspace' || m.kind === 'network' || m.kind === 'pipeline' || m.kind === 'browser') return cardDemoRich(t, m);
-  return thumbFor(t);
+  return thumbFor(t, locale);
 }
 
 function cardDemoRich(t, m) {
@@ -1646,17 +1646,17 @@ function cardDemoRich(t, m) {
       + field
       + '<span class="cd-actions">' + actions + '</span></span>';
   }
-  return thumbFor(t);
+  return thumbFor(t, locale);
 }
 
 /* 卡片缩略图：按演示类型画一张固定高度的小构图，避免把整块演示裁切成半截。
    每种类型只画最能代表它的形状，尺寸固定，不随内容变化。 */
-function thumbFor(t) {
+function thumbFor(t, locale) {
   const mock = t.flow && t.flow.mock;
   if (!mock) return '';
   if (mock.kind === 'compare') return thumbCompare(mock);
   if (mock.kind === 'panels') return thumbPanels(mock);
-  if (mock.kind === 'spec' || mock.kind === 'scope') return thumbSpecScope(mock);
+  if (mock.kind === 'spec' || mock.kind === 'scope') return thumbSpecScope(mock, locale);
   if (mock.kind === 'sequence' || mock.kind === 'code-compare' || mock.kind === 'tree-diff' || mock.kind === 'timeline') return thumbSeqTree(mock);
   return thumbTableForm(mock);
 }
@@ -1681,7 +1681,7 @@ function thumbPanels(mock) {
   return '<span class="thumb thumb--panels">' + columns + '</span>';
 }
 
-function thumbSpecScope(mock) {
+function thumbSpecScope(mock, locale) {
   if (mock.kind === 'spec') {
     const rows = (mock.rules || []).slice(0, 3).map((r) => {
       return '<span class="thumb__row' + (r.winner ? ' is-win' : '') + '">'
@@ -1691,7 +1691,7 @@ function thumbSpecScope(mock) {
     return '<span class="thumb thumb--spec">' + rows + '</span>';
   }
   return '<span class="thumb thumb--scope"><span class="thumb__box">n = 0</span>'
-    + '<span class="thumb__arrow">→</span><span class="thumb__box is-live">n 仍存活</span></span>';
+    + '<span class="thumb__arrow">→</span><span class="thumb__box is-live">' + (locale === 'en' ? 'n still alive' : 'n 仍存活') + '</span></span>';
 }
 
 function thumbSeqTree(mock) {
@@ -2118,49 +2118,46 @@ function enTermPage(zh, en, base) {
   return layout({ title: zh.en + ' — ' + UI_STRINGS.en.brand, desc: en.definition.slice(0, 150), path: '/en/t/' + zh.slug + '.html', altPath: '/t/' + zh.slug + '.html', base, body, ld, locale: 'en', wide: false, ogType: 'article' });
 }
 
-/* 英文站的一行词条：/en/index.html、/en/all.html、/en/<分类>/ 与搜索页共用同一个形态，
-   英文名占主位、中文名降为副标签、链接一律走 en/t/。 */
-function enTermRow(zh, en, base) {
-  return '<li class="trow"><a href="' + base + 'en/t/' + zh.slug + '.html">'
-    + '<span class="trow__main"><b>' + esc(zh.en) + '</b><i>' + esc(zh.zh) + '</i>'
-    + '<span class="trow__desc">' + esc(en.summary || en.definition) + '</span></span>'
-    + '<span class="trow__arrow" aria-hidden="true">→</span></a></li>';
-}
-
 /* 英文卡片：与中文首页 catalogCard() 同一套结构与 class（卡片标题、引言、演示区、收藏星标），
    这样 assets/components.css 里 html[data-page="home"] 那一整套卡片规则原样复用，不新增一条样式。
    与中文卡片的三处差别都是「英文站的数据形态」决定的：
-   · 标题英文名占主位、中文名降为 span 副标签（中文卡片是反过来的），与 enTermRow 同一取向；
+   · 标题英文名占主位、中文名降为 span 副标签（中文卡片是反过来的）；
    · 引言取英文词条的 question；
    · 只出 data-cat（subcats.json 只有中文名，英文站没有二级分类），main.js 的 initCatMore()
-     对没有 data-sub 的卡片按 c:<cat> 分桶，所以分批补齐照常落到本节网格里。 */
+     对没有 data-sub 的卡片按 c:<cat> 分桶，所以分批补齐照常落到本节网格里。
+   base 是「本页目录 → en/」的前缀（与哨兵的 data-base 同一个值），卡片链接因此写成 base + 't/<slug>'：
+   片段里 base 传 '' 就得到 t/<slug>，运行时由 initCatMore 按 data-base 补成 ../t/…（与中文侧同一套改写）。 */
 function enCard(zh, en, base) {
   const t = ui('en');
   return '<article class="card" data-letter="' + esc(String(zh.en || '').charAt(0).toUpperCase()) + '"'
     + ' data-cat="' + esc(zh.category || '') + '" data-tier="' + esc(zh.tier || '') + '" data-updated="' + esc(String(zh.updated || '')) + '">'
     + '<div class="card-head">'
-    + '<a class="card-title-group card-title-link" href="' + base + 'en/t/' + zh.slug + '.html"><h3>' + esc(zh.en) + '<span>' + esc(zh.zh) + '</span></h3></a>'
+    + '<a class="card-title-group card-title-link" href="' + base + 't/' + zh.slug + '.html"><h3>' + esc(zh.en) + '<span>' + esc(zh.zh) + '</span></h3></a>'
     + '<button type="button" class="favorite-button" data-fav-card="' + zh.slug + '" aria-pressed="false" aria-label="' + esc(t.favAdd) + '">'
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
     + '</div>'
     + '<div class="card-tagline card-quote">“' + esc(en.question) + '”</div>'
-    // 缩略图不用补内容：cardDemo() 读 t.flow.mock，英文词条没有 mock、中文词条有，同一张卡显示同一张缩略图
-    + '<div class="card-demo">' + cardDemo(zh) + '</div></article>';
+    // 缩略图数据源：cardDemo() 只读 t.flow.mock。英文词条现在自带英文 mock，优先用它；
+    // 早期没有回填的（或 mock 结构将来缺字段）退回中文词条，保证不出空插图。
+    + '<div class="card-demo">' + cardDemo(en.flow && en.flow.mock ? en : zh, 'en') + '</div></article>';
 }
 
-/* 英文首页的哨兵 data-base：中文侧传的是「本页目录 → 站点根」前缀，前端拿它做两件事——
+/* 英文哨兵 data-base：main.js 的 initCatMore 拿它做两件事——
    fetch(base + 'data/cards-<cat>.json') 与把片段里的 href="t/…" 补成 base + 't/…'。
-   英文页两件事的落点不同：片段在 en/data/ 下（中文 data/ 里是中文卡片），所以 base 必须是 ''
-   让 fetch 落在本目录；链接因此不再由前端改写，片段在构建期就写成相对 en/index.html 的 ../t/。
-   传 '' 还让 main.js 的 `base ? html.split(...) : html` 走原样分支，与上面的写法是同一件事。 */
+   英文片段落在 en/data/ 下（中文 data/ 里是中文卡片），所以它记的是「本页目录 → en/」的前缀，
+   不是「本页目录 → 站点根」：en/index.html 与 en/all.html 就住在 en/ 里，传 ''；
+   en/<分类>/index.html 在下一层，传 EN_SUB_CARD_BASE。片段因此只有一份，
+   href 写成 t/<slug>.html，由 base 补成 en/t/ 或 ../t/，与中文侧同一套契约。 */
 const EN_CARD_BASE = '';
+const EN_SUB_CARD_BASE = '../';
 
-/* 英文首页的一个分类节：与中文 homePageSections() 同构（.cat-section + .cat-title + .grid + 哨兵），
-   首屏每节 HOME_CARDS 张，其余交给 main.js 的 initCatMore() 按 CAT_BATCH 滚动补齐。 */
-function enCardSection(cat, enMap, base) {
+/* 英文的分类节：与中文 homePageSections() 同构（.cat-section + .cat-title + .grid + 哨兵），
+   首屏每节 HOME_CARDS 张，其余交给 main.js 的 initCatMore() 按 CAT_BATCH 滚动补齐。
+   只给住在 en/ 里的两页用（en/index.html 与 en/all.html）：卡片前缀与哨兵 data-base 都是 EN_CARD_BASE。 */
+function enCardSection(cat, enMap) {
   const t = ui('en');
   const shown = cat.list.slice(0, HOME_CARDS);
-  const cards = shown.map((zh) => enCard(zh, enMap.get(zh.slug), base)).join('');
+  const cards = shown.map((zh) => enCard(zh, enMap.get(zh.slug), EN_CARD_BASE)).join('');
   const sentinel = shown.length < cat.list.length ? catSentinel(cat.slug, EN_CARD_BASE, cat.list.length) : '';
   return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '">'
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' ' + esc(t.count) + '</span></div>'
@@ -2202,15 +2199,15 @@ function enIndex(terms, enMap, base) {
     + enChips(base, 'all')
     + '<header class="catalog-heading"><h1>' + esc(UI_STRINGS.en.brand) + '</h1></header>'
     + '<p class="catalog-lede">' + EN_COUNT + ' terms in English, each with a one-line summary</p>'
-    + EN_CATS.map((c) => enCardSection(c, enMap, base)).join('')
+    + EN_CATS.map((c) => enCardSection(c, enMap)).join('')
     + '</div></div></div>';
   return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', page: 'home' });
 }
 
 /* ── 英文站 B 档：中文站有、英文站缺的「机械可生成」页面（all / 10 个分类 / 搜索 / 收藏 / 404）──
-   视觉形态是面包屑 + .page-head + .tlist 行列表；分类之间用 .sec 分块（.sec > h2 是全局规则，
-   en/t/ 词条页的章节也用它）。英文首页已改造成卡片网格（见 enIndex），这里这一批仍保持行列表：
-   一行分类上百条时行列表更密，且它们的侧栏/胶囊/分块各有各的契约，不跟着首页改。
+   外壳仍是面包屑 + .page-head；all 与 10 个分类页的正文改成与英文首页同一套卡片网格
+   （enCard / enCardSection + en/data/cards-<cat>.json 分批），搜索页的结果行由 main.js 在
+   前端渲染，仍是 .tlist（它不在这一批里）。
    分类名走 CATEGORY_NAMES_EN，链接一律带 en/ 前缀（base 是站点根相对，/en/<分类>/ 的 base 是 ../../）。 */
 
 /* 顶部分类胶囊：与中文目录页共用 .cat-chips--top / .catalog-filter-chip（这两条是全局规则，
@@ -2229,34 +2226,49 @@ function enPageHead(eyebrow, h1, lede) {
     + '<p class="page-head__lede">' + esc(lede) + '</p></header>';
 }
 
-/* 英文全站词条页：中文 all.html 的对应页。中文侧是 120 张卡片的网格，英文侧按分类分成 .block 块、
-   块内是与 /en/index.html 同款的行列表。块用 .block 而不是 .sec：一行分类能有上百条，
-   .sec 整体上万个像素高，main.js 的滚动显现（threshold 0.06）永远达不到可见比例，整块会一直透明。 */
+/* 英文全站词条页：中文 all.html 的对应页，结构与它同构——每个一级分类一个 .cat-section
+   （.cat-title 带条数 + .grid + 哨兵），首屏每节 HOME_CARDS 张，其余滚动补齐。
+   与中文 all.html 唯一的差别是片段粒度：中文全页共用一份 data/cards-all.json，英文按分类
+   切成 en/data/cards-<cat>.json，所以每节各挂自己的哨兵，而不是全页末尾挂一个。
+   data-page 取 home：中文目录页那整套版式（.catalog-layout / .grid / .card）写在
+   html[data-page="home"] 作用域里，取同一个值即与其共用一份 CSS，不新增样式。 */
 function enAllPage(base) {
   const t = ui('en');
   const total = EN_CATS.reduce((n, c) => n + c.list.length, 0);
-  const sections = EN_CATS.map((c) => '<section class="block" id="cat-' + esc(c.slug) + '">'
-    + '<h2 class="block__title">' + esc(c.name) + ' <span class="block__note">' + c.list.length + ' ' + esc(t.count) + '</span></h2>'
-    + '<ul class="tlist">' + c.list.map((x) => enTermRow(x, EN_MAP.get(x.slug), base)).join('') + '</ul></section>').join('');
-  const body = crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
+  const body = '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="grid-wrap">'
+    + enChips(base, 'all')
+    + crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
     + enPageHead(t.navAll, t.allByCat, total + ' ' + t.allGrouped)
-    + enChips(base, 'all') + sections;
-  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', wide: true });
+    + EN_CATS.map((c) => enCardSection(c, EN_MAP)).join('')
+    + '</div></div></div>';
+  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', page: 'home' });
 }
 
-/* 英文分类页：中文分类页的对应页（中文侧按二级分类分节 + 卡片网格，英文侧一列行列表——
-   二级分类名只有中文，英文站不渲染中文标题，避免中文残留）。 */
+/* 英文分类页：中文分类页的对应页。二级分类名只有中文，英文站不渲染中文标题，所以不分节：
+   一个 data-cat-section 的 .grid 装首屏 HOME_CARDS 张，其余由哨兵从 en/data/cards-<cat>.json
+   补齐（initCatMore 按卡片自身的 data-cat 找本节网格，section 与哨兵都是它的契约）。
+   哨兵的 data-base 是 EN_SUB_CARD_BASE（退一层到 en/），不是本页的 base（退两层到站点根）。 */
 function enCategoryPage(cat, group, base) {
   const t = ui('en');
   const name = catName(cat, 'en');
   const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' — ' + t.brand, url: SITE + '/en/' + cat + '/',
     hasDefinedTerm: group.map((x) => ({ '@type': 'DefinedTerm', name: x.en, url: SITE + '/en/t/' + x.slug + '.html' })) };
-  const body = crumbHtml(base, [{ label: name }], { locale: 'en' })
-    + enPageHead(t.contentType, name, group.length + ' ' + t.termsInEnglish)
+  const shown = group.slice(0, HOME_CARDS);
+  const sentinel = shown.length < group.length ? catSentinel(cat, EN_SUB_CARD_BASE, group.length) : '';
+  const body = '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="grid-wrap">'
     + enChips(base, cat)
-    + '<ul class="tlist">' + group.map((x) => enTermRow(x, EN_MAP.get(x.slug), base)).join('') + '</ul>'
-    + '<p class="block__note"><a href="' + base + cat + '/index.html">' + esc(t.zhPage) + '</a></p>';
-  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', wide: true, current: cat });
+    + crumbHtml(base, [{ label: name }], { locale: 'en' })
+    + enPageHead(t.contentType, name, group.length + ' ' + t.termsInEnglish)
+    + '<section class="cat-section" id="cat-' + esc(cat) + '" data-cat-section="' + esc(cat) + '">'
+    + '<div class="grid">' + shown.map((x) => enCard(x, EN_MAP.get(x.slug), EN_SUB_CARD_BASE)).join('') + '</div>'
+    + sentinel + '</section>'
+    + '<p class="block__note"><a href="' + base + cat + '/index.html">' + esc(t.zhPage) + '</a></p>'
+    + '</div></div></div>';
+  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', current: cat, page: 'home' });
 }
 
 /* 英文搜索页：索引仍是共用的 index.json（一份索引一个真源），渲染侧按 html lang 分叉：
@@ -3857,15 +3869,15 @@ function writeCardFragments(terms) {
   fs.writeFileSync(cardFragmentFile('all'), fragAll);
 }
 
-/* 英文首页的渐进渲染片段：与中文片段同一份契约（每类一份数组、元素是卡片 HTML、按网格已有张数切片），
-   但放在 en/data/ 下——中文 data/cards-<cat>.json 里是中文卡片、链接指向中文词条页，
-   英文首页拿它补出来的就是中文内容。片段里的链接在这里直接写成相对 en/index.html 的 ../t/，
-   因为哨兵的 data-base 是 ''（见 EN_CARD_BASE 注释），前端不再改写链接。 */
+/* 英文的渐进渲染片段：与中文片段逐字同一份契约（每类一份数组、元素是卡片 HTML、按网格已有张数切片），
+   但放在 en/data/ 下——中文 data/cards-<cat>.json 里是中文卡片、链接指向中文词条页，英文页拿它
+   补出来的就是中文内容。片段只写一份，en/index.html、en/all.html 与 en/<分类>/index.html 共用：
+   卡片 href 写成 t/<slug>.html，由哨兵的 data-base 在运行时补成 en/t/ 或 ../t/（见 EN_CARD_BASE）。 */
 function enCardFragmentFile(slug) { return path.join(ROOT, 'en', CARD_DATA_DIR, 'cards-' + slug + '.json'); }
 function writeEnCardFragments(enMap) {
   fs.mkdirSync(path.join(ROOT, 'en', CARD_DATA_DIR), { recursive: true });
   for (const c of EN_CATS) {
-    const frag = JSON.stringify(c.list.map((zh) => enCard(zh, enMap.get(zh.slug), '../')));
+    const frag = JSON.stringify(c.list.map((zh) => enCard(zh, enMap.get(zh.slug), '')));
     recordCssUsage('catalog', frag);
     fs.writeFileSync(enCardFragmentFile(c.slug), frag);
   }

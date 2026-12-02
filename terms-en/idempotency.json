@@ -41,7 +41,38 @@
         "label": "One order exists",
         "caption": "The user sees submitted, not an error."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Where the idempotency key sits",
+      "panes": [
+        {
+          "title": "Client",
+          "status": "Reuses one key",
+          "lines": [
+            "Submit carries order-7f2",
+            "Retries reuse the same one"
+          ]
+        },
+        {
+          "title": "Server",
+          "status": "Lookup and write",
+          "lines": [
+            "Check if the key exists",
+            "If not, handle and record it",
+            "If it exists, return the last result"
+          ]
+        },
+        {
+          "title": "Database",
+          "status": "Unique index as backstop",
+          "lines": [
+            "Unique index on the key",
+            "One order, never two"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which step matters most when building idempotent submission?",

@@ -41,7 +41,44 @@
         "label": "A heavy scroll listener",
         "caption": "Real work inside a callback that fires every frame."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Frame cost of three versions",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Interleaved (31ms)",
+          "style": {
+            "width": "100%"
+          },
+          "value": "Drops to 32",
+          "note": "Forces a sync layout each time"
+        },
+        {
+          "label": "Split (9ms)",
+          "style": {
+            "width": "29%"
+          },
+          "value": "Stays at 60",
+          "note": "One read, one write"
+        },
+        {
+          "label": "Throttled (6ms)",
+          "style": {
+            "width": "19%"
+          },
+          "value": "Cheaper, a bit later",
+          "note": "100ms throttle"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ]
+    }
   },
   "quiz": {
     "question": "Why does reading an element's height in the middle of a style-changing loop stall the frame?",

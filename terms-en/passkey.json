@@ -41,7 +41,33 @@
         "label": "Verify and sign in",
         "caption": "The public key checks the signature; nothing else is needed."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One passkey sign-in",
+      "panelTitle": "Server record",
+      "stages": [
+        {
+          "label": "Start a challenge",
+          "detail": "Random string, valid 2 minutes"
+        },
+        {
+          "label": "Device signs",
+          "detail": "Key stays in the chip"
+        },
+        {
+          "label": "Server verifies",
+          "detail": "The public key checks out"
+        }
+      ],
+      "log": [
+        "The server makes a 32-byte challenge, valid 120 seconds",
+        "The device signs with its private key and returns the credential id",
+        "The server verifies with the stored public key and passes",
+        "The same challenge sent again: rejected, already used"
+      ],
+      "result": "No password crosses the network and none stays around to be reused"
+    }
   },
   "quiz": {
     "question": "Why does a passkey resist a phishing site?",

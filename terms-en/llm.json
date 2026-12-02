@@ -41,7 +41,51 @@
         "label": "One token is sampled, then the loop runs again",
         "caption": "The chosen token is appended to the input and the pass repeats until an end-of-sequence token comes out."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Context is \"Shanghai daytime weather on Nov 30\", so how likely is each next token",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Sun",
+          "value": "0.31",
+          "style": {
+            "width": "31%",
+            "background": "var(--accent)"
+          },
+          "note": "Fits the context best"
+        },
+        {
+          "label": "Part",
+          "value": "0.22",
+          "style": {
+            "width": "22%"
+          },
+          "note": "Also plausible, second place"
+        },
+        {
+          "label": "Gray",
+          "value": "0.14",
+          "style": {
+            "width": "14%"
+          },
+          "note": "Low score, still not ruled out"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "tips": [
+        "The model sees token ids, not one character at a time",
+        "The same token scores differently when the context differs, and that is where context does its work",
+        "The three add up to less than 1, the rest is spread over the other few hundred thousand tokens in the vocabulary",
+        "With temperature above 0 the runner-up can get picked, which is why the same prompt gives two different answers"
+      ]
+    }
   },
   "quiz": {
     "question": "One prompt, two runs, different wording. What explains it?",

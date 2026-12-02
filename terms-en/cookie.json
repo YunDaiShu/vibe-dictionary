@@ -41,7 +41,21 @@
         "label": "The server reads the id, not the data",
         "caption": "sid points at a row on the server. The cookie itself says nothing about who you are."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "Cross-site POST from a promo page to the checkout API",
+      "method": "POST",
+      "path": "/api/pay",
+      "requestHeaders": [
+        "Origin: https://promo.example",
+        "Content-Type: application/json",
+        "(no Cookie header: SameSite=Lax does not cover a cross-site POST)"
+      ],
+      "status": "401 Unauthorized",
+      "response": "{\n  \"error\": \"unauthorized\",\n  \"reason\": \"the request carries no Cookie header\"\n}",
+      "note": "The login cookie is HttpOnly; Secure; SameSite=Lax, so same-site works and only the cross-site POST omits it"
+    }
   },
   "quiz": {
     "question": "Which flag stops page JavaScript from reading the cookie value?",

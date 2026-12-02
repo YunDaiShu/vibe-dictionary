@@ -41,7 +41,38 @@
         "label": "Ramp back up",
         "caption": "Traffic returns in stages, so a fresh instance is not flattened by the first burst."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three parties in a health check",
+      "panes": [
+        {
+          "title": "Load balancer",
+          "status": "Decides",
+          "lines": [
+            "Calls /health every 5s",
+            "Drops it after 3 failures",
+            "Ramps back on recovery"
+          ]
+        },
+        {
+          "title": "Your service",
+          "status": "Checked",
+          "lines": [
+            "Returns 200 plus dependency state",
+            "Returns 503 when a dependency is down"
+          ]
+        },
+        {
+          "title": "Deps",
+          "status": "Database / cache",
+          "lines": [
+            "Connection ok",
+            "A timeout counts as unhealthy"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "What is the failure of a health check that only confirms the process exists?",

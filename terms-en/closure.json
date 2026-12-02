@@ -41,7 +41,34 @@
         "label": "Every call shares it",
         "caption": "next reads and writes the same n, so the count continues."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "The scope of counter()",
+      "leftLabel": "While counter() runs",
+      "rightLabel": "After counter() returns",
+      "left": [
+        "let n = 0",
+        "return () => ++n"
+      ],
+      "right": [
+        "Closure scope: n (still in memory)",
+        "next() → n = 1",
+        "next() → n = 2"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "notes": [
+        "For now n is an ordinary local",
+        "The inner function keeps a reference to n",
+        "The outer call has returned; n survives because it is still referred to",
+        "Every call adds to the same n, which is how a closure holds state"
+      ]
+    }
   },
   "quiz": {
     "question": "A loop binds three timers with var and all three log the same final number. Why?",

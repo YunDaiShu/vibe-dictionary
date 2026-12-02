@@ -41,7 +41,38 @@
         "label": "Zero is normal",
         "caption": "No notch means the value is 0 and the layout holds."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "How one padding stacks",
+      "rules": [
+        {
+          "selector": ".bar { padding-bottom: 12px }",
+          "prop": "no gesture bar",
+          "value": "12px at the bottom (enough)",
+          "winner": true
+        },
+        {
+          "selector": "same rule with a gesture bar",
+          "prop": "actual result",
+          "value": "buttons sit under the home bar",
+          "winner": false
+        },
+        {
+          "selector": "padding-bottom: calc(12px + env(safe-area-inset-bottom))",
+          "prop": "both kinds",
+          "value": "nothing is covered",
+          "winner": true
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "add the system inset and both devices pass"
+    }
   },
   "quiz": {
     "question": "What is the dependable way to clear the bottom gesture bar?",

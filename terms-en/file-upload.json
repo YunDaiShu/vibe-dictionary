@@ -41,7 +41,20 @@
         "label": "Resume",
         "caption": "HEAD asks the server where it got to, then PATCH continues from that offset."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One chunk of a chunked upload",
+      "method": "PUT",
+      "path": "/upload/chunk?index=3&total=12",
+      "requestHeaders": [
+        "Content-Type: application/octet-stream",
+        "Content-Range: bytes 3145728-4194303/12582912"
+      ],
+      "status": "200 OK",
+      "response": "{ \"received\": 4, \"total\": 12 }",
+      "note": "Each chunk retries alone; the server records received chunks, so a drop resumes"
+    }
   },
   "quiz": {
     "question": "Why does a large upload get split into parts?",

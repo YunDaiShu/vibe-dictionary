@@ -40,7 +40,65 @@
         "label": "Merge and rank",
         "caption": "De-duplicate the two lists, then rank the union once."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Two retrieval paths merge",
+      "columns": [
+        {
+          "title": "User query",
+          "note": "One sentence can hold a part number and a casual description",
+          "items": [
+            {
+              "text": "\"ERR_1042 keeps crashing, what now\"",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Keyword path",
+          "note": "Matches literally: exact, but blind to synonyms",
+          "items": [
+            {
+              "text": "Three docs hit ERR_1042",
+              "step": 2
+            },
+            {
+              "text": "Say crash instead of freeze and it is missed",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Vector path",
+          "note": "Matches by meaning: synonyms land, part numbers blur",
+          "items": [
+            {
+              "text": "Hits one page on app crash triage",
+              "step": 3
+            },
+            {
+              "text": "The error code is read as a plain number",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Merged result",
+          "note": "Anything both paths returned goes first",
+          "items": [
+            {
+              "text": "ERR_1042 docs plus crash triage",
+              "step": 4
+            },
+            {
+              "text": "De-duplicated down to the top five",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Users paste error codes into the search box and get nothing back. Which path is missing?",

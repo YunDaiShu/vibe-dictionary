@@ -29,7 +29,33 @@
       { "label": "Optional chaining short-circuits", "caption": "A null or undefined link returns undefined at once." },
       { "label": "Supply a default", "caption": "Use ?? rather than || to fill the gap." },
       { "label": "Do not hide real errors", "caption": "Where something should fail, ?. makes it fail silently." }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two ways to read a deep field",
+      "panes": [
+        {
+          "title": "One question mark only",
+          "tone": "bad",
+          "lines": [
+            "user?.profile.name",
+            "profile is null",
+            "TypeError: reading 'name'"
+          ],
+          "note": "Guards the left side, not the next hop"
+        },
+        {
+          "title": "One per level",
+          "tone": "good",
+          "lines": [
+            "user?.profile?.name ?? 'not set'",
+            "Yields 'not set'",
+            "0 and the empty string survive too"
+          ],
+          "note": "?? only catches null and undefined"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "You want the short-circuit and must keep 0 and the empty string. Which operator fits?",

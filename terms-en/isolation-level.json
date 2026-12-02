@@ -41,7 +41,43 @@
         "label": "Serializable",
         "caption": "As if the transactions ran one at a time: safest, and the most contention."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One query at two levels",
+      "panes": [
+        {
+          "title": "Read committed",
+          "tone": "bad",
+          "head": [
+            "Read 1",
+            "Read 2"
+          ],
+          "rows": [
+            [
+              "Balance 100",
+              "Balance 60"
+            ]
+          ],
+          "note": "Someone commits in between"
+        },
+        {
+          "title": "Repeatable read",
+          "tone": "good",
+          "head": [
+            "Read 1",
+            "Read 2"
+          ],
+          "rows": [
+            [
+              "Balance 100",
+              "Balance 100"
+            ]
+          ],
+          "note": "One snapshot, so the report agrees with itself"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Two identical reads in one transaction return different values. What is that?",

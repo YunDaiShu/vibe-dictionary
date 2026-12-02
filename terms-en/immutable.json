@@ -29,7 +29,30 @@
       { "label": "Build a new copy", "caption": "The reference differs, and the view layer knows it has work to do." },
       { "label": "The cost sits in copying", "caption": "A full copy of a large array is slow, which is what structural sharing avoids." },
       { "label": "Spend it where it pays", "caption": "State updates use it; throwaway computation in a loop does not." }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two ways to change state",
+      "panes": [
+        {
+          "title": "Mutate the object",
+          "tone": "bad",
+          "lines": [
+            "state.list.push(x)",
+            "Same reference, so nothing re-renders"
+          ],
+          "note": "Comparing references sees no change"
+        },
+        {
+          "title": "Return a new object",
+          "tone": "good",
+          "lines": [
+            "state = { ...state, list: [...] }"
+          ],
+          "note": "A new reference triggers the update"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "A property was changed directly and the interface did not update. What is the cause?",

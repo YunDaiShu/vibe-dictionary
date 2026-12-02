@@ -41,7 +41,36 @@
         "label": "Invalidation has to be noticed",
         "caption": "A changed lock file means reinstall, never reuse."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "What a cache hit skips",
+      "stages": [
+        {
+          "label": "Compute the key",
+          "detail": "lock file + source hash"
+        },
+        {
+          "label": "Dependency cache",
+          "detail": "a hit skips the install"
+        },
+        {
+          "label": "Output cache",
+          "detail": "a hit skips the build"
+        },
+        {
+          "label": "Invalidation",
+          "detail": "a changed lock rebuilds"
+        }
+      ],
+      "log": [
+        "Cache key: 9f2a1c (hit)",
+        "Skipped npm ci  →  4 minutes saved",
+        "Skipped build  →  3 minutes saved",
+        "Total: 10 minutes → 2 minutes"
+      ],
+      "result": "The key has to cover every input that changes the output"
+    }
   },
   "quiz": {
     "question": "What is the most common build cache trap?",

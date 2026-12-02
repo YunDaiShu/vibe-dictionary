@@ -41,7 +41,21 @@
         "label": "Cache the answer",
         "caption": "No Max-Age means the default 5 seconds."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "The preflight that got rejected",
+      "method": "OPTIONS",
+      "path": "/api/cart",
+      "requestHeaders": [
+        "Origin: https://shop.example",
+        "Access-Control-Request-Method: POST",
+        "Access-Control-Request-Headers: x-trace-id"
+      ],
+      "status": "204 No Content",
+      "response": "Access-Control-Allow-Origin: *\nAccess-Control-Allow-Methods: GET, POST\n(no Access-Control-Allow-Headers)",
+      "note": "the request asks for x-trace-id, the response never allows it, so the real POST is never sent"
+    }
   },
   "quiz": {
     "question": "A preflight returns a 204 and the browser still blocks the request. What is missing?",

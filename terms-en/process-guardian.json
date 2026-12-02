@@ -41,7 +41,37 @@
         "label": "Keep the reason",
         "caption": "Exit code and last output go somewhere that outlives the process."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Auto restart cannot just loop",
+      "panes": [
+        {
+          "title": "Watch",
+          "status": "sees the exit",
+          "lines": [
+            "exit code",
+            "when it died"
+          ]
+        },
+        {
+          "title": "Restart policy",
+          "status": "backoff",
+          "lines": [
+            "10s → 20s → 40s → 80s → 160s",
+            "capped at 160s"
+          ]
+        },
+        {
+          "title": "Alert",
+          "status": "past the threshold",
+          "lines": [
+            "5 in 10 seconds stops it",
+            "the unit goes failed and notifies"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "With RestartSec=10s, RestartSteps=4 and RestartMaxDelaySec=160s, how long does the fifth restart wait?",

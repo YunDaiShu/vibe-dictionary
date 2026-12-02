@@ -41,7 +41,37 @@
         "label": "Offer the retry",
         "caption": "One press, so the visitor does not have to guess again."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One optimistic favorite",
+      "panelTitle": "Request log",
+      "stages": [
+        {
+          "label": "Local state",
+          "detail": "Set to saved at once"
+        },
+        {
+          "label": "Request",
+          "detail": "POST /favorites"
+        },
+        {
+          "label": "Confirm",
+          "detail": "200 keeps it"
+        },
+        {
+          "label": "Rollback",
+          "detail": "500 undoes it and warns"
+        }
+      ],
+      "log": [
+        "Marked saved, count goes 128 → 129",
+        "One request only, repeat clicks debounced",
+        "Server returns 500",
+        "Undone within 1.2s, retry offered"
+      ],
+      "result": "Every change on screen is backed by the server"
+    }
   },
   "quiz": {
     "question": "Which of these is a good fit for an optimistic update?",

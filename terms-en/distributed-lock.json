@@ -41,7 +41,40 @@
         "label": "Or the key expires",
         "caption": "Thirty seconds pass, the key goes, and any instance can take it."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Two machines race for one lock",
+      "panes": [
+        {
+          "title": "Instance A",
+          "status": "Wins",
+          "lines": [
+            "SET key 4f2a9c NX PX 30000",
+            "Returns OK, starts work",
+            "Compare the value before deleting"
+          ]
+        },
+        {
+          "title": "Instance B",
+          "status": "Blocked",
+          "lines": [
+            "Same command returns nil",
+            "No wait, return busy",
+            "Retry later"
+          ]
+        },
+        {
+          "title": "Redis",
+          "status": "Arbiter",
+          "lines": [
+            "Single-key mutex",
+            "PX frees on expiry",
+            "Release checks the random token"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Why compare the stored value instead of simply deleting the key on release?",

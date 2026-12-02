@@ -41,7 +41,36 @@
         "label": "Point it back if needed",
         "caption": "The switch takes seconds and nothing has to be rebuilt."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Blue-green in four moves",
+      "stages": [
+        {
+          "label": "Blue",
+          "detail": "takes all traffic"
+        },
+        {
+          "label": "Deploy green",
+          "detail": "no traffic yet"
+        },
+        {
+          "label": "Switch traffic",
+          "detail": "entry points over"
+        },
+        {
+          "label": "Switch back",
+          "detail": "rollback in seconds"
+        }
+      ],
+      "log": [
+        "blue: v1.3.0 takes 100% of traffic",
+        "green: v1.4.0 deployed, health checks pass",
+        "entry switched → green takes 100%",
+        "metrics off → back to blue (2s)"
+      ],
+      "result": "rollback switches traffic, nothing redeploys"
+    }
   },
   "quiz": {
     "question": "What is the precondition of blue-green deployment that gets skipped most often?",

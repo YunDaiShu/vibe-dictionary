@@ -41,7 +41,51 @@
         "label": "Queue once the pool is empty",
         "caption": "Every new request waits out the full timeout and then fails."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three layers when a leak happens",
+      "columns": [
+        {
+          "title": "App",
+          "note": "Borrow and return come in pairs",
+          "items": [
+            {
+              "text": "Takes a connection, the 10th one",
+              "step": 1
+            },
+            {
+              "text": "Throws, so close is skipped",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Pool",
+          "note": "Idle count is the water line",
+          "items": [
+            {
+              "text": "Idle 10 → 9",
+              "step": 2
+            },
+            {
+              "text": "Idle 0, later calls queue",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Database",
+          "note": "It stays healthy throughout",
+          "items": [
+            {
+              "text": "Active sessions sit at 10",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Restarting the service clears the timeouts for a while. What does that point to?",

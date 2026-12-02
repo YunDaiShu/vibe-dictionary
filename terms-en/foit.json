@@ -41,7 +41,33 @@
         "label": "Keep the swap optional",
         "caption": "The face is replaced only once it has actually arrived."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Three stages of a font load",
+      "panelTitle": "Load sequence",
+      "stages": [
+        {
+          "label": "Request the font",
+          "detail": "1.7s on weak network"
+        },
+        {
+          "label": "Fallback shows",
+          "detail": "System font renders first"
+        },
+        {
+          "label": "Font ready",
+          "detail": "Swap, line width shifts"
+        }
+      ],
+      "log": [
+        "0 ms: HTML arrives, the font file starts downloading",
+        "90 ms: the heading renders in the system font, readable at once",
+        "980 ms: the font is ready and replaces it",
+        "After the swap the heading is 1.6% wider, no paragraph reflows"
+      ],
+      "result": "Text always visible, one swap that is barely felt"
+    }
   },
   "quiz": {
     "question": "What is the most effective way to shorten the blank stretch?",

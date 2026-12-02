@@ -41,7 +41,43 @@
         "label": "Any mismatch blocks the read",
         "caption": "The request goes out and is handled, but the page cannot read the answer."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Three address pairs, same origin or not",
+      "panes": [
+        {
+          "title": "Same port",
+          "tone": "good",
+          "lines": [
+            "http://a.com:80",
+            "http://a.com:80/page",
+            "→ same origin ✓"
+          ],
+          "note": "all three match"
+        },
+        {
+          "title": "Different port",
+          "tone": "bad",
+          "lines": [
+            "http://a.com:3000",
+            "http://a.com:8080",
+            "→ cross-origin ✗"
+          ],
+          "note": "a port difference is enough"
+        },
+        {
+          "title": "Different host",
+          "tone": "bad",
+          "lines": [
+            "http://a.com",
+            "http://api.a.com",
+            "→ cross-origin ✗"
+          ],
+          "note": "subdomains differ"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Are http://a.com:3000 and http://a.com:8080 the same origin?",

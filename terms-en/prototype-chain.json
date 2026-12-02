@@ -41,7 +41,33 @@
         "label": "Stop at null",
         "caption": "A miss keeps walking to Object.prototype and then to null."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Where a property is read from",
+      "panes": [
+        {
+          "title": "Instance only",
+          "tone": "bad",
+          "lines": [
+            "Object.keys(b)        // []",
+            "Object.hasOwn(b,'hello')  // false",
+            "looks undefined"
+          ],
+          "note": "it sits on the prototype"
+        },
+        {
+          "title": "Walk the chain",
+          "tone": "good",
+          "lines": [
+            "b.hello()             // 'A'",
+            "not on b, so look at B.prototype",
+            "not there either, look at A.prototype"
+          ],
+          "note": "hasOwn and in differ right here"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "When a property is missing everywhere, where does the lookup end?",

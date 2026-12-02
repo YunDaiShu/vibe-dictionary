@@ -41,7 +41,32 @@
         "label": "The lock has a price",
         "caption": "The longer the transaction, the longer the wait and the lower the throughput."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Concurrent writes, one row",
+      "panes": [
+        {
+          "title": "No lock",
+          "tone": "bad",
+          "lines": [
+            "Two transactions write at once",
+            "The later commit wins"
+          ],
+          "note": "A lost update"
+        },
+        {
+          "title": "Row lock",
+          "tone": "good",
+          "lines": [
+            "SELECT … FOR UPDATE",
+            "The second waits",
+            "Freed on commit"
+          ],
+          "note": "Consistency first, concurrency second"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Two requests decrement the same row where n=1. Which form lets exactly one succeed?",

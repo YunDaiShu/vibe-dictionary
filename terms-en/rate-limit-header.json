@@ -41,7 +41,20 @@
         "label": "Publish the wait",
         "caption": "How many seconds until it may try again."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "The response when it is limited",
+      "method": "GET",
+      "path": "/v1/orders",
+      "requestHeaders": [
+        "Authorization: Bearer ***",
+        "Accept: application/json"
+      ],
+      "status": "429 Too Many Requests",
+      "response": "{\n  \"error\": \"rate_limited\",\n  \"limit\": 100,\n  \"remaining\": 0,\n  \"reset\": 42\n}",
+      "note": "Retry-After: 42 comes back with it, the client backs off by that value"
+    }
   },
   "quiz": {
     "question": "What happens when a client retries immediately after being limited?",

@@ -41,7 +41,36 @@
         "label": "Fields are read",
         "caption": "A clean parse says nothing about types. amount may be the string \"128.50\" or the number 128.5; check before adding."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One order, two spellings",
+      "panes": [
+        {
+          "title": "Parses",
+          "tone": "good",
+          "lines": [
+            "{",
+            "  \"orderId\": \"SO-20261128-0417\",",
+            "  \"amount\": 128.5,",
+            "  \"paidAt\": \"2026-11-28T14:07:33+08:00\"",
+            "}"
+          ],
+          "note": "Keys and strings are quoted, numbers are not, no trailing comma"
+        },
+        {
+          "title": "Fails to parse",
+          "tone": "bad",
+          "lines": [
+            "{",
+            "  orderId: 'SO-20261128-0417',",
+            "  amount: 128.5,   // unit: yuan",
+            "}"
+          ],
+          "note": "Unexpected token o in JSON at position 4"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which of these is valid JSON?",

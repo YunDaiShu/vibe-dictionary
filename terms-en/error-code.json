@@ -41,7 +41,33 @@
         "label": "Copy decided by the client",
         "caption": "The server supplies only the code; the client maps it to wording."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One failure: server sends a code, client holds the text",
+      "panes": [
+        {
+          "title": "Server response",
+          "tone": "good",
+          "lines": [
+            "HTTP/1.1 400 Bad Request",
+            "{ \"code\": \"ORDER_EXPIRED\" }",
+            "No human-facing sentence in it"
+          ],
+          "note": "Machine-readable code only"
+        },
+        {
+          "title": "Client text table",
+          "tone": "good",
+          "lines": [
+            "ORDER_EXPIRED → Order expired, order again",
+            "ORDER_NOT_OWNER → Order is not yours",
+            "Not in the table → \"Action failed, retry\""
+          ],
+          "note": "Look up by code, no server release"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "HTTP status codes already exist. Why add business error codes at all?",

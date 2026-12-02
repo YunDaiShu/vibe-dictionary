@@ -41,7 +41,38 @@
         "label": "Ask it two questions",
         "caption": "/healthz must answer 200 and the home page must show 3.6.9. Anything else and the pointer goes back now, not after a bug report."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Release log for 3.6.9",
+      "panelTitle": "Deploy output",
+      "stages": [
+        {
+          "label": "Build",
+          "detail": "commit 9f3c7d2"
+        },
+        {
+          "label": "Upload",
+          "detail": "4 hosts · 38.2 MB"
+        },
+        {
+          "label": "Switch traffic",
+          "detail": "100%"
+        },
+        {
+          "label": "Verify",
+          "detail": "/healthz"
+        }
+      ],
+      "log": [
+        "build   → 3.6.9-9f3c7d2 · 38.2 MB · 26.4s",
+        "upload  → web-01 web-02 web-03 web-04 · 11.8s",
+        "switch  → entry points at releases/3.6.9, old dir kept",
+        "verify  → GET /healthz 200 · 42ms",
+        "verify  → GET / 200 · footer version 3.6.9"
+      ],
+      "result": "A failed last step means no deploy: the pointer goes back to releases/3.6.8, measured 38s."
+    }
   },
   "quiz": {
     "question": "The files are on the server and the process restarted. Is the deploy finished?",

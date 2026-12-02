@@ -41,7 +41,69 @@
         "label": "Answer the page",
         "caption": "An order number on success, a reason a person can read on failure. Internal traces stay inside."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One order, four layers, one part each",
+      "columns": [
+        {
+          "title": "Page",
+          "note": "the only layer the user sees",
+          "items": [
+            {
+              "text": "turns a click into a request",
+              "step": 1
+            },
+            {
+              "text": "shows success or failure from the response",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "API layer",
+          "note": "backend front door",
+          "items": [
+            {
+              "text": "checks identity and request id",
+              "step": 1
+            },
+            {
+              "text": "wraps the result in a fixed shape",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Business rules",
+          "note": "every change needs a retest",
+          "items": [
+            {
+              "text": "can this room still be booked",
+              "step": 2
+            },
+            {
+              "text": "totals the deposit, extra bed and discount",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Database",
+          "note": "the page never sees it",
+          "items": [
+            {
+              "text": "changes room state and the order in one go",
+              "step": 3
+            },
+            {
+              "text": "stock and order commit or roll back together",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which decision has to happen on the backend?",

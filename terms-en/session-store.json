@@ -41,7 +41,37 @@
         "label": "Set expiry and refresh",
         "caption": "A TTL on the key lets the store delete idle sessions instead of an application timer doing it."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Session storage has three parties",
+      "panes": [
+        {
+          "title": "Instance A",
+          "status": "At login",
+          "lines": [
+            "Checks pass, mints a sid",
+            "Writes to shared store"
+          ]
+        },
+        {
+          "title": "Instance B",
+          "status": "Later request",
+          "lines": [
+            "Reads with the same sid",
+            "Gets user and expiry"
+          ]
+        },
+        {
+          "title": "Shared store",
+          "status": "Single source",
+          "lines": [
+            "Key is the session ID",
+            "TTL deletes it on time"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "After scaling to several instances, users get logged out at random. What is the most likely cause?",

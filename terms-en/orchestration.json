@@ -29,7 +29,40 @@
       { "label": "Self-healing", "caption": "A process exit or a failed probe is rebuilt by a controller, with nobody logging in." },
       { "label": "Scaling", "caption": "Replica counts follow a metric or a command, with no config edit per change." },
       { "label": "Traffic routing", "caption": "Requests reach only the replicas that pass their readiness check." }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "What the orchestrator does",
+      "panes": [
+        {
+          "title": "Your declaration",
+          "status": "Desired state",
+          "lines": [
+            "3 replicas",
+            "Health check at /health",
+            "Pinned image tag"
+          ]
+        },
+        {
+          "title": "Orchestrator",
+          "status": "Keeps aligning",
+          "lines": [
+            "Sees only 2 running",
+            "Starts 1 more",
+            "If it fails, retries and records it"
+          ]
+        },
+        {
+          "title": "Real cluster",
+          "status": "Actual state",
+          "lines": [
+            "Containers sit on different machines",
+            "Traffic goes to ready replicas only",
+            "Exit count lands in the Pod status"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which probe setup is most likely to turn self-healing into a restart storm?",

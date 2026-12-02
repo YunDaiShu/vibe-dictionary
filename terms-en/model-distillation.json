@@ -40,7 +40,37 @@
         "label": "Compare by question type",
         "caption": "Same questions and same scoring as the teacher, looking at where errors land."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four steps of one distillation",
+      "panelTitle": "Distill pipeline",
+      "stages": [
+        {
+          "label": "Teacher",
+          "detail": "Score all"
+        },
+        {
+          "label": "Soft labels",
+          "detail": "Store probs"
+        },
+        {
+          "label": "Student",
+          "detail": "Fit the probs"
+        },
+        {
+          "label": "Evaluate",
+          "detail": "By type"
+        }
+      ],
+      "log": [
+        "Load 20,000 real user questions",
+        "Teacher scores each, keeps top-5 probs",
+        "Student trains on the distribution",
+        "Count error spots per question type"
+      ],
+      "result": "The student's error spots must line up with the teacher's before it has learned"
+    }
   },
   "quiz": {
     "question": "The distillation set keeps only the teacher's final answers. What is lost with them?",

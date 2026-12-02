@@ -41,7 +41,43 @@
         "label": "Rewrite, then index",
         "caption": "Fix the statement shape if you can, and treat a new index as the second move."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One query, two access paths",
+      "panes": [
+        {
+          "title": "Before the index",
+          "tone": "bad",
+          "head": [
+            "Plan",
+            "Time"
+          ],
+          "rows": [
+            [
+              "SCAN orders (20k rows, full scan)",
+              "485 µs"
+            ]
+          ],
+          "note": "200 rows matched"
+        },
+        {
+          "title": "After the index",
+          "tone": "good",
+          "head": [
+            "Plan",
+            "Time"
+          ],
+          "rows": [
+            [
+              "SEARCH orders USING COVERING INDEX",
+              "56 µs"
+            ]
+          ],
+          "note": "Same 200 rows"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "When analysing a slow query, which signal is steadier than elapsed time?",

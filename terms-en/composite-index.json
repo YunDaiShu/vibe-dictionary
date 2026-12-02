@@ -41,7 +41,38 @@
         "label": "Confirm against the plan",
         "caption": "The index counts only once the query plan actually uses it."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "Two column orders, two outcomes",
+      "rules": [
+        {
+          "selector": "index (user_id, created_at)",
+          "prop": "query user_id = ? AND created_at > ?",
+          "value": "Both columns used",
+          "winner": true
+        },
+        {
+          "selector": "index (created_at, user_id)",
+          "prop": "query user_id = ? AND created_at > ?",
+          "value": "Only created_at used",
+          "winner": false
+        },
+        {
+          "selector": "Single-column index on user_id",
+          "prop": "Same query",
+          "value": "Finds the user, but the range needs a table lookup",
+          "winner": false
+        }
+      ],
+      "result": "Same columns, different order, different paths",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
   },
   "quiz": {
     "question": "The query is user_id = ? AND created_at > ?. Which index fits it best?",

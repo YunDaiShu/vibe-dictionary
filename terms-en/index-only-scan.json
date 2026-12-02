@@ -45,7 +45,32 @@
         "label": "Weigh the writes",
         "caption": "A wider index is maintained on every write, so only the frequent queries earn one."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "One query, two indexes, one avoids the table read",
+      "rules": [
+        {
+          "selector": "Index (user_id)",
+          "prop": "Reads",
+          "value": "1 per row",
+          "winner": false
+        },
+        {
+          "selector": "Index (user_id, created_at)",
+          "prop": "Reads",
+          "value": "0 times",
+          "winner": true
+        }
+      ],
+      "result": "Index Only Scan, 1,000 rows matched, 0 table reads",
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
   },
   "quiz": {
     "question": "A query is covered by an index and the plan says Index Only Scan, but it is still slow. Where do you look first?",

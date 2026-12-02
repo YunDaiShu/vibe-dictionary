@@ -41,7 +41,38 @@
         "label": "Client backs off",
         "caption": "Wait for the Retry-After window, then try again."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Rate limiting sits before the business logic",
+      "panes": [
+        {
+          "title": "Client",
+          "status": "calls",
+          "lines": [
+            "sends a request",
+            "gets 429",
+            "waits for Retry-After"
+          ]
+        },
+        {
+          "title": "Gateway limiter",
+          "status": "the gate",
+          "lines": [
+            "counts per user or IP",
+            "under the limit, let it through",
+            "over it, return 429"
+          ]
+        },
+        {
+          "title": "Service and database",
+          "status": "protected",
+          "lines": [
+            "sees only what got through"
+          ]
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which status code belongs on a rate-limited response?",

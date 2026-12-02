@@ -41,7 +41,51 @@
         "label": "Push constraints down",
         "caption": "Foreign keys, unique and CHECK live in the schema, not in a service."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One order feature, 2 tables vs 8",
+      "panes": [
+        {
+          "title": "8 tables",
+          "tone": "bad",
+          "head": [
+            "Read order detail",
+            "Cost"
+          ],
+          "rows": [
+            [
+              "orders + city dict ×3",
+              "4 joins"
+            ],
+            [
+              "status + items + totals + user",
+              "4 more"
+            ]
+          ],
+          "note": "Each extra hop is another chance to miss the index"
+        },
+        {
+          "title": "2 tables",
+          "tone": "good",
+          "head": [
+            "Read order detail",
+            "Cost"
+          ],
+          "rows": [
+            [
+              "orders + order_items",
+              "1 join"
+            ],
+            [
+              "address JSON + status CHECK",
+              "0"
+            ]
+          ],
+          "note": "Same constraints, under half the round trips"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "When does a many-to-many relationship need a table of its own?",

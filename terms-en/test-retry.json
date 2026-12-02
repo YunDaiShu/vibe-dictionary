@@ -41,7 +41,33 @@
         "label": "Watch the retry rate",
         "caption": "A rate climbing means the ground underneath is moving."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One run, with a retry",
+      "stages": [
+        {
+          "label": "First run",
+          "detail": "2 failed"
+        },
+        {
+          "label": "One retry",
+          "detail": "1 passed"
+        },
+        {
+          "label": "Verdict",
+          "detail": "1 still red"
+        }
+      ],
+      "panelTitle": "Pipeline log",
+      "log": [
+        "checkout.spec failed: timeout at 3000ms",
+        "Retry checkout.spec → passed in 4s",
+        "pay.spec failed: assertion mismatch",
+        "Retry pay.spec → failed again, a real bug"
+      ],
+      "result": "Of two failures, one was flaky and one was real"
+    }
   },
   "quiz": {
     "question": "What is the most direct cost of switching on three retries for every test in the repository?",

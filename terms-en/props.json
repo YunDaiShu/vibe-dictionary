@@ -41,7 +41,35 @@
         "label": "Mutating it directly",
         "caption": "The data moves, the view may not, and the bug is nearly invisible."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "The scope of a parent and its child",
+      "leftLabel": "Parent (owns the data)",
+      "rightLabel": "Child (read only)",
+      "left": [
+        "name = \"blue cup\"",
+        "price = 59",
+        "setPrice(69) ← the only place it can change"
+      ],
+      "right": [
+        "props.name (read only)",
+        "props.price (read only)",
+        "onChange(69) → tells the parent"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "notes": [
+        "Data lives in the parent, the child only renders it",
+        "A prop is a read-only reference, the child gets no copy",
+        "To change a value the child sends a notice, the parent updates and passes it down",
+        "Changing the prop object directly leaves the parent unaware and the screen stale"
+      ]
+    }
   },
   "quiz": {
     "question": "A child component writes into the object a parent passed as a prop. What goes wrong?",

@@ -40,7 +40,33 @@
         "label": "Choose per case",
         "caption": "A first-level change does not need a deep copy at all."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Push into a nested array after copying",
+      "panes": [
+        {
+          "title": "Shallow copy",
+          "tone": "bad",
+          "lines": [
+            "const b = { ...a }",
+            "b.list.push(3)",
+            "a.list becomes [1, 2, 3]"
+          ],
+          "note": "Nested values share the reference"
+        },
+        {
+          "title": "Deep copy",
+          "tone": "good",
+          "lines": [
+            "const b = structuredClone(a)",
+            "b.list.push(3)",
+            "a.list stays [1, 2]"
+          ],
+          "note": "Date and Map come along"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "Which copy stays independent when the nested array is edited?",

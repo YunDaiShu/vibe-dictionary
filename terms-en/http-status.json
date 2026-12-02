@@ -41,7 +41,19 @@
         "label": "The client branches on it",
         "caption": "2xx read the body, 4xx change the call, 5xx wait and retry once. Retrying a 400 just repeats it."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One request that fails",
+      "method": "GET",
+      "path": "/api/order/7",
+      "requestHeaders": [
+        "Authorization: Bearer eyJ…"
+      ],
+      "status": "401 Unauthorized",
+      "response": "{ \"code\": \"TOKEN_EXPIRED\" }",
+      "note": "401 means the credential is invalid: the caller signs in again, and a retry tells you nothing"
+    }
   },
   "quiz": {
     "question": "A logged-out user calls an endpoint that needs a session. Which status code fits?",

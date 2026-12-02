@@ -41,7 +41,21 @@
         "label": "Only then the real request",
         "caption": "A refused preflight means the POST never leaves. A simple request leaves, but its response never reaches the script."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "Preflight and the real request",
+      "method": "OPTIONS",
+      "path": "/api/order",
+      "requestHeaders": [
+        "Origin: https://app.example.com",
+        "Access-Control-Request-Method: POST",
+        "Access-Control-Request-Headers: content-type"
+      ],
+      "status": "204 No Content",
+      "response": "Access-Control-Allow-Origin: https://app.example.com\nAccess-Control-Allow-Methods: POST\nAccess-Control-Allow-Headers: content-type\nAccess-Control-Max-Age: 600",
+      "note": "The browser sends the real POST only after the preflight passes, and one missing allow header blocks it"
+    }
   },
   "quiz": {
     "question": "A cross-origin call is blocked. Which fix is real?",

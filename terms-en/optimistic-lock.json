@@ -41,7 +41,33 @@
         "label": "Ask for a reload",
         "caption": "Show the other edit and let the second editor decide."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two people save at once",
+      "panes": [
+        {
+          "title": "The first save (version 1)",
+          "tone": "good",
+          "lines": [
+            "UPDATE ... WHERE version = 1",
+            "1 row affected → success",
+            "Now version 2"
+          ],
+          "note": "The first one wins"
+        },
+        {
+          "title": "The second save (version 1, stale)",
+          "tone": "bad",
+          "lines": [
+            "UPDATE ... WHERE version = 1",
+            "0 rows affected → conflict",
+            "Ask the user to reload"
+          ],
+          "note": "Ignore that 0 and it silently overwrites"
+        }
+      ]
+    }
   },
   "quiz": {
     "question": "What tells an optimistic lock that a conflict happened?",

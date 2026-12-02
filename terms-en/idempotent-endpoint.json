@@ -41,7 +41,20 @@
         "label": "The key expires",
         "caption": "After that, a new intention is allowed through."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "The same POST sent twice",
+      "method": "POST",
+      "path": "/api/orders",
+      "requestHeaders": [
+        "Idempotency-Key: 7f2a-9c1",
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK",
+      "response": "{ orderId: 1007, reused: true }",
+      "note": "The second request hits the same key and returns the first order number instead of creating another"
+    }
   },
   "quiz": {
     "question": "Why is disabling the submit button not enough to stop duplicate orders?",

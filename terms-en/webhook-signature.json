@@ -40,7 +40,21 @@
         "label": "Check the timestamp",
         "caption": "Older than the tolerance means replay, refused."
       }
-    ]
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One valid callback request",
+      "method": "POST",
+      "path": "/webhook/payment",
+      "requestHeaders": [
+        "X-Signature: t=1764374400,v1=5d41402abc4b2a76",
+        "X-Timestamp: 1764374400",
+        "Content-Type: application/json"
+      ],
+      "status": "200 OK (signature verified)",
+      "response": "{\n  \"ok\": true,\n  \"order\": \"A1042\",\n  \"status\": \"paid\"\n}",
+      "note": "a bad signature or a 5 min old stamp gets 401"
+    }
   },
   "quiz": {
     "question": "A signature covers the body only, with no timestamp. Which attack gets through?",
