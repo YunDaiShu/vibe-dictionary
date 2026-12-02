@@ -183,8 +183,27 @@ const UI_STRINGS = {
         groupLight: 'Light', groupDark: 'Dark',
         designPrinciples: 'Design principles', whenToUse: 'When to use it', whenNotToUse: 'When not to use it',
         favStyle: 'Save style', stylesBack: 'Back to Styles', stylesAdjacent: 'Adjacent styles',
-        demoTitle: 'Title', demoBody: 'Body', demoCaption: 'Caption' },
-};
+        demoTitle: 'Title', demoBody: 'Body', demoCaption: 'Caption',
+        // F 档：英文动效页（en/motion.html）与英文更新日志页（en/changelog.html）的外壳文案。
+        // 内容本体全部取 data/motion-en.json 与 data/log-milestones-en.json，这里只有页面骨架上的词；
+        // 中文侧一个键都没动，也不读这些键。
+        navMotion: 'Motion', navLog: 'Changelog', rssFeed: 'RSS feed',
+        motionGroups: 'Motion groups', motionItems: 'items', favMotion: 'Save motion',
+        motionH1: '{groups} groups · {items} interaction details',
+        motionLede: 'Every one of them really works: hover it, click it, drag it, and watch how it responds.',
+        logRailTitle: 'Timeline', logFilterAria: 'Filter by type',
+        logFeature: 'Feature updates', logNew: 'New terms',
+        logLede: 'See which terms are new, and which explanations and features have changed.',
+        logStatIterations: 'major releases', logStatTerms: 'terms collected', logStatImproves: 'feature improvements',
+        // G 档：英文动效页那三块演示外壳（抽屉 / 弹窗）的文案。演示本体 motionDemo 里的控件文案
+        // 走另一张表 MOTION_DEMO_EN（按中文原文查英文），这里只管页面骨架上的三块外壳。
+        drawerTitle: 'Filters',
+        drawerText: 'A panel that slides in from the right — the usual home for filters or details.',
+        drawerClose: 'Close',
+        modalLabel: 'Confirm', modalTitle: 'Delete this?', modalText: 'This action cannot be undone.', modalCancel: 'Cancel',
+        // 英文 RSS（en/rss.xml）的频道描述：与英文首页 og:description 同一句话，不另写
+        feedDesc: 'Technical terms explained in plain English, each with a one-line summary.' },};
+
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
   orange: 'Brand orange', blue: 'Sea blue', green: 'Pine green', purple: 'Iris purple', teal: 'Peacock teal',
@@ -238,7 +257,9 @@ const CSS_USAGE_ALL = new Set();
 
 function pageGroupOf(rel) {
   const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
-  if (p === '/motion/index.html') return 'motion';
+  // 英文动效页与中文动效页同一个页面组：md- 系样式只在 motion 组，判成 catalog 会让
+  // 整套动效规则变成「两个组都要用」而退回 shell，等于白涨 13KB
+  if (p === '/motion/index.html' || p === '/en/motion.html') return 'motion';
   if (p === '/styles/index.html' || p === '/en/styles/index.html') return 'stylesIndex';
   if (p.startsWith('/styles/') || p.startsWith('/en/styles/')) return 'stylesSlug';
   if (p.startsWith('/t/') || p.startsWith('/en/t/')) return 'term';
@@ -246,7 +267,7 @@ function pageGroupOf(rel) {
 }
 function cssUsageGroupOf(rel) {
   const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
-  if (p === '/motion/index.html') return 'motion';
+  if (p === '/motion/index.html' || p === '/en/motion.html') return 'motion';
   // 英文风格页与中文风格页同属 styles 使用面：分到别的组会让 .scard/.sp 系规则被算成
   // 「两组都要用」而整条退回 shell，白涨 shell 体积
   if (p.startsWith('/styles/') || p.startsWith('/en/styles/')) return 'styles';
@@ -613,8 +634,10 @@ function layoutHead(opts, t, locale, langAttr) {
     + '<meta name="description" content="' + esc(opts.desc) + '">\n'
     + '<link rel="canonical" href="' + SITE + opts.path + '">\n'
     + seoHeadMeta({ path: opts.path, title: opts.title, desc: opts.desc, locale, altPath: opts.altPath, ogType: opts.ogType })
-    // 英文页不放 RSS 自动发现：rss.xml 只有中文内容，英文标签指向中文订阅源是把读者送错地方
-    + (locale === 'en' ? '' : '<link rel="alternate" type="application/rss+xml" title="' + SITE_NAME + '" href="' + SITE + '/rss.xml">\n')
+    // 订阅源按语言分开：中文页指向 /rss.xml，英文页指向 /en/rss.xml（只含英文词条）。
+    // 早先英文页干脆不放自动发现，因为那时只有一份中文源；现在英文侧有了自己的源，
+    // 指向中文源才是把读者送错地方。中文分支一字未改。
+    + '<link rel="alternate" type="application/rss+xml" title="' + (locale === 'en' ? ui('en').brand : SITE_NAME) + '" href="' + (locale === 'en' ? SITE + '/en/rss.xml' : SITE + '/rss.xml') + '">\n'
     + '<link rel="icon" href="' + opts.base + 'assets/favicon.svg" type="image/svg+xml">\n'
     + '<link rel="icon" href="' + opts.base + 'assets/icon-192.png" sizes="192x192" type="image/png">\n'
     + '<link rel="apple-touch-icon" href="' + opts.base + 'assets/apple-touch-icon.png">\n'
@@ -660,17 +683,20 @@ function accentMenu(t, locale) {
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页，以及 C 档
-   补出的三张散文页 About / Start here / Support；「风格库 / 动效 / 更新日志」在英文站仍无页面，
-   继续不渲染，而不是画成跳回中文页的链接（那正是把英文读者送回中文站的 bug）。 */
+/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、F 档补出的
+   en/motion.html 与 en/changelog.html，以及 C 档补出的三张散文页 About / Start here / Support。
+   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：英文没有「风格库」这一项
+   （它在页脚），所以动效紧跟收藏、更新日志紧跟动效；三张散文页排在更新日志之后，支持页仍在最后，
+   因为它是「读完、逛完，愿意再帮一把」才点的落点。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
   if (locale === 'en') {
     const et = ui('en');
-    // 5 项与中文站同样收在「读完、逛完，愿意再帮一把」才点的支持页结尾
     return item('en/index.html', homeLabel, 'home')
       + item('en/favorites.html', et.navFav, 'fav')
+      + item('en/motion.html', et.navMotion, 'motion')
+      + item('en/changelog.html', et.navLog, 'log')
       + item('en/about.html', et.aboutNav, 'about')
       + item('en/start.html', et.startNav, 'start')
       + item('en/support.html', et.supportNav, 'support');
@@ -717,9 +743,10 @@ function layoutNav(opts, t, locale) {
   const p = String(opts.path || '/');
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
   // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
-  // 英文站现在也有 about / start / support 三个落点，这三页要亮自己那一项，而不是一律亮首项。
+  // 英文站现在也有 about / start / support 三个落点，这三页要亮自己那一项，而不是一律亮首项；
+  // F 档补了 en/motion.html 与 en/changelog.html，这两页同样亮自己那一项。
   const navKey = en
-    ? { '/favorites.html': 'fav', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
+    ? { '/favorites.html': 'fav', '/motion.html': 'motion', '/changelog.html': 'log', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
     : { '/favorites.html': 'fav', '/changelog.html': 'log', '/support.html': 'support' };
   const cur = navKey[rel] || (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
@@ -771,8 +798,12 @@ function footHtml(base, locale) {
       // 风格库跟中文页脚同一格位置（收藏之后）：英文站真的产出了 en/styles/ 才渲染这一行，
       // 否则留一个 404 的死链比少一个入口更糟
       ...(STYLE_COUNT ? [[t.navStyles, base + 'en/styles/index.html', String(STYLE_COUNT)]] : []),
+      // 动效 / 更新日志 / RSS 与中文页脚同一格顺序：有了英文页才渲染，全部落在真实的英文产物上
+      [t.navMotion, base + 'en/motion.html', String(MOTION_EN_COUNT)],
       [t.aboutNav, base + 'en/about.html', ''],
       [t.supportNav, base + 'en/support.html', ''],
+      [t.navLog, base + 'en/changelog.html', ''],
+      [t.rssFeed, base + 'en/rss.xml', ''],
       [t.sitemap, base + 'sitemap.xml', ''],
     ].map(([label, href, n]) => '<li><a href="' + href + '">' + esc(label) + (n ? '<span>' + n + '</span>' : '') + '</a></li>').join('');
     return '<footer class="foot">'
@@ -1866,58 +1897,147 @@ const MOTION_GROUPS = [
   ]},
 ];
 
-function motionDemo(id) {
+/* 演示控件内部的文案表：键是中文原文，值是英文对应句。渲染器只有一份（motionDemo），
+   中文侧取原文、英文侧查这里——绝不复制第二套 markup（同一套 CSS 动画与交互逻辑只有一份，
+   复制渲染器就等于复制样式表）。段落按「一个文本节点 = 一条键」切，句子中间的数字不拆键。
+   漏翻的键在 build 期直接抛错，别让中文悄悄漏进英文页：en/motion.html 的汉字数就是这条的验收标准。 */
+const MOTION_DEMO_EN = {
+  '移上来试试': 'Try hovering',
+  '选择分类': 'Pick a category',
+  '前端基础': 'Frontend basics',
+  '浏览器与网络': 'Browsers & networks',
+  '数据与存储': 'Data & storage',
+  '磁吸按钮': 'Magnet button',
+  '把指针移进来': 'Move the pointer in',
+  '已全站启用，无需额外操作。悬停链接变圆环、输入框变竖线。': 'Live site-wide, nothing else to do. Hovered links become a ring, inputs become a caret.',
+  '指针移动，背景跟着亮': 'Move the pointer, the backdrop lights up',
+  '在这里画圈': 'Draw a circle here',
+  '方案 A': 'Option A',
+  '倾斜一点更有分量': 'A slight tilt gives it weight',
+  '商品标题': 'Product title',
+  '收藏': 'Save',
+  '加入': 'Add',
+  '悬停我': 'Hover me',
+  '这是一条提示气泡': 'This is a tooltip',
+  '移进来照亮': 'Move in to light it up',
+  '卡片': 'Card',
+  '移过去': 'Move over',
+  '基础': 'Basics',
+  '进阶': 'Advanced',
+  '实战': 'In practice',
+  '第一条内容：先把结构写清楚。': 'First panel: nail the structure first.',
+  '切换菜单': 'Toggle menu',
+  '点我一下': 'Click me',
+  '提交': 'Submit',
+  '条词条已收录': 'terms collected',
+  '弹一条提示': 'Show a toast',
+  '打开抽屉': 'Open drawer',
+  '切换布局': 'Switch layout',
+  '运费与配送': 'Shipping & delivery',
+  '满 99 免运费，工作日 48 小时内发出。': 'Free shipping over 99, dispatched within 48 hours on weekdays.',
+  '打开弹窗': 'Open modal',
+  '手机号': 'Phone number',
+  '校验': 'Validate',
+  '全站已启用：点击任意词条，注意新页淡入时的 9px 位移。': 'Live site-wide: open any term and watch the 9px fade-in on the new page.',
+  '点我荡开波纹': 'Click me for a ripple',
+  '输入框焦点光晕': 'Focus glow on inputs',
+  '点击聚焦，外圈亮起': 'Click to focus, the ring lights up',
+  '正面 · 悬停翻转': 'Front · hover to flip',
+  '移上来看看背面': 'Hover to see the back',
+  '点我叠一条提示': 'Stack a toast',
+  '向下滚动我会变矮': 'Scroll down and I shrink',
+  '滚动查看': 'Scroll to see',
+  '日': 'Day',
+  '周': 'Week',
+  '月': 'Month',
+  '开关即点即生效': 'Switches apply instantly',
+  '数字滚到 8421': 'Counts up to 8421',
+  '脉冲按钮': 'Pulse button',
+  'Tab 到我，看焦点环': 'Tab to me, see the focus ring',
+  '打字机一个字符一个字符地出现。': 'The typewriter reveals one character at a time.',
+  '为什么是折叠面板？': 'Why an accordion?',
+  '收纳次要内容，需要时展开，页面保持干净。': 'Tuck secondary content away, expand it when needed, keep the page clean.',
+  '到达目标时轻微回弹': 'A slight overshoot on arrival',
+  '视差卡片': 'Parallax card',
+  '滚动页面试试': 'Scroll the page',
+  '放大镜': 'Loupe',
+  '放大镜示例图': 'Loupe sample image',
+  '向左滑我': 'Swipe me left',
+  '删除': 'Delete',
+  '再滑一条': 'Swipe another',
+  '按住 600ms 确认删除': 'Press and hold 600ms to delete',
+  '手机号格式不正确，需要 11 位数字': 'That phone number is invalid; it needs 11 digits',
+  '再来一条消息': 'One more message',
+  '悬停浮起': 'Hover to lift',
+  '侧滑抽屉': 'Slide-in drawer',
+  '从右侧滑入，Esc 或点遮罩关闭。': 'Slides in from the right; Esc or the mask closes it.',
+  '关闭': 'Close',
+};
+
+/* 取文案的函数工厂：中文侧是恒等函数（换 locale 不改中文一个字节），英文侧查表，
+   查不到就抛错——宁可 build 失败，也不让中文混进英文页。 */
+function motionDemoText(locale) {
+  if (locale !== 'en') return (s) => s;
+  return (s) => {
+    const hit = MOTION_DEMO_EN[s];
+    if (hit === undefined) throw new Error('motionDemo 缺英文文案：' + s);
+    return hit;
+  };
+}
+
+function motionDemo(id, locale) {
+  const x = motionDemoText(locale);
   switch (id) {
-    case 'hover': return '<button type="button" class="md-btn md-hover">移上来试试</button>';
-    case 'dropdown': return '<div class="md-dd"><button type="button" class="md-btn" data-dd-toggle aria-expanded="false">选择分类</button><ul class="md-dd__list" data-dd-list hidden><li>前端基础</li><li>浏览器与网络</li><li>数据与存储</li></ul></div>';
-    case 'magnetic': return '<button type="button" class="md-btn md-magnet" data-magnet>磁吸按钮</button>';
-    case 'tilt': return '<div class="md-tiltbox" data-tilt><span>把指针移进来</span></div>';
-    case 'cursor': return '<p class="md-note">已全站启用，无需额外操作。悬停链接变圆环、输入框变竖线。</p>';
-    case 'pointer-bg': return '<div class="md-pointerbg" data-pointerbg><span>指针移动，背景跟着亮</span></div>';
-    case 'trail': return '<div class="md-trail" data-trail><span>在这里画圈</span></div>';
-    case 'card-tilt': return '<div class="md-card3d"><b>方案 A</b><span>倾斜一点更有分量</span></div>';
-    case 'reveal': return '<div class="md-reveal"><b>商品标题</b><span class="md-reveal__actions"><button type="button" class="md-btn md-btn--sm">收藏</button><button type="button" class="md-btn md-btn--sm">加入</button></span></div>';
-    case 'tooltip': return '<span class="md-tipwrap"><button type="button" class="md-btn" aria-describedby="md-tip">悬停我</button><span class="md-tip" id="md-tip" role="tooltip">这是一条提示气泡</span></span>';
-    case 'spotlight': return '<div class="md-spot" data-spot><span>移进来照亮</span></div>';
-    case 'shared': return '<div class="md-shared"><div class="md-shared__col"><span class="md-shared__chip" data-shared>卡片</span></div><div class="md-shared__col"><button type="button" class="md-btn md-btn--sm" data-shared-move>移过去</button></div></div>';
+    case 'hover': return '<button type="button" class="md-btn md-hover">' + x('移上来试试') + '</button>';
+    case 'dropdown': return '<div class="md-dd"><button type="button" class="md-btn" data-dd-toggle aria-expanded="false">' + x('选择分类') + '</button><ul class="md-dd__list" data-dd-list hidden><li>' + x('前端基础') + '</li><li>' + x('浏览器与网络') + '</li><li>' + x('数据与存储') + '</li></ul></div>';
+    case 'magnetic': return '<button type="button" class="md-btn md-magnet" data-magnet>' + x('磁吸按钮') + '</button>';
+    case 'tilt': return '<div class="md-tiltbox" data-tilt><span>' + x('把指针移进来') + '</span></div>';
+    case 'cursor': return '<p class="md-note">' + x('已全站启用，无需额外操作。悬停链接变圆环、输入框变竖线。') + '</p>';
+    case 'pointer-bg': return '<div class="md-pointerbg" data-pointerbg><span>' + x('指针移动，背景跟着亮') + '</span></div>';
+    case 'trail': return '<div class="md-trail" data-trail><span>' + x('在这里画圈') + '</span></div>';
+    case 'card-tilt': return '<div class="md-card3d"><b>' + x('方案 A') + '</b><span>' + x('倾斜一点更有分量') + '</span></div>';
+    case 'reveal': return '<div class="md-reveal"><b>' + x('商品标题') + '</b><span class="md-reveal__actions"><button type="button" class="md-btn md-btn--sm">' + x('收藏') + '</button><button type="button" class="md-btn md-btn--sm">' + x('加入') + '</button></span></div>';
+    case 'tooltip': return '<span class="md-tipwrap"><button type="button" class="md-btn" aria-describedby="md-tip">' + x('悬停我') + '</button><span class="md-tip" id="md-tip" role="tooltip">' + x('这是一条提示气泡') + '</span></span>';
+    case 'spotlight': return '<div class="md-spot" data-spot><span>' + x('移进来照亮') + '</span></div>';
+    case 'shared': return '<div class="md-shared"><div class="md-shared__col"><span class="md-shared__chip" data-shared>' + x('卡片') + '</span></div><div class="md-shared__col"><button type="button" class="md-btn md-btn--sm" data-shared-move>' + x('移过去') + '</button></div></div>';
     case 'carousel': return '<div class="md-carousel"><div class="md-carousel__track" data-carousel-track><div class="md-slide">1</div><div class="md-slide">2</div><div class="md-slide">3</div></div><div class="md-carousel__bar"><button type="button" class="md-btn md-btn--sm" data-carousel-prev>←</button><button type="button" class="md-btn md-btn--sm" data-carousel-next>→</button></div></div>';
-    case 'tabs': return '<div class="md-tabs"><div class="md-tabs__bar" role="tablist"><button type="button" class="md-tabs__btn is-on" data-tab="0" role="tab">基础</button><button type="button" class="md-tabs__btn" data-tab="1" role="tab">进阶</button><button type="button" class="md-tabs__btn" data-tab="2" role="tab">实战</button></div><p class="md-tabs__panel" data-tab-panel>第一条内容：先把结构写清楚。</p></div>';
-    case 'morph': return '<button type="button" class="md-burger" data-morph aria-label="切换菜单"><i></i><i></i><i></i></button>';
-    case 'ripple': return '<button type="button" class="md-btn md-ripple" data-ripple>点我一下</button>';
-    case 'success': return '<button type="button" class="md-btn md-success" data-success>提交</button>';
-    case 'counter': return '<div class="md-counter"><b data-counter>0</b><span>条词条已收录</span></div>';
-    case 'toast': return '<button type="button" class="md-btn" data-md-toast>弹一条提示</button>';
-    case 'drawer': return '<button type="button" class="md-btn" data-drawer-open>打开抽屉</button>';
-    case 'layout': return '<div class="md-layout" data-layout><span></span><span></span><span></span></div><button type="button" class="md-btn md-btn--sm" data-layout-toggle>切换布局</button>';
-    case 'accordion': return '<div class="md-acc" data-acc><button type="button" class="md-acc__head" aria-expanded="false">运费与配送<i></i></button><div class="md-acc__body" hidden><p>满 99 免运费，工作日 48 小时内发出。</p></div></div>';
+    case 'tabs': return '<div class="md-tabs"><div class="md-tabs__bar" role="tablist"><button type="button" class="md-tabs__btn is-on" data-tab="0" role="tab">' + x('基础') + '</button><button type="button" class="md-tabs__btn" data-tab="1" role="tab">' + x('进阶') + '</button><button type="button" class="md-tabs__btn" data-tab="2" role="tab">' + x('实战') + '</button></div><p class="md-tabs__panel" data-tab-panel>' + x('第一条内容：先把结构写清楚。') + '</p></div>';
+    case 'morph': return '<button type="button" class="md-burger" data-morph aria-label="' + x('切换菜单') + '"><i></i><i></i><i></i></button>';
+    case 'ripple': return '<button type="button" class="md-btn md-ripple" data-ripple>' + x('点我一下') + '</button>';
+    case 'success': return '<button type="button" class="md-btn md-success" data-success>' + x('提交') + '</button>';
+    case 'counter': return '<div class="md-counter"><b data-counter>0</b><span>' + x('条词条已收录') + '</span></div>';
+    case 'toast': return '<button type="button" class="md-btn" data-md-toast>' + x('弹一条提示') + '</button>';
+    case 'drawer': return '<button type="button" class="md-btn" data-drawer-open>' + x('打开抽屉') + '</button>';
+    case 'layout': return '<div class="md-layout" data-layout><span></span><span></span><span></span></div><button type="button" class="md-btn md-btn--sm" data-layout-toggle>' + x('切换布局') + '</button>';
+    case 'accordion': return '<div class="md-acc" data-acc><button type="button" class="md-acc__head" aria-expanded="false">' + x('运费与配送') + '<i></i></button><div class="md-acc__body" hidden><p>' + x('满 99 免运费，工作日 48 小时内发出。') + '</p></div></div>';
     case 'skeleton': return '<div class="md-skel" data-skel><span></span><span></span><span></span></div>';
-    case 'modal': return '<button type="button" class="md-btn" data-modal-open>打开弹窗</button>';
-    case 'error': return '<div class="md-err"><input class="md-input" data-err-input value="abc" aria-label="手机号"><span class="md-err__msg" data-err-msg></span></div><button type="button" class="md-btn md-btn--sm" data-err-check>校验</button>';
-    case 'page': return '<p class="md-note">全站已启用：点击任意词条，注意新页淡入时的 9px 位移。</p>';
-    case 'ripple2': return '<button type="button" class="md-btn md-ripple" data-ripple>点我荡开波纹</button>';
-    case 'focus-glow': return '<label class="md-field">输入框焦点光晕<input type="text" placeholder="点击聚焦，外圈亮起" data-focus-glow></label>';
-    case 'flip': return '<div class="md-flip" data-flip><div class="md-flip__in"><b>正面 · 悬停翻转</b><span>移上来看看背面</span></div></div>';
-    case 'toast-stack': return '<div class="md-toaststack"><button type="button" class="md-btn" data-toast-trigger>点我叠一条提示</button></div>';
-    case 'sticky-shrink': return '<div class="md-stickyscene"><div class="md-stickyhead" data-sticky-head>向下滚动我会变矮</div><div class="md-stickybody"><span>滚动查看</span><span>滚动查看</span><span>滚动查看</span><span>滚动查看</span></div></div>';
+    case 'modal': return '<button type="button" class="md-btn" data-modal-open>' + x('打开弹窗') + '</button>';
+    case 'error': return '<div class="md-err"><input class="md-input" data-err-input value="abc" aria-label="' + x('手机号') + '"><span class="md-err__msg" data-err-msg></span></div><button type="button" class="md-btn md-btn--sm" data-err-check>' + x('校验') + '</button>';
+    case 'page': return '<p class="md-note">' + x('全站已启用：点击任意词条，注意新页淡入时的 9px 位移。') + '</p>';
+    case 'ripple2': return '<button type="button" class="md-btn md-ripple" data-ripple>' + x('点我荡开波纹') + '</button>';
+    case 'focus-glow': return '<label class="md-field">' + x('输入框焦点光晕') + '<input type="text" placeholder="' + x('点击聚焦，外圈亮起') + '" data-focus-glow></label>';
+    case 'flip': return '<div class="md-flip" data-flip><div class="md-flip__in"><b>' + x('正面 · 悬停翻转') + '</b><span>' + x('移上来看看背面') + '</span></div></div>';
+    case 'toast-stack': return '<div class="md-toaststack"><button type="button" class="md-btn" data-toast-trigger>' + x('点我叠一条提示') + '</button></div>';
+    case 'sticky-shrink': return '<div class="md-stickyscene"><div class="md-stickyhead" data-sticky-head>' + x('向下滚动我会变矮') + '</div><div class="md-stickybody"><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span></div></div>';
     case 'breath': return '<div class="md-breath" aria-hidden="true"><span></span><span></span><span></span></div>';
-    case 'tab-slider': return '<div class="md-tabslide" data-tab-slide><button type="button" class="is-on" data-tabslide-btn>日</button><button type="button" data-tabslide-btn>周</button><button type="button" data-tabslide-btn>月</button><i data-tabslide-bar></i></div>';
-    case 'toggle-switch': return '<label class="md-switch"><input type="checkbox" data-toggle-switch><i></i><span>开关即点即生效</span></label>';
+    case 'tab-slider': return '<div class="md-tabslide" data-tab-slide><button type="button" class="is-on" data-tabslide-btn>' + x('日') + '</button><button type="button" data-tabslide-btn>' + x('周') + '</button><button type="button" data-tabslide-btn>' + x('月') + '</button><i data-tabslide-bar></i></div>';
+    case 'toggle-switch': return '<label class="md-switch"><input type="checkbox" data-toggle-switch><i></i><span>' + x('开关即点即生效') + '</span></label>';
     case 'ring': return '<div class="md-ring" data-ring style="--p:66"><b>66%</b></div>';
-    case 'count-up': return '<div class="md-countup"><b data-count-up="8421">0</b><span>数字滚到 8421</span></div>';
+    case 'count-up': return '<div class="md-countup"><b data-count-up="8421">0</b><span>' + x('数字滚到 8421') + '</span></div>';
     case 'dots': return '<div class="md-dots" aria-hidden="true"><i></i><i></i><i></i></div>';
-    case 'pulse': return '<button type="button" class="md-btn md-pulse">脉冲按钮</button>';
-    case 'focus-ring': return '<button type="button" class="md-btn md-focusring">Tab 到我，看焦点环</button>';
-    case 'typewriter': return '<p class="md-typewriter" data-typewriter data-text="打字机一个字符一个字符地出现。"></p>';
-    case 'accordion2': return '<details class="md-acc"><summary>为什么是折叠面板？</summary><p>收纳次要内容，需要时展开，页面保持干净。</p></details>';
-    case 'spring-bar': return '<div class="md-springbar"><i data-spring-bar></i><span>到达目标时轻微回弹</span></div>';
-    case 'parallax': return '<div class="md-parallax" data-parallax><b>视差卡片</b><span>滚动页面试试</span></div>';
-    case 'loupe': return '<div class="md-loupe" data-loupe><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect width=%22320%22 height=%22180%22 fill=%22%23ffb37d%22/%3E%3Ccircle cx=%22160%22 cy=%2290%22 r=%2260%22 fill=%22%23ff6600%22/%3E%3Ctext x=%22160%22 y=%2298%22 text-anchor=%22middle%22 font-size=%2222%22 fill=%22%232a251d%22%3E放大镜%3C/text%3E%3C/svg%3E" alt="放大镜示例图" width="320" height="180"><i></i></div>';
-    case 'swipe-delete': return '<ul class="md-swipe"><li data-swipe-item><span>向左滑我</span><button type="button" data-swipe-del>删除</button></li><li data-swipe-item><span>再滑一条</span><button type="button" data-swipe-del>删除</button></li></ul>';
-    case 'longpress': return '<button type="button" class="md-btn md-longpress" data-longpress>按住 600ms 确认删除</button>';
-    case 'shake': return '<label class="md-field md-field--shake"><input type="text" value="1380013800" data-shake-input><span data-shake-msg>手机号格式不正确，需要 11 位数字</span></label>';
-    case 'bounce-badge': return '<div class="md-badgebox"><span class="md-badge" data-bounce-badge>3</span><button type="button" class="md-btn md-btn--sm" data-badge-bump>再来一条消息</button></div>';
-    case 'hover-lift': return '<div class="md-lift">悬停浮起</div>';
-    case 'drawer-swipe': return '<div class="md-drawer2"><button type="button" class="md-btn" data-drawer2-open>打开抽屉</button><div class="md-drawer2__mask" data-drawer2-mask hidden></div><aside class="md-drawer2__panel" data-drawer2-panel hidden><b>侧滑抽屉</b><p>从右侧滑入，Esc 或点遮罩关闭。</p><button type="button" class="md-btn md-btn--sm" data-drawer2-close>关闭</button></aside></div>';
+    case 'pulse': return '<button type="button" class="md-btn md-pulse">' + x('脉冲按钮') + '</button>';
+    case 'focus-ring': return '<button type="button" class="md-btn md-focusring">' + x('Tab 到我，看焦点环') + '</button>';
+    case 'typewriter': return '<p class="md-typewriter" data-typewriter data-text="' + x('打字机一个字符一个字符地出现。') + '"></p>';
+    case 'accordion2': return '<details class="md-acc"><summary>' + x('为什么是折叠面板？') + '</summary><p>' + x('收纳次要内容，需要时展开，页面保持干净。') + '</p></details>';
+    case 'spring-bar': return '<div class="md-springbar"><i data-spring-bar></i><span>' + x('到达目标时轻微回弹') + '</span></div>';
+    case 'parallax': return '<div class="md-parallax" data-parallax><b>' + x('视差卡片') + '</b><span>' + x('滚动页面试试') + '</span></div>';
+    case 'loupe': return '<div class="md-loupe" data-loupe><img src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22320%22 height=%22180%22%3E%3Crect width=%22320%22 height=%22180%22 fill=%22%23ffb37d%22/%3E%3Ccircle cx=%22160%22 cy=%2290%22 r=%2260%22 fill=%22%23ff6600%22/%3E%3Ctext x=%22160%22 y=%2298%22 text-anchor=%22middle%22 font-size=%2222%22 fill=%22%232a251d%22%3E' + x('放大镜') + '%3C/text%3E%3C/svg%3E" alt="' + x('放大镜示例图') + '" width="320" height="180"><i></i></div>';
+    case 'swipe-delete': return '<ul class="md-swipe"><li data-swipe-item><span>' + x('向左滑我') + '</span><button type="button" data-swipe-del>' + x('删除') + '</button></li><li data-swipe-item><span>' + x('再滑一条') + '</span><button type="button" data-swipe-del>' + x('删除') + '</button></li></ul>';
+    case 'longpress': return '<button type="button" class="md-btn md-longpress" data-longpress>' + x('按住 600ms 确认删除') + '</button>';
+    case 'shake': return '<label class="md-field md-field--shake"><input type="text" value="1380013800" data-shake-input><span data-shake-msg>' + x('手机号格式不正确，需要 11 位数字') + '</span></label>';
+    case 'bounce-badge': return '<div class="md-badgebox"><span class="md-badge" data-bounce-badge>3</span><button type="button" class="md-btn md-btn--sm" data-badge-bump>' + x('再来一条消息') + '</button></div>';
+    case 'hover-lift': return '<div class="md-lift">' + x('悬停浮起') + '</div>';
+    case 'drawer-swipe': return '<div class="md-drawer2"><button type="button" class="md-btn" data-drawer2-open>' + x('打开抽屉') + '</button><div class="md-drawer2__mask" data-drawer2-mask hidden></div><aside class="md-drawer2__panel" data-drawer2-panel hidden><b>' + x('侧滑抽屉') + '</b><p>' + x('从右侧滑入，Esc 或点遮罩关闭。') + '</p><button type="button" class="md-btn md-btn--sm" data-drawer2-close>' + x('关闭') + '</button></aside></div>';
     default: return '';
   }
 }
@@ -1966,6 +2086,52 @@ function motionPage(groups, base) {
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
     + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
   return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, page: 'home' });
+}
+
+/* ── 英文动效页（en/motion.html）────────────────────────────────────────
+   内容源是 data/motion-en.json：从 MOTION_GROUPS 逐条抽字面量翻译来的，12 组 50 条。
+   key / id 是锚点（fxg-<key>、fx-<id>）与 CSS 选择器，与中文侧逐条同源，不能改。
+   动效演示本体（motionDemo）是共用的：CSS 动画与交互逻辑只有一份，英文页只换卡片的
+   name / note 与外层文案，绝不复制第二套样式——分包靠 pageGroupOf / cssUsageGroupOf
+   把 /en/motion.html 判进 motion 组，与中文页共用 motioncore + motion 两个分包。 */
+const MOTION_EN_FILE = path.join(ROOT, 'data', 'motion-en.json');
+const MOTION_EN = JSON.parse(fs.readFileSync(MOTION_EN_FILE, 'utf8')).groups;
+const MOTION_EN_COUNT = MOTION_EN.reduce((n, g) => n + g.items.length, 0);
+
+function enMotionPage(base) {
+  const t = ui('en');
+  const flat = MOTION_EN.flatMap((g) => g.items);
+  const totalCount = flat.length;
+  // 侧栏与顶部胶囊共用同一份分组（计数取 items.length），与中文页同一套 groupSubNav / groupChips
+  const dims = MOTION_EN.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: motionShortTitle(g), count: g.items.length }));
+  const groupHtml = MOTION_EN.map((g) => {
+    const cards = g.items.map((it) => '<li class="md-card" id="fx-' + it.id + '">'
+      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
+      + favButton('fx:' + it.id, t.favMotion + ' ' + it.name) + '</div>'
+      + '<p class="md-card__note">' + esc(it.note) + '</p>'
+      + '<div class="md-demo">' + motionDemo(it.id, 'en') + '</div></li>').join('');
+    return '<section class="block" id="fxg-' + esc(g.key) + '" data-cat-section="' + esc(g.key) + '">'
+      + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' ' + esc(t.motionItems) + '</span></h2>'
+      + '<ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
+  }).join('');
+  const h1 = fillNumbers(t.motionH1, { groups: MOTION_EN.length, items: totalCount });
+  // chips 由本页给出，catalogWrap 的第一个参数不会被读（与中文 motionPage 同一条路径）
+  const body = catalogWrap([], base,
+    crumbHtml(base, [{ label: t.navMotion }], { locale: 'en' })
+    + '<header class="page-head"><h1>' + esc(h1) + '</h1><p>' + esc(t.motionLede) + '</p></header>'
+    + groupHtml, {
+    chips: groupChips(dims, totalCount, t.motionGroups, 'en'),
+    side: groupSubNav(dims, t.motionGroups, t.motionGroups),
+    sideLabel: t.motionGroups,
+  })
+    // 抽屉 / 弹窗 / 提示条三块是演示的外壳：卡片里的 data-drawer-open 等按钮要落到这里，
+    // 与中文页同一份标记，缺一个就有演示点了没反应。文字取 UI_STRINGS.en（标注文案也算文案：
+    // aria-label 由读屏读出来），中文页那句仍写在 motionPage 里，一个字都没动。
+    + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>' + esc(t.drawerTitle) + '</h2><p>' + esc(t.drawerText) + '</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>' + esc(t.drawerClose) + '</button></div></div>'
+    + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="' + esc(t.modalLabel) + '"><h2>' + esc(t.modalTitle) + '</h2><p>' + esc(t.modalText) + '</p><button type="button" class="md-btn md-btn--sm" data-modal-close>' + esc(t.modalCancel) + '</button></div></div>'
+    + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
+  return layout({ title: t.navMotion + ' · ' + totalCount + ' ' + t.motionItems + ' · ' + t.brand, desc: h1 + '. ' + t.motionLede,
+    path: '/en/motion.html', altPath: '/motion/index.html', base, body, locale: 'en', wide: false, page: 'home' });
 }
 
 /* ── 英文版：只为已有 terms-en/<slug>.json 的词条生成页面 ── */
@@ -2179,8 +2345,8 @@ function enCardSection(cat, enMap) {
 }
 
 /* 英文首页侧栏的「浏览 / 更多」两栏：只列英文站真的有的落点。
-   故意不放风格库、动效、更新日志、RSS——英文站没有这四类页面，挂上来就是死链，
-   或者更糟：把英文读者送回中文页（那正是 A 档删掉的那批导航项）。 */
+   风格库与 RSS 仍不列（侧栏是英文站内的短入口表，风格库在页脚、RSS 是订阅源）；
+   动效与更新日志有了 en/motion.html、en/changelog.html 就补进来，写法与页脚同一套。 */
 function enHomeSide(base) {
   const t = ui('en');
   return '<div class="home-side">'
@@ -2193,6 +2359,9 @@ function enHomeSide(base) {
     + '<ul class="home-side__list">'
     + '<li><a href="' + base + 'en/about.html">' + esc(t.aboutNav) + '</a></li>'
     + '<li><a href="' + base + 'en/start.html">' + esc(t.startNav) + '</a></li>'
+    // 与页脚同一格顺序：动效（带条数）在更新日志之前
+    + '<li><a href="' + base + 'en/motion.html">' + esc(t.navMotion) + '<span>' + MOTION_EN_COUNT + '</span></a></li>'
+    + '<li><a href="' + base + 'en/changelog.html">' + esc(t.navLog) + '</a></li>'
     + '</ul></div>';
 }
 
@@ -3239,6 +3408,78 @@ function changelogPage(terms, base) {
   return layout({ title: '更新日志 · ' + SITE_NAME, desc: 'Vibe 术语词典的更新记录，按月份与日期倒序列出每一次迭代：新增了什么、改进了什么，以及当天收录的词条。', path: '/changelog.html', base, body, wide: false, page: 'home' });
 }
 
+/* ── 英文更新日志（en/changelog.html）─────────────────────────────────
+   中文那一页按 terms[].updated 把「一天一条」聚出来（再叠上 LOG_MILESTONES 手写里程碑）；
+   英文侧没有逐词条的英文修订日，所以内容源只有一个：data/log-milestones-en.json 的
+   3 条里程碑 / 14 条要点（date / title / notes[{text, kind}]，与 LOG_MILESTONES 逐层对齐）。
+   要点里的 slug 是可选的：数据里没有就只出文案，不硬编词条名；有就按 slug 取 terms[].en。
+   DOM 契约（data-log-entry / data-log-kinds / data-log-month / data-log-filter / data-log-jump）
+   与中文页同一套，main.js 的 initLogFilter 原样接管，不新增一行脚本、不新增一克样式。 */
+const LOG_EN_FILE = path.join(ROOT, 'data', 'log-milestones-en.json');
+const MONTH_NAMES_EN = ['January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'];
+
+function enLogPage(base) {
+  const t = ui('en');
+  const milestones = JSON.parse(fs.readFileSync(LOG_EN_FILE, 'utf8')).milestones;
+  // 一天一条，日期倒序（数据本身已倒序，这里只做兜底排序，与中文页同一个方向）
+  const entries = milestones.map((m) => ({
+    date: m.date,
+    title: m.title,
+    notes: m.notes,
+    kinds: [...new Set(m.notes.map((n) => LOG_KINDS[n.kind].filter))],
+  })).sort((a, b) => (a.date < b.date ? 1 : -1));
+  /* 按月分组：只渲染真的有条目的月份，月内按日期倒序 */
+  const months = [];
+  for (const e of entries) {
+    const key = e.date.slice(0, 7);
+    const last = months[months.length - 1];
+    if (last && last.key === key) last.entries.push(e);
+    else months.push({ key, entries: [e] });
+  }
+  const monthName = (key) => MONTH_NAMES_EN[Number(key.slice(5, 7)) - 1] + ' ' + key.slice(0, 4);
+  const monthLabel = (m, i) => (i === 0 ? monthName(m.key) : MONTH_NAMES_EN[Number(m.key.slice(5, 7)) - 1]);
+  const dateLabel = (d) => {
+    const p = d.split('-');
+    return MONTH_NAMES_EN[Number(p[1]) - 1] + ' ' + Number(p[2]) + ', ' + p[0];
+  };
+  const entryHtml = (e) => '<li class="log__entry" data-log-entry data-log-kinds="' + e.kinds.join(' ') + '">'
+    + '<p class="log__date"><time datetime="' + esc(e.date) + '">' + esc(dateLabel(e.date)) + '</time></p>'
+    + '<h3 class="log__title">' + esc(e.title) + '</h3>'
+    + '<ul class="log__notes">' + e.notes.map((n) => '<li><span class="log__ico log__ico--' + n.kind + '" aria-hidden="true">' + LOG_KINDS[n.kind].icon
+      + '</span><span>' + esc(n.text)
+      + (n.slug ? ' <a class="log__rel" href="' + base + 'en/t/' + n.slug + '.html">' + esc(EN_LABEL.get(n.slug) || n.slug) + '</a>' : '')
+      + '</span></li>').join('') + '</ul></li>';
+  const monthHtml = (m, i) => '<section class="log__month" id="log-' + m.key + '" data-log-month="' + m.key + '">'
+    + '<h2 class="log__vh">' + esc(monthLabel(m, i)) + '</h2>'
+    + '<ol class="log__entries">' + m.entries.map(entryHtml).join('') + '</ol></section>';
+
+  /* 左栏：时间定位（月份列表 + 统计卡）。数字全部来自数据，没有的月份不编 */
+  const improveCount = milestones.reduce((n, m) => n + m.notes.filter((x) => LOG_KINDS[x.kind].filter === 'feature').length, 0);
+  const rail = '<aside class="log__rail" aria-labelledby="logRail">'
+    + '<p class="log__rail-title" id="logRail">' + ICONS.clock + esc(t.logRailTitle) + '</p>'
+    + '<ul class="log__months">' + months.map((m, i) => '<li><a class="log__month-link" href="#log-' + m.key + '" data-log-jump="log-' + m.key + '"'
+      + (i === 0 ? ' aria-current="true"' : '') + '><span>' + esc(monthLabel(m, i)) + '</span><b>' + m.entries.length + '</b></a></li>').join('') + '</ul>'
+    + '<div class="log__stats">'
+    + '<div class="log__stat"><b>' + milestones.length + '</b><span>' + esc(t.logStatIterations) + '</span></div>'
+    + '<div class="log__stat"><b>' + EN_COUNT + '</b><span>' + esc(t.logStatTerms) + '</span></div>'
+    + '<div class="log__stat"><b>' + improveCount + '</b><span>' + esc(t.logStatImproves) + '</span></div>'
+    + '</div></aside>';
+
+  /* 右栏：面包屑 → H1 → lede + 筛选胶囊（右对齐）→ 时间轴 */
+  const filters = [['all', t.navAll], ['feature', t.logFeature], ['new', t.logNew]]
+    .map(([key, label]) => '<button type="button" class="log__pill" data-log-filter="' + key
+      + '" aria-pressed="' + (key === 'all') + '">' + esc(label) + '</button>').join('');
+  const body = '<article class="log"><div class="log__grid">' + rail + '<div class="log__main">'
+    + crumbHtml(base, [{ label: t.navLog }], { locale: 'en' })
+    + '<h1 class="log__h1">' + esc(t.navLog) + '</h1>'
+    + '<div class="log__intro"><p class="log__lede">' + esc(t.logLede) + '</p>'
+    + '<div class="log__filters" role="group" aria-label="' + esc(t.logFilterAria) + '">' + filters + '</div></div>'
+    + '<div class="log__timeline" data-log-timeline>' + months.map(monthHtml).join('') + '</div>'
+    + '</div></div></article>';
+  return layout({ title: t.navLog + ' · ' + t.brand, desc: t.logLede, path: '/en/changelog.html', altPath: '/changelog.html', base, body, locale: 'en', wide: false, page: 'home' });
+}
+
 /* ── 起步路线页（/start.html） ──────────────────────────────────────────
    内容全部来自 data/start.json：这份文件是手写的内容源，不是构建产物（data/ 下其余
    cards-*.json 才是构建写出的）。路线改动只改 JSON，build.mjs 只负责校验与渲染，
@@ -3867,6 +4108,36 @@ function feed(terms) {
     + '</channel></rss>\n';
 }
 
+/* 英文 RSS（en/rss.xml）：与中文 rss.xml 同一条规则——最近更新的 50 条、按 updated 倒序、
+   一条词条一个 <item>。差别只在字形：标题取 terms[].en（英文页上不出现中文词条名），
+   链接指向 en/t/<slug>.html，描述取 terms-en/<slug>.json 的 summary（英文正文只在那一侧）。
+   官方语言标注写 en；频道描述与英文首页 og:description 同一句话，由 UI_STRINGS.en 给。 */
+function feedEn(terms) {
+  const t = ui('en');
+  const recent = terms.filter((x) => EN_MAP.has(x.slug))
+    .sort((x, y) => String(y.updated).localeCompare(String(x.updated))).slice(0, 50);
+  const items = recent.map((x) => {
+    const link = SITE + '/en/t/' + x.slug + '.html';
+    const date = new Date(x.updated + 'T00:00:00+08:00').toUTCString();
+    const doc = EN_MAP.get(x.slug) || {};
+    return '    <item>\n'
+      + '      <title>' + esc(x.en) + '</title>\n'
+      + '      <link>' + link + '</link>\n'
+      + '      <guid>' + link + '</guid>\n'
+      + '      <pubDate>' + date + '</pubDate>\n'
+      + '      <description>' + esc(doc.summary || x.en) + '</description>\n'
+      + '    </item>';
+  }).join('\n');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n'
+    + '<rss version="2.0"><channel>\n'
+    + '  <title>' + esc(t.brand) + '</title>\n'
+    + '  <link>' + SITE + '/en/index.html</link>\n'
+    + '  <description>' + esc(t.feedDesc) + '</description>\n'
+    + '  <language>en</language>\n'
+    + items + '\n'
+    + '</channel></rss>\n';
+}
+
 function sitemap(terms, groups) {
   // 兜底页不进 sitemap（导航与全站入口已移除其链接）
   const urls = [SITE + '/', SITE + '/start.html', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/support.html', SITE + '/changelog.html'];
@@ -3880,8 +4151,10 @@ function sitemap(terms, groups) {
       // en/404.html 不进 sitemap（与中文 404 同一条约定：搜索引擎不需要索引一个"这里什么都没有"的页面）。
       urls.push(SITE + '/en/all.html', SITE + '/en/search.html', SITE + '/en/favorites.html');
       // C 档散文页：起步路线 / 关于 / 支持（与中文 /start、/about、/support 一一对应）。
-      // en/changelog.html 不做英文版，所以这里也不出现它——与中文页脚不渲染它的链接是同一条约定。
       urls.push(SITE + '/en/start.html', SITE + '/en/about.html', SITE + '/en/support.html');
+      // F 档：英文动效页与英文更新日志页（与中文 /motion/、/changelog.html 一一对应）。
+      // RSS 不进 sitemap——与中文 /rss.xml 同一条约定：订阅源不是页面。
+      urls.push(SITE + '/en/motion.html', SITE + '/en/changelog.html');
       for (const cat of groups.keys()) urls.push(SITE + '/en/' + cat + '/');
     }
   }
@@ -4004,6 +4277,12 @@ function build() {
     emitPage(path.join('en', 'support.html'), enSupportPage('../'));
     // 英文 404：与中文 404 同一条约定——GitHub Pages 会在任意深度兜底，链接必须从站点子路径算起
     emitPage(path.join('en', '404.html'), notFoundPage(SITE_PATH, 'en'));
+    // F 档：英文动效页与英文更新日志页。base 与上面 B/C 档同层深度（退一层到站点根），
+    // 内容源是 data/ 下那两份英文数据，动效演示与更新日志的 DOM 契约都复用中文侧同一套。
+    emitPage(path.join('en', 'motion.html'), enMotionPage('../'));
+    emitPage(path.join('en', 'changelog.html'), enLogPage('../'));
+    // 英文 RSS：跟着中文那份的命名与位置（站点根 rss.xml → en/rss.xml），内容取英文词条
+    fs.writeFileSync(path.join(ROOT, 'en', 'rss.xml'), feedEn(terms));
   }
   if (styleList.length) {
     fs.mkdirSync(path.join(ROOT, 'styles'), { recursive: true });

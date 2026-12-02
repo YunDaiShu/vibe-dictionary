@@ -360,10 +360,12 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // 英文站 B 档（补齐机械可生成页）：en/all + en/search + en/favorites + 每个分类一个 /en/<分类>/。
   // en/404.html 不进 sitemap（与中文 404 同一条约定），所以这里不数它。
   // 英文站 C 档（散文页）：en/start + en/about + en/support，与中文 /start、/about、/support 一一对应，
-  // 3 → 6，同样只加页不放宽。en/changelog.html 不做，公式里也不出现它。
+  // 3 → 6，同样只加页不放宽。英文站 F 档（动效 + 更新日志）：en/motion.html + en/changelog.html，
+  // 与中文 /motion/index.html、/changelog.html 一一对应，6 → 8。
+  // 英文 RSS（en/rss.xml）不进 sitemap——与中文 /rss.xml 同一条约定：订阅源不是页面。
   // 英文风格库（E 档）：en/styles/index.html + 每个风格一个 en/styles/<slug>.html，与中文风格库
   // 逐条对应，所以是同样一份 styleCount + 1；英文站没产出（enCount 为 0）时不计。
-  const enExtra = enCount ? 6 + cats.length : 0;
+  const enExtra = enCount ? 8 + cats.length : 0;
   const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra
     + (styleCount && enCount ? styleCount + 1 : 0);
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
@@ -425,7 +427,8 @@ const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
 // 主导航固定 6 项：词条、收藏、风格库、动效、更新日志、支持作者。
-// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：5 项且每项都必须有英文落点，
+// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：7 项且每项都必须有英文落点
+// （英文没有「风格库」，动效与更新日志在 F 档补出 en/motion.html、en/changelog.html 后进导航），
 // 由下面的「英文导航落点」守卫逐页验（两个数字互不牵连，中文侧仍是 6 项）。
 const NAV_ITEM_COUNT = 6;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
@@ -454,10 +457,11 @@ say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
 // 「有落点才渲染」钉死，避免以后又画一个指向 /index.html 的英文导航项。
 // C 档的散文页（start / about / support）一并纳入：它们的页脚同样列着英文落点，要一起验。
+// F 档补出的 motion / changelog 也纳入：这两页自己带着同一条 7 项导航，不列进来就是守卫的盲区。
 const EN_PAGES_DIR = path.join(ROOT, 'en');
 const enPages = [];
 if (fs.existsSync(EN_PAGES_DIR)) {
-  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', 'start.html', 'about.html', 'support.html', '404.html']) {
+  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', 'start.html', 'about.html', 'support.html', 'motion.html', 'changelog.html', '404.html']) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, f))) enPages.push('en/' + f);
   }
   for (const d of fs.readdirSync(EN_PAGES_DIR)) {

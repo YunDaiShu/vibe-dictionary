@@ -629,6 +629,16 @@ html[data-page="home"] .home-start__link:focus-visible{ outline: 2px solid var(-
 @media (prefers-reduced-motion: reduce){
   html[data-page="home"] .filter-panel__summary:after, html[data-page="home"] .filter-option, html[data-page="home"] .filter-clear{ transition: none; }}
 
+/* 1024–1440（桌面档）：英文 7 项在这一档排不进一行——14px 时纯文字就要 366px，加上 logo、搜索框与
+   语言/主题控件，1024 实测内容 1142px > 1024px（5 项时是 1009px，装得下），而且 flex 会把项压成两行字
+   （60px 顶栏里竖着叠两行标签）。所以这一档取 ≤1023 同一套项度量——13px 字号、左右 8px、间距 2px
+   （34px 触摸高度不动），搜索框按剩余宽度收，并给项加 nowrap：真装不下就横向溢出，好过静默折行。
+   1441 以上回到 14px，实测英文首页 587px 导航 + 1425px 文档 ≤ 1441px。中文 6 项不匹配 [lang="en"]。 */
+@media (min-width: 1024px) and (max-width: 1440px){
+  /* 分类页首项后面挂的分类徽标在这一档也收掉（页面 h1 与面包屑已经写着分类，与 ≤480 同一理由）：
+     1024 实测带徽标 1094px > 1024px，收掉后 1012px。 */
+  html[lang="en"] .nav-cat{ display: none; }}
+
 /* ≤480（375 这一档）：主导航加到 6 项后，分类页首项的分类徽标 + 项间距 + 两侧内边距把 343px 撑到 406px，
    横滚能藏住但并不等于排得下。这里去掉项间距、两侧各收 1px、窄屏不挂分类徽标（页面 h1 与面包屑已经写着分类），
    6 项实测 333px ≤ 343px。字号与 36px 触摸高度都不动。 */
