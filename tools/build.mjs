@@ -174,7 +174,16 @@ const UI_STRINGS = {
         // D 档：英文首页的卡片网格 + 侧栏筛选用到的键（中文侧一个键都没动，也不读这些键）
         filterTitle: 'Filter', filterTier: 'Level', filterLetter: 'Letter', filterClear: 'Clear filters',
         tierA: 'A · Deep dive', tierB: 'B · Standard', tierC: 'C · Contrast',
-        sideLabel: 'Filters and shortcuts' },
+        sideLabel: 'Filters and shortcuts',
+        // E 档：英文风格库（en/styles/）的外壳文案。内容全部取 styles/<slug>.json 的 *En 字段，
+        // 这里只有页面骨架上的词；中文侧一个键都没动，也不读这些键。
+        stylesLede: 'Each entry pairs a palette with a real layout sample.',
+        stylesCountUnit: 'styles',
+        styleGroups: 'Style groups',
+        groupLight: 'Light', groupDark: 'Dark',
+        designPrinciples: 'Design principles', whenToUse: 'When to use it', whenNotToUse: 'When not to use it',
+        favStyle: 'Save style', stylesBack: 'Back to Styles', stylesAdjacent: 'Adjacent styles',
+        demoTitle: 'Title', demoBody: 'Body', demoCaption: 'Caption' },
 };
 // 主题色名的英文对应：键是 ACCENTS 的 slug。英文页曾把 12 个中文色名塞进 aria-label。
 const ACCENT_NAMES_EN = {
@@ -230,15 +239,17 @@ const CSS_USAGE_ALL = new Set();
 function pageGroupOf(rel) {
   const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
   if (p === '/motion/index.html') return 'motion';
-  if (p === '/styles/index.html') return 'stylesIndex';
-  if (p.startsWith('/styles/')) return 'stylesSlug';
+  if (p === '/styles/index.html' || p === '/en/styles/index.html') return 'stylesIndex';
+  if (p.startsWith('/styles/') || p.startsWith('/en/styles/')) return 'stylesSlug';
   if (p.startsWith('/t/') || p.startsWith('/en/t/')) return 'term';
   return 'catalog';
 }
 function cssUsageGroupOf(rel) {
   const p = String(rel == null ? '/' : rel).replace(/\\/g, '/').replace(/^\.\.\//, '/');
   if (p === '/motion/index.html') return 'motion';
-  if (p.startsWith('/styles/')) return 'styles';
+  // 英文风格页与中文风格页同属 styles 使用面：分到别的组会让 .scard/.sp 系规则被算成
+  // 「两组都要用」而整条退回 shell，白涨 shell 体积
+  if (p.startsWith('/styles/') || p.startsWith('/en/styles/')) return 'styles';
   if (p.startsWith('/t/') || p.startsWith('/en/t/')) return 'term';
   return 'catalog';
 }
@@ -757,6 +768,9 @@ function footHtml(base, locale) {
       [t.allByCat, base + 'en/all.html', ''],
       [t.searchTitle, base + 'en/search.html', ''],
       [t.navFav, base + 'en/favorites.html', ''],
+      // 风格库跟中文页脚同一格位置（收藏之后）：英文站真的产出了 en/styles/ 才渲染这一行，
+      // 否则留一个 404 的死链比少一个入口更糟
+      ...(STYLE_COUNT ? [[t.navStyles, base + 'en/styles/index.html', String(STYLE_COUNT)]] : []),
       [t.aboutNav, base + 'en/about.html', ''],
       [t.supportNav, base + 'en/support.html', ''],
       [t.sitemap, base + 'sitemap.xml', ''],
@@ -2369,15 +2383,19 @@ function stylePreview(s) {
     + '<div class="sp__row">' + cards + '</div></div></div>';
 }
 
-function styleCard(s, base) {
+/* 风格卡：中英同一套结构与 class。en 侧标题只留英文名（中文名落在英文页就是汉字残留，
+   与 enCard 同一条约定），摘要取 summaryEn，标签取 tagEn；收藏键仍是 style:<slug>，两边共用一份收藏。 */
+function styleCard(s, base, locale) {
+  const en = locale === 'en';
   // data-cat：风格库分组的 key，滚动补齐时靠它把片段放回各自的分组网格（与词条卡的 data-cat 同一套用法）
-  return '<li class="scard" data-cat="' + esc(styleGroupKey(s)) + '"><a href="' + base + 'styles/' + s.slug + '.html">'
-    + '<span class="scard__head"><h2>' + esc(s.zh) + '</h2><i>' + esc(s.en) + '</i>'
-    + '<em class="scard__tag">' + esc(s.tag || '设计风格') + '</em></span>'
-    + '<span class="scard__desc">' + esc(s.summary) + '</span>'
+  return '<li class="scard" data-cat="' + esc(styleGroupKey(s)) + '"><a href="' + base + locPrefix(locale) + 'styles/' + s.slug + '.html">'
+    + '<span class="scard__head"><h2>' + esc(en ? s.en : s.zh) + '</h2>'
+    + (en ? '' : '<i>' + esc(s.en) + '</i>')
+    + '<em class="scard__tag">' + esc(en ? s.tagEn : (s.tag || '设计风格')) + '</em></span>'
+    + '<span class="scard__desc">' + esc(en ? s.summaryEn : s.summary) + '</span>'
     + stylePreview(s)
     + '</a>'
-    + favButton('style:' + s.slug, '收藏风格 ' + s.zh)
+    + favButton('style:' + s.slug, (en ? ui('en').favStyle + ' ' + s.en : '收藏风格 ' + s.zh))
     + '</li>';
 }
 
@@ -2444,10 +2462,10 @@ function groupSubNav(groups, title, label) {
 
 /* 顶部胶囊：与分类页同一套 .cat-chips--top / .catalog-filter-chip，但这里是「筛当前页」而不是跳去别的页面，
    所以是 <button data-filter-group>（由 main.js 的 initGroupFilter 接管），不带 href。 */
-function groupChips(groups, total, label) {
+function groupChips(groups, total, label, locale) {
   const chip = (key, name, n, on) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
     + esc(name) + '<span data-group-count="' + esc(key) + '">' + n + '</span></button>';
-  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(label) + '">' + chip('all', '全部', total, true)
+  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(label) + '">' + chip('all', locale === 'en' ? ui('en').navAll : '全部', total, true)
     + groups.map((g) => chip(g.key, g.title, g.count == null ? 0 : g.count, false)).join('') + '</nav>';
 }
 
@@ -2473,35 +2491,51 @@ function styleBgDark(s) {
 function styleGroupKey(s) {
   return styleBgDark(s) ? 'dark' : 'light';
 }
-/* 空分组不渲染（一个分组都没有的风格不该在侧栏留一行空标题） */
-function styleGroupsOf(styles) {
+/* 空分组不渲染（一个分组都没有的风格不该在侧栏留一行空标题）。
+   分组名不参与判定，只是这一组的标题：en 侧取 UI_STRINGS.en，中英两边的成员与计数完全同源。 */
+function styleGroupsOf(styles, locale) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
+  // 组名只在 en 侧换：键取 STYLE_GROUPS 的 key，查不到就退回中文名（新增分组也不会渲染成空白标题）
+  const titleEn = { light: t.groupLight, dark: t.groupDark };
   const buckets = new Map(STYLE_GROUPS.map((g) => [g.key, []]));
   for (const s of styles) {
     const list = buckets.get(styleGroupKey(s));
     if (list) list.push(s);
   }
   return STYLE_GROUPS.filter((g) => buckets.get(g.key).length).map((g) => ({
-    key: g.key, id: 'st-' + g.key, title: g.title, count: buckets.get(g.key).length, list: buckets.get(g.key),
+    key: g.key, id: 'st-' + g.key, title: en ? (titleEn[g.key] || g.title) : g.title, count: buckets.get(g.key).length, list: buckets.get(g.key),
   }));
 }
 
 /* 52 张卡片全部服务端渲染：这一页的分组只剩两组，卡片是要按分组看齐的正文，
-   留一个滚动哨兵只会让第二组的前几张也躲在页面最底下，所以这一页不再有渐进补齐。 */
-function stylesIndex(styles, groups, base) {
-  const dims = styleGroupsOf(styles);
+   留一个滚动哨兵只会让第二组的前几张也躲在页面最底下，所以这一页不再有渐进补齐。
+   locale='en' 只换文案面：卡片取 *En 字段、分组名取 UI_STRINGS.en，分组判定仍走同一个
+   styleGroupKey，所以中英两侧的成员与 39 / 13 这个数完全一致。 */
+function stylesIndex(styles, groups, base, locale) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
+  const unit = en ? t.stylesCountUnit : '种';
+  const dims = styleGroupsOf(styles, locale);
   const sections = dims.map((g) => '<section class="block" id="' + esc(g.id) + '" data-cat-section="' + esc(g.key) + '">'
-      + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.list.length + ' 种</span></h2>'
-      + '<ul class="grid">' + g.list.map((s) => styleCard(s, base)).join('') + '</ul></section>').join('');
-  const inner = crumbHtml(base, [{ label: '风格库' }])
-    + '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
-    + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>'
+      + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.list.length + ' ' + unit + '</span></h2>'
+      + '<ul class="grid">' + g.list.map((s) => styleCard(s, base, locale)).join('') + '</ul></section>').join('');
+  const inner = crumbHtml(base, [{ label: en ? t.navStyles : '风格库' }], { locale })
+    + (en
+      ? '<header class="page-head"><h1>' + esc(t.navStyles) + ' <em>' + styles.length + ' ' + esc(unit) + '</em></h1>'
+        + '<p>' + esc(styles.length + ' ' + t.stylesCountUnit + '. ' + t.stylesLede) + '</p></header>'
+      : '<header class="page-head"><h1>风格库 <em>' + styles.length + ' 种</em></h1><p>' + styles.length + ' 种成体系的视觉方向，每种带一个真实排版的示例</p>'
+        + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>')
     + '<style>' + styleSheet(styles) + '</style>'
     + sections;
   const body = catalogWrap(groups, base, inner, {
-    chips: groupChips(dims, styles.length, '风格分组'),
-    side: groupSubNav(dims, '目录', '风格分组'),
-    sideLabel: '风格分组',
+    chips: groupChips(dims, styles.length, en ? t.styleGroups : '风格分组', locale),
+    side: groupSubNav(dims, en ? t.toc : '目录', en ? t.styleGroups : '风格分组'),
+    sideLabel: en ? t.styleGroups : '风格分组',
   });
+  if (en) {
+    return layout({ title: t.navStyles + ' — ' + t.brand, desc: styles.length + ' ' + t.stylesCountUnit + '. ' + t.stylesLede, path: '/en/styles/index.html', altPath: '/styles/index.html', base, body, locale: 'en', wide: false, page: 'home' });
+  }
   return layout({ title: '风格库 · ' + SITE_NAME, desc: 'Common 视觉风格库：最小主义、Bento、玻璃拟态等，每种附示例与使用场景。', path: '/styles/index.html', base, body, wide: false, page: 'home', current: '' });
 }
 
@@ -2517,59 +2551,83 @@ function readStyleRelated() {
   try { return JSON.parse(fs.readFileSync(RELATED_FILE, 'utf8')); } catch (e) { return {}; }
 }
 
-/* 一条「接着学 / 相关术语」链接，与词条页 .related-links 里的 .c-ref.c-link 同构 */
-function cRefLink(item, i, base) {
-  return '<a class="c-ref c-link" href="' + base + 't/' + item.slug + '.html">'
-    + '<span>' + (i + 1) + '</span><strong>' + esc(item.zh) + '</strong><small>' + esc(item.en) + '</small><b>→</b></a>';
+/* 一条「接着学 / 相关术语」链接，与词条页 .related-links 里的 .c-ref.c-link 同构。
+   en 侧主标题取英文词条名、副行取英文分类名，落点换成 en/t/<slug>.html——中文名与中文词条页
+   落在英文页就是汉字残留（与 styleCard 同一条约定）。 */
+function cRefLink(item, i, base, locale) {
+  const en = locale === 'en';
+  return '<a class="c-ref c-link" href="' + base + locPrefix(locale) + 't/' + item.slug + '.html">'
+    + '<span>' + (i + 1) + '</span><strong>' + esc(en ? item.en : item.zh) + '</strong>'
+    + '<small>' + esc(en ? catName(item.category, 'en') : item.en) + '</small><b>→</b></a>';
 }
 
-function stylePage(s, styles, base, terms) {
+/* 风格详情页：中英同构——同一套 class、同一段内联 --sr 变量表、同一个区块顺序，只换文案面。
+   locale='en' 时正文取 *En 字段、外壳取 UI_STRINGS.en、页内链接全部落在 en/ 下；中文侧不传 locale，
+   逐字节仍是改动前的产物。refs 在 JSON 里只有中文标签（没有 refsEn），英文页的标签取链接域名：
+   不新写文案，也不把中文标题漏到英文页。 */
+function stylePage(s, styles, base, terms, locale) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
+  const stylesHref = base + locPrefix(locale) + 'styles/index.html';
+  const L = en
+    ? { what: t.what, principles: t.designPrinciples, use: t.whenToUse, avoid: t.whenNotToUse, related: t.related,
+        further: t.further, nav: t.navStyles, tag: s.tagEn, back: t.stylesBack, adjacent: t.stylesAdjacent, fav: t.favStyle + ' ' + s.en }
+    : { what: '它是什么', principles: '设计原则', use: '什么时候用', avoid: '什么时候不该用', related: '相关术语',
+        further: '延伸阅读', nav: '风格库', tag: s.tag || '设计风格', back: '返回风格库', adjacent: '相邻风格', fav: '收藏风格 ' + s.zh };
   const demo = (kind) => {
     if (kind === 'space') return '<div class="pdemo pdemo--space"><span></span><span></span><span></span></div>';
     if (kind === 'color') return '<div class="pdemo pdemo--color"><span></span><span></span><span></span></div>';
     if (kind === 'scale') return '<div class="pdemo pdemo--scale"><span style="width:8px"></span><span style="width:16px"></span><span style="width:32px"></span></div>';
-    if (kind === 'type') return '<div class="pdemo pdemo--type"><b>标题</b><i>正文</i><em>辅助</em></div>';
+    if (kind === 'type') return '<div class="pdemo pdemo--type"><b>' + (en ? t.demoTitle : '标题') + '</b><i>' + (en ? t.demoBody : '正文') + '</i><em>' + (en ? t.demoCaption : '辅助') + '</em></div>';
     if (kind === 'shadow') return '<div class="pdemo pdemo--shadow"><span></span></div>';
     return '';
   };
-  const principles = (s.principles || []).map((p, i) => '<div class="princ"><h3><span class="princ__no">' + (i + 1) + '</span>' + esc(p.title) + '</h3>'
+  const principles = ((en ? s.principlesEn : s.principles) || []).map((p, i) => '<div class="princ"><h3><span class="princ__no">' + (i + 1) + '</span>' + esc(p.title) + '</h3>'
     + '<p>' + esc(p.note) + '</p>' + demo(p.demo) + '</div>').join('');
-  const uses = (s.whenToUse || []).map((u) => '<li class="use"><b>' + esc(u.title) + '</b><p>' + esc(u.desc) + '</p></li>').join('');
+  const uses = ((en ? s.whenToUseEn : s.whenToUse) || []).map((u) => '<li class="use"><b>' + esc(u.title) + '</b><p>' + esc(u.desc) + '</p></li>').join('');
   const linked = terms ? reverseTerms(s.slug, terms) : [];
-  // 「相关术语」：反向命中（relatedStyles）优先，其余来自 styles/related-terms.json 的关键词/回退结果
-  const relatedItems = (STYLE_RELATED[s.slug] || []).map((slug) => terms.find((x) => x.slug === slug)).filter(Boolean);
-  const relatedList = relatedItems.length ? relatedItems.map((t, i) => cRefLink(t, i, base)).join('') : linked.map((t, i) => cRefLink(t, i, base)).join('');
+  // 「相关术语」：反向命中（relatedStyles）优先，其余来自 styles/related-terms.json 的关键词/回退结果；
+  // 英文页只留真有英文词条页的条目，不把读者送到中文页
+  const known = (x) => !!x && (!en || EN_SLUGS.has(x.slug));
+  const relatedItems = (STYLE_RELATED[s.slug] || []).map((slug) => terms.find((x) => x.slug === slug)).filter(known);
+  const relatedList = relatedItems.length ? relatedItems.map((x, i) => cRefLink(x, i, base, locale)).join('') : linked.filter(known).map((x, i) => cRefLink(x, i, base, locale)).join('');
   const at = styles.findIndex((x) => x.slug === s.slug);
   const prev = at > 0 ? styles[at - 1] : null;
   const next = at >= 0 && at < styles.length - 1 ? styles[at + 1] : null;
-  const avoids = (s.avoid || []).map((a) => '<li class="avoid"><b>' + esc(a.title) + '</b><p>' + esc(a.desc) + '</p></li>').join('');
-  const refs = (s.refs || []).map((r) => '<li><a href="' + r.url + '" rel="noopener">' + esc(r.label) + ' ↗</a></li>').join('');
-  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: s.zh + '（' + s.en + '）', description: s.summary, url: SITE + '/styles/' + s.slug + '.html' };
+  const avoids = ((en ? s.avoidEn : s.avoid) || []).map((a) => '<li class="avoid"><b>' + esc(a.title) + '</b><p>' + esc(a.desc) + '</p></li>').join('');
+  const refLabel = (r) => { try { return new URL(r.url).hostname.replace(/^www\./, ''); } catch (e) { return String(r.url); } };
+  const refs = (s.refs || []).map((r) => '<li><a href="' + r.url + '" rel="noopener">' + esc(en ? refLabel(r) : r.label) + ' ↗</a></li>').join('');
+  const ld = en
+    ? { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: s.en, description: s.summaryEn, url: SITE + '/en/styles/' + s.slug + '.html' }
+    : { '@context': 'https://schema.org', '@type': 'DefinedTerm', name: s.zh + '（' + s.en + '）', description: s.summary, url: SITE + '/styles/' + s.slug + '.html' };
   // 套词条页外壳：.detail > 页内顶栏（面包屑）+ .detail-hero（h1 风格名 + 英文名 + 一句说明）+ 正文
   const body = '<div class="detail">'
     + '<div class="detail-topbar">'
-    + detailCrumbHtml(base, base + 'styles/index.html', '返回风格库', '<a class="breadcrumb-link" href="' + base + 'styles/index.html">风格库</a>', s.zh)
-    + '<div class="detail-topbar-actions">' + favButton('style:' + s.slug, '收藏风格 ' + s.zh) + '</div>'
+    + detailCrumbHtml(base, stylesHref, L.back, '<a class="breadcrumb-link" href="' + stylesHref + '">' + L.nav + '</a>', en ? s.en : s.zh, locale)
+    + '<div class="detail-topbar-actions">' + favButton('style:' + s.slug, L.fav) + '</div>'
     + '</div>'
-    + '<nav class="detail-entry-navigation" aria-label="相邻风格">'
-    + (prev ? '<a class="float-nav left" href="' + base + 'styles/' + prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(prev.zh) + '</span></a>' : '')
-    + (next ? '<a class="float-nav right" href="' + base + 'styles/' + next.slug + '.html"><span class="fn-text">' + esc(next.zh) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + '<nav class="detail-entry-navigation" aria-label="' + L.adjacent + '">'
+    + (prev ? '<a class="float-nav left" href="' + base + locPrefix(locale) + 'styles/' + prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(en ? prev.en : prev.zh) + '</span></a>' : '')
+    + (next ? '<a class="float-nav right" href="' + base + locPrefix(locale) + 'styles/' + next.slug + '.html"><span class="fn-text">' + esc(en ? next.en : next.zh) + '</span><span class="fn-arrow">→</span></a>' : '')
     + '</nav>'
     + '<div class="detail-body">'
     + '<section class="detail-hero" id="detail-hero">'
-    + '<div class="dh-head"><h1>' + esc(s.zh) + '<span>' + esc(s.en) + '</span></h1></div>'
-    + '<div class="dh-tagline"><strong class="dh-summary-lead">' + esc(s.summary) + '</strong>'
+    + '<div class="dh-head"><h1>' + esc(en ? s.en : s.zh) + (en ? '' : '<span>' + esc(s.en) + '</span>') + '</h1></div>'
+    + '<div class="dh-tagline"><strong class="dh-summary-lead">' + esc(en ? s.summaryEn : s.summary) + '</strong>'
     + '<span class="dh-summary-separator" aria-hidden="true">·</span>'
-    + '<span>' + esc(s.tag || '设计风格') + '</span></div>'
+    + '<span>' + esc(L.tag) + '</span></div>'
     + '</section>'
     + '<style>' + styleSheet(styles) + '</style>'
-    + '<section class="block card-block"><h2>它是什么</h2><p class="block__note">' + esc(s.summary) + '</p>' + stylePreview(s) + '</section>'
-    + '<section class="block card-block"><h2>设计原则</h2>' + principles + '</section>'
-    + (uses ? '<section class="block card-block"><h2>什么时候用</h2><ul class="uselist">' + uses + '</ul></section>' : '')
-    + (avoids ? '<section class="block card-block" id="avoid"><h2>什么时候不该用</h2><ul class="avoidlist">' + avoids + '</ul></section>' : '')
-    + (relatedList ? '<section class="block card-block" id="related-terms"><h2>相关术语</h2><div class="related-links" aria-label="相关术语">' + relatedList + '</div></section>' : '')
-    + (refs ? '<section class="block card-block"><h2>延伸阅读</h2><ul class="reflist">' + refs + '</ul></section>' : '')
+    + '<section class="block card-block"><h2>' + L.what + '</h2><p class="block__note">' + esc(en ? s.summaryEn : s.summary) + '</p>' + stylePreview(s) + '</section>'
+    + '<section class="block card-block"><h2>' + L.principles + '</h2>' + principles + '</section>'
+    + (uses ? '<section class="block card-block"><h2>' + L.use + '</h2><ul class="uselist">' + uses + '</ul></section>' : '')
+    + (avoids ? '<section class="block card-block" id="avoid"><h2>' + L.avoid + '</h2><ul class="avoidlist">' + avoids + '</ul></section>' : '')
+    + (relatedList ? '<section class="block card-block" id="related-terms"><h2>' + L.related + '</h2><div class="related-links" aria-label="' + L.related + '">' + relatedList + '</div></section>' : '')
+    + (refs ? '<section class="block card-block"><h2>' + L.further + '</h2><ul class="reflist">' + refs + '</ul></section>' : '')
     + '</div></div>';
+  if (en) {
+    return layout({ title: s.en + ' — ' + t.brand, desc: s.summaryEn.slice(0, 150), path: '/en/styles/' + s.slug + '.html', altPath: '/styles/' + s.slug + '.html', base, body, ld, locale: 'en', wide: false, page: 'term', ogType: 'article' });
+  }
   return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, page: 'term', ogType: 'article' });
 }
 
@@ -2739,12 +2797,14 @@ function catalogSection(cat, base, active, limit, noMore) {
     + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
 }
 /* 页内顶栏面包屑（词条页 / 风格详情页共用）：返回按钮 + 根「术语词典」+ 中间层链接 + 末层文字。
-   与 crumbHtml 的区别只在 nav 类名（detail-breadcrumb 走页内顶栏样式），子元素类名同一套。 */
-function detailCrumbHtml(base, backHref, backAria, midHtml, currentLabel) {
-  return '<nav class="detail-breadcrumb" aria-label="面包屑">'
+   与 crumbHtml 的区别只在 nav 类名（detail-breadcrumb 走页内顶栏样式），子元素类名同一套。
+   locale='en' 时根改 Home → en/index.html（与 crumbHtml 同一条约定），不传时逐字节仍是中文版。 */
+function detailCrumbHtml(base, backHref, backAria, midHtml, currentLabel, locale) {
+  const en = locale === 'en';
+  return '<nav class="detail-breadcrumb" aria-label="' + (en ? 'Breadcrumb' : '面包屑') + '">'
     + '<a class="detail-back-button" href="' + backHref + '" aria-label="' + backAria + '">'
     + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>'
-    + '<a class="breadcrumb-link" href="' + base + 'index.html">术语词典</a>'
+    + '<a class="breadcrumb-link" href="' + base + locPrefix(locale) + 'index.html">' + (en ? ui('en').home : '术语词典') + '</a>'
     + '<span class="breadcrumb-separator">›</span>'
     + midHtml
     + '<span class="breadcrumb-separator">›</span>'
@@ -3831,6 +3891,13 @@ function sitemap(terms, groups) {
     for (const f of fs.readdirSync(path.join(ROOT, 'styles'))) {
       if (f.endsWith('.json') && f !== STYLE_RELATED_FILE) urls.push(SITE + '/styles/' + f.replace('.json', '.html'));
     }
+    // 英文风格库与中文一一对应（52 详情 + 1 索引）：只在英文站真的产出时才进 sitemap
+    if (EN_COUNT) {
+      urls.push(SITE + '/en/styles/index.html');
+      for (const f of fs.readdirSync(path.join(ROOT, 'styles'))) {
+        if (f.endsWith('.json') && f !== STYLE_RELATED_FILE) urls.push(SITE + '/en/styles/' + f.replace('.json', '.html'));
+      }
+    }
   }
   for (const t of terms) urls.push(SITE + '/t/' + t.slug + '.html');
   // lastmod 只来自数据：词条页取该词条 JSON 的 updated，其余 URL 取全站 updated 的最大值。
@@ -3942,6 +4009,13 @@ function build() {
     fs.mkdirSync(path.join(ROOT, 'styles'), { recursive: true });
     for (const s of styleList) emitPage(path.join('styles', s.slug + '.html'), stylePage(s, styleList, '../', terms));
     emitPage(path.join('styles', 'index.html'), stylesIndex(styleList, groups, '../'));
+    // 英文风格库：每个风格一个详情页 + 一张索引，与中文页同构（同一套外壳、同一个分组判定、同一段内联变量表）。
+    // en/styles/ 与 en/t/ 同层深度，base 都是「退两层到站点根」，出站链接再补 en/ 前缀（与英文导航同一条约定）。
+    if (EN_SLUGS.size) {
+      fs.mkdirSync(path.join(ROOT, 'en', 'styles'), { recursive: true });
+      for (const s of styleList) emitPage(path.join('en', 'styles', s.slug + '.html'), stylePage(s, styleList, '../../', terms, 'en'));
+      emitPage(path.join('en', 'styles', 'index.html'), stylesIndex(styleList, groups, '../../', 'en'));
+    }
   }
   emitPage(ALL_FILE, allPage(terms, ''));
   emitPage('search.html', searchPage(terms, ''));

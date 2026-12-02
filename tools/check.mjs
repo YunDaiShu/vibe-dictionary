@@ -361,8 +361,11 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // en/404.html 不进 sitemap（与中文 404 同一条约定），所以这里不数它。
   // 英文站 C 档（散文页）：en/start + en/about + en/support，与中文 /start、/about、/support 一一对应，
   // 3 → 6，同样只加页不放宽。en/changelog.html 不做，公式里也不出现它。
+  // 英文风格库（E 档）：en/styles/index.html + 每个风格一个 en/styles/<slug>.html，与中文风格库
+  // 逐条对应，所以是同样一份 styleCount + 1；英文站没产出（enCount 为 0）时不计。
   const enExtra = enCount ? 6 + cats.length : 0;
-  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra;
+  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra
+    + (styleCount && enCount ? styleCount + 1 : 0);
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');
 if (smCount !== expectedSitemap) problems.push('sitemap 条数不符');
