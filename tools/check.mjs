@@ -492,6 +492,34 @@ for (const rel of enPages) {
 }
 say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项全部指向存在的英文页' : enNavBad + ' 处问题');
 
+// 英文页脚与侧栏落点守卫：上面那条只扫 <nav class="nav-primary">，页脚（Styles / Motion / Changelog /
+// Sitemap / RSS）与首页侧栏（Browse terms / More）一直是人工验的 —— 改错了没有任何机器拦得住。
+// 规则与导航那条一致：站内链接必须真实存在；凡是网页链接就必须落在 en/ 下，不许把英文读者送回中文页。
+// 锚点（#i-github）与外链（GitHub 仓库）跳过。
+let enFootBad = 0, enFootItems = 0;
+for (const rel of enPages) {
+  const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const blocks = [];
+  const foot = html.match(/<footer[\s\S]*?<\/footer>/);
+  if (foot) blocks.push(foot[0]);
+  // 只认类型化的侧栏：词条页里可能还有别的 aside，不按 class 认会误报
+  const aside = html.match(/<aside class="[^"]*catalog-sidebar[^"]*"[\s\S]*?<\/aside>/);
+  if (aside) blocks.push(aside[0]);
+  for (const block of blocks) {
+    for (const m of block.matchAll(/href="([^"]*)"/g)) {
+      const href = m[1];
+      if (href.startsWith('#') || /^(https?:|mailto:)/.test(href)) continue;
+      enFootItems++;
+      const target = enNavTarget(rel, href);
+      if (!fs.existsSync(target)) { enFootBad++; problems.push(rel + '：页脚/侧栏链接指向不存在的文件 ' + href); continue; }
+      if (/\.html?$/.test(target) && !target.startsWith(EN_PAGES_DIR)) {
+        enFootBad++; problems.push(rel + '：页脚/侧栏的网页链接没落在英文页上 ' + href);
+      }
+    }
+  }
+}
+say('英文页脚与侧栏落点', enFootBad === 0 ? enFootItems + ' 项全部指向存在的英文落点' : enFootBad + ' 处问题');
+
 // 404 守卫：GitHub Pages 会用 404.html 兜底**任意深度**的未命中路径，所以页内链接必须写成
 // 站点根相对路径（带 SITE 的子路径前缀）。写成 index.html 这类相对路径，在 /foo/bar/baz 下会解析错，
 // 而这条错只有真到生产环境的深层 URL 才会暴露，本地直接打开 404.html 看不出来。
