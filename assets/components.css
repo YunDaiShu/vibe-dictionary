@@ -1896,18 +1896,27 @@ html[data-mode="dark"] .nav-circle svg:nth-of-type(2) { display: block; }
   html[lang="en"] .nav-primary { flex-wrap: wrap; row-gap: 2px; }
   html[lang="en"][data-page="home"] .nav-primary { flex-wrap: wrap; row-gap: 2px; }
 }
-/* 1024–1440（桌面档）：英文 7 项在这一档排不进一行——14px 时纯文字就要 366px，加上 logo、搜索框与
-   语言/主题控件，1024 实测内容 1142px > 1024px（5 项时是 1009px，装得下），而且 flex 会把项压成两行字
-   （60px 顶栏里竖着叠两行标签）。所以这一档取 ≤1023 同一套项度量——13px 字号、左右 8px、间距 2px
-   （34px 触摸高度不动），搜索框按剩余宽度收，并给项加 nowrap：真装不下就横向溢出，好过静默折行。
-   1441 以上回到 14px，实测英文首页 587px 导航 + 1425px 文档 ≤ 1441px。中文 6 项不匹配 [lang="en"]。 */
-@media (min-width: 1024px) and (max-width: 1440px) {
+/* 1024–1500（桌面档）：英文 8 项在这一档排不进一行——14px 时纯文字就要 366px，加上 logo、搜索框与
+   语言/主题控件，1024 实测内容 1142px > 1024px，而且 flex 会把项压成两行字（60px 顶栏里竖着叠两行标签）。
+   所以这一档取 ≤1023 同一套项度量——13px 字号、左右 8px、间距 2px（34px 触摸高度不动），搜索框按剩余宽度收，
+   并给项加 nowrap：真装不下就横向溢出，好过静默折行。
+   上沿抬到 1500 而不是 1440：14px 的英文 8 项实测需要 737.5px，1441 只有 726.6px（差 11px，「All terms
+   Frontend」「Start here」折成 57.5px），要宽到 1452 才装得下——1440/1441 这对断点缝正好落在装不下的宽度上。
+   1441–1500 沿用这套 13px 度量（实测 560.9px），1501 起回到 14px（实测 737.5px ≤ 786.6px）。
+   中文 6 项不匹配 [lang="en"]，本档项度量对它一像素不动：它的病不在度量，而在没 nowrap + 搜索框抢位——
+   1024 实测 .nav-primary 被挤到 397px 而自然宽度需要 471px（差 74px），所以只补 nowrap，并把搜索框从
+   min(360px,30vw) 收到 clamp 的 200px 补这 74px。clamp 上沿 360px 到 1260 才咬合，1366/1440 搜索框
+   仍是 360px，顶栏其余度量逐像素不变。 */
+@media (min-width: 1024px) and (max-width: 1500px) {
   html[lang="en"] .nav-primary { gap: 2px; }
   html[lang="en"] .nav-primary-item { white-space: nowrap; font-size: 13px; padding-inline: 8px; }
   /* 分类页首项后面挂的分类徽标在这一档也收掉（页面 h1 与面包屑已经写着分类，与 ≤480 同一理由）：
-     1024 实测带徽标 1094px > 1024px，收掉后 1012px。 */
+     1024 实测带徽标 1094px > 1024px，收掉后 1012px。中文侧保留徽标（1366/1440 实测 471px 排得下）。 */
   html[lang="en"] .nav-cat { display: none; }
-  html[lang="en"] .nav-search { flex: 0 1 auto; width: clamp(200px, calc(100vw - 900px), 360px); }
+  /* 中文只补 nowrap（度量不动）：折行时 scrollWidth 不超、.nav 也不撑高，只有肉眼看得见 */
+  .nav-primary-item { white-space: nowrap; }
+  /* [lang="en"] → [lang]：搜索框收窄中英共用，否则中文 6 项要的 471px 没有地方站 */
+  html[lang] .nav-search { flex: 0 1 auto; width: clamp(200px, calc(100vw - 900px), 360px); }
 }
 /* ≤480（375 这一档）：主导航加到 6 项后，分类页首项的分类徽标 + 项间距 + 两侧内边距把 343px 撑到 406px，
    横滚能藏住但并不等于排得下。这里去掉项间距、两侧各收 1px、窄屏不挂分类徽标（页面 h1 与面包屑已经写着分类），

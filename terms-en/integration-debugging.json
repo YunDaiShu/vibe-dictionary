@@ -1,0 +1,80 @@
+{
+  "slug": "integration-debugging",
+  "question": "Both sides pass on their own, then the first joint run breaks everywhere. Which side is wrong?",
+  "definition": "Integration debugging is the first real joint run of two implementations that each already work alone, checking the API agreement line by line.",
+  "example": "The backend struct says json:\"nickName\" and the frontend reads res.nickname as the doc describes, and both unit suites are green. On the first joint run the page prints undefined, the frontend says the response is wrong, the backend says the doc never said, and the API doc turns out to show nickname in its sample while the code says nickName: the fault sits in the layer between them, and that layer only shows up once the two implementations actually meet. Integration debugging is never about whether either side is correct alone, it is about whether both sides read one agreement the same way.",
+  "summary": "Integration debugging is not clicking through both sides once. It is putting two readings of one interface on the same table and checking them line by line, and what survives that check is the work.",
+  "prompts": {
+    "vague": "Both sides tested their own work, and the joint run breaks everywhere. Can we tell which side is wrong before we start?",
+    "precise": "Goal: turn the agreement this joint run has to verify into a checklist that can be ticked one line at a time, so afterwards it is clear what still disagrees. Boundaries: change how the run is done and in what order only; no business-logic changes, and no guessing by adding log lines; touch either implementation only where it genuinely disagrees. Acceptance: every field in the request and response has a name, a type and whether it is required; a self-check each side can run before the joint run starts; every mismatch names the side that has to change."
+  },
+  "points": [
+    {
+      "title": "What disagrees is the agreement, not the code",
+      "body": "Each side's unit tests run closed on their own side and neither is wrong. What the joint run hits is the layer between them: field names, types, which fields are required, the shape of a failure, none of which exists in either codebase, only between two readings of one document. So the first move is not clicking the page, it is opening the API doc and checking item by item: method and path, every field's name and type, the response shape for success and for failure. Rarely more than two or three things survive that check; skip it and an afternoon produces twenty why-is-it-undefined questions, each of which needs both codebases read before anyone knows which side to change."
+    },
+    {
+      "title": "Settle one side per round",
+      "body": "A joint run drifts into both sides changing at once: the frontend adds a fallback default, the backend renames a field while it is there, the page renders again, and nobody knows which edit fixed it, so the next identical failure costs another guess. Do it one side per round and replay the same request right after: request body printed, response body printed, status and final URL read together. The test is whether you can point at one piece of evidence and say the fault is here; if you cannot, what is missing is a capture, not another edit."
+    },
+    {
+      "title": "Both sides have to run before they meet",
+      "body": "A joint run that drags on for three days usually is not about the interface, it is about one side not running at all: the backend database is empty, the frontend still points at a local mock. Get each side up first, the backend answering a real request with one curl and the frontend walking the whole page flow on a mock, and only then swap the mock for the real address. The saving is concrete: an endpoint that runs alone turns any failure in the joint run into a one-line curl reproduction, instead of two editors open, an edit, a restart and another page refresh."
+    }
+  ],
+  "flow": {
+    "title": "Integration debugging checks the agreement, not the code",
+    "steps": [
+      {
+        "label": "Get each side running",
+        "caption": "A joint run means something only once both start alone."
+      },
+      {
+        "label": "Match the field names",
+        "caption": "Names, types and required first; business rules after."
+      },
+      {
+        "label": "Drop the mock",
+        "caption": "Real host, real data, real timeout."
+      },
+      {
+        "label": "Write each gap down",
+        "caption": "Every mismatch names the side that has to change."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "Where one request can disagree",
+      "method": "POST",
+      "path": "/api/order/create",
+      "requestHeaders": [
+        "Content-Type: application/json",
+        "Authorization: Bearer …",
+        "X-Request-Id: 7f3c1a"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"orderId\": \"20261203-0417\",\n  \"totalAmount\": 128.5,\n  \"nickName\": null\n}",
+      "note": "The frontend reads nickname and total, the backend sends nickName and totalAmount: status 200, two mismatches, not one error in the log."
+    }
+  },
+  "quiz": {
+    "question": "Undefined values appear on day one of a joint run. What comes first?",
+    "options": [
+      "Open the API doc and check field names, types and response shapes line by line",
+      "Add fallback defaults on both sides so the page renders",
+      "Have the backend rename every field to whatever the frontend already uses"
+    ],
+    "answer": 0,
+    "explain": "Add fallback defaults on both sides covers the symptom: undefined disappears from the page while the agreement is still two documents, the next mismatched field costs the same search from scratch, and a default value makes real empty data indistinguishable from a field read off the wrong key. Having the backend rename every field to whatever the frontend already uses assumes the frontend side is the correct one, when the names belong to the API doc, and the side that gets changed first is usually the faster one to edit rather than the one that describes things right. Checking the doc first works because undefined has almost exactly three causes, a different name, a different level, or nothing returned, and one document settles all three at once."
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · IntegrationTest",
+      "url": "https://martinfowler.com/bliki/IntegrationTest.html"
+    },
+    {
+      "label": "MDN · Cross-Origin Resource Sharing (CORS)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS"
+    }
+  ]
+}
