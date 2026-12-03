@@ -426,11 +426,14 @@ say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + 
 const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8');
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
-// 主导航固定 6 项：词条、收藏、风格库、动效、更新日志、支持作者。
-// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：7 项且每项都必须有英文落点
-// （英文没有「风格库」，动效与更新日志在 F 档补出 en/motion.html、en/changelog.html 后进导航），
-// 由下面的「英文导航落点」守卫逐页验（两个数字互不牵连，中文侧仍是 6 项）。
-const NAV_ITEM_COUNT = 6;
+// 主导航固定 7 项：术语词典、收藏、风格库、动效、更新日志、从这里开始、支持作者。
+// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：8 项
+// （All terms / Saved / Styles / Motion / Changelog / About / Start here / Support），每项都必须有
+// 英文落点，由下面的「英文导航落点」守卫逐页验（两个数字互不牵连）。
+// 「更新日志」与「从这里开始」都在导航里（上一版用引导入口顶掉更新日志，已被否决）：周到的做法是两项都留，
+// 375 下 7 项一行放不下就换行（.nav-primary 在 ≤1023 是 flex-wrap: wrap，顶栏跟着长高），
+// 项的数字在中文侧是 7、英文侧是 8，两者各由自己那条守卫钉死。
+const NAV_ITEM_COUNT = 7;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
 // 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；
 // 英文页首项走 UI_STRINGS.en.navTerms（一直是对的），不在本次守卫范围
@@ -442,6 +445,25 @@ for (const rel of navPages) {
   const items = (html.match(/class="nav-primary-item/g) || []).length;
   if (items !== NAV_ITEM_COUNT) { navBad++; problems.push('主导航项数应为 ' + NAV_ITEM_COUNT + '：' + rel + ' 是 ' + items); }
   const navAt = html.indexOf('<nav class="nav-primary"');
+  const navEnd = navAt < 0 ? -1 : html.indexOf('</nav>', navAt);
+  // 引导入口守卫：中文导航里必须有指向 start.html 的那一项（英文侧由下面的英文导航落点守卫验
+  // en/start.html 是否存在）。中文首页 h1 下的胶囊早就指向它，顶栏此前却没有入口，
+  // 而英文侧正好相反——这条把「两种语言两处都有」钉死，缺一处就红。
+  if (navEnd > 0 && !/href="[^"]*start\.html"/.test(html.slice(navAt, navEnd))) {
+    navBad++; problems.push('主导航缺引导入口 start.html：' + rel);
+  }
+  // 更新日志守卫：两项都在导航里是这一版的决定，项数对（7）不等于项也对——少一项时数字仍可能是 7。
+  if (navEnd > 0 && !/href="[^"]*changelog\.html"/.test(html.slice(navAt, navEnd))) {
+    navBad++; problems.push('主导航缺「更新日志」changelog.html：' + rel);
+  }
+  // 引导入口进了主导航，start 页就得亮自己那一项：此前它落在兜底的 home 上，顶栏高亮的是「术语词典」。
+  if (rel === 'start.html' && !/class="nav-primary-item is-current"[^>]*href="[^"]*start\.html"/.test(html.slice(navAt, navEnd < 0 ? undefined : navEnd))) {
+    navBad++; problems.push('start.html 的顶栏没亮「从这里开始」那一项');
+  }
+  // 同理：更新日志页要亮「更新日志」，否则它点亮的是首项「术语词典」。
+  if (rel === 'changelog.html' && !/class="nav-primary-item is-current"[^>]*href="[^"]*changelog\.html"/.test(html.slice(navAt, navEnd < 0 ? undefined : navEnd))) {
+    navBad++; problems.push('changelog.html 的顶栏没亮「更新日志」那一项');
+  }
   const aAt = navAt < 0 ? -1 : html.indexOf('<a ', navAt);
   const aEnd = aAt < 0 ? -1 : html.indexOf('</a>', aAt);
   if (aEnd < 0) { navBad++; problems.push('找不到导航首项：' + rel); continue; }
@@ -451,7 +473,7 @@ for (const rel of navPages) {
   const label = strip(anchor);
   if (label !== NAV_TERMS) { navBad++; problems.push('导航首项文案不一致：' + rel + ' 是「' + label + '」，应为「' + NAV_TERMS + '」'); }
 }
-say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项' : navBad + ' 处不一致');
+say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项 · 含 start.html 与 changelog.html' : navBad + ' 处不一致');
 
 // 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
@@ -498,6 +520,46 @@ for (const rel of enPages) {
   }
 }
 say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项（每页 ' + EN_NAV_ITEM_COUNT + ' 项）全部指向存在的英文页' : enNavBad + ' 处问题');
+
+// 首屏引导守卫：两种语言各有一枚「从这里开始」胶囊（h1 与导语之下的 .home-start）。
+// 中文首页一直有，英文首页此前 h1 下直接就是「Frontend 206 terms」，同一个入口两种语言各只有一半；
+// 导航那一半由上面两条守卫看着（中文起 start.html、英文 en/start.html）。这里只看首屏这一半。
+let heroBad = 0;
+for (const [rel, href] of [['index.html', 'start.html'], [path.join('en', 'index.html'), 'en/start.html']]) {
+  if (!fs.existsSync(path.join(ROOT, rel))) { heroBad++; problems.push('首屏引导：找不到 ' + rel); continue; }
+  const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const hit = /<p class="home-start"><a class="home-start__link" href="([^"]*)"/.exec(html);
+  if (!hit) { heroBad++; problems.push('首屏引导胶囊缺失：' + rel); continue; }
+  if (!hit[1].endsWith(href)) { heroBad++; problems.push('首屏引导胶囊落点不对：' + rel + ' 是 ' + hit[1] + '，应为 ' + href); }
+}
+say('首屏引导胶囊', heroBad === 0 ? '中英首页各一枚，落点 start.html / en/start.html' : heroBad + ' 处问题');
+
+// 「接着学」关系数守恒（中英必须一致）：中文词条页 #learn 是 3 条进阶 + 3 条相关 = 6 条关系，
+// 英文页此前只渲染一组 4 条，每个英文词条比中文少 2 条。现在两边同一形状（.learning-links 3 + .related-links 3），
+// 抽 12 条逐个数：总数必须相等，且两组都在（英语侧能不能渲染还要过 EN_SLUGS，缺英文页的 slug 一个都不出）。
+const learnOf = (html) => {
+  const at = html.indexOf('<section class="learning-section" id="learn">');
+  if (at < 0) return null;
+  const end = html.indexOf('</section>', at);
+  const seg = html.slice(at, end < 0 ? html.length : end);
+  return {
+    links: (seg.match(/class="c-ref c-link"/g) || []).length,
+    groups: (seg.match(/class="(?:learning|related)-links"/g) || []).length,
+  };
+};
+let learnBad = 0, learnLinks = null;
+const learnSample = pages.slice(0, 12).map((f) => f.replace(/\.html$/, ''));
+for (const slug of learnSample) {
+  const zhRel = path.join('t', slug + '.html'), enRel = path.join('en', 't', slug + '.html');
+  if (!fs.existsSync(path.join(ROOT, zhRel)) || !fs.existsSync(path.join(ROOT, enRel))) { learnBad++; problems.push('接着学：缺页面 ' + slug); continue; }
+  const zh = learnOf(fs.readFileSync(path.join(ROOT, zhRel), 'utf8'));
+  const en = learnOf(fs.readFileSync(path.join(ROOT, enRel), 'utf8'));
+  if (!zh || !en) { learnBad++; problems.push('接着学：缺 #learn 段 ' + slug + (zh ? '（英）' : '（中）')); continue; }
+  if (en.groups !== 2) { learnBad++; problems.push('接着学：英文 ' + slug + ' 应有两组链接（进阶 + 相关），实为 ' + en.groups + ' 组'); }
+  if (en.links !== zh.links) { learnBad++; problems.push('接着学：关系数中英不一致 ' + slug + '（中 ' + zh.links + ' / 英 ' + en.links + '）'); }
+  if (learnLinks === null) learnLinks = zh.links;
+}
+say('接着学关系数', learnBad === 0 ? learnSample.length + ' 条抽样：中英同为 ' + learnLinks + ' 条 · 两组结构一致' : learnBad + ' 处问题');
 
 // 英文页脚与侧栏落点守卫：上面那条只扫 <nav class="nav-primary">，页脚（Styles / Motion / Changelog /
 // Sitemap / RSS）与首页侧栏（Browse terms / More）一直是人工验的 —— 改错了没有任何机器拦得住。

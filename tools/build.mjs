@@ -716,9 +716,11 @@ function accentMenu(t, locale) {
 
 /* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、风格库、
    F 档补出的 en/motion.html 与 en/changelog.html，以及 C 档补出的三张散文页 About / Start here / Support。
-   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：E 档补出 en/styles/ 之后
-   风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 8 项；三张散文页排在更新日志之后，
-   支持页仍在最后，因为它是「读完、逛完，愿意再帮一把」才点的落点。 */
+   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/从这里开始/支持作者）：E 档补出 en/styles/
+   之后风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 8 项；三张散文页排在更新日志之后，
+   支持页仍在最后，因为它是「读完、逛完，愿意再帮一把」才点的落点。
+   中文侧 7 项：引导入口（/start.html）与更新日志都在导航里，项的先后关系与英文侧一致——两者都不靠挤掉对方
+   腾空间，窄屏排不下时由 CSS 换行（.nav-primary 在 ≤1023 是 flex-wrap: wrap），顶栏跟着长高。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
@@ -738,7 +740,10 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
     + item('motion/index.html', '动效', 'motion')
+    // 更新日志与引导入口都留在导航里：英文侧 Changelog 在 Start here 之前，中文侧同序。
+    // 375 下 7 项一行放不下时换行（≤1023 的 flex-wrap: wrap），不再靠砍掉一项腾空间。
     + item('changelog.html', '更新日志', 'log')
+    + item('start.html', '从这里开始', 'start')
     // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点
     + item('support.html', '支持作者', 'support');
 }
@@ -778,9 +783,11 @@ function layoutNav(opts, t, locale) {
   // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
   // 英文站现在也有 about / start / support 三个落点，这三页要亮自己那一项，而不是一律亮首项；
   // F 档补了 en/motion.html 与 en/changelog.html，这两页同样亮自己那一项。
+  // 中文侧 start / changelog 都亮自己那一项：两页都在主导航里（7 项），落在兜底的 home 上就会
+  // 把「术语词典」点亮，读者看不出自己在哪。
   const navKey = en
     ? { '/favorites.html': 'fav', '/motion.html': 'motion', '/changelog.html': 'log', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
-    : { '/favorites.html': 'fav', '/changelog.html': 'log', '/support.html': 'support' };
+    : { '/favorites.html': 'fav', '/changelog.html': 'log', '/start.html': 'start', '/support.html': 'support' };
   const cur = navKey[rel] || (rel.indexOf('/styles/') === 0 ? 'styles' : (rel.indexOf('/motion/') === 0 ? 'motion' : 'home'));
   const home = en ? 'en/index.html' : 'index.html';
   return '<a class="skip" href="#main">' + t.skip + '</a>\n'
@@ -2251,19 +2258,32 @@ function enTermIssueHref(zh) {
   return REPO_URL + '/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
 }
 
-/* 相关词条：与中文侧同一套取数（relatedTerms 的同分类 + 先知道加权），额外带上中文词条里的
-   canonical（上位概念）。每一步都要过 EN_SLUGS —— 没有英文页的 slug 一个都不渲染，
-   英文站不留死链；名字只取英文名。relatedStyles 存的是风格 slug，不是词条，过不了这一关。 */
-function enRelatedOf(zh) {
-  const out = [];
+/* 「接着学」的两组链接：与中文侧同形同日径——.learning-links 3 条「进阶」+ .related-links 3 条
+   「相关/前置」，合计 6 条，与中文词条页的 6 条关系一一对齐（中文侧是 termPageExtras 的
+   nextUp 3 条 + relatedTerms 3 条）。
+   进阶 = 同分类里排在本条之后的 3 条，与中文侧同一公式，只是顺序取英文页自己的 enTermOrder；
+   相关 = canonical（上位概念）+ relatedTerms 的同分类/先知道加权 + prerequisites，与中文侧同一套取数。
+   每一步都过 EN_SLUGS —— 没有英文页的 slug 一个都不渲染，英文站不留死链；名字只取英文名。
+   relatedStyles 存的是风格 slug，不是词条，过不了这一关。两组之间去重：进阶里已经出现的 slug
+   不再进相关，读者数下来就是 6 条不同的关系；真遇上分类里英文字条不够（进阶不足 3 条）时，
+   相关按缺口补到 6 条总数，两边关系数仍一致。 */
+function enLearnGroups(zh) {
+  const ok = (slug) => typeof slug === 'string' && !!slug && slug !== zh.slug && EN_SLUGS.has(slug) && EN_LABEL.has(slug);
+  const order = enTermOrder();
+  const catList = order.filter((x) => x.category === zh.category);
+  const meAt = catList.findIndex((x) => x.slug === zh.slug);
+  const afterMe = catList.slice(meAt + 1).filter((x) => ok(x.slug));
+  const nextUp = (afterMe.length ? afterMe : catList.filter((x) => ok(x.slug))).slice(0, 3).map((x) => x.slug);
+  const related = [];
   const add = (slug) => {
-    if (typeof slug !== 'string' || !slug || slug === zh.slug || !EN_SLUGS.has(slug)) return;
-    if (EN_LABEL.has(slug) && out.indexOf(slug) < 0) out.push(slug);
+    if (!ok(slug) || nextUp.indexOf(slug) >= 0 || related.indexOf(slug) >= 0) return;
+    related.push(slug);
   };
   add(zh.canonical);
-  relatedTerms(zh, enTermOrder(), 6).forEach((x) => add(x.slug));
+  relatedTerms(zh, order, 8).forEach((x) => add(x.slug));
   (zh.prerequisites || []).forEach(add);
-  return out.slice(0, 4);
+  catList.forEach((x) => add(x.slug));   // 兜底：同分类里还没被选中的，补满这一组
+  return { nextUp, related: related.slice(0, 6 - nextUp.length) };
 }
 
 function enTermPage(zh, en, base) {
@@ -2292,13 +2312,17 @@ function enTermPage(zh, en, base) {
       + '<span class="enquiz__letter" aria-hidden="true">' + 'ABC'[i] + '</span><span class="enquiz__label">' + esc(o) + '</span></button></li>').join('') + '</ol>'
     + '<p class="enquiz__explain" data-quiz-explain hidden><b>' + t.quizCorrect + ': ' + 'ABC'[en.quiz.answer] + '</b> · ' + esc(en.quiz.explain) + '</p>'
     + '<button type="button" class="enquiz__reset" data-quiz-reset hidden>' + t.quizReset + '</button></section>' : '';
-  // 相关词条：只列英文页存在的 slug，链接走 /en/t/<slug>.html。
-  // 锚点与标题跟中文侧「接着学」对齐（id=learn、t.nextup），中英目录同一槽位指同一块内容。
-  const related = enRelatedOf(zh);
-  const relatedHtml = related.length
+  // 接着学：两组链接，锚点与标题跟中文侧对齐（id=learn、t.nextup），类名也与中文侧同一套
+  // （.learning-links 进阶 / .related-links 相关），中英目录同一槽位指同一块内容。
+  // 英文侧不渲染 <small>：中文卡片那行小字是英文名，英文页主名已经是英文名，再写一遍是同一句话。
+  const learn = enLearnGroups(zh);
+  const learnLink = (slug, i) => '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">'
+    + '<span>' + (i + 1) + '</span><strong>' + esc(enName(slug)) + '</strong><b>→</b></a>';
+  const learnHtml = (learn.nextUp.length || learn.related.length)
     ? '<section class="learning-section" id="learn"><h2 class="section-title">' + t.nextup + '</h2>'
-      + '<div class="learning-links">' + related.map((slug, i) => '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">'
-        + '<span>' + (i + 1) + '</span><strong>' + esc(enName(slug)) + '</strong><b>→</b></a>').join('') + '</div></section>'
+      + (learn.nextUp.length ? '<div class="learning-links">' + learn.nextUp.map(learnLink).join('') + '</div>' : '')
+      + (learn.related.length ? '<div class="related-links" aria-label="' + t.related + '">' + learn.related.map(learnLink).join('') + '</div>' : '')
+      + '</section>'
     : '';
   // 延伸阅读：数据源是 terms-en/<slug>.json 的 further[]（形状与中文侧一致：[{label, url}]），
   // 类名与中文侧同一套（references-section / reference-list / reference-link），标题走 UI_STRINGS.en.further。
@@ -2315,7 +2339,7 @@ function enTermPage(zh, en, base) {
       + '<div class="reference-list">' + furtherItems + '</div></section>'
     : '';
   // 目录项只保留这一页真的出现的区块，顺序与正文一致
-  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, learn: related.length > 0, references: !!furtherItems };
+  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, learn: !!(learn.nextUp.length || learn.related.length), references: !!furtherItems };
   const toc = '<nav class="toc" aria-label="' + esc(t.toc) + '"><span class="toc__title">' + esc(t.toc) + '</span><ol class="toc__list">'
     + EN_TOC_ITEMS.filter(([id]) => hasSec[id])
       .map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
@@ -2355,7 +2379,7 @@ function enTermPage(zh, en, base) {
     + (steps ? '<section class="sec" id="flow"><h2 class="block__title">' + t.flow + '</h2><ol class="ensteps">' + steps + '</ol></section>' : '')
     + quiz
     + (points ? '<section class="sec" id="points"><h2 class="block__title">' + t.points + '</h2>' + points + '</section>' : '')
-    + relatedHtml
+    + learnHtml
     + referencesHtml
     // 纠错入口：与中文侧同一个 GitHub Issue 新建页，只是模板文字换成英文
     + '<p class="term-issue">' + esc(t.issue) + ' <a class="term-issue__link" href="' + esc(enTermIssueHref(zh)) + '" target="_blank" rel="noopener">' + esc(t.issueLink) + '</a></p>'
@@ -2452,6 +2476,10 @@ function enIndex(terms, enMap, base) {
     + enChips(base, 'all')
     + '<header class="catalog-heading"><h1>' + esc(UI_STRINGS.en.brand) + '</h1></header>'
     + '<p class="catalog-lede">' + EN_COUNT + ' terms in English, each with a one-line summary</p>'
+    // 首屏引导胶囊：中文首页 h1 与导语之下就有一枚（.home-start → start.html），英文侧此前直接跳到
+    // 「Frontend 206 terms」，同一个入口在两种语言里各只有一半。文案只取 UI_STRINGS.en 已有的
+    // startNav 键（与主导航里那一项同名，不另造一句英文），链接落 en/start.html。
+    + '<p class="home-start"><a class="home-start__link" href="' + base + 'en/start.html"><b>' + esc(t.startNav) + '</b></a></p>'
     + EN_CATS.map((c) => enCardSection(c, enMap)).join('')
     + '</div></div></div>';
   return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', page: 'home' });
