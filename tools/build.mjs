@@ -2627,6 +2627,47 @@ function stylePreview(s) {
     + '<div class="sp__row">' + cards + '</div></div></div>';
 }
 
+/* 风格详情页「动手调」的三个滑块：一份表同时给中英两侧用（英文风格页取自这张表的 en，
+   不再往 UI_STRINGS 里加六个只有一处读的键）。范围按术语本身的量级定：圆角 0–24（站点圆角
+   令牌 8/12/18 与风格的 0–26 都落在里面）；字重 300–800（正文到最黑的一档）；对比度 0–100。 */
+const TUNE_KNOBS = [
+  { key: 'radius', zh: '圆角', en: 'Radius', min: 0, max: 24, step: 1, unit: 'px' },
+  { key: 'weight', zh: '字重', en: 'Weight', min: 300, max: 800, step: 50, unit: '' },
+  { key: 'contrast', zh: '对比度', en: 'Contrast', min: 0, max: 100, step: 5, unit: '%' },
+];
+
+/* 圆角初始值取该风格自己的 tokens.radius（滑块上限 24，organic 的 26px 会停在 24）：
+   这个数就是预览里 --sr 的来源，所以滑块停在哪、卡片就圆到哪，不需要另存一份默认值。 */
+function tuneRadiusOf(s) {
+  const n = parseInt(String((s.tokens || {}).radius || ''), 10);
+  return Math.min(TUNE_KNOBS[0].max, Math.max(TUNE_KNOBS[0].min, Number.isFinite(n) ? n : 0));
+}
+
+/* 风格详情页的调参面板：原生 range（键盘方向键/Home/End 本来就是它的能力，不另写键盘逻辑），
+   值在运行期由 main.js 写进本元素上的 --tune-*，预览区靠 .tune[data-tuned] 那几条规则读它们。
+   预览只有一份，就装在这个面板里：滑块在它下面，读起来是「这张就是能调的样张」，也不会出现两张
+   一模一样的预览、只有下面那张会动。没拖过时一条覆盖都不生效——预览就是数据层给的原始样子，
+   页面其它地方也就无从被带动。字重与对比度的初始值 700 / 100 是预览自身的默认，
+   main.js 会按计算样式再校准一次（swiss 的标题本来就是 800）。 */
+function styleTuner(s, locale) {
+  const en = locale === 'en';
+  const def = { radius: tuneRadiusOf(s), weight: 700, contrast: 100 };
+  const rows = TUNE_KNOBS.map((k) => '<div class="tune__row">'
+    + '<span class="tune__lab">' + esc(en ? k.en : k.zh) + '</span>'
+    + '<input class="tune__range" type="range" min="' + k.min + '" max="' + k.max + '" step="' + k.step + '" value="' + def[k.key] + '"'
+    + ' data-tune-knob="' + k.key + '" aria-label="' + esc(en ? k.en : k.zh) + '">'
+    // 数值由原生 range 自己播报，读数只服务眼睛：标 aria-hidden 免得读屏重复念两遍
+    + '<span class="tune__val" data-tune-out="' + k.key + '" aria-hidden="true">' + def[k.key] + k.unit + '</span>'
+    + '</div>').join('');
+  return '<div class="tune" data-tune>'
+    + '<p class="tune__title">' + (en ? 'Try it' : '动手调')
+    + '<span>' + (en ? 'Drag a slider — only this sample reacts.' : '拖动滑块，只有这张预览会变') + '</span></p>'
+    + '<div class="tune__stage">' + stylePreview(s) + '</div>'
+    + '<div class="tune__ctrls">' + rows
+    + '<button type="button" class="tune__reset" data-tune-reset disabled>' + (en ? 'Reset to this style' : '恢复默认') + '</button>'
+    + '</div></div>';
+}
+
 /* 风格卡：中英同一套结构与 class。en 侧标题只留英文名（中文名落在英文页就是汉字残留，
    与 enCard 同一条约定），摘要取 summaryEn，标签取 tagEn；收藏键仍是 style:<slug>，两边共用一份收藏。 */
 function styleCard(s, base, locale) {
@@ -2862,7 +2903,7 @@ function stylePage(s, styles, base, terms, locale) {
     + '<span>' + esc(L.tag) + '</span></div>'
     + '</section>'
     + '<style>' + styleSheet(styles) + '</style>'
-    + '<section class="block card-block"><h2>' + L.what + '</h2><p class="block__note">' + esc(en ? s.summaryEn : s.summary) + '</p>' + stylePreview(s) + '</section>'
+    + '<section class="block card-block"><h2>' + L.what + '</h2><p class="block__note">' + esc(en ? s.summaryEn : s.summary) + '</p>' + styleTuner(s, locale) + '</section>'
     + '<section class="block card-block"><h2>' + L.principles + '</h2>' + principles + '</section>'
     + (uses ? '<section class="block card-block"><h2>' + L.use + '</h2><ul class="uselist">' + uses + '</ul></section>' : '')
     + (avoids ? '<section class="block card-block" id="avoid"><h2>' + L.avoid + '</h2><ul class="avoidlist">' + avoids + '</ul></section>' : '')

@@ -1,0 +1,92 @@
+{
+  "slug": "first-paint",
+  "question": "Users say the page opens white for a moment. How long is that, and how do I measure it?",
+  "definition": "First paint is the moment the page first draws something, where the blank screen ends.",
+  "example": "Open the Performance panel and the vertical lines are the answer. Take one measurement where FP lands at 320 milliseconds and FCP at 480: across those 160 milliseconds the page is no longer pure white, the background and the skeleton blocks have been painted, but there is not a word yet. That gap is itself the diagnosis. Early FP with late FCP means the background arrives quickly and the content is waiting on a font, an API call or JavaScript, while both landing late means even the first paint is blocked, and the stylesheet in the head that has not finished downloading is where to look.",
+  "summary": "First paint is where the blank screen ends, marked by two timestamps, FP for any pixel at all and FCP for actual content. It says content arrived, not that the page can be used.",
+  "prompts": {
+    "vague": "Users say the page opens white for a moment, but when we test it ourselves it feels fast. Which number should we be looking at?",
+    "precise": "Goal: turn how long the screen stays blank into a number that can be re-measured, and say what holds it up. Boundaries: measurement and blocking-resource analysis only; no business logic changes, no layout changes. Acceptance: how first paint is captured and the observation code; the difference between FP and FCP and what each tells you; the two or three resources currently blocking the first paint."
+  },
+  "points": [
+    {
+      "title": "FP and FCP are not the same thing",
+      "body": "FP, first paint, counts any pixel at all, background colour included, so a page with a white ground can report an early FP while the user still sees nothing. FCP, first contentful paint, requires text, an image, SVG or canvas, and that is the timestamp the end of the blank screen corresponds to. Both come from the paint entries of PerformanceObserver, available in the same observation, so there is no reason to record only one: ask how long the screen stayed blank and read FCP, ask when the first mark landed and read FP, and read them together to learn which part is slow."
+    },
+    {
+      "title": "It measures arrival, not usability",
+      "body": "An early first paint does not mean the page works. The text is painted but buttons do nothing while hydration finishes, the font renders in the fallback face and then swaps with a flash, and image slots start as placeholders and fill in later, all of it after first paint. So it belongs beside largest contentful paint and beside whether the page can be interacted with: making one of the three look good is easy, and only splitting the first screen, moving the main content forward and deferring interactive JavaScript makes all three look good together. A product that reports first paint alone has usually excluded the hardest part from the metric."
+    },
+    {
+      "title": "Cut the blockers in order",
+      "body": "First paint is pushed back by a chain of blockers, and the second only matters once the first is gone. An external stylesheet in the head blocks rendering, because the browser waits for it to download and parse before the first paint. A synchronous script in the head blocks parsing, which puts the whole first paint behind it. Web fonts block text painting under the default policy, and showing the local fallback first takes effect immediately. Those three map to the render-blocking, loading-order and font-loading entries here. The cheapest step is usually not shrinking the bundle but moving what the first screen does not need out of the way: making non-critical JavaScript a dynamic import does more than shaving the bundle down a notch."
+    }
+  ],
+  "flow": {
+    "title": "Four moments in one load",
+    "steps": [
+      {
+        "label": "Request and first byte",
+        "caption": "The network leg sets the floor for every moment after it."
+      },
+      {
+        "label": "First paint",
+        "caption": "Background and skeleton painted, this is FP."
+      },
+      {
+        "label": "Content painted",
+        "caption": "Text or image appears and the blank screen ends, this is FCP."
+      },
+      {
+        "label": "Interactive",
+        "caption": "Clickable and typeable, usually later than both."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four moments in one load",
+      "stages": [
+        {
+          "label": "First byte"
+        },
+        {
+          "label": "FP, first paint"
+        },
+        {
+          "label": "FCP, content"
+        },
+        {
+          "label": "Interactive"
+        }
+      ],
+      "log": [
+        "HTML starts arriving, the parser gets to work",
+        "Background and skeleton painted, FP recorded",
+        "The first text appears, the blank screen ends",
+        "Buttons click and inputs accept typing"
+      ],
+      "panelTitle": "Timeline",
+      "result": "Every moment can be matched to the Performance panel"
+    }
+  },
+  "quiz": {
+    "question": "A page reports FP at 300 milliseconds and FCP at 900. What should you look at first?",
+    "options": [
+      "Compress the images to reduce total download",
+      "Move to a faster server to cut time to first byte",
+      "Find out what blocks the gap between 300 and 900"
+    ],
+    "answer": 2,
+    "explain": "Compress the images to reduce total download fails on direction: FCP is waiting for text, images mostly sit below the content, and shrinking them usually moves largest contentful paint or the total transfer, not this window. Move to a faster server to cut time to first byte fails on position: the first byte is already behind us, FP was painted at that point, and a faster server could shave 300 a little but cannot touch the bulk between 300 and 900. The gap between the two timestamps frames the question into a specific window, and that window is where the stylesheet, the synchronous script and the web font queue up, so looking at the blockers inside it beats guessing along the whole chain."
+  },
+  "further": [
+    {
+      "label": "MDN · PerformancePaintTiming (FP and FCP)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/PerformancePaintTiming"
+    },
+    {
+      "label": "W3C · Paint Timing specification",
+      "url": "https://www.w3.org/TR/paint-timing/"
+    }
+  ]
+}

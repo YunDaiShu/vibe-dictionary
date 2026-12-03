@@ -1,0 +1,92 @@
+{
+  "slug": "cache-breakdown",
+  "question": "The hit rate stays high, yet one endpoint times out every minute or so. Why?",
+  "definition": "A cache breakdown is one hot key expiring while many requests rebuild it at once.",
+  "example": "The product sitting in the flash sale slot has a sixty second TTL. In the sixty first second it is gone from the cache, and the requests reading it during that second, a few thousand of them say, each decide it is a miss, each query the database, compute the price and write the value back. The database sees a spike of a few hundred milliseconds and the endpoint times out broadly; a few hundred milliseconds later the value is back in the cache and everything is normal, leaving one slow query in the log. That is also why it is hard to catch: the fault lasts a few hundred milliseconds while monitoring samples every ten seconds, so it may never be sampled at all.",
+  "summary": "A breakdown is one hot key punched through at the instant it expires, in a window of a few hundred milliseconds. It differs from an avalanche in count and from penetration in whether the data exists, and none of the three fixes works for the other two.",
+  "prompts": {
+    "vague": "One endpoint wobbles every minute and sometimes times out, but it is fine the rest of the time. Is the database the problem?",
+    "precise": "Goal: decide whether this periodic slowdown comes from a hot key expiring, and provide a rebuild strategy. Boundaries: this one key and this one endpoint only; no cache architecture or schema changes. Acceptance: how breakdown is told apart from avalanche and penetration; the trade-off between mutex rebuild and logical expiry; a demonstration that concurrent rebuilds collapse to a single request."
+  },
+  "points": [
+    {
+      "title": "Two roads: single flight, or logical expiry",
+      "body": "Mutex rebuild, also called single flight, works like this: on a miss, try to take a lock named after the key, the winner queries the database and writes the value back, the losers wait for it and then read the cache, or take the stale value directly. The cost is that for that moment everything waits, so the slowest one sets the response time, which means the lock timeout has to be shorter than the request timeout or a breakdown turns into a queue. The other road is logical expiry: store an expiry timestamp inside the value and set no TTL at all, return the stale value as soon as the logical expiry has passed, and start a rebuild in the background. The first guarantees no stale data, the second guarantees nobody waits, and which one you want depends on whether this endpoint can serve a few hundred milliseconds old price."
+    },
+    {
+      "title": "Lock per key, and let the lock expire itself",
+      "body": "Two mistakes are common when fixing a breakdown. The first is locking the endpoint instead of the key: one key expires and every other key on that endpoint queues behind it, so the hot key is not saved and the rest of the traffic is slowed as well. The second is a lock with no timeout: the instance holding it dies mid-query, the lock stays, that hot key is never rebuilt again, the cache stays empty forever, and the problem turns from occasionally slow into permanently slow. So the lock needs an expiry, and release needs to compare the holder first so nobody deletes a lock belonging to someone else. The distributed-lock entry covers that pattern in more detail."
+    },
+    {
+      "title": "How to recognise it in monitoring",
+      "body": "The window is too short for average QPS to show anything, so watch two things: a periodic spike in P99 latency, where a period equal to the TTL is close to a confession, and the number of concurrent rebuilds for the same key. Instrumentation is easy: increment a counter per key when a rebuild starts and log anything above one. The shape separates it from an avalanche, where the global hit rate falls off a cliff while a breakdown drives one key to zero and leaves the site-wide number almost untouched. The data separates it from penetration, where the key never had a cache entry and so never had a chance to be hit at all."
+    }
+  ],
+  "flow": {
+    "title": "The four steps of one breakdown",
+    "steps": [
+      {
+        "label": "The hot key expires",
+        "caption": "The TTL lands and that one slot in the cache goes empty."
+      },
+      {
+        "label": "Requests pour in",
+        "caption": "Every read of that key in the same second counts as a miss."
+      },
+      {
+        "label": "Only one rebuilds",
+        "caption": "The winner of the lock queries the database, the rest wait or take stale data."
+      },
+      {
+        "label": "Backfill and release",
+        "caption": "With the value back, the waiting requests read the cache."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "The four stages of one breakdown",
+      "stages": [
+        {
+          "label": "Key expires"
+        },
+        {
+          "label": "Concurrent misses"
+        },
+        {
+          "label": "Mutex rebuild"
+        },
+        {
+          "label": "Backfill and release"
+        }
+      ],
+      "log": [
+        "T+60.0s hot:8812 is gone from the cache",
+        "T+60.1s misses on that one key pile into a wall",
+        "T+60.3s only the lock holder queried the database",
+        "T+60.4s backfilled, the waiting requests read the cache"
+      ],
+      "panelTitle": "Rebuild log",
+      "result": "The fault lasts a few hundred milliseconds"
+    }
+  },
+  "quiz": {
+    "question": "One hot key expires and a few thousand requests rebuild the same product together. Which problem is this?",
+    "options": [
+      "Cache penetration: the requests ask for data that does not exist",
+      "Cache avalanche: a large batch of keys failing together",
+      "Cache breakdown: one hot key punched through on expiry"
+    ],
+    "answer": 2,
+    "explain": "Cache penetration fails on the premise: the product here exists, the cache held it until a moment ago, and penetration is about a key that never existed and can never be hit. Cache avalanche fails on scope: an avalanche is a whole batch expiring at once or the cache being unavailable, the hit rate falls off a cliff and every endpoint slows together, while here there is one key and one endpoint and the rest of the traffic is untouched. A breakdown is exactly the three facts stacked together, one key, a few hundred milliseconds, concurrent rebuilds, and so is the fix: lock per key for a mutex rebuild, or serve the stale value under logical expiry, never one global lock."
+  },
+  "further": [
+    {
+      "label": "Go · singleflight, one in-flight call per key",
+      "url": "https://pkg.go.dev/golang.org/x/sync/singleflight"
+    },
+    {
+      "label": "Alibaba Cloud · Caching problems explained",
+      "url": "https://www.alibabacloud.com/en/knowledge/developer1/detailed-explanation-caching-problems"
+    }
+  ]
+}

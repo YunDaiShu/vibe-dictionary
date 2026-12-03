@@ -1,0 +1,79 @@
+{
+  "slug": "resumable-upload",
+  "question": "A 2 GiB file, one dropped connection, and the upload starts from zero. How do we pick up where it stopped?",
+  "definition": "A resumable upload sends a large file in parts and continues from the break after a failure.",
+  "example": "A 2 GiB installer cut into 8 MiB parts is 256 parts. At part 90 the train enters a tunnel and the connection drops for thirty seconds. Without resumable upload the bar restarts from zero after reconnecting. With it, the client first asks the server which parts this upload, identified by its uploadId, has already received, the server answers with the list of part numbers it holds, and the client sends only the remaining 166. The point is not the cutting, it is that the server remembers which part it has already accepted: part number, checksum and uploadId on the server side are what make resuming possible at all.",
+  "summary": "A resumable upload spends its cost on remembering how far it got: the server keeps the part list, the client keeps the uploadId, and the protocol makes sending one part twice land the same result. Cutting into parts only gives the question a granularity.",
+  "prompts": {
+    "vague": "Users upload large files and one dropped connection sends them back to the start. Can we make it continue instead?",
+    "precise": "Goal: let a large upload continue from the break point instead of restarting. Boundaries: the parts and the state record on this one upload path only; no storage redesign, no visual rewrite of the upload component. Acceptance: where the upload state lives and how it recovers when lost; the part size chosen and why; a demonstration that after a reconnect only the unfinished parts are sent."
+  },
+  "points": [
+    {
+      "title": "Progress lives on the server",
+      "body": "Progress held in client memory is gone on the next reload, so the basis for resuming has to be the part list the server records. Only two things have to survive on the client: the uploadId for this upload and the part numbers already confirmed, kept in localStorage or IndexedDB and compared when the page comes back. Lose either and the only option is starting over, however accurate the progress bar looks. The reverse also holds: if the server loses its list, because the upload session expired, the client remembering perfectly still gains nothing, so session lifetime has to exceed the worst interruption you are willing to survive."
+    },
+    {
+      "title": "Part size is squeezed from both ends",
+      "body": "Part size is not a matter of taste. The S3 multipart documentation states parts from 5 MiB to 5 GiB with at most 10,000 parts per upload, which pins the range from both sides: a 40 GiB file in 8 MiB parts is 5120 parts and inside the limit, while 1 MiB parts make it 40960 and over the line, usually reported halfway through. The other direction has a price too, since a bigger part means a bigger thing to resend after one interruption. Real values land in the 5 to 16 MiB band, inside the documented range and cheap enough to resend. All of it is arithmetic you can do yourself: total size divided by part size is the part count."
+    },
+    {
+      "title": "Interruptions are not only dropped connections",
+      "body": "Closing the tab, a phone killing the app in the background, and reloading mid-upload all stop an upload the way a dropped connection does. There is also a quieter kind: the part arrives and the server rejects it on checksum or size, so that one part must be sent again. So the protocol has to express three things: which parts succeeded, which need resending, and that sending the same part twice lands the same result. That last one is idempotency, and without it retrying is risky, because a part written twice can produce a file that does not assemble correctly. Checking before assembly is far cheaper than discovering a corrupt file afterwards."
+    }
+  ],
+  "flow": {
+    "title": "What a resumable upload has to remember",
+    "steps": [
+      {
+        "label": "Cut into parts",
+        "caption": "Fixed size slices, numbered from one."
+      },
+      {
+        "label": "Send them one by one",
+        "caption": "Each carries its part number and checksum."
+      },
+      {
+        "label": "Interruption",
+        "caption": "A drop, a reload or a background kill stops it halfway."
+      },
+      {
+        "label": "Ask the server for state",
+        "caption": "Take the list of received parts and send only the gaps."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One part request during a resume",
+      "method": "PUT",
+      "path": "/upload/8f2a/part?number=91",
+      "requestHeaders": [
+        "Content-Range: bytes 754974720-763363327/2147483648",
+        "Content-MD5: k3Rm…"
+      ],
+      "status": "201 Created",
+      "response": "{\n  \"uploadId\": \"8f2a\",\n  \"part\": 91,\n  \"etag\": \"d41d8cd9…\"\n}",
+      "note": "The server trusts part number and checksum: sending one part twice lands the same result, which is what makes resuming possible"
+    }
+  },
+  "quiz": {
+    "question": "What actually lets a resumable upload pick up where it stopped?",
+    "options": [
+      "The server knowing which parts of this upload it has received",
+      "The client keeping the progress bar position in memory",
+      "Cutting the file into smaller parts so resends are quick"
+    ],
+    "answer": 0,
+    "explain": "The client keeping the progress bar position in memory fails on both place and lifetime: memory is cleared by a reload, by switching device, by closing the tab, so it can display progress and cannot serve as the basis for anything. Cutting the file into smaller parts so resends are quick fails because cutting is a means, not a basis: it gives resuming a granularity, but a chunked upload can still restart from the beginning every time, and however small the parts are the client still does not know which ones are missing. The server knowing which parts it has received is the answer because only the server can answer which parts are missing, and a client that remembers perfectly gains nothing once the server has dropped the session."
+  },
+  "further": [
+    {
+      "label": "tus · The resumable upload protocol",
+      "url": "https://tus.io/protocols/resumable-upload"
+    },
+    {
+      "label": "MDN · Range header",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Range"
+    }
+  ]
+}

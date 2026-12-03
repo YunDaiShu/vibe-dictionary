@@ -564,8 +564,10 @@ if (mtrCss > 12 * 1024) problems.push('页面专属 CSS 超过 12KB：' + (mtrCs
 say('首屏 JS（gzip）', (js / 1024).toFixed(1) + ' KB');
 // 预算随功能增长：26 个动效演示 + 24 个风格样本 + 全站动效系统，gzip 仍在 24KB 以内；
 // ③v2 词条页参考站对齐样式并入 components.css 后 29.2KB，预算上调至 32KB（RULES.md CSS 预算段同步）；
-// ④ 首页参考站对齐样式（catalog 目录结构）并入后实测 32.5KB，⑤ 卡片演示紧凑样式并入后 33.0KB，⑥ chips 单行收紧后 33.2KB，⑪ 毛玻璃/收藏按钮样式后 34.6KB，㉑ 第三波新增 24 个动效演示样式后 37.0KB，预算上调至 40KB（RULES.md 同步）；⑦ 二级分类目录 + 分类页分组 + 顶部胶囊重排后实测 39.8KB，仅剩 0.2KB，按用户决定上调至 48KB（RULES.md 同步），保留约 8KB 余量
-if (css > 48 * 1024) problems.push('CSS 超过 48KB');
+// ④ 首页参考站对齐样式（catalog 目录结构）并入后实测 32.5KB，⑤ 卡片演示紧凑样式并入后 33.0KB，⑥ chips 单行收紧后 33.2KB，⑪ 毛玻璃/收藏按钮样式后 34.6KB，㉑ 第三波新增 24 个动效演示样式后 37.0KB，预算上调至 40KB（RULES.md 同步）；⑦ 二级分类目录 + 分类页分组 + 顶部胶囊重排后实测 39.8KB，仅剩 0.2KB，按用户决定上调至 48KB（RULES.md 同步），保留约 8KB 余量；
+// ㉒ 英文站补齐（首页卡片/all/分类页/风格库 53 页/动效页/更新日志）+ 交互反馈与新组件后实测 47.3KB，
+// 仅剩 0.7KB 挡住后续工作（风格库调参控件、长页吸顶导航等），按用户决定上调至 56KB，保留约 8.7KB 余量
+if (css > 56 * 1024) problems.push('CSS 超过 56KB');
 if (js > 60 * 1024) problems.push('首屏 JS 超过 60KB');
 const idxSize = gz(path.join(ROOT, 'index.json'));
 say('搜索索引（gzip）', (idxSize / 1024).toFixed(1) + ' KB');

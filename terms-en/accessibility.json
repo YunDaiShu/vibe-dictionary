@@ -1,0 +1,132 @@
+{
+  "slug": "accessibility",
+  "question": "We were told to do an accessibility pass before launch. How far does it have to go?",
+  "definition": "Accessibility is one interface that people of different abilities can all read and operate.",
+  "example": "Unplug the mouse and walk the signup form with the keyboard only. Tab reaches the input, but when the password is wrong a red line appears and the screen reader announces nothing; the submit button sits after Reset in the tab order while it sits at the top right of the screen; the captcha is one image element. Three different-looking gaps with one root: this screen is three different things to a sighted user, a keyboard user and a screen reader user. The fixes are three steps too: put the error inside a container with role=\"alert\" so it gets announced, align DOM order with visual order, and give the captcha a voice channel.",
+  "summary": "Accessibility is not a checklist bolted on before launch; it is the same interface opened to different abilities. The edits are usually a few lines, and the price is that somebody has to walk it with a keyboard and a screen reader.",
+  "prompts": {
+    "vague": "We were told to do an accessibility pass before launch, but nobody can say how far it has to go. Do we fix colours first or the keyboard?",
+    "precise": "Goal: let the main flows be completed with a keyboard alone and with a screen reader, and hand over a checklist that can be re-run. Boundaries: semantics, focus order and how messages are announced only; no visual restyle, no redraw of the mockups. Acceptance: tabbing through login and checkout works with the mouse unplugged; the screen reader announces a name and role for every control; body contrast reaches 4.5 to 1 as WCAG AA asks; the checklist splits into what a machine scans and what a person walks."
+  },
+  "points": [
+    {
+      "title": "The benefit reaches well past the target group",
+      "body": "Accessibility is usually written up as looking after a minority, but the benefit spills over to everybody. Automatic captions were made for deaf viewers and are now the default on the subway; large type, high contrast modes and voice input all began as accessibility features. The curb-cut-effect entry on this site names the mechanism: cutting the kerb for wheelchair users also helps the pram, the suitcase and the skateboard. So when sizing an accessibility request, do not count the target group, count temporary impairment: carrying something with both hands, reading a screen in bright sun, one arm in a sling, a network so slow the only option is to listen. Everybody meets that a few times a day."
+    },
+    {
+      "title": "Of the four requirements, check operable first",
+      "body": "WCAG groups the requirements into four: perceivable, operable, understandable, robust. Abstract, but very practical as an order of checking. Start with operable because it is the cheapest to test: unplug the mouse and walk the main flow with Tab, Enter, Escape and the arrow keys; wherever you get stuck is a gap, and no tool is needed. Then check perceivable: does every image have an alternative text, does the video have captions, is colour the only carrier of meaning. When selected is marked by colour alone, a colour-blind user sees two identical boxes. Understandable and robust need a real screen reader user: whether the error text speaks like a person and whether the button role can be announced. Doing operable first is that it closes the entrance to the other three on the way."
+    },
+    {
+      "title": "Acceptance has a machine column and a human column",
+      "body": "Automation can only judge shapes a machine understands: does the element have an accessible name, does the computed contrast pass, is the label tied to the input, is the ARIA role valid, are there duplicate ids. A ruleset such as axe-core covers those, as a development dependency, and running it inside component tests is worth more than running it before release. What it cannot judge is order and meaning: is the tab sequence right, should this error be announced, are the table headers tied to their cells, where should focus go when a panel opens. So write the checklist in two columns: machine scanned, with zero violations, and human walked, once with a keyboard, once at 200 percent zoom, once with motion turned off. Projects that only write the first column usually find the problems on launch day."
+    }
+  ],
+  "flow": {
+    "title": "Three kinds of users on one page",
+    "steps": [
+      {
+        "label": "Semantic structure",
+        "caption": "Real header, nav and main elements instead of divs."
+      },
+      {
+        "label": "Keyboard reachable",
+        "caption": "Mouse unplugged, Tab, Enter and Escape finish the flow."
+      },
+      {
+        "label": "Accessible name",
+        "caption": "Every control says what it is and what happens on click."
+      },
+      {
+        "label": "Contrast and motion",
+        "caption": "Text stays readable and motion can be turned off."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three kinds of users on one page",
+      "columns": [
+        {
+          "title": "Sighted user",
+          "note": "The one at 200 percent zoom",
+          "items": [
+            {
+              "text": "Cannot tell selected by colour alone",
+              "step": 1
+            },
+            {
+              "text": "Layout holds up when zoomed in",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Keyboard user",
+          "note": "The one with no mouse",
+          "items": [
+            {
+              "text": "Tab order matches visual order",
+              "step": 2
+            },
+            {
+              "text": "Focus ring never disappears",
+              "step": 2
+            },
+            {
+              "text": "Escape closes the dialog",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Screen reader user",
+          "note": "The one who only listens",
+          "items": [
+            {
+              "text": "Finds the main content in the landmark list",
+              "step": 1
+            },
+            {
+              "text": "Hears a name for every button",
+              "step": 3
+            },
+            {
+              "text": "Hears the error the moment it appears",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Whole site",
+          "note": "One change covers everybody",
+          "items": [
+            {
+              "text": "Motion follows the system setting",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these exposes accessibility problems earliest?",
+    "options": [
+      "Running an automated scan such as axe before launch",
+      "Having the designer annotate contrast on the mockups",
+      "Unplugging the mouse and walking the main flow with the keyboard"
+    ],
+    "answer": 2,
+    "explain": "Running an automated scan such as axe before launch fails because it only judges shapes a machine understands: accessible names, computed contrast and label association it catches, but a scrambled tab sequence or a focus never returned it cannot judge at all, so a page with zero violations can still trap a keyboard user inside a dialog. Having the designer annotate contrast on the mockups fails because an annotation is a promise: the 4.5 to 1 written on the artboard can land on a different colour variable in code and measure 2.9 to 1, and keyboard order and focus management do not exist on an artboard in the first place. Unplugging the mouse comes first because it costs nothing, waits for nobody, and in five minutes surfaces the whole class of gaps that are hardest to automate: order, focus and operability."
+  },
+  "further": [
+    {
+      "label": "W3C · WCAG 2.2 quick reference",
+      "url": "https://www.w3.org/WAI/WCAG22/quickref/"
+    },
+    {
+      "label": "MDN · Accessibility",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility"
+    }
+  ]
+}

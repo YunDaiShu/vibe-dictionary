@@ -1,0 +1,92 @@
+{
+  "slug": "design-system",
+  "question": "Two products each ship their own buttons. How do users tell they belong together?",
+  "definition": "A design system is shared design decisions: tokens, components, rules and docs as one.",
+  "example": "How many places one primary colour change touches is the test of whether the system exists. Without one: the designer edits twelve artboards, the front end greps five repositories for #1f5fbf, the mini program has another hex hard-coded, and two weeks later half the live interface is still the old colour. With one: the same change lands in exactly one place, the tokens file, and buttons, links, tags and charts follow while other projects pick it up by upgrading a dependency. So do not ask whether the team has a design system, measure how many files one colour change touches and how long it takes to go live.",
+  "summary": "A design system earns its keep by changing once and applying once, and it costs the freedom to decide locally. It is an artefact other projects depend on, not a document they consult.",
+  "prompts": {
+    "vague": "The two product lines have different buttons and every team writes its own spacing. The boss says build a design system. Where do we start?",
+    "precise": "Goal: gather the repeated design decisions into tokens and components, and write down which one to use when. Boundaries: tokens, components and usage rules only; no visual restyle, no feature work. Acceptance: a token list with the single source for each; a demonstration that one colour change applies across the site; component and rule documentation plus the process for registering anything that steps outside the system."
+  },
+  "points": [
+    {
+      "title": "Three layers: tokens, components, rules",
+      "body": "A design system is not a synonym for a component library. At the bottom sit the tokens: named values for colour, spacing, type size and radius, which apply everywhere when changed. In the middle sit components: buttons, inputs, dialogs, which consume tokens and never write their own hex. On top sit rules and documentation: when the primary button is right, when the secondary one is, how an empty state is worded, where an error message sits. Maintenance cost differs by an order of magnitude across the layers: a token change needs no release and no announcement, a component change needs both, a rule change needs somebody to actually read it. All three together make the system; drop the top layer and what is left is parts."
+    },
+    {
+      "title": "It has to be something you depend on",
+      "body": "Whether a design system is real shows in how others use it: as a package with a version number, or as code copied into their own repository. Copying once is easy and costs synchronisation forever. Some day somebody fixes the keyboard focus ring inside the component, only that one repository gets the fix, the other two projects still cannot tab to their buttons, and to the user those three buttons are the same button. Being depended on needs two companions: a change log, who changed what and why, and a deprecation path, how long the old usage still works. Without those two, consumers dare not upgrade and the system freezes at its first release."
+    },
+    {
+      "title": "Convergence costs expressiveness",
+      "body": "One system makes every page look alike, which is both the point and the limit. Campaign pages, landing pages and marketing material that wants clashing colours cannot hit the effect with twelve system tokens, so teams write overrides in place and the system decays into a pile of overridden class names. The answer is to leave the openings explicitly: a theme layer that swaps the token set, density and size variants, slots a product may fill itself, and one clear rule that anything stepping outside gets registered rather than quietly edited in a page. An opening inside the system at least stays visible. An opening inside a page scatters the system."
+    }
+  ],
+  "flow": {
+    "title": "The four layers a system has to stand on",
+    "steps": [
+      {
+        "label": "Unify the tokens",
+        "caption": "Colour, spacing and type each have one source."
+      },
+      {
+        "label": "Components consume tokens",
+        "caption": "No hex codes and no pixel values inside a component."
+      },
+      {
+        "label": "Write the usage rules",
+        "caption": "Which component for which case, in documentation people can search."
+      },
+      {
+        "label": "Release by version",
+        "caption": "Dependable as a package, with changes that can be traced."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One primary colour change, two endings",
+      "panes": [
+        {
+          "title": "Five repositories, five answers",
+          "tone": "bad",
+          "lines": [
+            "One colour change means grepping five repos",
+            "The mini program keeps its own hex",
+            "Two weeks later old colour is still live"
+          ],
+          "note": "The same button, three appearances"
+        },
+        {
+          "title": "One token set, one source",
+          "tone": "good",
+          "lines": [
+            "Edit one line in the token file",
+            "Components and charts follow",
+            "Other projects upgrade a dependency"
+          ],
+          "note": "Live everywhere the moment it lands"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What is the hardest evidence that a team has a design system?",
+    "options": [
+      "How many files one colour change touches and how fast it goes live",
+      "Whether the artboards contain a full page of components",
+      "Whether there is a thick specification document"
+    ],
+    "answer": 0,
+    "explain": "Whether the artboards contain a full page of components fails because artboards are only the design side: components can be drawn in full while the front end implements its own version, two pixels off on padding, and no screenshot shows it. Whether there is a thick specification document fails because documents are the easiest part to fake: copy one and it exists, nobody reads or enforces it, and a primary colour change still means grepping repositories. How many files one colour change touches and how fast it goes live is hard evidence because it asks three questions at once: are tokens truly the single source, do components truly read from them, do projects truly upgrade by version. Only when all three hold is that number small."
+  },
+  "further": [
+    {
+      "label": "NN/g · Design systems 101",
+      "url": "https://www.nngroup.com/articles/design-systems-101/"
+    },
+    {
+      "label": "Design Tokens Community Group · Format spec",
+      "url": "https://design-tokens.github.io/community-group/format/"
+    }
+  ]
+}

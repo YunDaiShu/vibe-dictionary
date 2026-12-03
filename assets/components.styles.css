@@ -147,6 +147,61 @@
 
 .sp--art-deco .sp__btn{ border: 1px solid var(--sa); background: transparent; color: var(--sa); }
 
+
+/* ── 风格详情页 · 动手调（三个原生 range 只带动本页这一份预览） ──
+   [data-tuned] 是「真的拖过」的开关：没拖过时下面一条覆盖都不生效，预览就是数据层给的原始样子，
+   「恢复默认」把这个属性摘掉即回到同一份原始样式——这就是「只影响预览、不动整页」的隔离方式。
+   拖过之后也只改 .tune 上的三个自定义属性，再由这几条规则转给预览，不逐个元素写 inline style。 */
+.tune{ display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: var(--sp-3); padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface); }
+
+.tune__title{ grid-column: 1 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 0; font-size: var(--fs-14); font-weight: 650; }
+
+.tune__title span{ font-size: 12px; font-weight: 400; color: var(--text-3); }
+
+.tune__ctrls{ display: grid; align-content: start; gap: 10px; min-width: 0; }
+
+/* 样张撑满自己那一列，旋钮右侧固定 300px：两者并排时不留一条空走廊 */
+.tune__stage .sp{ flex: 1 1 auto; }
+
+.tune__row{ display: grid; grid-template-columns: 76px minmax(0, 1fr) 48px; align-items: center; gap: 10px; }
+
+.tune__lab{ font-size: var(--fs-13); color: var(--text-2); }
+
+.tune__val{ font-family: var(--font-mono); font-size: 12px; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 轨道与滑钮跟站内 .accent-hue 同一套画法：4px 令牌轨道 + 16px 圆形滑钮 */
+.tune__range{ width: 100%; height: 18px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+
+.tune__range::-webkit-slider-runnable-track{ height: 4px; border-radius: 999px; background: var(--border); }
+
+.tune__range::-webkit-slider-thumb{ -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+
+.tune__range::-moz-range-track{ height: 4px; border-radius: 999px; background: var(--border); }
+
+.tune__range::-moz-range-thumb{ width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+
+.tune__range:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-1); }
+
+.tune__reset{ justify-self: start; min-height: 30px; padding: 3px 10px; border: 1px solid var(--border); border-radius: var(--r-1); background: var(--surface); color: var(--text-2); font: inherit; font-size: var(--fs-13); cursor: pointer; }
+
+.tune__reset:hover{ border-color: var(--border-hover); color: var(--text); }
+
+.tune__reset:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tune__reset:disabled{ opacity: .45; cursor: default; }
+
+/* 三个值 → 预览：圆角写回 --sr（预览里所有圆角都从它派生），字重压在标题上，
+   对比度按「文字向底色靠拢」的比例混色：100 = 该风格原本的文字色，0 = 只剩 15% 墨色。 */
+.tune[data-tuned] .sp{ --sr: var(--tune-radius); --tune-ink: color-mix(in srgb, var(--st), var(--sb) calc((100 - var(--tune-contrast)) * .85 * 1%)); color: var(--tune-ink); }
+
+.tune[data-tuned] .sp__card{ border-radius: var(--sr); }
+
+.tune[data-tuned] .sp__hero h4{ font-weight: var(--tune-weight); }
+
+.tune[data-tuned] .sp__nav,
+.tune[data-tuned] .sp__hero p,
+.tune[data-tuned] .sp__card i{ color: color-mix(in srgb, var(--sm), var(--sb) calc((100 - var(--tune-contrast)) * .85 * 1%)); }
+
 .stylebox .sp{ min-height: 150px; padding: 10px; }
 
 .stylebox .sp__hero h4{ font-size: .875em; }
@@ -180,5 +235,16 @@ html[data-page="home"] .scard__tag{ flex: none; font-size: clamp(10px, 0.65vw, 1
 html[data-page="home"] .sp{ flex: 1 1 auto; min-width: 0; min-height: 0; font-size: clamp(6px, calc(100cqh / 13.9), 16px); }
 
 html[data-page="home"] .scard__desc{ -webkit-line-clamp: 2; }
+
+/* 够宽时样张在左、旋钮在右并排（标题横跨两列），一屏内就能边拖边看；窄屏退回上下堆叠 */
+@media (min-width: 760px){
+  .tune{ grid-template-columns: minmax(0, 1fr) 300px; align-items: start; }}
+
+/* 过渡只在允许动效时挂：减少动效的读者看到的永远是直接跳变 */
+@media (prefers-reduced-motion: no-preference){
+  .tune[data-tuned] .sp, .tune[data-tuned] .sp__card, .tune[data-tuned] .sp__hero h4{ transition: border-radius .16s ease, color .16s ease; }}
+
+@media (max-width: 480px){
+  .tune__row{ grid-template-columns: 68px minmax(0, 1fr) 44px; gap: 8px; }}
 
 @keyframes blink{ 50% { opacity: 0; } }

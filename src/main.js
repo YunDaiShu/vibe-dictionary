@@ -1529,6 +1529,48 @@ function initCardFav() {
   delegate(document, 'click', '[data-fav-term]', syncFavBadge);
 }
 
+/* 风格详情页「动手调」：三个 range 的值写进 .tune 上的 --tune-*，预览区靠这几条 CSS 规则读它们，
+   所以一次拖动只改三个变量，不逐个元素写 inline style；.tune 之外的元素一个都没被选中过。
+   默认值不写死，读预览自己的计算样式（swiss 的标题本来就是 800，organic 的卡片本来就是 18px），
+   滑块停在哪个数就等于「没调过」，恢复默认只是把三个滑块放回这些数。 */
+function initStyleTune() {
+  const box = document.querySelector('[data-tune]');
+  const card = box && box.querySelector('.sp__card');
+  if (!card) return;
+  const knobs = Array.from(box.querySelectorAll('[data-tune-knob]'));
+  const reset = box.querySelector('[data-tune-reset]');
+  const head = box.querySelector('.sp__hero h4');
+  const PROP = { radius: '--tune-radius', weight: '--tune-weight', contrast: '--tune-contrast' };
+  const UNIT = { radius: 'px', weight: '', contrast: '%' };
+  const snap = (v, k) => Math.min(Number(k.max), Math.max(Number(k.min), Math.round(v / Number(k.step)) * Number(k.step)));
+  const defaults = {};
+  knobs.forEach((k) => {
+    const key = k.dataset.tuneKnob;
+    // 圆角与字重读预览自己的计算样式；对比度的「原本」就是该风格自己的文字色，即滑块的满值
+    const raw = key === 'radius' ? parseFloat(getComputedStyle(card).borderTopLeftRadius)
+      : key === 'weight' ? parseFloat(getComputedStyle(head).fontWeight) : NaN;
+    defaults[key] = Number.isFinite(raw) ? snap(raw, k) : Number(k.max);
+    k.value = defaults[key];
+  });
+  const paint = () => {
+    let tuned = false;
+    knobs.forEach((k) => {
+      const key = k.dataset.tuneKnob;
+      const v = Number(k.value);
+      box.style.setProperty(PROP[key], v + (key === 'radius' ? 'px' : ''));
+      const out = box.querySelector('[data-tune-out="' + key + '"]');
+      if (out) out.textContent = v + UNIT[key];
+      if (v !== defaults[key]) tuned = true;
+    });
+    // 拖回默认值等于没调过：摘掉 data-tuned，预览回到数据层给的原样
+    if (tuned) box.setAttribute('data-tuned', ''); else box.removeAttribute('data-tuned');
+    if (reset) reset.disabled = !tuned;
+  };
+  knobs.forEach((k) => k.addEventListener('input', paint));
+  if (reset) reset.addEventListener('click', () => { knobs.forEach((k) => { k.value = defaults[k.dataset.tuneKnob]; }); paint(); });
+  paint();
+}
+
 /* 词条页页内目录：scroll 节流（rAF）标记当前区块，aria-current="true" 只在一处 */
 function initToc() {
   const toc = document.querySelector('.toc');
@@ -2311,6 +2353,7 @@ initToc();
 catalogFilter = initCatalogFilter();
 favGroupFilter = initGroupFilter();
 initCardFav();
+initStyleTune();
 initCatMore();
 initSubNav();
 initDemoFocus();

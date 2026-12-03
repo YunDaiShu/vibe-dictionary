@@ -1,0 +1,121 @@
+{
+  "slug": "client-side-rendering",
+  "question": "The page opens white for a moment and then the content pops in all at once. Is that client-side rendering?",
+  "definition": "Client-side rendering ships an empty shell and lets the browser fetch data and build the page.",
+  "example": "One product page, two ways of arriving. This version first HTML holds nothing but an empty container with id=\"root\" and a few script tags, so the browser downloads, parses and runs the JavaScript out to the point where it sends a request, and only then has data to build the DOM; in between, the screen is white or shows one loading line. The Performance panel shows the order plainly: HTML arrived, JavaScript arrived, the first screen is still empty, and then the whole page appears at once. The server-rendered version has the title and the price in its first HTML, image slots as placeholders, and clicking works only after hydration, because being visible and being operable are two different things.",
+  "summary": "Client-side rendering moves page building into the browser and buys static deployment and one API shared by every client, at the cost of a few extra hops before first paint. It suits applications people use after signing in, not content pages that need to be found.",
+  "prompts": {
+    "vague": "Our page opens white for a moment and then the content pops in. Users say it is slow. Should we move to server-side rendering?",
+    "precise": "Goal: decide whether this page should render on the client or have the server send HTML first, and state the evidence. Boundaries: rendering mode and first screen only; no business logic rewrite, no new framework. Acceptance: the resource order during the blank period; the cost of each approach; a list of which pages keep client-side rendering and which must be server rendered."
+  },
+  "points": [
+    {
+      "title": "The blank period is the extra hops",
+      "body": "Break one client-rendered first screen into its steps: request the HTML, download the JavaScript bundle, parse and execute it, send the data request, then render once the response lands. Server rendering needs only the first hop to paint content, and the later hops only affect whether the page can be operated. That is why the difference shows up sharply on a slow network: the blank time follows the bundle size and the number of round trips, so one more kilobyte or one more call makes it longer. The render-blocking and first-paint entries on this site are the two ends of the same story, one the paint that is held back, the other the moment it is recorded."
+    },
+    {
+      "title": "What it buys",
+      "body": "The return on client-side rendering is not on the first screen but everywhere after it: deployment is plain static files you can hand to a CDN with no Node runtime, the front end talks to the back end only through an API so one API can serve the web app, the mini program and the native app, and in-app navigation does not reload the whole document, so interactions stay continuous. The price is a slow first screen, SEO that depends on crawlers executing JavaScript, and share cards that need a server to fill them in. So the test is not which approach is more modern but what the page is: an admin console used after login is perfectly served this way, while a content page that must be found and must show a price on the first screen will lose on the first hop every time."
+    },
+    {
+      "title": "Most real setups are mixed",
+      "body": "Few real projects are purely client rendered: the home page and content pages are statically generated or server rendered for the first HTML, the app splits code by route, and the client takes over once you are inside; further along, an islands architecture ships mostly static HTML and mounts only the parts that need interaction. The question of whether the server should send HTML has a clear answer: when the first screen holds content that crawlers must see, or content that must be readable with JavaScript disabled. When the answer is no, client-side rendering is the least work."
+    }
+  ],
+  "flow": {
+    "title": "One client-rendered first screen",
+    "steps": [
+      {
+        "label": "The shell arrives",
+        "caption": "The HTML holds one mount point and a few scripts."
+      },
+      {
+        "label": "Download and run the JavaScript",
+        "caption": "During this the screen is white or says loading."
+      },
+      {
+        "label": "Fetch the data",
+        "caption": "The first API call goes out only after the component mounts."
+      },
+      {
+        "label": "Render in one go",
+        "caption": "The data lands, the page appears, interaction becomes possible."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "One client-rendered first screen",
+      "url": "shop.example.com/item/8812",
+      "title2": "Product detail",
+      "head": [
+        "Field",
+        "Value"
+      ],
+      "rows": [
+        [
+          "Title",
+          "waiting for the API"
+        ],
+        [
+          "Price",
+          "—"
+        ],
+        [
+          "Stock",
+          "—"
+        ],
+        [
+          "Add to cart",
+          "disabled"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "label": "Add to cart",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "HTML arrived: one empty container"
+        },
+        {
+          "hint": "JavaScript still downloading, page blank"
+        },
+        {
+          "hint": "The product request goes out after mount"
+        },
+        {
+          "hint": "Data arrived, the page appears at once"
+        }
+      ],
+      "hint": "Shell first, content last"
+    }
+  },
+  "quiz": {
+    "question": "Which of these pages is the best fit for client-side rendering?",
+    "options": [
+      "An admin console used only after signing in",
+      "A product detail page that search engines must index",
+      "A campaign landing page on a slow network"
+    ],
+    "answer": 0,
+    "explain": "A product detail page that search engines must index fails on the first hop, which is exactly what it cannot afford: the bytes a crawler or a share card reads hold no title and no price, so indexing and cards both need extra work, and this is the one case client-side rendering is worst at. A campaign landing page on a slow network fails in the opposite direction: on a slow network the download and execution of the bundle is most of the blank time, so this approach makes the blank longer, while a landing page wants content on the first hop. The admin console fits because it is used after signing in, is never indexed, is never shared, and everything after the first screen happens inside the app, so static deployment and API reuse are real savings."
+  },
+  "further": [
+    {
+      "label": "Next.js · Client Components",
+      "url": "https://nextjs.org/docs/app/building-your-application/rendering/client-components"
+    },
+    {
+      "label": "MDN · Single-page application (SPA)",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/SPA"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "slug": "cache-avalanche",
+  "question": "The sale opened at midnight and the database went to the wall. Did the cache just die?",
+  "definition": "A cache avalanche is a large batch of keys expiring together and hitting the database as one.",
+  "example": "To make the new prices live, someone flushed the whole cache; more often it is the other way, every product entry was written with the same 3600 second TTL, so they all expire an hour later in the same instant. The cache goes from full to a large empty patch, a flood of requests falls through at once, the connection pool is gone within seconds, and endpoints with nothing to do with products, login among them, start timing out because the database has nothing left. It is easy to tell apart from its two siblings: during penetration the hit rate does not drop at all, during breakdown it is one hot key for a moment, and during an avalanche the hit rate falls off a cliff and the monitoring chart goes vertical.",
+  "summary": "An avalanche is everybody expiring in the same second, at a scale that takes the database down. The answers are to spread the times, to cover the case where the cache is gone, and to cap how much falls through, not to lock around each query.",
+  "prompts": {
+    "vague": "Right as the midnight sale started the database saturated and the cache hit rate fell to single digits. Is the cache itself broken?",
+    "precise": "Goal: find out why this batch of keys expired at the same moment and provide two layers of answer, spreading the times and covering total loss. Boundaries: expiry policy and degradation plan only; no schema changes, no business logic changes. Acceptance: the cause of simultaneous expiry and a way to reproduce it; the jittered TTL value and the arithmetic behind it; the degradation path when the whole cache is unavailable."
+  },
+  "points": [
+    {
+      "title": "Jitter covers most of it, and the arithmetic is simple",
+      "body": "Jitter works and can be computed. Take a hundred thousand keys all written with a 300 second TTL: they expire inside the same second and that second carries a hundred thousand reads through to the database. Give each one 300 seconds plus a random 0 to 60, and the expiries spread across the sixty seconds from 300 to 360, so the expected number expiring in any one second is a hundred thousand divided by sixty, about seventeen hundred. Note what this does not do: it does not reduce the total number of misses, it flattens a one second spike into a minute, because seventeen hundred is a load the database carries and a hundred thousand is not. The code is one line: ttl = 300 + Math.floor(Math.random() * 60). The random range has to be on the same order as the TTL, and one second of jitter is no jitter at all."
+    },
+    {
+      "title": "The cache being gone is the other half",
+      "body": "An avalanche does not only come from expiry. A cache restart, a failover, a network partition, or a memory limit that triggers a mass eviction all make every key disappear at once, with the same effect, and jitter does nothing for any of them. So the defences split in two: one layer handles time, the jitter, for keys expiring together; the other handles loss, for the cache being gone. Three things can stack there: a small in-process cache to absorb the first wave, a circuit breaker that fails fast once the database is timing out, and a degradation path that serves stale data or a static fallback page. All three belong to the plan for the cache being unavailable, unused on ordinary days, deciding on the bad day whether everything is slow or everything is down."
+    },
+    {
+      "title": "Rebuilding is what finally buries the database",
+      "body": "The part people forget in an avalanche is the rebuild. With the cache empty, every request has to go to the source and write the result back, and the write-back itself costs connections and CPU. So the database does not meet the heat of one query, it meets query plus backfill, twice the load, even when the underlying query is cheap. Which is why the plan needs a cap: while the cache is down, limit the total number of misses and let a share of requests take the degraded answer instead of all of them piling in. Prewarming before a sale is the same idea, filling the hot keys while the gate is still closed rather than letting the first real users act as the warmer."
+    }
+  ],
+  "flow": {
+    "title": "Which second the avalanche starts in",
+    "steps": [
+      {
+        "label": "Find the shared instant",
+        "caption": "Count how many keys expire in the same second."
+      },
+      {
+        "label": "Spread the times",
+        "caption": "Add random jitter to the TTL and flatten the spike into a minute."
+      },
+      {
+        "label": "Cover total loss",
+        "caption": "Local cache, circuit breaker, stale data."
+      },
+      {
+        "label": "Cap the misses",
+        "caption": "While the cache is cold let only part of the traffic through."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "The same batch of keys, when they expire",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Flat 300 seconds",
+          "style": {
+            "width": "100%"
+          },
+          "value": "All in one second",
+          "note": "The database saturates instantly"
+        },
+        {
+          "label": "300 seconds plus 0 to 60 of jitter",
+          "style": {
+            "width": "6%"
+          },
+          "value": "About 1 in 60",
+          "note": "A small slice per second"
+        },
+        {
+          "label": "Prewarm plus jitter",
+          "style": {
+            "width": "3%"
+          },
+          "value": "Lower still",
+          "note": "Hot keys loaded before the gate opens"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Every key was written with a flat 3600 second TTL and the database saturates an hour later. Which problem is this?",
+    "options": [
+      "Cache penetration: many requests for data that does not exist",
+      "Cache avalanche: a large batch of keys expiring together",
+      "Cache breakdown: one hot key expiring for an instant"
+    ],
+    "answer": 1,
+    "explain": "Cache penetration fails on the premise: penetration needs keys that do not exist at all, which can never be cached, while every key here exists and used to be served from cache, they merely expire in the same second, and the hit rate behaves in opposite ways, flat during penetration and off a cliff during an avalanche. Cache breakdown fails on scale and object: breakdown is one hot key for a few hundred milliseconds, felt as one spike on one endpoint, while here a whole batch expires together, every endpoint that depends on the cache slows at once, and unrelated ones such as login are dragged under with them. The test reduces to one question: count how many keys fail at the same time. One is one thing, a batch is another."
+  },
+  "further": [
+    {
+      "label": "Redis · EXPIRE and key expiry",
+      "url": "https://redis.io/docs/latest/commands/expire/"
+    },
+    {
+      "label": "AWS · ElastiCache best practices",
+      "url": "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/BestPractices.html"
+    }
+  ]
+}

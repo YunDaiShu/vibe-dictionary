@@ -1,0 +1,92 @@
+{
+  "slug": "test-case",
+  "question": "Our case says verify login works. Why do two people running it reach different conclusions?",
+  "definition": "A test case is fixed inputs, steps and expected results that anyone can run the same way.",
+  "example": "Verify login works is not a test case, because it does not even say what to do. A runnable version has three parts. Precondition: the account a@example.com exists, the password is correct, nobody is signed in. Steps: open /login, fill both inputs by their labels, click Sign in. Expected: the page lands on /dashboard, shows a@example.com in the top right, and still does after a reload. There is exactly one test: hand those three parts to a different person and they cannot reach a second conclusion. If they can, the case is unfinished, and the cause is not a misunderstanding on the tester side.",
+  "summary": "A test case has one acceptance test: somebody else runs it and reaches the same conclusion. When that fails, the case is a feature name copied down, nothing more.",
+  "prompts": {
+    "vague": "We wrote verify login works as a case, and two people running it got different results. Did the tester misunderstand the requirement?",
+    "precise": "Goal: turn a vague feature description into a case anybody can run with the same outcome. Boundaries: the case text and its assertions only; no changes to the code under test, no new test framework. Acceptance: one line each for precondition, steps and an expected result that can be compared; an explanation of which step a failure points at; a demonstration that another person running it reaches the same conclusion."
+  },
+  "points": [
+    {
+      "title": "One behaviour per case, preconditions nailed down",
+      "body": "Put five assertions in one case and a red run means guessing which one broke. Better to verify one behaviour per case, with preconditions fixed like the conditions of an experiment: which account, which permission, which feature flag on, how many rows in the table. Time and randomness must be pinned too, with the current time written as a fixed date and a generated order number seeded, otherwise the same case passes today and fails tomorrow and eventually gets quarantined as flaky. The vaguer the precondition, the longer the investigation when it goes red, and nobody ever books that time against testing."
+    },
+    {
+      "title": "The expected result has to be decidable",
+      "body": "Shows correctly and feels smooth are not expected results, because two people reading them cannot reach the same conclusion. A decidable result is evidence you can compare: status 200, the page lands on /dashboard, the text inside a given element equals this string, the button goes from disabled to enabled. An assertion written as the page loads successfully is no assertion at all, and a test that only calls code and never asserts can still drive coverage to full marks, a point the coverage entry makes in full. The more specific the expectation, the more the case doubles as documentation a newcomer can read to learn how the feature is supposed to behave."
+    },
+    {
+      "title": "Cases rot along with the implementation",
+      "body": "A case bound to implementation details expires with the refactor: assert that the class of the second div is btn-primary and a rename turns it red while the feature is fine. Bind only what the user can see, the copy, the URL, the roles, whether it can be clicked, and refactors stop breaking the suite. The other end is shared state: several cases sharing one account and one database give different results in a different order, which is the most common source of flaky tests, and the fault is not in how each case was written but in the fact that they have no separate starting point."
+    }
+  ],
+  "flow": {
+    "title": "The three things a case has to pin down",
+    "steps": [
+      {
+        "label": "State the precondition",
+        "caption": "Account, permission and data fixed like experimental conditions."
+      },
+      {
+        "label": "Steps that can be copied",
+        "caption": "Someone following them never has to guess or ask."
+      },
+      {
+        "label": "A decidable expectation",
+        "caption": "Status code, URL, copy, never shows correctly."
+      },
+      {
+        "label": "A failure that reproduces",
+        "caption": "Another person runs it and reaches the same conclusion."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One flow, two ways of writing it",
+      "panes": [
+        {
+          "title": "Verify login works",
+          "tone": "bad",
+          "lines": [
+            "No account named",
+            "No entry point named",
+            "Nobody knows who judges works"
+          ],
+          "note": "A red run starts with a meeting"
+        },
+        {
+          "title": "Precondition, steps, expected",
+          "tone": "good",
+          "lines": [
+            "Account a@example.com, password correct",
+            "Open /login and click Sign in",
+            "Lands on /dashboard showing the email"
+          ],
+          "note": "Another person, same conclusion"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these actually writes a test case properly?",
+    "options": [
+      "A title reading verify that login works correctly",
+      "A named account, the steps to follow, and a comparable expected result",
+      "All twelve checkpoints of the main flow written into one case"
+    ],
+    "answer": 1,
+    "explain": "A title reading verify that login works correctly fails because a title with no conditions leaves the account, the entry point and the judge of correctly all blank, so a different person reaches a different conclusion and a red run starts with a meeting about whether the case itself is wrong. All twelve checkpoints of the main flow written into one case fails on granularity: twelve assertions in one case mean guessing which one broke, and if it stops halfway nobody can say whether the remaining steps should run at all, while one behaviour per case localises the fault. A named account, the steps and a comparable expected result works because it pins all three of condition, action and judgement, so whoever runs it lands in the same place."
+  },
+  "further": [
+    {
+      "label": "ISTQB · Test case (glossary)",
+      "url": "https://glossary.istqb.org/en_US/term/test-case"
+    },
+    {
+      "label": "Martin Fowler · The practical test pyramid",
+      "url": "https://martinfowler.com/articles/practical-test-pyramid.html"
+    }
+  ]
+}
