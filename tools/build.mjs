@@ -2142,7 +2142,7 @@ function motionPage(groups, base) {
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
     + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
-  return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, page: 'home' });
+  return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, page: 'home', extraAttrs: ' data-longpage' });
 }
 
 /* ── 英文动效页（en/motion.html）────────────────────────────────────────
@@ -2188,7 +2188,7 @@ function enMotionPage(base) {
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="' + esc(t.modalLabel) + '"><h2>' + esc(t.modalTitle) + '</h2><p>' + esc(t.modalText) + '</p><button type="button" class="md-btn md-btn--sm" data-modal-close>' + esc(t.modalCancel) + '</button></div></div>'
     + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
   return layout({ title: t.navMotion + ' · ' + totalCount + ' ' + t.motionItems + ' · ' + t.brand, desc: h1 + '. ' + t.motionLede,
-    path: '/en/motion.html', altPath: '/motion/index.html', base, body, locale: 'en', wide: false, page: 'home' });
+    path: '/en/motion.html', altPath: '/motion/index.html', base, body, locale: 'en', wide: false, page: 'home', extraAttrs: ' data-longpage' });
 }
 
 /* ── 英文版：只为已有 terms-en/<slug>.json 的词条生成页面 ── */
@@ -2496,7 +2496,7 @@ function enAllPage(base) {
     + enPageHead(t.navAll, t.allByCat, total + ' ' + t.allGrouped)
     + EN_CATS.map((c) => enCardSection(c, EN_MAP)).join('')
     + '</div></div></div>';
-  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', page: 'home' });
+  return layout({ title: t.allByCat + ' — ' + t.brand, desc: 'All ' + total + ' English terms, grouped by category.', path: '/en/all.html', altPath: '/' + ALL_FILE, base, body, locale: 'en', page: 'home', extraAttrs: ' data-longpage' });
 }
 
 /* 英文分类页：中文分类页的对应页。二级分类名只有中文，英文站不渲染中文标题，所以不分节：
@@ -2559,7 +2559,7 @@ function enFavoritesPage(base) {
   const cats = EN_CATS.map((c) => ({ slug: c.slug, name: c.name, list: c.list }));
   const ordered = CAT_ORDER.map((slug) => cats.find((c) => c.slug === slug)).filter(Boolean)
     .concat(cats.filter((c) => CAT_ORDER.indexOf(c.slug) < 0));
-  const side = groupSubNav(ordered.map((c) => ({ key: c.slug, id: 'fav-cat-' + c.slug, title: c.name, count: 0 })), t.savedNav, t.savedNav);
+  const side = groupSubNav(ordered.map((c) => ({ key: c.slug, id: 'fav-cat-' + c.slug, title: c.name, count: 0 })), t.savedNav, t.savedNav, { hidden: true });
   // 胶囊与中文页同形同序（data-filter-group 由 initGroupFilter 接管），文案走英文键
   const chip = (key, name) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">'
     + esc(name) + '<span data-group-count="' + esc(key) + '">0</span></button>';
@@ -2739,8 +2739,11 @@ function catalogWrap(groups, base, innerHtml, opts) {
 
 /* 侧栏目录：.catalog-subnav__title + .catalog-subnav，锚到各分组 section（#id）。
    计数用 data-group-count="<key>"，收藏页据此在运行时改写数值与隐藏空分组。 */
-function groupSubNav(groups, title, label) {
-  const links = groups.map((g) => '<a href="#' + esc(g.id) + '"' + (g.depth === 2 ? ' data-depth="2"' : '') + '>'
+function groupSubNav(groups, title, label, opts) {
+  // opts.hidden：行默认收起。收藏页的计数是本机数据，水合前一行都没有内容，
+  // 直接铺出来就是几十个「某某 0」，由 main.js 数完再放行（见 foldEmptySubnavRows）
+  const hidden = opts && opts.hidden ? ' hidden' : '';
+  const links = groups.map((g) => '<a href="#' + esc(g.id) + '"' + (g.depth === 2 ? ' data-depth="2"' : '') + hidden + '>'
     + esc(g.title) + '<span data-group-count="' + esc(g.key) + '">' + (g.count == null ? 0 : g.count) + '</span></a>');
   return '<p class="catalog-subnav__title">' + esc(title) + '</p><nav class="catalog-subnav" aria-label="' + esc(label) + '">' + links.join('') + '</nav>';
 }
@@ -2978,7 +2981,7 @@ function allPage(terms, base, locale) {
   const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
   const sentinel = shown < terms.length ? catSentinel('all', base, terms.length) : '';
   const body = catalogShell(cats, base, heading, sections + sentinel, { active: 'all', crumb: [{ label: '全部词条' }] });
-  return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home' });
+  return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home', extraAttrs: ' data-longpage' });
 }
 
 /* 首版筛选：卡片数据属性。汉字数与 tools/check.mjs 同口径——递归统计除这些键外所有字符串里的汉字 */
@@ -3405,7 +3408,7 @@ function favoritesPage(terms, base, locale) {
     crumb: [{ label: '收藏' }],
     chips: groupChips(cats.map((c) => ({ key: c.slug, title: c.name, count: 0 })), 0, '收藏分类'),
     sideLabel: '按分类查看收藏',
-    subnav: groupSubNav(sideGroups, '收藏目录', '按分类查看收藏'),
+    subnav: groupSubNav(sideGroups, '收藏目录', '按分类查看收藏', { hidden: true }),
   });
   return layout({ title: '我的收藏 · ' + SITE_NAME, desc: '查看本机收藏的词条、风格与动效，以及最近读过的技术术语，数据仅保存在浏览器本地。', path: '/favorites.html', base, body, wide: false, page: 'home' });
 }

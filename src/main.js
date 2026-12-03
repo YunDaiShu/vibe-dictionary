@@ -492,6 +492,49 @@ function removeFav(key, card) {
   toast(isEnPage() ? 'Removed' : '已取消收藏', '', 1200);
 }
 
+/* 收藏页侧栏收起来的分组多于这个数，才给「还有 N 个分类没有收藏」的展开入口。
+   少几个就当它不存在——为了省掉的几行噪声再做一个折叠控件，噪声反而换了个形状。 */
+const SUBNAV_MORE_LIMIT = 3;
+/* 侧栏一次成型后的行序与 <details> 容器：每次重算都按这份顺序重排，行不会因为挪进挪出而乱序 */
+let subnavFold = null;
+
+/* 收藏页侧栏：只留真的 ≥1 条收藏的分组行，计数为 0 的收进 <details>。
+   返回是否还剩至少一行在台面上——全部为 0 时调用方要整列收起，空态自己会说话。 */
+function foldEmptySubnavRows(nav) {
+  if (!subnavFold || subnavFold.nav !== nav) {
+    const more = document.createElement('details');
+    more.className = 'subnav-more';
+    more.dataset.subnavMore = '';
+    const summary = document.createElement('summary');
+    summary.className = 'subnav-more__summary';
+    const list = document.createElement('div');
+    list.className = 'subnav-more__list';
+    more.append(summary, list);
+    nav.appendChild(more);
+    subnavFold = { nav, more, summary, list, rows: Array.from(nav.querySelectorAll('a')) };
+  }
+  const fold = subnavFold;
+  let shown = 0;
+  fold.rows.forEach((row) => {
+    const span = row.querySelector('[data-group-count]');
+    const n = span ? Number(span.textContent) || 0 : 0;
+    const home = n > 0 ? nav : fold.list;
+    if (n > 0) shown++;
+    // 构建期这些行是带 hidden 出来的（水合前不铺几十个「某某 0」），数完才放行
+    row.hidden = false;
+    // 顺序即行序：一行一行插在 <details> 前面，收起来的按原序进它的列表
+    if (row.parentNode !== home) home.insertBefore(row, home === nav ? fold.more : null);
+  });
+  const hidden = fold.rows.length - shown;
+  const manyHidden = hidden > SUBNAV_MORE_LIMIT;
+  fold.more.hidden = !manyHidden;
+  if (!manyHidden) fold.more.open = false;
+  fold.summary.textContent = isEnPage()
+    ? hidden + ' more categories with nothing saved'
+    : '还有 ' + hidden + ' 个分类没有收藏';
+  return shown > 0;
+}
+
 /* 段标题「词条 N / 风格 N / 动效 N」、侧栏与胶囊上的分组计数、空态：计数只认网格里真实存在的卡片数。
    词条那一段的卡片按「分类 / 二级分类」落进构建期就渲染好的网格（data-fav-grid），
    这里逐格数一遍：某个二级分类的格子空了，它的 section 与侧栏那一行一起收起；整段空了连词条段一起收起。
@@ -519,11 +562,9 @@ function syncFavSections() {
   document.querySelectorAll('[data-cat-section]').forEach((sec) => {
     sec.dataset.filled = (perCat.get(sec.dataset.catSection) || 0) > 0 ? '1' : '0';
   });
-  // 侧栏行与胶囊：计数为 0 的整行隐藏（计数 span 是两者的共同锚点）
+  // 胶囊：计数为 0 的整枚隐藏（侧栏行不在这里隐藏，交给 foldEmptySubnavRows 收进折叠区）
   document.querySelectorAll('[data-group-count]').forEach((el) => {
     const n = Number(el.textContent) || 0;
-    const row = el.closest('a');
-    if (row) row.hidden = n === 0;
     const chip = el.closest('[data-filter-group]');
     if (chip && chip.dataset.filterGroup !== 'all') chip.hidden = n === 0;
   });
@@ -548,7 +589,8 @@ function syncFavSections() {
   // 一行收藏都没有时侧栏整列收起（复用布局已有的 .no-side），空态才占满内容宽度
   const aside = document.querySelector('.catalog-layout .catalog-sidebar');
   if (aside) {
-    const anyRow = !!aside.querySelector('.catalog-subnav a:not([hidden])');
+    const subnav = aside.querySelector('.catalog-subnav');
+    const anyRow = subnav ? foldEmptySubnavRows(subnav) : true;
     aside.hidden = !anyRow;
     const layout = aside.closest('.catalog-layout');
     if (layout) layout.classList.toggle('no-side', !anyRow);
@@ -2342,9 +2384,97 @@ function initLogFilter() {
   apply();
 }
 
+/* 长页（all.html / motion/index.html）的方位感：吸顶由 CSS 负责，这里补三件事——
+   滚到哪个分组就把那一枚胶囊标成当前项；点胶囊筛到某一组后，把这一组挪到吸顶栏下面
+   （筛完整页只剩这一段，不滚过去用户还在老位置看着空白）；滚过之后给吸顶栏一条下边线。
+   「已滚过多少」由全站已有的 .scrollbar-progress 细线表示，这里不再造第二条。 */
+const CHIP_TOP_GAP = 8;
+
+/* 胶囊 → 分组 key：目录页的胶囊带 data-filter-*，英文 all 页的胶囊是「跳到分类页」的链接，
+   只有它得从 href 里取末段目录名（en/frontend/index.html → frontend）。 */
+function chipKey(chip) {
+  if (chip.dataset.filterCat) return chip.dataset.filterCat;
+  if (chip.dataset.filterGroup) return chip.dataset.filterGroup;
+  const href = (chip.getAttribute('href') || '').split(/[?#]/)[0].replace(/\/+$/, '');
+  const parts = href.split('/').filter(Boolean);
+  const last = parts[parts.length - 1] === 'index.html' ? parts[parts.length - 2] : parts[parts.length - 1];
+  return last || 'all';
+}
+
+function initLongPage() {
+  if (!document.documentElement.hasAttribute('data-longpage')) return;
+  const bar = document.querySelector('.cat-chips--top');
+  if (!bar) return;
+  // 只认真的对得上 section 的胶囊：分组被隐藏或没这一节时它不参与高亮
+  const pairs = Array.from(bar.querySelectorAll('.catalog-filter-chip'))
+    .map((chip) => ({ chip, section: document.querySelector('[data-cat-section="' + chipKey(chip) + '"]') }))
+    .filter((p) => p.section);
+  if (!pairs.length) return;
+  // aria-current="page" 是「当前页面」的既有标注（英文 all 页的主页胶囊），只增删我们自己的 true
+  const setCurrent = (active) => pairs.forEach((p) => {
+    if (p.chip === active) p.chip.setAttribute('aria-current', 'true');
+    else if (p.chip.getAttribute('aria-current') === 'true') p.chip.removeAttribute('aria-current');
+  });
+  /* 吸顶栏下沿在视口里的位置：滚起来之后它就是「正文从这里开始」的那条线，
+     取实时值而不是写死顶栏高度，胶囊换行变高时同样算得准。 */
+  const foldLine = () => bar.getBoundingClientRect().bottom;
+  // 吸顶后的下边线：拿元素的实时 top 跟它自己的 CSS top 比，顶栏高度变了也算得准
+  const stickLine = () => parseFloat(getComputedStyle(bar).top) || 0;
+  const spy = () => {
+    const line = foldLine() + CHIP_TOP_GAP;
+    let hit = null;
+    pairs.forEach((p) => { if (p.section.getBoundingClientRect().top <= line) hit = p; });
+    setCurrent(hit ? hit.chip : null);
+    bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= stickLine() + 0.5);
+  };
+  let queued = false;
+  const onScroll = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; spy(); });
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  delegate(bar, 'click', '.catalog-filter-chip', (chip) => {
+    // 链接形式的胶囊是换页（英文 all 页跳分类页），交给浏览器，别抢着滚
+    const href = chip.getAttribute('href');
+    if (href && href.charAt(0) !== '#') return;
+    const target = document.querySelector('[data-cat-section="' + chipKey(chip) + '"]');
+    if (!target) return;
+    const stickOffset = foldLine();
+    // 筛选是同一拍换掉的整页内容，等下一次绘制拿到新位置再滚
+    requestAnimationFrame(() => {
+      const top = target.getBoundingClientRect().top + window.scrollY - stickOffset - CHIP_TOP_GAP;
+      window.scrollTo({ top: Math.max(0, top), behavior: prefersReduce() ? 'auto' : 'smooth' });
+    });
+  });
+  spy();
+}
+
+/* 方向感知转场（见 assets/base.css 的那组横向关键帧）：按下词条页两侧的「← 上一个 / → 下一个」
+   时把方向记进 sessionStorage，落地页第一拍写到 html[data-navdir]。其它入口不写这个键，
+   落地页读不到就仍是纵向淡入。只在普通左键点击时记，右键/中键开新标签页不算一次导航。 */
+const KEY_NAVDIR = 'vd:navdir';
+
+function initDirNav() {
+  let dir = '';
+  try {
+    dir = sessionStorage.getItem(KEY_NAVDIR) || '';
+    sessionStorage.removeItem(KEY_NAVDIR);
+  } catch (e) { /* 隐私模式禁用了 sessionStorage：退回纵向淡入 */ }
+  if (dir === 'prev' || dir === 'next') document.documentElement.dataset.navdir = dir;
+  delegate(document, 'click', 'a.float-nav', (link, event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const side = link.classList.contains('left') ? 'prev' : link.classList.contains('right') ? 'next' : '';
+    if (!side) return;
+    try { sessionStorage.setItem(KEY_NAVDIR, side); } catch (e) { /* 同上：记不了就仍是纵向 */ }
+  });
+}
+
 let catalogFilter = null;
 let favGroupFilter = null;
 
+initDirNav();
 initSpeak();
 initCursorRing();
 initNavSearch();
@@ -2366,6 +2496,7 @@ initEnQuiz();
 initEnTermCopy();
 initScrollReveal();
 initScrollProgress();
+initLongPage();
 initAccentMenu();
 initSearch();
 initFavoritesPage();

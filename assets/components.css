@@ -1657,6 +1657,15 @@ html[data-page="home"] .catalog-sidebar { position: sticky; top: 130px; padding-
    不另立侧栏样式——行高、当前项、焦点环都还是上面那几条。data-depth="2" 由 build 的 groupSubNav 输出。 */
 .catalog-subnav a span { margin-left: auto; padding-left: 8px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 .catalog-subnav a[data-depth="2"] { padding-left: 22px; font-size: 13px; }
+/* 收藏页侧栏的折叠区：计数为 0 的分组行收进 <details>，展开入口长得像一行普通目录项。
+   <details>/<summary> 自带键盘与读屏语义，不另装开关。行距仍用上面那条 gap，这里补一份同样的。 */
+.subnav-more { margin-top: 2px; }
+.subnav-more__summary { display: block; padding: 8px 10px; border-radius: var(--r-1); color: var(--text-3); font-size: 13px; line-height: 1.4; text-wrap: balance; cursor: pointer; list-style: none; transition: background .18s ease, color .18s ease; }
+.subnav-more__summary::-webkit-details-marker { display: none; }
+.subnav-more__summary:hover { background: var(--bg-soft); color: var(--text); }
+.subnav-more__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.subnav-more[open] .subnav-more__summary { color: var(--text-2); }
+.subnav-more__list { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
 .subsec { margin-bottom: 30px; scroll-margin-top: 132px; }
 @media (max-width: 960px) {
   .catalog-subnav { flex-direction: row; flex-wrap: wrap; column-gap: 12px; }
@@ -2355,6 +2364,22 @@ html[data-page="term"] .vh-logo-mark,
 html[data-page="home"] .catalog-layout.no-side,
 html[data-page="term"] .catalog-layout.no-side,
 .catalog-layout.no-side { grid-template-columns: minmax(0, 1fr); }
+
+/* 32b. 长页（all.html / motion/index.html）的方位感：这一行胶囊本身就是 10 个分类 / 12 个分组，
+   滚起来贴到顶栏下面就地当分区导航用，不再另造一条同样的胶囊。当前所在分组由 main.js 标成
+   aria-current="true"（与「当前页面」的 aria-current="page" 分开，两个标注互不覆盖）。
+   底色必须是不透明的：卡片从它下面过，透出去就是一锅粥。 */
+html[data-longpage] .cat-chips--top {
+  position: sticky; top: var(--site-nav-height); z-index: 45;
+  margin: 0 0 12px; padding-block: 8px;
+  background: var(--bg); box-shadow: inset 0 -1px 0 var(--border-light);
+}
+html[data-longpage] .cat-chips--top.is-stuck { box-shadow: inset 0 -1px 0 var(--border); }
+html[data-longpage] .cat-chips--top .catalog-filter-chip[aria-current="true"] { background: var(--bg-hover); color: var(--text); font-weight: 650; }
+/* 锚点落点要让开顶栏 + 吸顶的胶囊行，否则 #cat-x 跳过去正好藏在栏底下 */
+html[data-longpage] [data-cat-section] { scroll-margin-top: calc(var(--site-nav-height) + 56px); }
+/* 阅读进度：全站已有的 .scrollbar-progress 细线，长页上从 2px 加到 3px 好看清 */
+html[data-longpage] .scrollbar-progress { height: 3px; border-radius: 3px; /* R9 白名单：3px 细线（≤3px 指示条），8px 会把进度条加粗成胶囊 */ }
 
 /* ── 27. 起步路线页（/start.html）：单列走到底。每条路线给一句时间预期，
    每个词条链接后紧跟一句「为什么在这一步」。选择器都带 .start 前缀（两个类），

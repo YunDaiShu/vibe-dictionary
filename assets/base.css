@@ -131,6 +131,24 @@ main.wide { max-width: 1580px; }
 @keyframes vtOut { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vtIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
 
+/* 词条页的「← 上一个 / → 下一个」有推进方向：从 ← 进来新页自左侧滑入、旧页向右退出，
+   从 → 进来反过来。方向由 src/main.js 在按下链接时记进 sessionStorage（跨页面），
+   落地页第一拍把它写到 html[data-navdir]，这里据此只换关键帧、不动其它属性。
+   没有方向语义的跳转（首页进词条、分类页、搜索）读不到这个属性，仍走上面那套纵向淡入。 */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-navdir="prev"]::view-transition-old(root) { animation-name: vtOutRight; }
+  :root[data-navdir="prev"]::view-transition-new(root) { animation-name: vtInLeft; }
+  :root[data-navdir="next"]::view-transition-old(root) { animation-name: vtOutLeft; }
+  :root[data-navdir="next"]::view-transition-new(root) { animation-name: vtInRight; }
+  /* 不支持 View Transition 的浏览器走 main/.shell 的兜底淡入，方向对它同样成立 */
+  :root[data-navdir="prev"] :is(main, .shell) { animation-name: vtInLeft; }
+  :root[data-navdir="next"] :is(main, .shell) { animation-name: vtInRight; }
+}
+@keyframes vtOutRight { to { opacity: 0; transform: translateX(26px); } }
+@keyframes vtOutLeft { to { opacity: 0; transform: translateX(-26px); } }
+@keyframes vtInLeft { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
+@keyframes vtInRight { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
+
 /* 不支持 View Transition 时，至少让新页面淡入 */
 main, .shell { animation: pageIn .24s var(--ease); }
 @keyframes pageIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
