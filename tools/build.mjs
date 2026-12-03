@@ -168,7 +168,10 @@ const UI_STRINGS = {
         savedBrowse: 'Browse terms', allByCat: 'All terms by category', allGrouped: 'terms in English, grouped by category',
         termsInEnglish: 'terms in English', zhPage: 'Chinese version →',
         // C 档散文页（about / support / start）的导航文案：只加英文键，zh 侧一个键都没动
-        startNav: 'Start here', aboutNav: 'About', supportNav: 'Support',
+        // startHint：首屏引导胶囊的副标题，照中文那句「第一次来不用挑词，按三条路线走一遍」译。
+        // 导航里已无 Start here 那一项，这枚胶囊是英文侧唯一入口，光三个字看不出点进去是什么。
+        startNav: 'Start here', startHint: 'no need to pick a term on your first visit — walk the three routes',
+        aboutNav: 'About', supportNav: 'Support',
         // 词条页补块（目录 / 收藏 / 纠错入口）的外壳文案：同样只加英文键
         toc: 'Contents', favAdd: 'Save this term', favRemove: 'Remove from saved',
         issue: 'Something wrong on this page?',
@@ -232,8 +235,9 @@ const catName = (slug, locale) => (locale === 'en' ? CATEGORY_NAMES_EN[slug] : C
    不新增请求；要改这里等于改 components.css 的末尾，改完 npm run build。 */
 const PAGE_CSS = {
   shell: [
-    // 英文顶栏第 8 项（风格库）加进来后，1024–1100 这段窄桌面一行放不下 8 项：实测 1024 下横向溢出 44px。
-    // 按 ≤1023 那套的同一思路处理——导航折成两行、顶栏跟着长高，绝不横向溢出。
+    // 英文顶栏在 1024–1100 这段窄桌面一行放不下（8 项时实测 1024 横向溢出 44px；删掉引导入口后 7 项
+    // 仍放不下：470px 导航 + 200px 搜索框 + 语言/主题控件 > 1024）。按 ≤1023 那套的同一思路处理——
+    // 导航折成两行、顶栏跟着长高，绝不横向溢出。
     '@media (min-width: 1024px) and (max-width: 1100px) { html[lang="en"] .nav { height: auto; min-height: 60px; padding-block: 6px; } html[lang="en"] .nav-primary { flex-wrap: wrap; } }',
   ].join('\n'),
   catalog: [
@@ -715,12 +719,13 @@ function accentMenu(t, locale) {
 }
 
 /* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、风格库、
-   F 档补出的 en/motion.html 与 en/changelog.html，以及 C 档补出的三张散文页 About / Start here / Support。
-   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/从这里开始/支持作者）：E 档补出 en/styles/
-   之后风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 8 项；三张散文页排在更新日志之后，
+   F 档补出的 en/motion.html 与 en/changelog.html，以及 C 档补出的两张散文页 About / Support。
+   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：E 档补出 en/styles/
+   之后风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 7 项；两张散文页排在更新日志之后，
    支持页仍在最后，因为它是「读完、逛完，愿意再帮一把」才点的落点。
-   中文侧 7 项：引导入口（/start.html）与更新日志都在导航里，项的先后关系与英文侧一致——两者都不靠挤掉对方
-   腾空间，窄屏排不下时由 CSS 换行（.nav-primary 在 ≤1023 是 flex-wrap: wrap），顶栏跟着长高。 */
+   中文侧 6 项。引导入口（/start.html）不进导航：首页 h1 下的那枚胶囊已经指向它，同一个屏上放两个入口
+   只是重复（英文侧更糟，导航项与胶囊同名同链接，胶囊还光秃秃没有说明）。所以两种语言都只有首屏胶囊
+   一条入口，导航里连 start.html 的影子都不留（check.mjs 有一条守卫钉死这件事）。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
@@ -733,17 +738,14 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
       + item('en/motion.html', et.navMotion, 'motion')
       + item('en/changelog.html', et.navLog, 'log')
       + item('en/about.html', et.aboutNav, 'about')
-      + item('en/start.html', et.startNav, 'start')
       + item('en/support.html', et.supportNav, 'support');
   }
   return item('index.html', homeLabel, 'home')
     + item('favorites.html', '收藏', 'fav')
     + item('styles/index.html', '风格库', 'styles')
     + item('motion/index.html', '动效', 'motion')
-    // 更新日志与引导入口都留在导航里：英文侧 Changelog 在 Start here 之前，中文侧同序。
-    // 375 下 7 项一行放不下时换行（≤1023 的 flex-wrap: wrap），不再靠砍掉一项腾空间。
+    // 更新日志留在第 5 位：英文侧 Changelog 也在同一位置，两侧同序。
     + item('changelog.html', '更新日志', 'log')
-    + item('start.html', '从这里开始', 'start')
     // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点
     + item('support.html', '支持作者', 'support');
 }
@@ -781,10 +783,11 @@ function layoutNav(opts, t, locale) {
   const p = String(opts.path || '/');
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
   // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
-  // 英文站现在也有 about / start / support 三个落点，这三页要亮自己那一项，而不是一律亮首项；
+  // 英文站现在也有 about / support 两个落点，这两页要亮自己那一项，而不是一律亮首项；
   // F 档补了 en/motion.html 与 en/changelog.html，这两页同样亮自己那一项。
-  // 中文侧 start / changelog 都亮自己那一项：两页都在主导航里（7 项），落在兜底的 home 上就会
-  // 把「术语词典」点亮，读者看不出自己在哪。
+  // 中文侧 changelog 也亮自己那一项。start 两页仍在表里、但导航已无对应项（引导入口只有首屏胶囊）：
+  // 留着 'start' 才不会有任何一项被点亮——抹掉它就落到兜底的 home 上，把「术语词典」点亮，
+  // 读者会以为自己站在词典首页。
   const navKey = en
     ? { '/favorites.html': 'fav', '/motion.html': 'motion', '/changelog.html': 'log', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
     : { '/favorites.html': 'fav', '/changelog.html': 'log', '/start.html': 'start', '/support.html': 'support' };
@@ -1169,29 +1172,6 @@ function mockPanel(t, step, i) {
   if (m.kind === 'timeline') return mockTimeline(m, i);
   if (m.kind === 'table') return mockTable(m, i);
   return mockForm(m, i, hl);
-}
-function flowBlock(t) {
-  const steps = t.flow.steps.map((s, i) => {
-    return '<li class="step" data-step="' + (i + 1) + '"' + (i === 0 ? '' : ' hidden') + '>'
-      + '<span class="step__no">' + (i + 1) + '</span>'
-      + '<div class="step__main">'
-      + '<div class="mock-wrap anim-' + t.slug + ' anim-kind-' + (t.flow.mock && t.flow.mock.kind || 'none') + '">' + mockPanel(t, s, i) + '</div>'
-      + '<div class="step__body"><b>' + esc(s.label) + '</b>'
-      + '<p>' + esc(s.caption) + '</p>'
-      + (s.target ? '<p class="step__target">本页重点：<span class="hl">' + esc(s.target) + '</span></p>' : '')
-      + '</div></div></li>';
-  }).join('');
-  const tabs = t.flow.steps.map((s, i) => '<button type="button" class="flowtab' + (i === 0 ? ' is-on' : '')
-    + '" role="tab" aria-selected="' + (i === 0 ? 'true' : 'false') + '" data-flow-goto="' + i + '">'
-    + esc(s.label) + '</button>').join('');
-  return '<section class="block card-block" id="flow-demo"><h2>分步演示</h2>'
-    + '<p class="block__note">' + esc(t.flow.title) + '</p>'
-    + '<div class="flow" data-kind="' + esc(t.flow.kind) + '">'
-    + '<div class="flowtabs" role="tablist" aria-label="演示步骤">' + tabs + '</div>'
-    + '<ol class="flow__steps">' + steps + '</ol>'
-    + '<div class="flow__bar"><button type="button" class="btn" data-flow-prev disabled>上一步</button>'
-    + '<span class="flow__progress" aria-live="polite">1 / ' + t.flow.steps.length + '</span>'
-    + '<button type="button" class="btn" data-flow-next>下一步</button></div></div></section>';
 }
 function quizBlock(t) {
   const opts = t.quiz.options.map((o, i) => {
@@ -2477,9 +2457,10 @@ function enIndex(terms, enMap, base) {
     + '<header class="catalog-heading"><h1>' + esc(UI_STRINGS.en.brand) + '</h1></header>'
     + '<p class="catalog-lede">' + EN_COUNT + ' terms in English, each with a one-line summary</p>'
     // 首屏引导胶囊：中文首页 h1 与导语之下就有一枚（.home-start → start.html），英文侧此前直接跳到
-    // 「Frontend 206 terms」，同一个入口在两种语言里各只有一半。文案只取 UI_STRINGS.en 已有的
-    // startNav 键（与主导航里那一项同名，不另造一句英文），链接落 en/start.html。
-    + '<p class="home-start"><a class="home-start__link" href="' + base + 'en/start.html"><b>' + esc(t.startNav) + '</b></a></p>'
+    // 「Frontend 206 terms」，同一个入口在两种语言里各只有一半。导航里的那一项已删（同一屏两个入口
+    // 是冗余），这枚胶囊就是唯一入口，所以补一句副标题（startHint，照中文那句译）：只有 Start here
+    // 三个字，读者看不出点进去是三条路线。链接落 en/start.html。
+    + '<p class="home-start"><a class="home-start__link" href="' + base + 'en/start.html"><b>' + esc(t.startNav) + '</b>: ' + esc(t.startHint) + '</a></p>'
     + EN_CATS.map((c) => enCardSection(c, enMap)).join('')
     + '</div></div></div>';
   return layout({ title: UI_STRINGS.en.brand, desc: 'Technical terms explained in plain English, each with a one-line summary.', path: '/en/index.html', altPath: '/', base, body, locale: 'en', page: 'home' });
@@ -2509,8 +2490,8 @@ function enPageHead(eyebrow, h1, lede) {
 
 /* 英文全站词条页：中文 all.html 的对应页，结构与它同构——每个一级分类一个 .cat-section
    （.cat-title 带条数 + .grid + 哨兵），首屏每节 HOME_CARDS 张，其余滚动补齐。
-   与中文 all.html 唯一的差别是片段粒度：中文全页共用一份 data/cards-all.json，英文按分类
-   切成 en/data/cards-<cat>.json，所以每节各挂自己的哨兵，而不是全页末尾挂一个。
+   两边现在是同一条加载模型：每节各挂自己的哨兵（data-cat=<slug>），片段取 data/cards-<slug>.json
+   与 en/data/cards-<slug>.json，滚到哪一节补哪一节。
    data-page 取 home：中文目录页那整套版式（.catalog-layout / .grid / .card）写在
    html[data-page="home"] 作用域里，取同一个值即与其共用一份 CSS，不新增样式。 */
 function enAllPage(base) {
@@ -3005,10 +2986,11 @@ function allPage(terms, base, locale) {
   const cats = dirCats(terms);
   const perCat = allSectionLimit(cats);
   const heading = '<header class="catalog-heading"><h1>全部词条 <span class="cat-count-note">' + terms.length + ' 个条目</span></h1></header>';
-  const sections = cats.map((c) => catalogSection(c, base, undefined, perCat, true)).join('');
-  const shown = cats.reduce((n, c) => n + Math.min(perCat, c.list.length), 0);
-  const sentinel = shown < terms.length ? catSentinel('all', base, terms.length) : '';
-  const body = catalogShell(cats, base, heading, sections + sentinel, { active: 'all', crumb: [{ label: '全部词条' }] });
+  // 与首页同一条模型：每个分类各挂自己的哨兵（data-cat=<slug>，片段取 data/cards-<slug>.json），
+  // 滚到哪个分类就补哪个分类。全页只挂末尾一个 data-cat="all" 哨兵时，滚到中段只有首屏那 120 张，
+  // 要到页面底部才开始补——读者在中段看到「每类 12 张」就会以为全部词条就这些。
+  const sections = cats.map((c) => catalogSection(c, base, undefined, perCat)).join('');
+  const body = catalogShell(cats, base, heading, sections, { active: 'all', crumb: [{ label: '全部词条' }] });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home', extraAttrs: ' data-longpage' });
 }
 
@@ -3103,11 +3085,11 @@ function catalogCard(t, base) {
     + '<div class="card-demo">' + demo + '</div></article>';
 }
 /* limit 为 undefined 时不截断（favorites/search 等非目录页保持原样）。
-   noMore：all.html 的分段不各放哨兵，全页只留末尾那个 data-cat="all" 的哨兵 */
-function catalogSection(cat, base, active, limit, noMore) {
+   截断过的分段各挂自己的哨兵：滚到哪一段就补哪一段（首页与 all.html 同一条模型）。 */
+function catalogSection(cat, base, active, limit) {
   const cap = limit ? Math.min(limit, cat.list.length) : cat.list.length;
   const cards = cat.list.slice(0, cap).map((t) => catalogCard(t, base)).join('');
-  const sentinel = !noMore && cap < cat.list.length ? catSentinel(cat.slug, base, cat.list.length) : '';
+  const sentinel = cap < cat.list.length ? catSentinel(cat.slug, base, cat.list.length) : '';
   return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '"' + (active && cat.slug !== active ? ' hidden' : '') + '>'
     + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' 个条目</span></div>'
     + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
@@ -4475,6 +4457,14 @@ function build() {
   fs.writeFileSync(path.join(ROOT, INDEXNOW_KEY + '.txt'), INDEXNOW_KEY);
   const idx = terms.map((t) => ({ s: t.slug, z: t.zh, e: t.en, c: t.category, a: t.aliases || [], d: t.definition.slice(0, 40) }));
   fs.writeFileSync(path.join(ROOT, 'index.json'), JSON.stringify(idx));
+  // 英文搜索索引：英文站自己一份，中文 index.json 原地不动（它是首屏要加载的那份，加字段就是白白胖一圈）。
+  // d 取 terms-en 的 definition —— 与中文 d 同源同义（中文 d 也是 terms/*.json 的 definition 前 40 字），
+  // 那才是卡片上那一行「一句话定义」；terms-en 的 summary 是两三行的段落（均值 176 字符 vs definition 113）。
+  if (enMap.size) {
+    const enIdx = terms.filter((t) => enMap.has(t.slug))
+      .map((t) => ({ s: t.slug, e: t.en, z: t.zh, c: t.category, a: t.aliases || [], d: enMap.get(t.slug).definition || '' }));
+    fs.writeFileSync(path.join(ROOT, 'en', 'index.json'), JSON.stringify(enIdx));
+  }
   const favData = JSON.stringify(favoritesData(styleList, terms));
   recordCssUsage('catalog', favData);
   fs.writeFileSync(path.join(ROOT, 'favorites-data.json'), favData);

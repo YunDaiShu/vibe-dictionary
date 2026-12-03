@@ -164,11 +164,16 @@ function markRead(slug) {
 }
 
 /* ---------- 站内搜索：读 index.json，本地过滤 ---------- */
+/* 两份索引各管一侧，按 html lang 分叉：中文页读站点根的 index.json（首屏要加载的那份，
+   给它加英文字段就是白白胖一圈），英文页读 en/index.json（英文名 + 英文一句话定义，
+   由 build 从 terms-en 的 definition 生成）。差异只有文件名，URL 候选与兜底同一条。 */
+const indexFile = () => (isEnPage() ? 'en/index.json' : 'index.json');
 let searchIndex = null;
 async function loadIndex() {
   if (searchIndex) return searchIndex;
   const base = basePath();
-  const candidates = [base + 'index.json', '/vibe-dictionary/index.json', 'index.json'];
+  const rel = indexFile();
+  const candidates = [base + rel, '/vibe-dictionary/' + rel, rel];
   for (const url of candidates) {
     try {
       const res = await fetch(url);
@@ -177,13 +182,11 @@ async function loadIndex() {
       return searchIndex;
     } catch (e) {}
   }
-  throw new Error('index.json 读取失败');
+  throw new Error(rel + ' 读取失败');
 }
 
-/* 英文搜索结果行：与 /en/index.html 的 .trow 同一形态——英文名主位、中文名副标签、链接走 en/t/。
-   搜索索引只有一份（index.json），差异全在渲染侧（见 isEnPage）。
-   这里不渲染 .trow__desc：index.json 的 d 字段是中文一句话定义，塞进英文页就是中文残留；
-   英文的一行摘要是构建期数据（terms-en/*.json），只在构建出来的页面上出现。 */
+/* 英文搜索结果行：与 /en/index.html 的 .trow 同一形态——英文名主位、中文名副标签、链接走 en/t/，
+   第三行是英文一句话定义（en/index.json 的 d）。中文页的搜索结果卡也是三行，两边行数对齐。 */
 function mkSearchRow(t, base) {
   const li = document.createElement('li');
   li.className = 'trow';
@@ -197,6 +200,13 @@ function mkSearchRow(t, base) {
   i.textContent = t.z || '';
   main.appendChild(b);
   main.appendChild(i);
+  // 第三行：英文一句话定义。索引里没有 d 时整行不渲染（不留一条空行）
+  if (t.d) {
+    const desc = document.createElement('span');
+    desc.className = 'trow__desc';
+    desc.textContent = t.d;
+    main.appendChild(desc);
+  }
   const arrow = document.createElement('span');
   arrow.className = 'trow__arrow';
   arrow.setAttribute('aria-hidden', 'true');
@@ -1677,7 +1687,7 @@ const L10N = isEnPage() ? {
 async function ensureNavIndex(base) {
   if (navIndexCache) return navIndexCache;
   try {
-    const res = await fetch(base + 'index.json');
+    const res = await fetch(base + indexFile());
     navIndexCache = res.ok ? await res.json() : [];
   } catch (e) {
     navIndexCache = [];

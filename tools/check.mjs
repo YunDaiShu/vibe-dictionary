@@ -426,14 +426,14 @@ say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + 
 const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8');
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
-// 主导航固定 7 项：术语词典、收藏、风格库、动效、更新日志、从这里开始、支持作者。
-// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：8 项
-// （All terms / Saved / Styles / Motion / Changelog / About / Start here / Support），每项都必须有
+// 主导航固定 6 项：术语词典、收藏、风格库、动效、更新日志、支持作者。
+// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：7 项
+// （All terms / Saved / Styles / Motion / Changelog / About / Support），每项都必须有
 // 英文落点，由下面的「英文导航落点」守卫逐页验（两个数字互不牵连）。
-// 「更新日志」与「从这里开始」都在导航里（上一版用引导入口顶掉更新日志，已被否决）：周到的做法是两项都留，
-// 375 下 7 项一行放不下就换行（.nav-primary 在 ≤1023 是 flex-wrap: wrap，顶栏跟着长高），
-// 项的数字在中文侧是 7、英文侧是 8，两者各由自己那条守卫钉死。
-const NAV_ITEM_COUNT = 7;
+// 引导入口 /start.html 不进导航：首页 h1 下那枚胶囊已经指向它，同一屏两个入口是冗余（英文侧两个入口
+// 同名同链接，胶囊还没有任何说明）。所以这里的断言反过来——导航里必须**没有** start.html，
+// 那条「更新日志在导航里」的断言仍在，start.html 只由下面的「首屏引导胶囊」守卫看着。
+const NAV_ITEM_COUNT = 6;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
 // 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；
 // 英文页首项走 UI_STRINGS.en.navTerms（一直是对的），不在本次守卫范围
@@ -446,23 +446,23 @@ for (const rel of navPages) {
   if (items !== NAV_ITEM_COUNT) { navBad++; problems.push('主导航项数应为 ' + NAV_ITEM_COUNT + '：' + rel + ' 是 ' + items); }
   const navAt = html.indexOf('<nav class="nav-primary"');
   const navEnd = navAt < 0 ? -1 : html.indexOf('</nav>', navAt);
-  // 引导入口守卫：中文导航里必须有指向 start.html 的那一项（英文侧由下面的英文导航落点守卫验
-  // en/start.html 是否存在）。中文首页 h1 下的胶囊早就指向它，顶栏此前却没有入口，
-  // 而英文侧正好相反——这条把「两种语言两处都有」钉死，缺一处就红。
-  if (navEnd > 0 && !/href="[^"]*start\.html"/.test(html.slice(navAt, navEnd))) {
-    navBad++; problems.push('主导航缺引导入口 start.html：' + rel);
+  // 去重守卫：导航里不许再出现引导入口。首页 h1 下的胶囊是全站唯一入口，导航项与它指向同一页、
+  // 在同一个屏上（英文侧连文案都一样），加回来就是退回这一版修掉的重复。
+  if (navEnd > 0 && /href="[^"]*start\.html"/.test(html.slice(navAt, navEnd))) {
+    navBad++; problems.push('主导航不该再有引导入口 start.html（首屏胶囊是唯一入口）：' + rel);
   }
-  // 更新日志守卫：两项都在导航里是这一版的决定，项数对（7）不等于项也对——少一项时数字仍可能是 7。
+  // 更新日志守卫：项数对（6）不等于项也对——少一项时数字仍可能是 6。
   if (navEnd > 0 && !/href="[^"]*changelog\.html"/.test(html.slice(navAt, navEnd))) {
     navBad++; problems.push('主导航缺「更新日志」changelog.html：' + rel);
-  }
-  // 引导入口进了主导航，start 页就得亮自己那一项：此前它落在兜底的 home 上，顶栏高亮的是「术语词典」。
-  if (rel === 'start.html' && !/class="nav-primary-item is-current"[^>]*href="[^"]*start\.html"/.test(html.slice(navAt, navEnd < 0 ? undefined : navEnd))) {
-    navBad++; problems.push('start.html 的顶栏没亮「从这里开始」那一项');
   }
   // 同理：更新日志页要亮「更新日志」，否则它点亮的是首项「术语词典」。
   if (rel === 'changelog.html' && !/class="nav-primary-item is-current"[^>]*href="[^"]*changelog\.html"/.test(html.slice(navAt, navEnd < 0 ? undefined : navEnd))) {
     navBad++; problems.push('changelog.html 的顶栏没亮「更新日志」那一项');
+  }
+  // start.html 不在导航里，顶栏就不该有哪一项是亮的：导航高亮兜底会落到首项「术语词典」上，
+  // 那会告诉读者「你站在词典首页」。（build.mjs 的 navKey 里仍留着 start → start，正是为了不亮任何一项。）
+  if (rel === 'start.html' && /class="nav-primary-item is-current"/.test(html.slice(navAt, navEnd < 0 ? undefined : navEnd))) {
+    navBad++; problems.push('start.html 不在主导航里，顶栏不该点亮任何一项');
   }
   const aAt = navAt < 0 ? -1 : html.indexOf('<a ', navAt);
   const aEnd = aAt < 0 ? -1 : html.indexOf('</a>', aAt);
@@ -473,7 +473,7 @@ for (const rel of navPages) {
   const label = strip(anchor);
   if (label !== NAV_TERMS) { navBad++; problems.push('导航首项文案不一致：' + rel + ' 是「' + label + '」，应为「' + NAV_TERMS + '」'); }
 }
-say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项 · 含 start.html 与 changelog.html' : navBad + ' 处不一致');
+say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项 · 含 changelog.html、不含 start.html' : navBad + ' 处不一致');
 
 // 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
@@ -481,8 +481,8 @@ say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 
 // C 档的散文页（start / about / support）一并纳入：它们的页脚同样列着英文落点，要一起验。
 // F 档补出的 motion / changelog 也纳入：这两页自己带着同一条导航，不列进来就是守卫的盲区。
 // E 档补出的 en/styles/ 从「只在页脚」升级成主导航项（排在动效之前，与中文「风格库 → 动效」同序），
-// 所以风格库索引与风格详情页也必须进这份清单：英文导航现在是 8 项，项数在这里一并钉死。
-const EN_NAV_ITEM_COUNT = 8;
+// 所以风格库索引与风格详情页也必须进这份清单：英文导航现在是 7 项（引导入口那一项已删），项数在这里一并钉死。
+const EN_NAV_ITEM_COUNT = 7;
 const EN_PAGES_DIR = path.join(ROOT, 'en');
 const enPages = [];
 if (fs.existsSync(EN_PAGES_DIR)) {
@@ -492,7 +492,7 @@ if (fs.existsSync(EN_PAGES_DIR)) {
   for (const d of fs.readdirSync(EN_PAGES_DIR)) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, d, 'index.html'))) enPages.push('en/' + d + '/index.html');
   }
-  // 风格详情页抽三条：52 页同一条渲染路径，带的是同一条 8 项导航
+  // 风格详情页抽三条：52 页同一条渲染路径，带的是同一条 7 项导航
   const sDir = path.join(EN_PAGES_DIR, 'styles');
   if (fs.existsSync(sDir)) for (const f of fs.readdirSync(sDir).filter((n) => n.endsWith('.html')).slice(0, 3)) enPages.push('en/styles/' + f);
   // 词条页抽三条即可：742 页同一条渲染路径
@@ -522,17 +522,20 @@ for (const rel of enPages) {
 say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项（每页 ' + EN_NAV_ITEM_COUNT + ' 项）全部指向存在的英文页' : enNavBad + ' 处问题');
 
 // 首屏引导守卫：两种语言各有一枚「从这里开始」胶囊（h1 与导语之下的 .home-start）。
-// 中文首页一直有，英文首页此前 h1 下直接就是「Frontend 206 terms」，同一个入口两种语言各只有一半；
-// 导航那一半由上面两条守卫看着（中文起 start.html、英文 en/start.html）。这里只看首屏这一半。
+// 导航里那一项已经删掉（同一屏两个入口是冗余），这枚胶囊因此是两种语言唯一的引导入口，守卫比之前更硬：
+// 落点要对，英文那枚还必须带一句说明——导航项删掉后只剩「Start here」三个字，读者看不出点进去是什么。
 let heroBad = 0;
 for (const [rel, href] of [['index.html', 'start.html'], [path.join('en', 'index.html'), 'en/start.html']]) {
   if (!fs.existsSync(path.join(ROOT, rel))) { heroBad++; problems.push('首屏引导：找不到 ' + rel); continue; }
   const html = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const hit = /<p class="home-start"><a class="home-start__link" href="([^"]*)"/.exec(html);
+  const hit = /<p class="home-start"><a class="home-start__link" href="([^"]*)">([\s\S]*?)<\/a><\/p>/.exec(html);
   if (!hit) { heroBad++; problems.push('首屏引导胶囊缺失：' + rel); continue; }
   if (!hit[1].endsWith(href)) { heroBad++; problems.push('首屏引导胶囊落点不对：' + rel + ' 是 ' + hit[1] + '，应为 ' + href); }
+  // 说明文案 = 粗体标题之后的部分（「<b>引导</b>：说明」/「<b>Start here</b>: description」）
+  const tail = strip(hit[2].replace(/<b>[\s\S]*?<\/b>/, '')).replace(/^[:：]\s*/, '').trim();
+  if (tail.length < 8) { heroBad++; problems.push('首屏引导胶囊只有标题、没有说明：' + rel); }
 }
-say('首屏引导胶囊', heroBad === 0 ? '中英首页各一枚，落点 start.html / en/start.html' : heroBad + ' 处问题');
+say('首屏引导胶囊', heroBad === 0 ? '中英首页各一枚（唯一入口），落点 start.html / en/start.html，都带说明' : heroBad + ' 处问题');
 
 // 「接着学」关系数守恒（中英必须一致）：中文词条页 #learn 是 3 条进阶 + 3 条相关 = 6 条关系，
 // 英文页此前只渲染一组 4 条，每个英文词条比中文少 2 条。现在两边同一形状（.learning-links 3 + .related-links 3），
@@ -633,6 +636,24 @@ if (css > 56 * 1024) problems.push('CSS 超过 56KB');
 if (js > 60 * 1024) problems.push('首屏 JS 超过 60KB');
 const idxSize = gz(path.join(ROOT, 'index.json'));
 say('搜索索引（gzip）', (idxSize / 1024).toFixed(1) + ' KB');
+// 英文搜索索引（en/index.json）：英文页自己那份，带英文一句话定义，中文 index.json 不被它拖大。
+// 与中文索引同一个预算 60KB —— 它不是首屏那一份，但也是要下载的一份，不能悄悄长成第二个大包。
+const enIdxPath = path.join(ROOT, 'en', 'index.json');
+if (fs.existsSync(enIdxPath)) {
+  const enIdxSize = gz(enIdxPath);
+  say('英文搜索索引（gzip）', (enIdxSize / 1024).toFixed(1) + ' KB');
+  if (enIdxSize > 60 * 1024) problems.push('英文搜索索引超过 60KB：' + (enIdxSize / 1024).toFixed(1) + ' KB');
+  // 形状守卫：英文页拿 d 渲染结果卡第三行，缺 d 就是回到两行的老问题
+  let enIdxBad = 0;
+  try {
+    const list = JSON.parse(fs.readFileSync(enIdxPath, 'utf8'));
+    if (!Array.isArray(list) || !list.length) { enIdxBad++; problems.push('en/index.json 应为非空数组'); }
+    else for (const it of list) {
+      if (!it || !it.s || !it.e || !it.d) { enIdxBad++; problems.push('en/index.json 条目缺少 s/e/d：' + JSON.stringify(it).slice(0, 60)); break; }
+    }
+  } catch (e) { enIdxBad++; problems.push('en/index.json 不是合法 JSON（' + e.message + '）'); }
+  say('英文搜索索引条目', enIdxBad === 0 ? 's/e/d 齐全' : enIdxBad + ' 处问题');
+}
 
 if (problems.length) {
   console.log('');

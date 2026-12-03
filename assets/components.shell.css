@@ -1844,22 +1844,23 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
 
   html[data-page="home"] .search-box input{ font-size: 16px; }
 
-  /* 主导航换行（中英共用）：这一档 13px 下纯文字中文 7 项要 412px、英文 8 项要 366px，而 375 的可用宽
-     只有 343px——把 padding 与 gap 收到 0 也放不下，所以窄屏允许换行（宽到一行放得下就自然不换），
-     并把顶栏第二行改成自适应高度；min-height 108px 让「排得下」的宽度下高度与原来一个像素都不差。
+  /* 主导航换行（仅英文）：这一档 13px 下纯文字英文 7 项要 366px，375 的可用宽只有 343px——把 padding
+     与 gap 收到 0 也放不下，所以英文窄屏允许换行（宽到一行放得下就自然不换），并把顶栏第二行改成
+     自适应高度；min-height 108px 让「排得下」的宽度下高度与原来一个像素都不差。
+     中文 6 项在 ≤480 那套度量下实测 333px ≤ 343px，排得下就不换行，顶栏回到 .nav 自己的定高 108px。
      .nav 的定高在 home / term 两条分支上各有特异性更高的声明（上面 1880、1516 两处），通用 .nav 盖不住，
      所以三份都要写；.nav-primary 只在通用这条上写就够（home/term 两处没设 flex-wrap）。 */
-  html[lang] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
+  html[lang="en"] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
 
-  html[lang][data-page="home"] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
+  html[lang="en"][data-page="home"] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
 
-  html[lang][data-page="term"] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
+  html[lang="en"][data-page="term"] .nav{ grid-template-rows: 40px auto; height: auto; min-height: 108px; }
 
-  html[lang] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }
+  html[lang="en"] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }
 
-  html[lang][data-page="home"] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }
+  html[lang="en"][data-page="home"] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }
 
-  html[lang][data-page="term"] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }}
+  html[lang="en"][data-page="term"] .nav-primary{ flex-wrap: wrap; row-gap: 2px; }}
 
 /* 1024–1500（桌面档）：英文 8 项在这一档排不进一行——14px 时纯文字就要 366px，加上 logo、搜索框与
    语言/主题控件，1024 实测内容 1142px > 1024px，而且 flex 会把项压成两行字（60px 顶栏里竖着叠两行标签）。
@@ -1868,10 +1869,10 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
    上沿抬到 1500 而不是 1440：14px 的英文 8 项实测需要 737.5px，1441 只有 726.6px（差 11px，「All terms
    Frontend」「Start here」折成 57.5px），要宽到 1452 才装得下——1440/1441 这对断点缝正好落在装不下的宽度上。
    1441–1500 沿用这套 13px 度量（实测 560.9px），1501 起回到 14px（实测 737.5px ≤ 786.6px）。
-   中文 7 项不匹配 [lang="en"]，本档项度量对它一像素不动：它的病不在度量，而在没 nowrap + 搜索框抢位——
+   中文 6 项不匹配 [lang="en"]，本档项度量对它一像素不动：它的病不在度量，而在没 nowrap + 搜索框抢位——
    1024 实测 .nav-primary 被挤到 397px 而自然宽度需要 471px（差 74px），所以只补 nowrap，并把搜索框从
    min(360px,30vw) 收到 clamp 的 200px 补这 74px。clamp 上沿 360px 到 1260 才咬合，1366/1440 搜索框
-   仍是 360px，顶栏其余度量逐像素不变。 */
+   仍是 360px，顶栏其余度量逐像素不变。分类徽标在这一档中英都照留（1024 中文 6 项 + 徽标实测排得下）。 */
 @media (min-width: 1024px) and (max-width: 1500px){
   html[lang="en"] .nav-primary{ gap: 2px; }
 
@@ -1883,12 +1884,10 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
   /* [lang="en"] → [lang]：搜索框收窄中英共用，否则中文 6 项要的 471px 没有地方站 */
   html[lang] .nav-search{ flex: 0 1 auto; width: clamp(200px, calc(100vw - 900px), 360px); }}
 
-/* ≤480（375 这一档）：主导航 7 项后，分类页首项的分类徽标 + 项间距把自然宽度推到 343px 之外
-   （6 项时实测 406px，7 项再多一项）。横滚能藏住但并不等于排得下。这里去掉项间距、窄屏不挂分类徽标
-   （页面 h1 与面包屑已经写着分类），字号与 36px 触摸高度都不动。
-   两侧内边距回到 7px：上一版为了把 6 项压进 343px 收窄到 6px，如今 7 项改走换行（≤1023 的 flex-wrap:
-   wrap），一行放不下是本档的正常形态，两侧不必再让位——7px 下 375 实测两行 266.5/145.9px，都不超 343px。
-   这几档都是 ≤480 才生效，481px 起仍是 8px。 */
+/* ≤480（375 这一档）：主导航 6 项时，分类页首项的分类徽标 + 项间距会把自然宽度推到 343px 之外，
+   横滚能藏住但并不等于排得下。这里去掉项间距、窄屏不挂分类徽标（页面 h1 与面包屑已经写着分类），
+   字号与 36px 触摸高度都不动。两侧内边距 7px：7px + 0 gap + 无徽标下 375 实测 333px ≤ 343px，
+   中英两门语言各自都排得下（英文那套 13px/2px 不变，只是 ≤1023 允许换行）。 */
 @media (max-width: 480px){
   .nav-primary{ gap: 0; }
 
@@ -1902,11 +1901,11 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
 
   html[data-page="term"] .nav-primary-item{ padding-inline: 7px; }}
 
-/* ≤520：两门语言的主导航在这一档都会换行（英文一行要 490px，中文 7 项要 424px，可用宽是「视口 − 32px」），
-   顶栏由 108px 长到 140px 上下，≤1023 那套 88–116px 的锚点偏移就盖不住标题了——跟着抬到 150px。
-   中英共用一条：两者的换行阈值（约 520 / 445）都落在这一档里。 */
+/* ≤520：英文主导航在这里开始换行（一行要 490px，可用宽是「视口 − 32px」），顶栏由 108px 长到 140px
+   上下，≤1023 那套 88–116px 的锚点偏移就盖不住标题了——跟着抬到 150px。
+   中文 6 项在 375 也不换行、顶栏仍是 108px，落回上面 ≤1023 那条 116px，本档只管英文。 */
 @media (max-width: 520px){
-  html[lang] :is(.detail-body section[id], .detail-body .flow-details[id], .about__sec,
+  html[lang="en"] :is(.detail-body section[id], .detail-body .flow-details[id], .about__sec,
     .start .start-route, .support .support__sec, .log__month){ scroll-margin-top: 150px; }}
 
 /* 窄屏导航折行后菜单靠左，面板改为左对齐展开，避免跑到视口外 */
