@@ -16,13 +16,54 @@ const onEsc = (fn) => {
   }
 };
 
-function toast(msg) {
+/* 全站唯一的反馈气泡，同时是全站反馈的读屏播报区：role=status 等价于 aria-live=polite，
+   复制成功/失败、收藏/取消收藏都从这一处播报，不再新造第二个 live 区域
+   （页面里那 9 个 aria-live 在每节末尾的 .cat-status 上，管的是卡片加载，不是点击反馈）。
+   传 href 时气泡本身是个链接（「已收藏 · 去收藏页」点得动），标签名随形态切换。 */
+/* 卡片入场动画：走 CSS 类 .card-in（120ms 淡入），逐张写 animation-delay 做 stagger。
+   不用 WAAPI 是有意的——animationName / animation-delay 都要能被直接读出来，
+   减少动效时由 CSS 媒体查询整段关掉，退化成直接出现。 */
+const PLAY_GAP = 24;
+const addIn = (nodes, gap) => {
+  nodes.forEach((el, i) => {
+    if (gap) el.style.animationDelay = Math.min(i, 12) * gap + 'ms';
+    el.classList.add('card-in');
+  });
+};
+/* 已经存在的卡片要重放：先摘类、强制一次重排、再挂回去（筛选后整批淡入用这条） */
+const replayIn = (nodes) => {
+  if (!nodes.length) return;
+  nodes.forEach((el) => el.classList.remove('card-in'));
+  void document.body.offsetWidth;
+  addIn(nodes, 0);
+};
+
+function toast(msg, href, ms) {
   let el = document.querySelector('.toast');
-  if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  if (el && Boolean(href) !== (el.tagName === 'A')) { el.remove(); el = null; }
+  if (!el) {
+    el = document.createElement(href ? 'a' : 'div');
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    if (href) el.style.textDecoration = 'none';
+    document.body.appendChild(el);
+  }
+  if (href) el.setAttribute('href', href);
   el.textContent = msg;
   el.classList.add('is-on');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('is-on'), 1500);
+  toast._t = setTimeout(() => el.classList.remove('is-on'), ms || 1500);
+}
+
+/* 动效页的堆叠提示：每条一个节点，旧的不被新的一条顶掉（与下面的全站单条 toast 分开） */
+function toastStack(msg) {
+  const toaster = document.querySelector('[data-toaster]');
+  if (!toaster) return;
+  const el = document.createElement('div');
+  el.className = 'md-toast';
+  el.textContent = msg;
+  toaster.appendChild(el);
+  setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 200); }, 2000);
 }
 
 async function copyText(text) {
@@ -45,6 +86,31 @@ async function copyText(text) {
   } catch (e) { return false; }
 }
 
+/* 复制按钮的「已复制 ✓」态：只换文字标签，图标留着；1.2s 后复原成原始文案。
+   html[data-page="term"] .agent-prompt-copy-btn.is-copied 已有绿色态，可以直接复用。 */
+function flashCopied(btn, label, ms) {
+  const target = btn.querySelector('.detail-copy-label') || btn.querySelector('span:last-of-type') || btn;
+  if (!btn.dataset.copyLabel) btn.dataset.copyLabel = target.textContent;
+  target.textContent = label;
+  btn.classList.add('is-copied');
+  clearTimeout(btn._copyT);
+  btn._copyT = setTimeout(() => {
+    target.textContent = btn.dataset.copyLabel;
+    btn.classList.remove('is-copied');
+  }, ms || 1200);
+}
+
+/* 剪贴板被拒时把正文选中，让「请手动选择」离 Ctrl+C 只差一次按键 */
+function selectContents(el) {
+  try {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } catch (e) {}
+}
+
 function initCopy() {
   document.querySelectorAll('[data-copy]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -52,13 +118,15 @@ function initCopy() {
       const src = document.querySelector('[data-copy-src="' + key + '"]');
       if (!src) return;
       const text = src.textContent.trim();
-      if (!text) { toast('这段提示词是空的'); return; }
-      const ok = await copyText(text);
-      if (!ok) { toast('浏览器拒绝写入剪贴板，请手动选中复制'); return; }
-      btn.textContent = '已复制';
-      btn.classList.add('is-copied');
-      toast('已复制 ' + text.length + ' 字');
-      setTimeout(() => { btn.textContent = '复制'; btn.classList.remove('is-copied'); }, 1500);
+      const en = isEnPage();
+      if (!text) { toast(en ? 'This prompt is empty' : '这段提示词是空的', '', 1200); return; }
+      if (!(await copyText(text))) {
+        selectContents(src);
+        toast(en ? 'Copy failed — select the text and copy it' : '复制失败，请手动选择', '', 1600);
+        return;
+      }
+      flashCopied(btn, en ? 'Copied ✓' : '已复制 ✓');
+      toast(en ? 'Copied ' + text.length + ' characters' : '已复制 ' + text.length + ' 字', '', 1200);
     });
   });
 }
@@ -68,6 +136,24 @@ const KEY_FAV = 'vd:fav';
 const KEY_READ = 'vd:read';
 const readSet = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || '[]')); } catch (e) { return new Set(); } };
 const writeSet = (k, s) => { try { localStorage.setItem(k, JSON.stringify([...s].slice(0, 200))); } catch (e) {} };
+
+/* 导航「收藏」上的计数徽标：读的就是同一个 vd:fav，数量为 0 时连节点都不留（不留空壳）。
+   属性叫 data-fav-badge 而不是 data-fav-count：收藏页模板已经用 data-fav-count="term|style|fx" 表示各段计数，不能撞名。
+   中英两站的导航项都以 favorites.html 结尾，一个选择器覆盖 742×2 个词条页与目录页。 */
+function syncFavBadge() {
+  const link = document.querySelector('.nav-primary a[href$="favorites.html"]');
+  if (!link) return;
+  const n = readSet(KEY_FAV).size;
+  let badge = link.querySelector('[data-fav-badge]');
+  if (!n) { if (badge) badge.remove(); return; }
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'nav-fav-count';
+    badge.setAttribute('data-fav-badge', '');
+    link.appendChild(badge);
+  }
+  badge.textContent = String(n);
+}
 
 function markRead(slug) {
   if (!slug) return;
@@ -121,9 +207,93 @@ function mkSearchRow(t, base) {
   return li;
 }
 
+/* 编辑距离：只为「你打的字跟哪个词长得像」服务，两个词都很短，朴素实现够用，不引库 */
+function editDistance(a, b) {
+  const m = a.length, n = b.length;
+  if (!m || !n) return Math.max(m, n);
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[n];
+}
+
+/* 「猜你在找」：零命中时给三条最接近的词条。三档相似度取最好的一档——
+   完全相等 0 < 互为子串 1 < 1 + 编辑距离/较长词长；中文名、英文名、别名都参与，
+   1.75 以上算「不像」直接不给，宁可少给也不给错。 */
+function nearMisses(index, query, limit) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q || !Array.isArray(index)) return [];
+  // 拼写宽容度按语言分开：中文一个字就是一个词，差两三个字仍然意思相近；
+  // 英文差一个字母就是另一个词，只收真正的拼写错误（<=2 个编辑）。
+  const loose = /[\u3400-\u9fff]/.test(q) ? 0.7 : 0.25;
+  const out = [];
+  index.forEach((t) => {
+    let best = Infinity;
+    [t.z, t.e].concat(t.a || []).forEach((key) => {
+      const k = String(key || '').toLowerCase();
+      if (!k || best === 0) return;
+      if (k === q) best = 0;
+      else if (best > 1 && (k.includes(q) || q.includes(k))) best = 1;
+      else if (best > 1) {
+        const d = editDistance(k, q);
+        const len = Math.max(k.length, q.length);
+        if (d <= 2 || d / len <= loose) best = Math.min(best, 1 + d / len);
+      }
+    });
+    if (best < 1.75) out.push({ t, s: best });
+  });
+  out.sort((x, y) => x.s - y.s || String(x.t.z).localeCompare(String(y.t.z)));
+  return out.slice(0, limit).map((x) => x.t);
+}
+
+/* 零命中兜底：骨架由模板渲染（<div data-search-empty hidden> 里 p>q + ul[data-search-sug] + 浏览全部链接），
+   这里只负责填 <q> 与三条「猜你在找」，再切 hidden；有结果时收起并清空。
+   容器不存在（模板侧还没落地）就整段静默跳过，不报错也不造第二个兜底。 */
+function renderSearchEmpty(query, hide) {
+  const box = document.querySelector('[data-search-empty]');
+  if (!box) return;
+  const list = box.querySelector('[data-search-sug]');
+  if (hide) {
+    box.hidden = true;
+    if (list) list.textContent = '';
+    return;
+  }
+  const en = isEnPage();
+  const q = box.querySelector('q');
+  if (q) q.textContent = String(query || '');
+  const hits = nearMisses(searchIndex, query, 3);
+  if (list) {
+    list.textContent = '';
+    const base = basePath();
+    hits.forEach((t) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = base + (en ? 'en/t/' : 't/') + t.s + '.html';
+      a.textContent = en ? (t.e || t.z) : t.z;
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    const cap = box.querySelector('[data-sug-label]');
+    if (hits.length && !cap) {
+      const label = document.createElement('p');
+      label.setAttribute('data-sug-label', '');
+      label.textContent = en ? 'Closest matches:' : '猜你在找：';
+      list.parentNode.insertBefore(label, list);
+    } else if (!hits.length && cap) cap.remove();
+  }
+  box.hidden = false;
+}
+
 function renderResults(listEl, hintEl, items, query) {
   const en = isEnPage();
   listEl.textContent = '';
+  // 有结果就收起零命中兜底，零命中才填它（hide 传的是「有没有结果」）
+  renderSearchEmpty(query, items.length > 0);
   if (!query) { hintEl.textContent = en ? 'Type to see results' : '输入后显示结果'; return; }
   if (!items.length) { hintEl.textContent = en ? 'No term matches “' + query + '”' : '没有匹配「' + query + '」的词条'; return; }
   hintEl.textContent = en ? items.length + (items.length === 1 ? ' result' : ' results') : '找到 ' + items.length + ' 条';
@@ -269,27 +439,25 @@ function initSearch() {
   const listEl = document.getElementById('searchResults');
   const hintEl = document.getElementById('searchHint');
   const loadFail = () => (isEnPage() ? 'Search index failed to load. Open the site through a local server.' : '搜索索引加载失败，请检查是否通过本地服务器打开');
-  // ⑲ ?q= 深链：URL 带 q 时填入并立即渲染一次
+  if (!input || !listEl || !hintEl) return;
+  let timer = 0;
+  const run = async (q) => {
+    try {
+      const idx = await loadIndex();
+      renderResults(listEl, hintEl, filter(idx, q), q);
+    } catch (e) { hintEl.textContent = loadFail(); }
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => run(input.value), 120);
+  });
+  input.focus();
+  // ⑲ ?q= 深链：中英两边同一套——先回填输入框，再就地触发一次联想，
+  // 渲染走与手动输入完全相同的一条 debounce 路径（以前是两条分头写的）
   const qParam = urlParam('q');
-  if (input && qParam) input.value = qParam;
-  if (input && listEl && hintEl) {
-    let timer = 0;
-    input.addEventListener('input', () => {
-      clearTimeout(timer);
-      timer = setTimeout(async () => {
-        try {
-          const idx = await loadIndex();
-          renderResults(listEl, hintEl, filter(idx, input.value), input.value);
-        } catch (e) { hintEl.textContent = loadFail(); }
-      }, 120);
-    });
-    input.focus();
-  }
-  // ⑲ 深链 q 参数：填入后立即按现有渲染函数出结果
-  if (input && listEl && hintEl && qParam) {
-    loadIndex().then((idx) => {
-      renderResults(listEl, hintEl, filter(idx, qParam), qParam);
-    }).catch(() => { hintEl.textContent = loadFail(); });
+  if (qParam) {
+    input.value = qParam;
+    input.dispatchEvent(new Event('input'));
   }
 }
 
@@ -320,7 +488,8 @@ function removeFav(key, card) {
   writeSet(KEY_FAV, favs);
   if (card && card.parentNode) card.parentNode.removeChild(card);
   syncFavSections();
-  toast(isEnPage() ? 'Removed' : '已取消收藏');
+  syncFavBadge();
+  toast(isEnPage() ? 'Removed' : '已取消收藏', '', 1200);
 }
 
 /* 段标题「词条 N / 风格 N / 动效 N」、侧栏与胶囊上的分组计数、空态：计数只认网格里真实存在的卡片数。
@@ -710,8 +879,14 @@ function initEnTermCopy() {
   if (!btn || !isEnPage()) return;
   btn.addEventListener('click', async () => {
     const md = enTermMarkdown();
-    const ok = md ? await copyText(md) : false;
-    toast(ok ? 'Copied as Markdown' : 'Copy failed — select the text and copy it manually');
+    if (!md) { toast('Nothing to copy on this page', '', 1200); return; }
+    if (!(await copyText(md))) {
+      selectContents(document.querySelector('.detail-body') || btn);
+      toast('Copy failed — select the text and copy it', '', 1600);
+      return;
+    }
+    flashCopied(btn, 'Copied ✓');
+    toast('Copied as Markdown', '', 1200);
   });
 }
 
@@ -733,21 +908,8 @@ function initToTop() {
 
 /* ㉑ 第三波：24 个新增动效演示的交互绑定 */
 function initMotionNew() {
-  document.querySelectorAll('[data-ripple]').forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => {
-      const r = btn.getBoundingClientRect();
-      const el = document.createElement('span');
-      el.className = 'rp';
-      const size = Math.max(r.width, r.height);
-      el.style.width = el.style.height = size + 'px';
-      el.style.left = (e.clientX - r.left - size / 2) + 'px';
-      el.style.top = (e.clientY - r.top - size / 2) + 'px';
-      btn.appendChild(el);
-      setTimeout(() => el.remove(), 500);
-    });
-  });
   document.querySelectorAll('[data-toast-trigger]').forEach((btn) => {
-    btn.addEventListener('click', () => toast('这是一条堆叠提示 ' + (document.querySelectorAll('[data-toaster] > *').length + 1)));
+    btn.addEventListener('click', () => toastStack('这是一条堆叠提示 ' + (document.querySelectorAll('[data-toaster] > *').length + 1)));
   });
   const stickies = document.querySelectorAll('[data-sticky-head]');
   stickies.forEach((head) => {
@@ -791,7 +953,10 @@ function initMotionNew() {
     window.addEventListener('scroll', () => {
       const r = el.getBoundingClientRect();
       if (r.bottom < 0 || r.top > innerHeight) return;
-      el.style.transform = 'translateY(' + ((r.top - innerHeight / 2) * -0.06).toFixed(1) + 'px)';
+      const y = (r.top - innerHeight / 2) * -0.06;
+      el.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+      // 前景（标题与副标题）反向挪 0.7 倍：同一屏里背景与前景速度不同，才有纵深
+      el.style.setProperty('--py', y.toFixed(1) + 'px');
     }, { passive: true });
   });
   document.querySelectorAll('[data-loupe]').forEach((box) => {
@@ -800,10 +965,6 @@ function initMotionNew() {
       box.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
       box.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
     });
-  });
-  document.querySelectorAll('[data-swipe-item]').forEach((item) => {
-    const del = item.querySelector('[data-swipe-del]');
-    if (del) del.addEventListener('click', () => { item.classList.add('is-out'); setTimeout(() => item.remove(), 260); });
   });
   document.querySelectorAll('[data-longpress]').forEach((btn) => {
     let timer = 0;
@@ -815,7 +976,7 @@ function initMotionNew() {
   document.querySelectorAll('[data-shake-input]').forEach((input) => {
     const msg = input.parentElement.querySelector('[data-shake-msg]');
     input.addEventListener('input', () => {
-      const bad = !/^1[3-9]d{9}$/.test(input.value.trim());
+      const bad = !/^1[3-9]\d{9}$/.test(input.value.trim());
       input.classList.toggle('is-bad', bad);
       if (msg) msg.classList.toggle('is-on', bad);
     });
@@ -834,10 +995,36 @@ function initMotionNew() {
     const wrap = btn.parentElement;
     const mask = wrap.querySelector('[data-drawer2-mask]');
     const panel = wrap.querySelector('[data-drawer2-panel]');
-    const close = () => { mask.hidden = true; panel.hidden = true; };
-    btn.addEventListener('click', () => { mask.hidden = false; panel.hidden = false; });
+    let drag = null;
+    const close = () => {
+      mask.hidden = true;
+      panel.hidden = true;
+      panel.style.transform = '';
+      panel.style.transition = '';
+    };
+    btn.addEventListener('click', () => { mask.hidden = false; panel.hidden = false; panel.style.transform = ''; });
     mask.addEventListener('click', close);
     wrap.querySelector('[data-drawer2-close]').addEventListener('click', close);
+    // 按住面板向右拖可关：跟手位移，拖过面板一半宽（最多 80px）就关，否则弹回原位
+    panel.addEventListener('pointerdown', (e) => {
+      drag = { id: e.pointerId, x: e.clientX, dx: 0 };
+      panel.setPointerCapture(e.pointerId);
+      panel.style.transition = 'none';
+    });
+    panel.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dx = Math.max(0, e.clientX - drag.x);
+      panel.style.transform = 'translate3d(' + drag.dx + 'px,0,0)';
+    });
+    const end = (e) => {
+      if (!drag || (e.pointerId && e.pointerId !== drag.id)) return;
+      const far = drag.dx > Math.min(panel.offsetWidth * 0.5, 80);
+      drag = null;
+      panel.style.transition = '';
+      if (far) close(); else panel.style.transform = '';
+    };
+    panel.addEventListener('pointerup', end);
+    panel.addEventListener('pointercancel', end);
     onEsc(() => { if (!panel.hidden) close(); });
   });
 }
@@ -846,13 +1033,17 @@ function initMotionNew() {
 function initMotionGroup0() {
 // 下拉菜单
   document.querySelectorAll('[data-dd-toggle]').forEach((btn) => {
+    const dd = btn.parentElement;
     const list = btn.parentElement.querySelector('[data-dd-list]');
+    const close = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
     btn.addEventListener('click', () => {
       const open = list.hidden;
       list.hidden = !open;
       btn.setAttribute('aria-expanded', String(open));
     });
-    onEsc(() => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); });
+    // 点外面收起：挂在 document 上，点击点落在 .md-dd 之外才算外面
+    document.addEventListener('click', (e) => { if (!dd.contains(e.target)) close(); });
+    onEsc(close);
   });
 }
 
@@ -879,6 +1070,9 @@ function initMotionDemos() {// 磁吸按钮
   });
 
   initMotionNew();
+  initCarousel();
+  initMotionTabs();
+  initSwipeRows();
   initMotionGroup0();
   initMotionGroup1();
   initMotionGroup2();
@@ -1028,6 +1222,135 @@ function initMotionGroup5() {
     });
   });
 
+}
+
+/* 轮播：左右按钮、左右方向键、按住拖动三种操作；位移只写 transform，不触发重排。
+   两端不循环（首/尾页按钮置 disabled）——拖出边界按 0.35 阻尼回弹，松手吸附到最近一页。
+   prefers-reduced-motion 下过渡由全局规则关掉，这里也直接跳位。 */
+function initCarousel() {
+  document.querySelectorAll('.md-carousel').forEach((box) => {
+    const track = box.querySelector('[data-carousel-track]');
+    if (!track) return;
+    const prev = box.querySelector('[data-carousel-prev]');
+    const next = box.querySelector('[data-carousel-next]');
+    const last = track.children.length - 1;
+    if (last < 1) return;
+    let i = 0;
+    let drag = null;
+    let pageW = 1;
+    const width = () => (pageW = box.clientWidth || 1);
+    const place = (px, animate) => {
+      track.style.transition = animate && !prefersReduce() ? '' : 'none';
+      track.style.transform = 'translate3d(' + px + 'px,0,0)';
+    };
+    const paint = (animate) => {
+      place(-i * width(), animate !== false);
+      if (prev) prev.disabled = i <= 0;
+      if (next) next.disabled = i >= last;
+    };
+    const go = (n) => { i = Math.min(last, Math.max(0, n)); paint(true); };
+    if (prev) prev.addEventListener('click', () => go(i - 1));
+    if (next) next.addEventListener('click', () => go(i + 1));
+    // 焦点在 ← / → 按钮上时按键会冒泡到这里
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(i - 1);
+      else if (e.key === 'ArrowRight') go(i + 1);
+    });
+    track.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, dx: 0, w: width(), base: -i * pageW };
+      track.setPointerCapture(e.pointerId);
+      place(drag.base, false);
+    });
+    track.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const min = -last * drag.w;
+      let px = drag.base + (e.clientX - drag.x);
+      if (px > 0) px *= 0.35;                                  // 左端越界：阻尼
+      else if (px < min) px = min + (px - min) * 0.35;          // 右端越界：阻尼
+      drag.dx = px - drag.base;
+      place(px, false);
+    });
+    const end = (e) => {
+      if (!drag || (e.pointerId && e.pointerId !== drag.id)) return;
+      const far = Math.abs(drag.dx) > Math.min(drag.w * 0.15, 60);
+      const step = drag.dx < 0 ? 1 : -1;
+      drag = null;
+      if (far) go(i + step); else paint(true);
+    };
+    track.addEventListener('pointerup', end);
+    track.addEventListener('pointercancel', end);
+    window.addEventListener('resize', () => paint(false));
+    paint(false);
+  });
+}
+
+/* 标签切换：点哪个就把面板文案换成它 data-tab-text 上的那句（文案在 build 期按语种写好），
+   面板重挂一次淡入动画，当前标签 aria-selected=true。 */
+function initMotionTabs() {
+  document.querySelectorAll('.md-tabs').forEach((box) => {
+    const btns = [...box.querySelectorAll('[data-tab]')];
+    const panel = box.querySelector('[data-tab-panel]');
+    if (!btns.length || !panel) return;
+    const pick = (btn) => {
+      btns.forEach((b) => {
+        b.classList.toggle('is-on', b === btn);
+        b.setAttribute('aria-selected', String(b === btn));
+      });
+      panel.textContent = btn.getAttribute('data-tab-text') || panel.textContent;
+      panel.style.animation = 'none';
+      void panel.offsetWidth;
+      panel.style.animation = '';
+    };
+    btns.forEach((b) => b.addEventListener('click', () => pick(b)));
+  });
+}
+
+/* 列表删除：按住向左拖，span 跟手位移露出删除按钮；松手按 40% 阈值吸附，越界按 0.3 阻尼回弹。
+   只改 span 的 transform（按钮固定在最右侧，关着时被 span 整片盖住），所以不触发重排。
+   键盘用户 Tab 到删除按钮时自动展开，不必先学会拖。 */
+function initSwipeRows() {
+  document.querySelectorAll('[data-swipe-item]').forEach((item) => {
+    const del = item.querySelector('[data-swipe-del]');
+    const body = item.querySelector('span');
+    if (!del || !body) return;
+    let open = false;
+    let drag = null;
+    const limit = () => Math.min(del.offsetWidth + 4, item.clientWidth * 0.6);
+    const place = (px, animate) => {
+      body.style.transition = animate && !prefersReduce() ? '' : 'none';
+      body.style.transform = 'translate3d(' + px + 'px,0,0)';
+    };
+    const set = (next, animate) => { open = next; place(next ? -limit() : 0, animate); };
+    item.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('[data-swipe-del]')) return;
+      drag = { id: e.pointerId, x: e.clientX, dx: 0, w: limit(), base: open ? -limit() : 0 };
+      item.setPointerCapture(e.pointerId);
+      place(drag.base, false);
+    });
+    item.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      let px = drag.base + (e.clientX - drag.x);
+      if (px > 0) px *= 0.3;                                      // 右端越界：阻尼
+      else if (px < -drag.w) px = -drag.w + (px + drag.w) * 0.3;   // 左端越界：阻尼
+      drag.dx = px - drag.base;
+      place(px, false);
+    });
+    const end = (e) => {
+      if (!drag || (e.pointerId && e.pointerId !== drag.id)) return;
+      const reach = drag.w * 0.4;
+      const next = open ? drag.dx > -reach : drag.dx < -reach;
+      drag = null;
+      set(next, true);
+    };
+    item.addEventListener('pointerup', end);
+    item.addEventListener('pointercancel', end);
+    del.addEventListener('focus', () => set(true, true));
+    del.addEventListener('click', () => {
+      item.classList.add('is-out');
+      setTimeout(() => item.remove(), 260);
+    });
+  });
 }
 
 function initMotionGroup6() {
@@ -1191,11 +1514,20 @@ function bindCardFav(root) {
       if (favs.has(slug)) favs.delete(slug); else favs.add(slug);
       writeSet(KEY_FAV, favs);
       paint(btn);
-      if (en) toast(favs.has(slug) ? 'Saved' : 'Removed');
+      syncFavBadge();
+      const on = favs.has(slug);
+      // 收藏要给出「下一步」：气泡本身链到收藏页，键盘与读屏都能顺着点过去
+      toast(on ? (en ? 'Saved · view saved' : '已收藏 · 去收藏页') : (en ? 'Removed' : '已取消收藏'),
+        on ? basePath() + (en ? 'en/favorites.html' : 'favorites.html') : '', 1200);
     });
   });
 }
-function initCardFav() { bindCardFav(document); }
+function initCardFav() {
+  bindCardFav(document);
+  syncFavBadge();
+  // 词条页的星标由词条页内联脚本处理（存储与它自己的 toast 都在那边），这里只把导航计数补上
+  delegate(document, 'click', '[data-fav-term]', syncFavBadge);
+}
 
 /* 词条页页内目录：scroll 节流（rAF）标记当前区块，aria-current="true" 只在一处 */
 function initToc() {
@@ -1245,6 +1577,8 @@ const L10N = isEnPage() ? {
   added: (n) => 'Loaded ' + n + ' more — keep scrolling for the rest',
   done: (n) => 'All ' + n + ' terms loaded',
   fail: 'Load failed, scroll down to retry',
+  progress: (n, total) => 'Loaded ' + n + ' / ' + total,
+  moreAll: 'Load the rest',
 } : {
   hits: (n) => '命中 ' + n + ' 条',
   letterAll: '全部',
@@ -1252,6 +1586,8 @@ const L10N = isEnPage() ? {
   added: (n) => '已补入 ' + n + ' 条，继续向下滚动加载剩余内容',
   done: (n) => '全部 ' + n + ' 条已加载完成',
   fail: '加载失败，向下滚动可重试',
+  progress: (n, total) => '已加载 ' + n + ' / ' + total,
+  moreAll: '加载剩余全部',
 };
 
 async function ensureNavIndex(base) {
@@ -1283,36 +1619,49 @@ function hideNavSuggest(input, list) {
   navActive = -1;
 }
 
+/* 联想下拉的一行：主标签 + 副标签，data-href 供回车与点击跳转（bindNavSearch 已经认它）。
+   英文页：链接落到 en/t/，英文名占主位、中文名降为副标签。 */
+function mkSuggestItem(href, main, alt) {
+  const li = document.createElement('li');
+  li.className = 'suggest__item';
+  li.setAttribute('role', 'option');
+  li.dataset.href = href;
+  const head = document.createElement('span');
+  head.className = 'suggest__zh';
+  head.textContent = main;
+  li.appendChild(head);
+  if (alt) {
+    const sub2 = document.createElement('span');
+    sub2.className = 'suggest__en';
+    sub2.textContent = alt;
+    li.appendChild(sub2);
+  }
+  return li;
+}
+
 function renderNavSuggest(input, list, base, items, keyword) {
+  const en = isEnPage();
+  const termHref = (slug) => base + (en ? 'en/t/' : 't/') + slug + '.html';
   list.innerHTML = '';
+  const show = () => { list.hidden = false; input.setAttribute('aria-expanded', 'true'); };
   if (!items.length) {
     const li = document.createElement('li');
     li.className = 'suggest__empty';
-    li.textContent = isEnPage() ? 'No term matches “' + keyword + '”' : '没有匹配「' + keyword + '」的词条';
+    li.textContent = en ? 'No term matches “' + keyword + '”' : '没有匹配「' + keyword + '」的词条';
     list.appendChild(li);
-    list.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
+    // 零命中也不是死路：三条最接近的词条 + 一条「浏览全部」，都能点、都能回车
+    nearMisses(navIndexCache, keyword, 3).forEach((item) => {
+      list.appendChild(mkSuggestItem(termHref(item.s), en ? item.e : item.z, en ? item.z : item.e));
+    });
+    list.appendChild(mkSuggestItem(base + (en ? 'en/all.html' : 'all.html'),
+      (en ? 'Browse all ' : '浏览全部 ') + navIndexCache.length + (en ? ' terms' : ' 条'), ''));
+    show();
     return;
   }
-  const en = isEnPage();
   items.forEach((item) => {
-    const li = document.createElement('li');
-    li.className = 'suggest__item';
-    li.setAttribute('role', 'option');
-    // 英文页：链接落到 en/t/，英文名占主位、中文名降为副标签（此前英文页返回中文主标签 + 中文页链接）
-    li.dataset.href = en ? base + 'en/t/' + item.s + '.html' : base + 't/' + item.s + '.html';
-    const zh = document.createElement('span');
-    zh.className = 'suggest__zh';
-    zh.textContent = en ? item.e : item.z;
-    const alt = document.createElement('span');
-    alt.className = 'suggest__en';
-    alt.textContent = en ? item.z : item.e;
-    li.appendChild(zh);
-    li.appendChild(alt);
-    list.appendChild(li);
+    list.appendChild(mkSuggestItem(termHref(item.s), en ? item.e : item.z, en ? item.z : item.e));
   });
-  list.hidden = false;
-  input.setAttribute('aria-expanded', 'true');
+  show();
 }
 
 function searchNav(input, list, base, keyword) {
@@ -1519,8 +1868,23 @@ function initCatalogFilter() {
     }
     if (clearBtn) clearBtn.disabled = isDefault();
   }
-  function apply() {
+  /* 第 6 条：筛选一点整页重排（文档高度 14159 → 4953），视口里的内容是被整块换掉的。
+     所以用户操作路径做两件事：记下第一张可见卡的位置、排序完把它的位置还回去；
+     另外给新面孔里的卡片补一段 120ms 淡入（只动可见的那几十张）。追加式加载调用 apply() 不带参数，
+     不会跟浏览器的滚动锚定抢滚动位置。 */
+  const fadeIn = (nodes) => replayIn(nodes.slice(0, 30));
+  const firstVisible = () => {
+    const cards = document.querySelectorAll('.cat-section .card:not([hidden])');
+    for (const card of cards) {
+      const top = card.getBoundingClientRect().top;
+      if (top >= 0 && top < window.innerHeight) return { card, top };
+    }
+    return null;
+  };
+  function apply(opts) {
     const cmp = comparators[state.sort];
+    const anchor = opts && opts.anchor ? firstVisible() : null;
+    const fresh = [];
     let hits = 0;
     sections.forEach((section) => {
       const grid = section.querySelector('.grid');
@@ -1537,6 +1901,7 @@ function initCatalogFilter() {
       });
       visible.sort(cmp);
       visible.forEach((r) => grid.appendChild(r.card));
+      if (opts && opts.fade && !section.hidden) visible.forEach((r) => fresh.push(r.card));
       section.hidden = visible.length === 0;
       hits += visible.length;
     });
@@ -1545,34 +1910,42 @@ function initCatalogFilter() {
     sections.forEach((s) => { if (s.hidden) wrap.appendChild(s); });
     if (hitsEl) hitsEl.textContent = L10N.hits(hits);
     syncControls();
+    if (anchor && anchor.card.isConnected && !anchor.card.hidden) {
+      // 锚点卡还在就把它的位置还回去；它被筛掉了就交给浏览器夹取滚动位置，不硬拖
+      const shift = anchor.card.getBoundingClientRect().top - anchor.top;
+      if (Math.abs(shift) > 1) window.scrollBy(0, shift);
+    }
+    fadeIn(fresh);
     return hits;
   }
+  /* 用户改筛选才需要锚点与淡入；逐次追加卡片的内部调用走普通 apply() */
+  const applyUser = () => apply({ anchor: true, fade: true });
 
   if (chips.length) {
     delegate(document, 'click', '[data-filter-cat]', (ch) => {
       const cat = ch.dataset.filterCat;
       state.cat = (cat === 'all' || cat === state.cat) ? 'all' : cat;
-      apply();
+      applyUser();
       writeUrl();
     });
   }
   delegate(panel, 'change', 'input[name="tier"]', (input) => {
     if (!input.checked) return;
     state.tier = input.value;
-    apply();
+    applyUser();
     writeUrl();
   });
   delegate(panel, 'change', 'input[name="sort"]', (input) => {
     if (!input.checked) return;
     state.sort = input.value;
-    apply();
+    applyUser();
     writeUrl();
   });
   if (letterMenu) {
     delegate(letterMenu, 'click', '[data-filter-letter]', (btn) => {
       const v = btn.dataset.filterLetter;
       state.letter = v === 'all' ? 'all' : v.toUpperCase();
-      apply();
+      applyUser();
       writeUrl();
       letterMenu.open = false;
     });
@@ -1583,21 +1956,22 @@ function initCatalogFilter() {
       state.tier = 'all';
       state.letter = 'all';
       state.sort = 'intro';
-      apply();
+      applyUser();
       writeUrl();
       panel.open = false;
     });
   }
   window.addEventListener('popstate', () => {
     readUrl();
-    apply();
+    applyUser();
     panel.open = !isDefault();
   });
 
   readUrl();
   apply();
   panel.open = !isDefault();
-  return { apply, scan };
+  // isFiltered 给延迟排序的追加路径用：筛选生效时不能攒批
+  return { apply, scan, isFiltered: () => !isDefault() };
 }
 
 /* 收藏 / 风格库 / 动效三页的顶部胶囊：点一下只看这一组，再点一下（或点「全部」）回到全部。
@@ -1637,7 +2011,15 @@ function initGroupFilter() {
    补齐目标按卡片自带的 data-sub（分类页的二级 section）或 data-cat（首页/all 的分类 section）定位，
    每个网格已有几张就跳过几张，所以二级分组后每张卡仍落回自己那一栏。
    每批追加后补绑收藏、重新登记筛选记录并重跑一次 apply()，筛选/排序对新增卡片立即生效。
-   IntersectionObserver 不可用时一次性补齐全部，不留看不到的内容。 */
+
+   只靠 IntersectionObserver 会在「一次滚到底」时永久卡死：补进去的内容把哨兵推到了视口上方，
+   而视口附近已经没有哨兵，于是谁都不再触发（实测：一次滚到底停在 130 张，9 个哨兵全在视口上方）。
+   所以另给三条出路，任何一条走通都能看到全部：
+   ① 到底就排空（pump）：滚到页面底部就按帧把剩余卡片一批一批补完；一帧 CAT_BATCH 张，
+      742 张最多 50 来帧（不到 1 秒），不会一口气插几百个节点卡死主线程；
+   ② 显式「加载剩余全部」按钮：键盘与读屏可用，不依赖滚动也能把剩余拉下来；
+   ③ 全局进度「已加载 N / 总数」：到没到底一眼看得出，不再是一个黄金死局。
+   IntersectionObserver 不可用时仍一次性补齐全部，不留看不到的内容。 */
 const CAT_BATCH = 12;
 
 function initCatMore() {
@@ -1684,17 +2066,51 @@ function initCatMore() {
   };
   const statusOf = (sent) => (sent.nextElementSibling && sent.nextElementSibling.classList.contains('cat-status')
     ? sent.nextElementSibling : null);
-  // 补一批：size 传 Infinity 就是一次性补全（降级路径）。补完还有剩余就重新观察同一个哨兵——
-  // 新卡片把哨兵推下去，下次进入视口再补下一批，不会一次把整页塞满。
+  // 进度「已加载 N / 总数」只认真实存在的节点。总数 = 各哨兵声明的分类总数
+  // + 没有哨兵、一次就铺完的小分类（否则分母会比真相少几十张，数到了还在长）
+  const cardsNow = () => [...new Set(document.querySelectorAll(
+    '.grid > :is(.card, .scard, .md-card), .cat-section :is(.card, .scard, .md-card), [data-sub-section] :is(.card, .scard, .md-card)'
+  ))];
+  const ownedSections = sentinels.map((sent) => sent.parentElement).filter(Boolean);
+  const atInit = cardsNow();
+  const owned = atInit.filter((el) => ownedSections.some((sec) => sec.contains(el))).length;
+  const total = sentinels.reduce((n, sent) => n + Number(sent.dataset.total || 0), 0) + (atInit.length - owned);
+  let loaded = atInit.length;
+  // 追加卡片入场：120ms 淡入，每张 24ms 错开（减少动效由 CSS 媒体查询整段关掉）
+  const playIn = (nodes) => addIn(nodes, PLAY_GAP);
+  // 全局进度 + 显式兜底按钮：一个块放在目录尾部，归根到底时就在眼前
+  const wrap = sentinels[sentinels.length - 1].parentElement.parentElement;
+  const bar = document.createElement('div');
+  bar.className = 'catalog-more';
+  const countEl = document.createElement('p');
+  countEl.className = 'block__note';
+  countEl.setAttribute('data-more-count', '');
+  const moreBtn = document.createElement('button');
+  moreBtn.type = 'button';
+  moreBtn.className = 'filter-clear';
+  moreBtn.setAttribute('data-more-all', '');
+  moreBtn.textContent = L10N.moreAll;
+  bar.appendChild(countEl);
+  bar.appendChild(moreBtn);
+  if (wrap) wrap.appendChild(bar);
+  const paintMore = () => {
+    const n = Math.min(loaded, total);
+    countEl.textContent = L10N.progress(n, total);
+    if (moreBtn) moreBtn.hidden = n >= total;
+  };
+  paintMore();
+  // 补一批：size 传 Infinity 就是一次性补全（降级路径）。返回 Promise，排空循环靠它串行。
+  // 补完还有剩余就重新观察同一个哨兵——新卡片把它推下去，下次进入视口再补下一批。
   const fill = (sent, size) => {
-    if (sent.busy) return;
+    if (sent.busy || sent.gone) return null;
     sent.busy = true;
     const region = sent.parentElement;
     const status = statusOf(sent);
     if (region) region.setAttribute('aria-busy', 'true');
     if (status) status.textContent = L10N.loading;
-    cardsOf(sent).then((buckets) => {
+    return cardsOf(sent).then((buckets) => {
       const touched = [];
+      const fresh = [];
       let added = 0;
       let left = 0;
       buckets.forEach(({ grid, cards }) => {
@@ -1704,30 +2120,78 @@ function initCatMore() {
         left += Math.max(0, cards.length - have - rest.length);
         if (!rest.length) return;
         grid.insertAdjacentHTML('beforeend', rest.join(''));
+        Array.from(grid.children).slice(have).forEach((el) => fresh.push(el));
         touched.push(grid);
         added += rest.length;
       });
       touched.forEach((grid) => bindCardFav(grid));
-      if (touched.length && catalogFilter) { touched.forEach((grid) => catalogFilter.scan(grid)); catalogFilter.apply(); }
+      if (touched.length && catalogFilter) {
+        touched.forEach((grid) => catalogFilter.scan(grid));
+        // 默认态下排空期间先不重排（一次排空要过几十批），排完再一次性 apply()；
+        // 但筛选生效时必须每批都立刻重排，否则新卡片会在屏幕上冒一下再消失
+        if (!pumping || catalogFilter.isFiltered()) catalogFilter.apply();
+      }
       if (region) region.removeAttribute('aria-busy');
       sent.busy = false;
-      // 还有剩余就重新观察同一个哨兵，等这一帧的布局落定再观察（新卡片已经把它推下去了）。
-      // 浏览器的滚动锚定会把插入的内容补回来，哨兵可能仍在视口附近，于是会接着补下一批——
-      // 一直补到没有剩余为止，页面不会停在「还差几十条」的半截状态上。
+      loaded += added;
+      playIn(fresh);
+      paintMore();
       if (left > 0 && added > 0) {
+        sent.left = left;
         if (status) status.textContent = L10N.added(added);
         if (io) requestAnimationFrame(() => io.observe(sent));
-        return;
+        return { added, left };
       }
+      // 没剩了（或者数据里剩下的卡片找不到容器）：收尾，不再重新观察——否则会反复触发同一批空数据
+      sent.left = 0;
+      sent.gone = true;
       if (status) status.textContent = L10N.done(sent.dataset.total || '');
       sent.remove();
+      return { added, left: 0 };
     }).catch(() => {
       if (region) region.removeAttribute('aria-busy');
       sent.busy = false;
       if (status) status.textContent = L10N.fail;
-      if (io) io.observe(sent);
+      if (io) requestAnimationFrame(() => io.observe(sent));
+      return { added: 0, left: -1, error: true };
     });
   };
+  // 到底就排空：一帧一批，直到没有哨兵还有剩余
+  let pumping = false;
+  const pump = () => {
+    if (pumping) return;
+    pumping = true;
+    let idle = 0;
+    const step = () => {
+      const rest = sentinels.filter((sent) => !sent.gone && sent.left !== 0);
+      const next = rest.find((sent) => !sent.busy);
+      if (!rest.length) {
+        pumping = false;
+        if (catalogFilter) catalogFilter.apply();
+        paintMore();
+        return;
+      }
+      if (!next) {
+        // 还有在飞的批次：等它落地再接着补；但不能一直等（网络挂住就不再自动排空）
+        if (++idle > 300) { pumping = false; paintMore(); return; }
+        requestAnimationFrame(step);
+        return;
+      }
+      idle = 0;
+      const job = fill(next, CAT_BATCH);
+      if (!job) { requestAnimationFrame(step); return; }
+      job.then((res) => {
+        if (res && res.error) { pumping = false; paintMore(); return; }
+        requestAnimationFrame(step);
+      });
+    };
+    step();
+  };
+  const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+  const maybeDrain = () => { if (atEnd()) pump(); };
+  window.addEventListener('scroll', maybeDrain, { passive: true });
+  window.addEventListener('resize', maybeDrain, { passive: true });
+  moreBtn.addEventListener('click', pump);
   const io = 'IntersectionObserver' in window
     ? new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -1738,8 +2202,9 @@ function initCatMore() {
     }, { rootMargin: '120px 0px' })
     : null;
   // 降级：没有 IntersectionObserver 就直接补齐全部，内容不会永远看不到
-  if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); return; }
+  if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); paintMore(); return; }
   sentinels.forEach((sent) => io.observe(sent));
+  requestAnimationFrame(maybeDrain);   // 首屏就不够一屏时，不滚也要补齐
 }
 
 /* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */

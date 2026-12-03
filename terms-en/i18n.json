@@ -1,0 +1,89 @@
+{
+  "slug": "i18n",
+  "question": "We are shipping an English version. Is translating the copy the whole job?",
+  "definition": "Internationalization is building the code so language and region are data, not structure.",
+  "example": "The English side of this site is not switched at run time: en/ is a whole parallel page tree, each page carries lang=\"en\" on the html element and points at its Chinese counterpart with hreflang=\"zh-CN\", hreflang=\"en\" and hreflang=\"x-default\", which any page under en/frontend/ shows. The gain is zero run-time cost and two languages indexed separately; the cost is that changing one sentence means changing two files, and forgetting one leaves the two sites disagreeing. Loading a language pack at run time works too, and it trades the other way: simpler builds, one more request before first paint.",
+  "summary": "Internationalization is a one-off structural change: language becomes data, the layout loosens up, formatting goes to the platform. After that, adding a language is a file, not code.",
+  "prompts": {
+    "vague": "We are going global and the boss says do i18n first. Do we just get the copy translated?",
+    "precise": "Goal: pull the hard-coded copy out of the interface into replaceable resources, and let the layout hold other languages. Boundaries: copy source and layout tolerance only; no logic changes; no translation platform integration. Acceptance: every hard-coded string located; the resource file shape and key naming rule; a demonstration that the same screen shows no clipping, overflow or shift in another language."
+  },
+  "points": [
+    {
+      "title": "Internationalization comes before localization",
+      "body": "Internationalization is turning the code into a place where a language is replaceable data. Localization is producing that data for one region, including date order, forms of address, units of measure and even colour taboos. The order cannot be swapped: hiring translators while the Chinese is still written into components buries the copy somewhere it cannot be changed. The test is how many files a new language touches, ideally one resource file and one line of configuration; if every new language needs component edits, the internationalization is not finished."
+    },
+    {
+      "title": "The layout is the hard part, not the translation",
+      "body": "Translated length is out of your control: the English for cancel is nine characters and the Japanese is five full-width glyphs, both more than twice the width of the two Chinese characters the button was measured for. Button widths, tab counts and column widths, all measured against the source language, break on the day the language changes. So acceptance has to sit on the layout: test with the longest language, never fix width and height, allow wrapping, and fall back to an icon when nothing fits. A screen that holds the longest language is a screen that holds all of them."
+    },
+    {
+      "title": "Dates and numbers belong to Intl",
+      "body": "Hand-built dates are the most common rework: 3 March 2026 is 3/3/2026 in en-US and 3.3.2026 in de-DE, note the missing leading zeros in the German output, so a hand-written template that prints 03.03.2026 disagrees with what the browser actually produces. The browser ships Intl: new Intl.DateTimeFormat('de-DE').format(d) gives the local form, new Intl.NumberFormat('de-DE') writes 1234.5 as 1.234,5 while en-US writes 1,234.5. These are platform features, no package needed; wrap them once in a formatting module and let nothing else concatenate its own strings."
+    }
+  ],
+  "flow": {
+    "title": "Internationalization moves structure, not copy",
+    "steps": [
+      {
+        "label": "Extract the copy first",
+        "caption": "No hard-coded strings left in components."
+      },
+      {
+        "label": "Leave room in the layout",
+        "caption": "The same sentence can double in another language."
+      },
+      {
+        "label": "Hand formatting to Intl",
+        "caption": "Dates, numbers and money in the local order."
+      },
+      {
+        "label": "Direction and fonts",
+        "caption": "A right-to-left language has to mirror the page."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four stops the same sentence makes",
+      "stages": [
+        {
+          "label": "Extract copy"
+        },
+        {
+          "label": "Fill language pack"
+        },
+        {
+          "label": "Layout tolerance"
+        },
+        {
+          "label": "Format and render"
+        }
+      ],
+      "log": [
+        "key cart.empty hit zh-CN",
+        "the English runs longer, the container stretches",
+        "date rendered for en-US: 3/3/2026"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which part of internationalization gets skipped and then explodes after release?",
+    "options": [
+      "How accurate the English translation of the Chinese copy is",
+      "Which translation service comes out cheaper",
+      "A layout measured against the source language that cannot hold longer translations"
+    ],
+    "answer": 2,
+    "explain": "Accuracy is visible to any native reviewer, while fitting is invisible to everybody: the button wraps to two lines in German and the whole row of buttons shifts, usually on one model of phone in one language. \"How accurate the English translation of the Chinese copy is\" fails as a candidate because it is the first thing anyone arranges, with translation and review behind it, and when it goes wrong it shows. \"Which translation service comes out cheaper\" fails because it is a purchasing decision: swapping vendors neither improves nor worsens how tolerant the layout is, the two are not in the same chain."
+  },
+  "further": [
+    {
+      "label": "W3C i18n · Localization vs Internationalization",
+      "url": "https://www.w3.org/International/questions/qa-i18n"
+    },
+    {
+      "label": "MDN · Intl",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl"
+    }
+  ]
+}

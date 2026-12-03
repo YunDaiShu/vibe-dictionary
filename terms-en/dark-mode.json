@@ -1,0 +1,92 @@
+{
+  "slug": "dark-mode",
+  "question": "We need a dark mode. Do we just invert every colour we have?",
+  "definition": "A dark theme is the same interface with its colours re-picked for light text on a dark ground.",
+  "example": "This site's dark theme is the same variables with new values: the card ground --n-0 goes from #fdfbf6 to #191610, and the secondary text --n-5 actually gets brighter, from #a69f8e to #948b78. Those two greys measure 2.55 to 1 and 5.35 to 1 against their own grounds: #a69f8e on the dark ground is still 2.55 to 1, too low for body text, and #948b78 is what lifts it to 5.35. Grep --n-0: #191610 in assets/components.css to find the whole dark block.",
+  "summary": "A dark theme buys legibility at night and costs a recomputation of every colour against the new ground. It is a second set of values for the same variables, not a copied stylesheet and never an inversion.",
+  "prompts": {
+    "vague": "The product wants dark mode. Can we just invert the colours we already have?",
+    "precise": "Goal: add a dark theme to the existing interface and state which colours had to be re-picked rather than copied. Boundaries: colour variables and image assets only; no layout, type size or copy changes; no second stylesheet. Acceptance: a light and dark table for the same variables; measured contrast for body text and the brand colour on the dark ground; a pass over every screen with nothing left bright."
+  },
+  "points": [
+    {
+      "title": "Inverting gives you a different colour",
+      "body": "Subtract #fdfbf6 from 255 and you get #020409: the lightness did flip, but the hue went from warm cream to cold blue, and a dark theme wants the same warm family in a darker key. Shadows behave the same way: the light card shadow, rgba(30, 26, 20, 0.05), is invisible on a dark ground and has to become a stronger layer. The test is plain: put both versions side by side, and if the dark one looks like a different product, you built a filter, not a theme."
+    },
+    {
+      "title": "The grey scale keeps its names and reverses",
+      "body": "In the dark block --n-0 is #191610, the darkest step, and --n-9 is #f0ecdf, the lightest, exactly reversed from the light theme; --n-5 moved from #a69f8e to #948b78 as well. Not one name or job changed, only the values, so every rule that says color: var(--n-8) keeps working untouched. That is what makes a dark theme maintainable: it is another set of values for the variables, not one extra dark rule copied into every component."
+    },
+    {
+      "title": "Brand colour, images and the switch need their own pass",
+      "body": "The brand blue #1f5fbf measures 6.09 to 1 on white and only 3.08 to 1 on a #121212 ground, which fails at body size, so it has to step lighter or shift to a paler hue. Images are the second trap: light-background screenshots, white-background charts and logos with white padding turn into light boxes, and need a second export or a scrim. Then the switch itself: prefers-color-scheme follows the system only, so a user who wants one site dark needs a three-state control, follow system, light, dark, with the choice stored locally."
+    }
+  ],
+  "flow": {
+    "title": "Dark mode is not a filter",
+    "steps": [
+      {
+        "label": "Ground and body text first",
+        "caption": "Not pure black for the ground, not pure white for the text."
+      },
+      {
+        "label": "Reverse the grey scale",
+        "caption": "Same names, opposite order of light and dark."
+      },
+      {
+        "label": "Re-pick the brand colour",
+        "caption": "That blue is down to 3.08 to 1 on a dark ground."
+      },
+      {
+        "label": "Export the images again",
+        "caption": "A light screenshot reads as a glowing box in the dark."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two colour versions of one page",
+      "panes": [
+        {
+          "title": "Straight inversion",
+          "tone": "bad",
+          "lines": [
+            "Ground #020409, text #ffffff",
+            "Brand blue copied: 3.08 to 1",
+            "Light screenshots left as they are"
+          ],
+          "note": "harsh, and body text still fails"
+        },
+        {
+          "title": "A re-picked set",
+          "tone": "good",
+          "lines": [
+            "Ground #191610, text #f0ecdf",
+            "Grey scale reversed",
+            "Illustrations exported dark"
+          ],
+          "note": "contrast recomputed on the dark ground"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What goes wrong first when you ship an inverted light palette as dark mode?",
+    "options": [
+      "Radii and shadows disappear and have to be redrawn",
+      "Warm hues turn cold and the contrast ratios no longer hold, so the values need re-picking",
+      "Once every colour is inverted, contrast matches the light theme exactly"
+    ],
+    "answer": 1,
+    "explain": "Inversion does one thing: 255 minus. The ground #fdfbf6 becomes #020409, warm cream becomes cold blue, and the relation between hue and lightness collapses, which is never what someone picked for the dark. \"Radii and shadows disappear and have to be redrawn\" fails on the mechanism: a radius is geometry and never enters a colour calculation, and the real loss is the soft shadow that vanishes on a dark ground, nothing to do with corners. \"Once every colour is inverted, contrast matches the light theme exactly\" fails on the arithmetic: contrast is not preserved by inversion, as #fdfbf6 with #a69f8e measures 2.55 to 1 while #020409 with #596071 measures 3.26 to 1, so every pair has to be recomputed."
+  },
+  "further": [
+    {
+      "label": "MDN · prefers-color-scheme",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-color-scheme"
+    },
+    {
+      "label": "W3C · CSS Color Adjust",
+      "url": "https://www.w3.org/TR/css-color-adjust-1/"
+    }
+  ]
+}

@@ -7,11 +7,14 @@
   "sub": "build",
   "aliases": [
     "摇树优化",
-    "无用代码消除"
+    "无用代码消除",
+    "TreeShaking"
   ],
-  "aliasNotes": {},
+  "aliasNotes": {
+    "TreeShaking": "去掉连字符的常见拼写"
+  },
   "canonical": "bundle-size",
-  "updated": "2026-12-01",
+  "updated": "2026-12-03",
   "question": "我只用了一个函数，为什么整个库都被打进产物里了？",
   "definition": "打包时删掉没被用到的导出，前提是模块能被静态分析。",
   "example": "一个组件库导出 300 个函数，页面只用到其中 3 个。这 297 个能不能被删掉，取决于三件事有没有凑齐：库是不是 ESM 入口（结构能静态读出来）、导入是不是具名写法、包的 package.json 有没有声明 sideEffects。webpack 的指南把最后一条说得很直白：把 sideEffects 写成 false，等于向打包器保证「这些模块被引入时不产生副作用」，它才敢整块不引。三条里缺一条，摇树就退化成「全都留着」。",

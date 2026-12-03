@@ -111,6 +111,10 @@
 
 .md-flip:hover .md-flip__in{ transform: rotateY(180deg); }
 
+.md-flip__face{ position: absolute; inset: 0; display: grid; place-items: center; gap: 2px; padding: 8px; backface-visibility: hidden; }
+
+.md-flip__face--back{ transform: rotateY(180deg); background: var(--accent-soft); border-radius: var(--r-2); color: var(--accent-strong); }
+
 .md-toaststack{ display: flex; gap: 10px; }
 
 .md-stickyscene{ height: 160px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface); }
@@ -161,7 +165,7 @@
 
 .md-focusring:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 0 5px var(--accent-soft); }
 
-.md-typewriter{ min-height: 22px; font-size: 14px; color: var(--text); border-right: 2px solid var(--accent); width: fit-content; padding-right: 2px; }
+.md-typewriter{ min-height: 22px; font-size: 14px; color: var(--text); border-right: 2px solid var(--accent); width: fit-content; padding-right: 2px; animation: mdCaret 1s steps(1) infinite; }
 
 .md-acc{ border: 1px solid var(--border); border-radius: var(--r-2); padding: 10px 12px; font-size: 13px; color: var(--text-2); }
 
@@ -179,13 +183,17 @@
 
 .md-loupe:hover img{ transform: scale(1.35); }
 
+.md-loupe img{ transform-origin: var(--mx, 50%) var(--my, 50%); }
+
 .md-loupe i{ position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at var(--mx,50%) var(--my,50%), transparent 30px, rgba(0,0,0,.25) 31px); }
 
 .md-swipe{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 
-.md-swipe li{ position: relative; display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); font-size: 13px; transition: transform .25s ease, opacity .25s ease; }
+.md-swipe li{ position: relative; display: flex; align-items: center; justify-content: space-between; padding: 0; overflow: hidden; touch-action: pan-y; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); font-size: 13px; transition: transform .25s ease, opacity .25s ease; }
 
-.md-swipe li button{ border: 0; background: #b94046; color: #fff; padding: 6px 12px; border-radius: var(--r-1); font-size: 12px; cursor: pointer; }
+.md-swipe li span{ position: relative; z-index: 1; flex: 1; padding: 12px; background: inherit; }
+
+.md-swipe li button{ position: absolute; top: 0; right: 0; bottom: 0; border: 0; background: #b94046; color: #fff; padding: 0 14px; border-radius: var(--r-2); font-size: 12px; cursor: pointer; }
 
 .md-longpress{ user-select: none; }
 
@@ -203,7 +211,9 @@
 
 .md-drawer2__mask{ position: fixed; inset: 0; background: rgba(15,17,22,.4); z-index: 90; }
 
-.md-drawer2__panel{ position: fixed; top: 0; right: 0; bottom: 0; width: min(300px, 80vw); background: var(--surface); padding: 20px; z-index: 91; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-2); }
+.md-drawer2__panel{ position: fixed; top: 0; right: 0; bottom: 0; width: min(300px, 80vw); background: var(--surface); padding: 20px; z-index: 91; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--text-2); touch-action: pan-y; will-change: transform; animation: mdDrawerIn var(--dur-3) var(--ease); transition: transform var(--dur-2) var(--ease); }
+
+.md-parallax b, .md-parallax span{ transform: translateY(calc(var(--py, 0px) * -.7)); }
 
 
 /* ㉒ 放大镜与固定宽演示自适应；styles/motion 页按首页视觉统一 */
@@ -243,3 +253,7 @@ html[data-page="home"] .md-card .md-demo{ flex: 1 1 auto; min-height: 0; }
 @keyframes mdPop{ from { opacity: 0; transform: translateY(10px) scale(.97); } }
 
 @keyframes mdSlideIn{ from { transform: translateX(24px); opacity: .6; } }
+
+@keyframes mdCaret{ 50% { border-color: transparent; } }
+
+@keyframes mdDrawerIn{ from { transform: translateX(100%); } }

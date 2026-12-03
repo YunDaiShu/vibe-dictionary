@@ -1,0 +1,96 @@
+{
+  "slug": "language-pack",
+  "question": "How should the keys in a language pack be named, can the source copy be the key?",
+  "definition": "A language pack is every string of one language, kept in a data file you can swap.",
+  "example": "Under the key cart.empty, messages/zh-CN.json holds the Chinese sentence for an empty cart and messages/en-US.json holds \"Your cart is empty\": same key, different value. The keys have to line up one for one or the values cannot be matched, so drop one and the English page shows a bare cart.empty at that spot, or falls back to Chinese. This site goes another way: the English side is a separate page tree, so there is no pack to load or cache, and every copy change is made twice.",
+  "summary": "A language pack turns copy into swappable data, which buys new languages and outside translators. It costs a habit: every new screen has to add keys to every file, and one missing key leaks a sentence of another language.",
+  "prompts": {
+    "vague": "We want multiple languages. Is one json file per language enough?",
+    "precise": "Goal: move interface copy into per-language resource files with a key naming rule and a missing-key policy. Boundaries: copy resources and loading behaviour only; no page structure changes; no translation platform. Acceptance: the key rule plus two sample files; what the page shows when a key is missing; a demonstration that switching language leaves no trace of the other one."
+  },
+  "points": [
+    {
+      "title": "Name keys for meaning, not for the source text",
+      "body": "Using the source sentence as the key, \"Your cart is empty\" pointing at \"Your cart is empty\", looks cheapest on day one and fails on the first rewrite: the key changes, every reference has to change, and when source and translation look alike nobody can tell which side is the key. With cart.empty the copy can change freely, the key still says where it belongs, the empty state of the cart page, and it costs nothing at run time. It is decided once, on the first day."
+    },
+    {
+      "title": "One missing key shows a sentence of the wrong language",
+      "body": "A missing key has three possible answers: show the key, so cart.empty appears on the page, ugly and impossible to miss; fall back to the default language, so the page mixes two languages, which is the easiest to overlook; or show an empty string, so that line simply vanishes. Any of them can work, but it has to be written down and tested, by running the app with a file that has a few keys deliberately deleted and watching what happens. Silent fallback is the dangerous one, because development runs on the default language and a missing key looks exactly like a healthy one."
+    },
+    {
+      "title": "A pack is data, it has to cache and it has to expire",
+      "body": "A language pack is usually one file fetched after first paint: inlined into the HTML there is no extra request, but switching language needs a new page; loaded asynchronously the switch is instant, but the first frame can be empty copy. Either way the file name needs a content hash, or users keep an old copy of the copy forever, and a failed fetch needs a fallback, or the interface shows nothing but keys. This site avoids the problem in a different way: the English side is a whole static page tree under en/, with lang and hreflang on every page, so nothing is loaded at run time, and the price is two edits per copy change."
+    }
+  ],
+  "flow": {
+    "title": "Four things a language pack has to settle",
+    "steps": [
+      {
+        "label": "Keys name meaning",
+        "caption": "cart.empty, never the source sentence."
+      },
+      {
+        "label": "Split files by language",
+        "caption": "Not by page, or pages start borrowing each other’s keys."
+      },
+      {
+        "label": "Missing keys have a policy",
+        "caption": "Surface them, do not fall back to Chinese silently."
+      },
+      {
+        "label": "Version and cache",
+        "caption": "New copy has to reach users without a cache purge."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three packs, the same keys",
+      "panes": [
+        {
+          "title": "zh-CN.json",
+          "status": "12 keys, complete",
+          "lines": [
+            "cart.empty = the cart is empty (zh)",
+            "btn.cancel = cancel, two characters (zh)"
+          ]
+        },
+        {
+          "title": "en-US.json",
+          "status": "12 keys, complete",
+          "lines": [
+            "cart.empty = Your cart is empty",
+            "btn.cancel = Cancel"
+          ]
+        },
+        {
+          "title": "ja-JP.json",
+          "status": "1 key missing",
+          "lines": [
+            "cart.empty = the cart is empty (ja)",
+            "btn.cancel missing, falls back to (zh)"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "When a language pack is missing a key, which handling should you avoid most?",
+    "options": [
+      "Fall back to the default language silently, so the user reads a sentence in another language",
+      "Show the key name, so the problem is plain to see",
+      "Show an empty string, so that line disappears"
+    ],
+    "answer": 0,
+    "explain": "A silent fallback is worst because it is invisible: development already runs in the default language, so a missing key looks exactly like a healthy one, and the first person to notice is an English user on the live site. \"Show the key name, so the problem is plain to see\" is ugly, and the ugliness is the point, since testers and users both report it immediately. \"Show an empty string, so that line disappears\" loses information, but at least that spot is empty rather than mixed into another language, which makes it easy to find."
+  },
+  "further": [
+    {
+      "label": "Project Fluent · message format",
+      "url": "https://projectfluent.org/"
+    },
+    {
+      "label": "i18next · resource structure",
+      "url": "https://www.i18next.com/"
+    }
+  ]
+}

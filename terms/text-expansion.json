@@ -1,0 +1,177 @@
+{
+  "slug": "text-expansion",
+  "zh": "文案溢出",
+  "en": "Text Expansion",
+  "tier": "b",
+  "category": "design",
+  "sub": "typography",
+  "aliases": [
+    "译文变长",
+    "文案撑破布局"
+  ],
+  "aliasNotes": {
+    "译文变长": "描述成因，溢出是它造成的结果",
+    "文案撑破布局": "描述现场，多见于改版评审的反馈里"
+  },
+  "canonical": "i18n",
+  "updated": "2026-12-03",
+  "question": "同一个按钮，中文两个字，德文一长串放不下，怎么办？",
+  "definition": "文案溢出指译文比原文长，撑破按原文量好的容器。",
+  "example": "举例：一个按「取消」两个字量好宽度的按钮，换成德语 Abbrechen（9 个字符）或日语 キャンセル（5 个全角），占的宽度都到两倍以上，按钮只能换行，一行按钮变成两行高，下面整块内容跟着下移。表格更明显：英文那列的值从「待审核」变成 Pending review，列宽不够就把相邻列挤扁。这些都不是翻译错，是量版式时只量了一种语言。",
+  "prerequisites": [
+    "i18n",
+    "line-clamp"
+  ],
+  "prompts": {
+    "vague": "界面换成英文之后，按钮里的字挤出来了，该怎么调？",
+    "precise": "目标：让现有版式容下最长的那种译文，而不是只容下当前语言。边界：只改版式与断行规则；不改文案内容；不重做信息架构。验收：列出所有写死宽高与单行处；给出最长语言下的截图对比；说明哪些地方允许换行、哪些必须截断并给出查看全文的入口。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "溢出是量版式时漏了一种语言",
+    "steps": [
+      {
+        "label": "先找写死的地方",
+        "caption": "定宽按钮、单行标签、表格列宽",
+        "target": "写死",
+        "highlight": [
+          "fixed"
+        ]
+      },
+      {
+        "label": "高度留给内容",
+        "caption": "用 min-height，不写死 height",
+        "target": "高度",
+        "highlight": [
+          "height"
+        ]
+      },
+      {
+        "label": "定断行规则",
+        "caption": "让长单词断在音节处，别撑破容器",
+        "target": "断行",
+        "highlight": [
+          "wrap"
+        ]
+      },
+      {
+        "label": "截断要留出口",
+        "caption": "省略号得配上查看全文的入口",
+        "target": "截断",
+        "highlight": [
+          "truncate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一个按钮在三种语言下的宽度",
+      "body": "box",
+      "columns": [
+        {
+          "label": "取消",
+          "style": {
+            "width": "52px",
+            "height": "32px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "按两个字量身定做的宽度"
+        },
+        {
+          "label": "Abbrechen",
+          "style": {
+            "width": "104px",
+            "height": "32px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "高度不变，宽度翻倍"
+        },
+        {
+          "label": "挤进 52px",
+          "style": {
+            "width": "52px",
+            "height": "56px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "只能换行，按钮高了一截"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "长度差异是可预期的",
+      "body": "同一个意思，不同语言的字符数差得很远：「取消」两个字，德语九格、日语五个全角。这不是翻译质量问题，而是语言密度不同，并且方向稳定——译成德语、俄语通常变长，译成中文、日语通常变短。既然如此，量版式时就该按最长的那种语言量，或者干脆不量：让容器由内容撑开，把固定宽度换成最小宽度。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "取消",
+            "width": "20%",
+            "value": "4 格"
+          },
+          {
+            "label": "Abbrechen",
+            "width": "45%",
+            "value": "9 格"
+          },
+          {
+            "label": "キャンセル",
+            "width": "50%",
+            "value": "10 格"
+          }
+        ]
+      }
+    },
+    {
+      "title": "写死高度是溢出的主要来源",
+      "body": "一个 height: 32px 的按钮换行之后，第二行直接压在边框外面；改用 min-height，高度由内容决定，一行两行都成立。表格与卡片同理：列宽可以固定，行高不要固定；标签栏可以固定个数，不要固定每项的宽度。这一条改起来最便宜，也最容易被漏掉，因为在自己语言里测不出任何异常，只有换语言或调大系统字号才会露出来。",
+      "demo": {
+        "kind": "code",
+        "text": "height: 32px → min-height: 32px"
+      }
+    },
+    {
+      "title": "截断可以，但必须留出口",
+      "body": "有时空间真的只有那么宽：表格列、侧边栏标题、面包屑。这时正确的做法是截断加出口——text-overflow: ellipsis 配上 title 属性，或在展开区里给全文；反例是不留出口的截断，用户点开也看不到被吃掉的字，那部分内容等于不存在。断行规则也要一起定：overflow-wrap: break-word 处理连写与长单词，hyphens: auto 让德语这类语言在音节处断开；中文本来就能任意断行，不用额外设置。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "ellipsis + title",
+          "hyphens: auto",
+          "overflow-wrap: break-word"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "换语言后按钮里的字挤出来了，最该先动哪一处？",
+    "options": [
+      "把译文缩小一档字号，塞回原来的宽度",
+      "去掉写死的宽度与高度，让容器跟着内容长",
+      "给按钮加省略号，截掉超出的部分"
+    ],
+    "answer": 1,
+    "explain": "缩小字号只是把这一次的溢出挪走：换一个更长的词、或用户调大系统字号，它还会挤出来，而且同一界面出现两种字号本身就是新的不一致；省略号更糟，按钮上的字被截掉之后，用户根本猜不出这个按钮做什么。「把译文缩小一档字号，塞回原来的宽度」与「给按钮加省略号，截掉超出的部分」都是在容器尺寸上做减法，只有去掉写死的宽高是让容器跟着内容长，那才是能长期成立的解法。"
+  },
+  "further": [
+    {
+      "label": "W3C 国际化 · 译文的长短变化",
+      "url": "https://www.w3.org/International/articles/article-text-size"
+    },
+    {
+      "label": "MDN · word-break 断行控制",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/word-break"
+    }
+  ],
+  "summary": "文案溢出换来的是一个更诚实的版式：容器跟着内容长，而不是内容迁就容器。代价是每处固定尺寸都得交代清楚它是真的固定，还是当初按一种语言量出来的。"
+}

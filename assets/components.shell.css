@@ -1,5 +1,6 @@
 /* assets/components.shell.css — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。
-   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。 */
+   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。
+   末尾的「页面级补丁」段不是从 components.css 拆出来的，它写在 tools/build.mjs 的 PAGE_CSS 里。 */
 [hidden]{ display: none !important; }
 
 
@@ -235,6 +236,8 @@
 
 .card-block > .block__title:first-child, .card-block > .prerow:first-child{ margin-top: 0; }
 
+.card-block .block__title{ font-size: var(--fs-18); margin-bottom: var(--sp-4); }
+
 /* 词条页顶部条：面包屑 + 键盘提示 */
 
 /* ── 首页分区：与参考站同构（标题行 + 卡片行） ── */
@@ -383,7 +386,7 @@ html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
 
 .md-carousel{ overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
 
-.md-carousel__track{ display: flex; transition: transform var(--dur-3) var(--ease); }
+.md-carousel__track{ display: flex; transition: transform var(--dur-3) var(--ease); touch-action: pan-y; cursor: grab; user-select: none; will-change: transform; }
 
 .md-burger i{ display: block; width: 16px; height: 2px; background: var(--text-2); border-radius: 2px /* 细线：汉堡图标的三根横线，高 2px */; transition: transform var(--dur-2) var(--ease), opacity var(--dur-2) var(--ease); }
 
@@ -471,6 +474,8 @@ html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
 
 /* ⑦ 光标点击脉冲 */
 .cursor-fx.is-tap .cf-ring{ transform: scale(.72); }
+
+.sec > .block__note{ margin: -2px 0 18px; font-size: var(--fs-13); color: var(--text-3); }
 
 .sec#pre .chips{ margin-top: 10px; }
 
@@ -1385,6 +1390,8 @@ html[data-search-page] .nav-search{ display: none; }
 
 .md-badge.is-bump{ animation: mdbump .5s cubic-bezier(.3,1.8,.5,1); }
 
+.md-toast.is-out{ opacity: 0; transform: translateY(6px); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+
 /* styles/motion 走 home 版心后：h1 31、区块 32、网格断点与卡片族 */
 html[data-page="home"] .page-head h1{ font-size: 31px; font-weight: 720; line-height: 1.15; letter-spacing: -0.035em; }
 
@@ -1548,6 +1555,20 @@ html[data-page="term"] .vh-logo-mark,
 .support .support-help{ display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 
 .support .support-help__item{ padding: 12px 14px; border: 1px solid var(--border-light); border-radius: var(--r-2); background: var(--surface); font-size: 16px; line-height: 1.75; color: var(--text-2); transition: border-color var(--dur-1) var(--ease); }
+
+
+/* 目录尾部的加载进度与兜底按钮：键盘与读屏不靠滚动也能把剩余卡片拉下来
+   （类名由 main.js 运行时写入，所以它没有静态页面能归组，派生文件会把它保留在 shell） */
+.catalog-more{ display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-4) 0 0; }
+
+.catalog-more .block__note{ margin: 0; }
+
+/* 导航「收藏」的计数徽标：读的是同一个 vd:fav，数量为 0 时连节点都不存在 */
+.nav-fav-count{ min-width: 16px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-status); font-size: var(--fs-11); font-weight: 700; line-height: 16px; text-align: center; }
+
+
+/* 新增卡片的入场：120ms 淡入，逐张 animation-delay 做 stagger；减少动效时整段关掉 = 直接出现 */
+.card-in{ animation: vdCardIn 120ms var(--ease) both; }
 
 
 @media (max-width: 1099px){
@@ -1869,6 +1890,8 @@ html[data-page="term"] .vh-logo-mark,
   .support .support__sec,
   .log__month{ scroll-margin-top: 116px; }}
 
+@media (prefers-reduced-motion: reduce){ .card-in{ animation: none; }}
+
 @keyframes cardIn{ to { opacity: 1; transform: none; } }
 
 /* 有星标时把编号左移，避免重叠 */
@@ -1911,3 +1934,6 @@ html[data-page="term"] .vh-logo-mark,
 @keyframes mdshake{ 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
 
 @keyframes mdbump{ 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+@keyframes vdCardIn{ from { opacity: 0; transform: translateY(6px); } }
+@media (min-width: 1024px) and (max-width: 1100px) { html[lang="en"] .nav { height: auto; min-height: 60px; padding-block: 6px; } html[lang="en"] .nav-primary { flex-wrap: wrap; } }

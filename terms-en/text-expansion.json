@@ -1,0 +1,109 @@
+{
+  "slug": "text-expansion",
+  "question": "The button says two characters in Chinese and a long German word will not fit. What now?",
+  "definition": "Text expansion is a translation growing past the container that was measured for the source.",
+  "example": "Say a button was measured for the two Chinese characters meaning cancel. German Abbrechen is nine characters and Japanese is five full-width glyphs, both more than twice the width, so the button has to wrap, the row grows to two lines tall and everything below it slides down. Tables show it just as fast: the value in the English column goes from three characters to Pending review, and the column width pushes its neighbours flat. None of that is a translation error, it is a layout measured against one language.",
+  "summary": "Fixing text expansion buys an honest layout, where the container follows the content instead of the content being bent into the container. It costs a decision at every fixed size: is this genuinely fixed, or was it measured against one language?",
+  "prompts": {
+    "vague": "After the English version went in, the text in the buttons is spilling out. How do we adjust it?",
+    "precise": "Goal: make the current layout hold the longest translation rather than only the current language. Boundaries: layout and line-breaking rules only; no copy changes; no information architecture rework. Acceptance: every fixed width, fixed height and single-line spot listed; before and after screenshots in the longest language; a statement of where wrapping is allowed and where truncation is used with a way to read the whole string."
+  },
+  "points": [
+    {
+      "title": "The length difference is predictable",
+      "body": "One meaning, wildly different character counts: two Chinese characters for cancel, nine Latin characters in German, five full-width glyphs in Japanese. This is not a quality problem in the translation, it is density, and it runs in a stable direction, since German and Russian usually grow and Chinese and Japanese usually shrink. Given that, measure the layout against the longest language, or skip measuring: let the container grow with its content and replace fixed widths with minimum widths."
+    },
+    {
+      "title": "A fixed height is where overflow comes from",
+      "body": "A button with height: 32px that wraps puts its second line outside the border, while the same button with min-height takes whatever height the content needs, one line or two. Tables and cards behave the same: column widths can be fixed, row heights must not be, and a tab bar can fix how many items it holds but not how wide each one is. It is the cheapest fix on the list and the easiest to skip, because nothing looks wrong in your own language and the fault only appears after a language change or a larger system font size."
+    },
+    {
+      "title": "Truncation is fine, as long as there is a way out",
+      "body": "Sometimes the space really is that narrow: a table column, a sidebar title, a breadcrumb. The right move there is truncate plus an exit, text-overflow: ellipsis with a title attribute, or the full string in an expanding area. The wrong move is truncation with no exit, where opening the item still does not reveal the lost words, so that content effectively does not exist. Decide the line-breaking rules in the same pass: overflow-wrap: break-word for long unbroken words, hyphens: auto so German breaks at syllable boundaries, while scripts that can break anywhere need no extra setting at all."
+    }
+  ],
+  "flow": {
+    "title": "Overflow means the layout was measured for one language",
+    "steps": [
+      {
+        "label": "Find the fixed spots",
+        "caption": "Fixed-width buttons, single-line labels, table columns."
+      },
+      {
+        "label": "Give the height to the content",
+        "caption": "min-height instead of a fixed height."
+      },
+      {
+        "label": "Set the breaking rules",
+        "caption": "Long words break at syllables instead of breaking the box."
+      },
+      {
+        "label": "Truncation needs an exit",
+        "caption": "An ellipsis has to come with a way to read the rest."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One button in three languages",
+      "body": "box",
+      "columns": [
+        {
+          "label": "Two characters",
+          "style": {
+            "width": "52px",
+            "height": "32px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "a width measured for the source language"
+        },
+        {
+          "label": "Abbrechen",
+          "style": {
+            "width": "104px",
+            "height": "32px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "same height, twice the width"
+        },
+        {
+          "label": "Forced into 52px",
+          "style": {
+            "width": "52px",
+            "height": "56px",
+            "borderRadius": "8px",
+            "background": "#e7edf5"
+          },
+          "note": "it can only wrap, and the button grows taller"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After a language change the button text spills out. What should you fix first?",
+    "options": [
+      "Drop the translation a type size so it fits the current width",
+      "Remove the fixed width and height so the container follows the content",
+      "Put an ellipsis on the button and cut off the overflow"
+    ],
+    "answer": 1,
+    "explain": "Shrinking the type only moves this one overflow, since a longer word or a larger system font brings it back, and two type sizes in one screen is a fresh inconsistency. An ellipsis is worse: once a button label is cut, the user cannot guess what the button does. \"Drop the translation a type size so it fits the current width\" and \"Put an ellipsis on the button and cut off the overflow\" both subtract from the container, while removing the fixed width and height is the one move that lets the container grow with its content, and the only one that holds over time."
+  },
+  "further": [
+    {
+      "label": "W3C i18n · Text size in translation",
+      "url": "https://www.w3.org/International/articles/article-text-size"
+    },
+    {
+      "label": "MDN · word-break",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/word-break"
+    }
+  ]
+}

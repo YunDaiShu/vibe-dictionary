@@ -158,6 +158,8 @@ const UI_STRINGS = {
         searchLabel: 'Enter a keyword', searchPhShort: 'e.g. cache, state, CORS',
         searchIdle: 'Type to see results', searchHot: 'Try',
         searchLocal: 'Search runs entirely in your browser; the keywords never leave this device.',
+        // 搜索零命中的兜底容器 + 首页分类节的出口链接：中文侧这两处照现有风格直接写在模板里，英文侧走键
+        searchNoMatch: 'No terms match', searchBrowseAll: 'Browse all', showing: 'showing', viewAll: 'View all →',
         savedTitle: 'Saved', savedEmptyTitle: 'No saved terms yet',
         savedLede: 'Everything you save stays in this browser: nothing is uploaded and nothing is synced.',
         savedEmptyText: 'Tap the star in the top bar of any English term page to save it here.',
@@ -224,6 +226,33 @@ const catName = (slug, locale) => (locale === 'en' ? CATEGORY_NAMES_EN[slug] : C
    再看每条规则的选择器 class 词在哪些页面组真的出现（页面组由产物路径决定）——
    只被一个页面组用到的规则才搬进该组的派生文件，被两个及以上页面组用到的留在 shell
    （shell 每页都加载，所以这样搬动不会让任何页面缺规则）。@media 内的块按族拆开并保留外层包裹。 */
+/* 页面级补丁样式：唯一允许写在 build.mjs 里的样式段，按派生文件追加到末尾。
+   模板改动自带样式时用它，而不是往 components.css 里塞页内特例，也不内联 <style>（那会让
+   742×2 个词条页各背一份同样的字节）。追加在派生文件末尾 = 与源规则同一层叠顺序、同一份缓存条目，
+   不新增请求；要改这里等于改 components.css 的末尾，改完 npm run build。 */
+const PAGE_CSS = {
+  shell: [
+    // 英文顶栏第 8 项（风格库）加进来后，1024–1100 这段窄桌面一行放不下 8 项：实测 1024 下横向溢出 44px。
+    // 按 ≤1023 那套的同一思路处理——导航折成两行、顶栏跟着长高，绝不横向溢出。
+    '@media (min-width: 1024px) and (max-width: 1100px) { html[lang="en"] .nav { height: auto; min-height: 60px; padding-block: 6px; } html[lang="en"] .nav-primary { flex-wrap: wrap; } }',
+  ].join('\n'),
+  catalog: [
+    'html[data-page="home"] .cat-title .cat-more { font-size: 13px; font-weight: 500; color: var(--brand); text-decoration: none; }',
+    'html[data-page="home"] .cat-title .cat-more:hover { text-decoration: underline; }',
+    '[data-search-page] #searchResults { display: grid; gap: 12px; }',
+    '[data-search-page] #searchResults .card { aspect-ratio: auto; content-visibility: visible; padding: 14px 16px; }',
+    '[data-search-page] #searchResults .card-tagline { margin: 0 0 6px; font-size: 14px; }',
+    '[data-search-page] #searchResults .card-demo { display: contents; }',
+    '[data-search-empty] { padding: 16px 0; }',
+    '[data-search-empty] p { margin: 0 0 10px; font-size: 15px; color: var(--text-2); }',
+    '[data-search-empty] q { quotes: none; }',
+    '[data-search-empty] ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }',
+    '[data-search-empty] a { color: var(--brand); }',
+  ].join('\n'),
+  term: [
+    ':is(html[data-page="term"],html[data-page="en"]) .float-nav[aria-disabled="true"] { opacity: 0.38; pointer-events: none; }',
+  ].join('\n'),
+};
 const CSS_DERIVED = {
   shell: 'components.shell.css',
   catalog: 'components.catalog.css',
@@ -552,10 +581,12 @@ function writeCssBundles() {
   }
   for (const f of keys) {
     const body = parts[f].join('\n');
+    const extra = PAGE_CSS[f] ? '\n' + PAGE_CSS[f] : '';
     const header = '/* assets/' + CSS_DERIVED[f] + ' — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。\n'
-      + '   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。 */\n';
-    fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), header + body + '\n');
-    stat[f] = { raw: header.length + body.length, rules: parts[f].length };
+      + '   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。'
+      + (extra ? '\n   末尾的「页面级补丁」段不是从 components.css 拆出来的，它写在 tools/build.mjs 的 PAGE_CSS 里。' : '') + ' */\n';
+    fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), header + body + extra + '\n');
+    stat[f] = { raw: header.length + body.length + extra.length, rules: parts[f].length };
   }
   // 守卫 1：每个源块都必须落到派生文件（解析/拆分不丢规则）
   const covered = atstmts.length + entries.filter((e) => !e.parent).length + kfNodes.length
@@ -683,11 +714,11 @@ function accentMenu(t, locale) {
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、F 档补出的
-   en/motion.html 与 en/changelog.html，以及 C 档补出的三张散文页 About / Start here / Support。
-   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：英文没有「风格库」这一项
-   （它在页脚），所以动效紧跟收藏、更新日志紧跟动效；三张散文页排在更新日志之后，支持页仍在最后，
-   因为它是「读完、逛完，愿意再帮一把」才点的落点。 */
+/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、风格库、
+   F 档补出的 en/motion.html 与 en/changelog.html，以及 C 档补出的三张散文页 About / Start here / Support。
+   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：E 档补出 en/styles/ 之后
+   风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 8 项；三张散文页排在更新日志之后，
+   支持页仍在最后，因为它是「读完、逛完，愿意再帮一把」才点的落点。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
@@ -695,6 +726,8 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
     const et = ui('en');
     return item('en/index.html', homeLabel, 'home')
       + item('en/favorites.html', et.navFav, 'fav')
+      // 风格库排在动效之前，与中文侧「风格库 → 动效」同序：52 个英文风格页此前只能从页脚进
+      + item('en/styles/index.html', et.navStyles, 'styles')
       + item('en/motion.html', et.navMotion, 'motion')
       + item('en/changelog.html', et.navLog, 'log')
       + item('en/about.html', et.aboutNav, 'about')
@@ -1477,6 +1510,26 @@ function termPageSections(t, base, d) {
   return body;
 }
 
+/* 相邻词条导航的两个槽位：永远是两个槽，有目标才是链接，首项/末项是 aria-disabled 的静态箭头。
+   目标词名同时进 aria-label / title / 可见文字（窄屏只有箭头时，hover 与读屏仍然给得出词名）。 */
+const FLOAT_NAV_WORDS = {
+  zh: { prev: '上一个', next: '下一个', first: '已经是第一个', last: '已经是最后一个' },
+  en: { prev: 'Previous', next: 'Next', first: 'This is the first term', last: 'This is the last term' },
+};
+function floatNavHtml(dir, target, href, base, label, arrow, locale) {
+  const w = FLOAT_NAV_WORDS[locale === 'en' ? 'en' : 'zh'];
+  const left = dir === 'left';
+  const arrowHtml = '<span class="fn-arrow">' + arrow + '</span>';
+  const textHtml = '<span class="fn-text">' + esc(label) + '</span>';
+  const cls = 'float-nav ' + dir;
+  if (!target) {
+    return '<span class="' + cls + '" aria-disabled="true" title="' + esc(left ? w.first : w.last) + '">' + arrowHtml + '</span>';
+  }
+  const name = (left ? w.prev : w.next) + (locale === 'en' ? ': ' : '：') + label;
+  return '<a class="' + cls + '" href="' + base + href + '" aria-label="' + esc(name) + '" title="' + esc(name) + '">'
+    + (left ? arrowHtml + textHtml : textHtml + arrowHtml) + '</a>';
+}
+
 function termSecPart1(t, base, d) {
   return '<div class="detail">'
     + '<div class="detail-topbar">'
@@ -1490,8 +1543,8 @@ function termSecPart1(t, base, d) {
     + '<span>复制为 Markdown</span></button>'
     + '</div></div>'
     + '<nav class="detail-entry-navigation" aria-label="相邻词条">'
-    + (d.prev ? '<a class="float-nav left" href="' + base + 't/' + d.prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(d.prev.zh) + '</span></a>' : '')
-    + (d.next ? '<a class="float-nav right" href="' + base + 't/' + d.next.slug + '.html"><span class="fn-text">' + esc(d.next.zh) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + floatNavHtml('left', d.prev, d.prev ? 't/' + d.prev.slug + '.html' : '', base, d.prev ? d.prev.zh : '', '←', 'zh')
+    + floatNavHtml('right', d.next, d.next ? 't/' + d.next.slug + '.html' : '', base, d.next ? d.next.zh : '', '→', 'zh')
     + '</nav>'
     + '<div class="detail-body detail-entry-' + t.slug + '">'
     + tocNav();
@@ -1834,26 +1887,26 @@ const MOTION_GROUPS = [
     { id: 'spotlight', name: '光标聚光灯', note: '遮罩层中间挖一个洞跟着指针走，只照亮局部。' },
   ]},
   { key: 'pop', title: '点开之前 · 下拉、气泡与悬停显现', items: [
-    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起，展开时高度与透明度一起过渡。' },
+    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起；展开时淡入并轻微下移。' },
     { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
     { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
     { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
   ]},
   { key: 'switch', title: '切换 · 标签、转场与形变', items: [
-    { id: 'tabs', name: '标签切换', note: '点标签换内容，内容淡入，指示条滑动到对应位置。' },
+    { id: 'tabs', name: '标签切换', note: '点标签换内容，面板淡入，当前标签高亮。' },
     { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
     { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
     { id: 'morph', name: '图标形变', note: '汉堡图标的三条线旋转并合并成叉号，一个元素完成形变。' },
   ]},
   { key: 'detail', title: '看详情 · 轮播、抽屉与布局过渡', items: [
-    { id: 'carousel', name: '轮播', note: '左右按钮切换幻灯片，位移用 transform，不触发重排。' },
+    { id: 'carousel', name: '轮播', note: '左右按钮、方向键或按住拖动切换幻灯片，位移只用 transform，不触发重排。' },
     { id: 'drawer', name: '抽屉', note: '从右侧滑出面板，背景变暗，Esc 或点遮罩关闭。' },
-    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点触发按钮，抽屉从右侧滑入，Esc 与遮罩可关。' },
-    { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，位置变化有过渡，而不是瞬间跳。' },
+    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点按钮抽屉从右侧滑入；按住面板向右拖可关，Esc 与遮罩也能关。' },
+    { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，卡片高度跟着过渡。' },
   ]},
   { key: 'fold', title: '折叠与翻转 · 面板、卡片与开关', items: [
-    { id: 'accordion', name: '折叠展开', note: '点标题展开内容，高度过渡，箭头同步旋转。' },
-    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，带平滑的高度过渡。' },
+    { id: 'accordion', name: '折叠展开', note: '点标题展开内容，内容淡入，箭头同步旋转。' },
+    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，键盘与读屏天然可用。' },
     { id: 'flip', name: '卡片翻转', note: '悬停时卡片绕 Y 轴翻到背面，展示更多信息。' },
     { id: 'toggle-switch', name: '开关拨动', note: '点击开关，滑块与轨道颜色一起过渡，状态即点即生效。' },
   ]},
@@ -1926,6 +1979,10 @@ const MOTION_DEMO_EN = {
   '进阶': 'Advanced',
   '实战': 'In practice',
   '第一条内容：先把结构写清楚。': 'First panel: nail the structure first.',
+  '第二条内容：再把交互接上。': 'Second panel: wire up the interaction.',
+  '第三条内容：最后才谈性能。': 'Third panel: talk performance last.',
+  '背面 · 更多信息': 'Back · more detail',
+  '参数与备注写在这面': 'Parameters and notes live here',
   '切换菜单': 'Toggle menu',
   '点我一下': 'Click me',
   '提交': 'Submit',
@@ -2001,7 +2058,7 @@ function motionDemo(id, locale) {
     case 'spotlight': return '<div class="md-spot" data-spot><span>' + x('移进来照亮') + '</span></div>';
     case 'shared': return '<div class="md-shared"><div class="md-shared__col"><span class="md-shared__chip" data-shared>' + x('卡片') + '</span></div><div class="md-shared__col"><button type="button" class="md-btn md-btn--sm" data-shared-move>' + x('移过去') + '</button></div></div>';
     case 'carousel': return '<div class="md-carousel"><div class="md-carousel__track" data-carousel-track><div class="md-slide">1</div><div class="md-slide">2</div><div class="md-slide">3</div></div><div class="md-carousel__bar"><button type="button" class="md-btn md-btn--sm" data-carousel-prev>←</button><button type="button" class="md-btn md-btn--sm" data-carousel-next>→</button></div></div>';
-    case 'tabs': return '<div class="md-tabs"><div class="md-tabs__bar" role="tablist"><button type="button" class="md-tabs__btn is-on" data-tab="0" role="tab">' + x('基础') + '</button><button type="button" class="md-tabs__btn" data-tab="1" role="tab">' + x('进阶') + '</button><button type="button" class="md-tabs__btn" data-tab="2" role="tab">' + x('实战') + '</button></div><p class="md-tabs__panel" data-tab-panel>' + x('第一条内容：先把结构写清楚。') + '</p></div>';
+    case 'tabs': return '<div class="md-tabs"><div class="md-tabs__bar" role="tablist"><button type="button" class="md-tabs__btn is-on" data-tab="0" role="tab" aria-selected="true" data-tab-text="' + esc(x('第一条内容：先把结构写清楚。')) + '">' + x('基础') + '</button><button type="button" class="md-tabs__btn" data-tab="1" role="tab" aria-selected="false" data-tab-text="' + esc(x('第二条内容：再把交互接上。')) + '">' + x('进阶') + '</button><button type="button" class="md-tabs__btn" data-tab="2" role="tab" aria-selected="false" data-tab-text="' + esc(x('第三条内容：最后才谈性能。')) + '">' + x('实战') + '</button></div><p class="md-tabs__panel" data-tab-panel>' + x('第一条内容：先把结构写清楚。') + '</p></div>';
     case 'morph': return '<button type="button" class="md-burger" data-morph aria-label="' + x('切换菜单') + '"><i></i><i></i><i></i></button>';
     case 'ripple': return '<button type="button" class="md-btn md-ripple" data-ripple>' + x('点我一下') + '</button>';
     case 'success': return '<button type="button" class="md-btn md-success" data-success>' + x('提交') + '</button>';
@@ -2016,7 +2073,7 @@ function motionDemo(id, locale) {
     case 'page': return '<p class="md-note">' + x('全站已启用：点击任意词条，注意新页淡入时的 9px 位移。') + '</p>';
     case 'ripple2': return '<button type="button" class="md-btn md-ripple" data-ripple>' + x('点我荡开波纹') + '</button>';
     case 'focus-glow': return '<label class="md-field">' + x('输入框焦点光晕') + '<input type="text" placeholder="' + x('点击聚焦，外圈亮起') + '" data-focus-glow></label>';
-    case 'flip': return '<div class="md-flip" data-flip><div class="md-flip__in"><b>' + x('正面 · 悬停翻转') + '</b><span>' + x('移上来看看背面') + '</span></div></div>';
+    case 'flip': return '<div class="md-flip" data-flip><div class="md-flip__in"><span class="md-flip__face"><b>' + x('正面 · 悬停翻转') + '</b><span>' + x('移上来看看背面') + '</span></span><span class="md-flip__face md-flip__face--back"><b>' + x('背面 · 更多信息') + '</b><span>' + x('参数与备注写在这面') + '</span></span></div></div>';
     case 'toast-stack': return '<div class="md-toaststack"><button type="button" class="md-btn" data-toast-trigger>' + x('点我叠一条提示') + '</button></div>';
     case 'sticky-shrink': return '<div class="md-stickyscene"><div class="md-stickyhead" data-sticky-head>' + x('向下滚动我会变矮') + '</div><div class="md-stickybody"><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span><span>' + x('滚动查看') + '</span></div></div>';
     case 'breath': return '<div class="md-breath" aria-hidden="true"><span></span><span></span><span></span></div>';
@@ -2166,11 +2223,15 @@ function enTermOrder() {
 let EN_LABEL = new Map();
 
 /* 页内目录：只列这一页真的渲染出来的区块（main.js 的 initToc 要求每个锚点都有落点，
-   缺一个就整块不生效）。短标签是给 76px 侧轨与 375 下的横条用的：
-   与中文侧的 TOC_ITEMS 同样按正文顺序排，references 只在有 further 的页面上出现；
-   标题区（what）不进目录——它就在页面顶部，点了也不移动。 */
-const EN_TOC_ITEMS = [['pre', 'Prereqs'], ['flow', 'Steps'], ['points', 'Points'],
-  ['prompts', 'Prompts'], ['quiz', 'Quiz'], ['related', 'Related'], ['references', 'Sources']];
+   缺一个就整块不生效）。短标签是给 76px 侧轨与 375 下的横条用的。
+   与中文侧 TOC_ITEMS 同一组、同一顺序（提示词 → 分步 → 选择题 → 要点 → 接着学 → 延伸阅读）：
+   切语言之后槽位不动，肌肉记忆才成立；以前这里是 pre/flow/points/prompts/quiz/related/references
+   七项、首个槽讲前置知识，中文侧首个槽讲提示词卡，同一页切语言要重新找位置。
+   前置知识不再占一个槽：它与中文侧一样只作为正文里的一块（#pre 仍在，只是不进目录），
+   标题区（what）也不进目录——它就在页面顶部，点了不移动。
+   references 只在有 further 的页面上出现。 */
+const EN_TOC_ITEMS = [['prompts', 'Prompts'], ['flow', 'Steps'],
+  ['quiz', 'Quiz'], ['points', 'Points'], ['learn', 'Learn next'], ['references', 'Sources']];
 
 /* 英文页纠错入口：与中文侧同一个 GitHub Issue 新建页，模板文字换成英文。
    链接一律指向存在的页面，所以 slug 走的是英文页自己的地址。 */
@@ -2215,7 +2276,10 @@ function enTermPage(zh, en, base) {
   const prev = at > 0 ? order[at - 1] : null;
   const next = at >= 0 && at < order.length - 1 ? order[at + 1] : null;
   const enName = (slug) => EN_LABEL.get(slug) || slug;
-  const pre = (zh.prerequisites || []).map((slug) => '<code>' + esc(slug) + '</code>').join(' ');
+  // 前置知识：与中文侧同一个 .prerequisite-row 契约，只是链接走 en/t/。
+  // 没有英文页的 slug 一个都不渲染（英文站不留死链），名字取英文名而不是 slug。
+  const pre = (zh.prerequisites || []).filter((slug) => EN_SLUGS.has(slug)).map((slug) =>
+    '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">' + esc(enName(slug)) + '</a>').join(' ');
   const points = (en.points || []).map((p, i) => '<div class="point"><h3 class="point__title"><span class="point__no">'
     + (i + 1) + '</span>' + esc(p.title) + '</h3><p>' + esc(p.body) + '</p></div>').join('');
   const steps = (en.flow && en.flow.steps || []).map((s, i) => '<li class="enstep"><span class="enstep__no">' + (i + 1) + '</span>'
@@ -2228,10 +2292,11 @@ function enTermPage(zh, en, base) {
       + '<span class="enquiz__letter" aria-hidden="true">' + 'ABC'[i] + '</span><span class="enquiz__label">' + esc(o) + '</span></button></li>').join('') + '</ol>'
     + '<p class="enquiz__explain" data-quiz-explain hidden><b>' + t.quizCorrect + ': ' + 'ABC'[en.quiz.answer] + '</b> · ' + esc(en.quiz.explain) + '</p>'
     + '<button type="button" class="enquiz__reset" data-quiz-reset hidden>' + t.quizReset + '</button></section>' : '';
-  // 相关词条：只列英文页存在的 slug，链接走 /en/t/<slug>.html
+  // 相关词条：只列英文页存在的 slug，链接走 /en/t/<slug>.html。
+  // 锚点与标题跟中文侧「接着学」对齐（id=learn、t.nextup），中英目录同一槽位指同一块内容。
   const related = enRelatedOf(zh);
   const relatedHtml = related.length
-    ? '<section class="learning-section" id="related"><h2 class="section-title">' + t.related + '</h2>'
+    ? '<section class="learning-section" id="learn"><h2 class="section-title">' + t.nextup + '</h2>'
       + '<div class="learning-links">' + related.map((slug, i) => '<a class="c-ref c-link" href="' + base + 'en/t/' + slug + '.html">'
         + '<span>' + (i + 1) + '</span><strong>' + esc(enName(slug)) + '</strong><b>→</b></a>').join('') + '</div></section>'
     : '';
@@ -2250,7 +2315,7 @@ function enTermPage(zh, en, base) {
       + '<div class="reference-list">' + furtherItems + '</div></section>'
     : '';
   // 目录项只保留这一页真的出现的区块，顺序与正文一致
-  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, related: related.length > 0, references: !!furtherItems };
+  const hasSec = { what: true, pre: !!pre, flow: !!steps, points: !!points, prompts: true, quiz: !!quiz, learn: related.length > 0, references: !!furtherItems };
   const toc = '<nav class="toc" aria-label="' + esc(t.toc) + '"><span class="toc__title">' + esc(t.toc) + '</span><ol class="toc__list">'
     + EN_TOC_ITEMS.filter(([id]) => hasSec[id])
       .map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
@@ -2272,8 +2337,8 @@ function enTermPage(zh, en, base) {
     + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
     + '<span class="detail-copy-label">' + esc(t.copyMd) + '</span></button></div></div>';
   const nav = '<nav class="detail-entry-navigation" aria-label="Adjacent terms">'
-    + (prev ? '<a class="float-nav left" href="' + base + 'en/t/' + prev.slug + '.html"><span class="fn-arrow">←</span><span class="fn-text">' + esc(enName(prev.slug)) + '</span></a>' : '')
-    + (next ? '<a class="float-nav right" href="' + base + 'en/t/' + next.slug + '.html"><span class="fn-text">' + esc(enName(next.slug)) + '</span><span class="fn-arrow">→</span></a>' : '')
+    + floatNavHtml('left', prev, prev ? 'en/t/' + prev.slug + '.html' : '', base, prev ? enName(prev.slug) : '', '←', 'en')
+    + floatNavHtml('right', next, next ? 'en/t/' + next.slug + '.html' : '', base, next ? enName(next.slug) : '', '→', 'en')
     + '</nav>';
   const body = '<div class="detail">' + topbar + nav
     + '<div class="detail-body detail-entry-' + zh.slug + '">'
@@ -2282,12 +2347,14 @@ function enTermPage(zh, en, base) {
     + '<section class="block card-block" id="what"><h2 class="block__title">' + t.what + '</h2>'
     + '<p class="lead">' + esc(en.definition) + '</p><p class="block__note">' + esc(en.example) + '</p></section>'
     + (pre ? '<section class="sec" id="pre"><h2 class="block__title">' + t.pre + '</h2><p>' + pre + '</p></section>' : '')
-    + (steps ? '<section class="sec" id="flow"><h2 class="block__title">' + t.flow + '</h2><ol class="ensteps">' + steps + '</ol></section>' : '')
-    + (points ? '<section class="sec" id="points"><h2 class="block__title">' + t.points + '</h2>' + points + '</section>' : '')
+    // 正文块顺序与中文侧逐块对齐：提示词 → 分步 → 选择题 → 要点 → 接着学 → 延伸阅读。
+    // 前置知识（#pre）与中文侧同样只作为正文的一块、不进目录，所以它排在首个目录槽之前。
     + '<section class="block card-block" id="prompts"><h2 class="block__title">' + t.prompts + '</h2>'
     + '<div class="prompt2"><div class="prompt2__col"><b>Vague</b><p>' + esc(en.prompts.vague) + '</p></div>'
     + '<div class="prompt2__col prompt2__col--good"><b>Precise</b><p>' + esc(en.prompts.precise) + '</p></div></div></section>'
+    + (steps ? '<section class="sec" id="flow"><h2 class="block__title">' + t.flow + '</h2><ol class="ensteps">' + steps + '</ol></section>' : '')
     + quiz
+    + (points ? '<section class="sec" id="points"><h2 class="block__title">' + t.points + '</h2>' + points + '</section>' : '')
     + relatedHtml
     + referencesHtml
     // 纠错入口：与中文侧同一个 GitHub Issue 新建页，只是模板文字换成英文
@@ -2340,7 +2407,10 @@ function enCardSection(cat, enMap) {
   const cards = shown.map((zh) => enCard(zh, enMap.get(zh.slug), EN_CARD_BASE)).join('');
   const sentinel = shown.length < cat.list.length ? catSentinel(cat.slug, EN_CARD_BASE, cat.list.length) : '';
   return '<section class="cat-section" id="cat-' + esc(cat.slug) + '" data-cat-section="' + esc(cat.slug) + '">'
-    + '<div class="cat-title">' + esc(cat.name) + '<span>' + cat.list.length + ' ' + esc(t.count) + '</span></div>'
+    + '<div class="cat-title">' + esc(cat.name) + '<span>' + catSectionCount(cat.list.length, shown.length, t.count, t.showing) + '</span>'
+    // 出口：本节只铺首屏 HOME_CARDS 张，其余在同一分类页里。EN_CARD_BASE 是「本页目录 → en/」的前缀
+    // （en/index.html 与 en/all.html 都住在 en/ 里），所以分类页在它们眼里就是同级的 <slug>/index.html
+    + '<a class="cat-more" href="' + EN_CARD_BASE + esc(cat.slug) + '/index.html">' + esc(t.viewAll) + '</a></div>'
     + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
 }
 
@@ -2468,7 +2538,12 @@ function enSearchPage(base) {
     + '<input type="search" id="searchInput" class="srch__input" placeholder="' + esc(t.searchPhShort) + '" autocomplete="off"></label>'
     + '<p class="search-suggest"><span>' + esc(t.searchHot) + '</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">' + esc(t.searchIdle) + '</p>'
-    + '<ul class="tlist" id="searchResults"></ul>';
+    + '<ul class="tlist" id="searchResults"></ul>'
+    // 零命中的兜底容器：与中文页同一份骨架、同一个契约（main.js 填 [data-search-sug]、有结果时保持 hidden）
+    + '<div data-search-empty hidden>'
+    + '<p>' + esc(t.searchNoMatch) + ' “<q></q>”</p>'
+    + '<ul data-search-sug></ul>'
+    + '<a href="' + base + 'en/all.html">' + esc(t.searchBrowseAll) + ' ' + EN_COUNT + ' ' + esc(t.count) + '</a></div>';
   return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, extraAttrs: ' data-search-page' });
 }
 
@@ -3047,13 +3122,20 @@ function homePageChips(groups, base) {
 /* 首页卡片与服务端/JSON 片段同一函数，避免两份模板漂移 */
 function homePageCard(t, base) { return catalogCard(t, base); }
 
+/* 分类节标题里那串数字：总条数，截断时再补一句「已显示 N」。
+   中英两侧同一口径，只有量词与「已显示」这两个词不同（中文侧沿用模板里直接写死中文的做法）。 */
+function catSectionCount(total, shown, unit, showingWord) {
+  return total + ' ' + unit + (shown < total ? ' · ' + (showingWord || '已显示') + ' ' + shown : '');
+}
+
 function homePageSections(catNames, base, card) {
   return catNames.map((c) => {
     const shown = c.list.slice(0, HOME_CARDS);
     const cards = shown.map(card).join('');
     const sentinel = shown.length < c.list.length ? catSentinel(c.slug, base, c.list.length) : '';
     return '<section class="cat-section" id="cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '">'
-      + '<div class="cat-title">' + esc(c.name) + '<span>' + c.list.length + ' 个条目</span></div>'
+      + '<div class="cat-title">' + esc(c.name) + '<span>' + catSectionCount(c.list.length, shown.length, '个条目') + '</span>'
+      + '<a class="cat-more" href="' + base + esc(c.slug) + '/index.html">查看全部 →</a></div>'
       + '<div class="grid">' + cards + '</div>' + sentinel + '</section>';
   }).join('');
 }
@@ -3154,7 +3236,15 @@ function searchPage(terms, base, locale) {
     + '<input type="search" id="searchInput" class="srch__input" placeholder="例如：缓存、状态、CORS" autocomplete="off"></label>'
     + '<p class="search-suggest"><span>常用</span>' + hot + '</p>'
     + '<p class="block__note" id="searchHint">输入后显示结果</p>';
-  const body = catalogShell(cats, base, heading, '<div class="grid" id="searchResults"></div>', { links: true, crumb: [{ label: '搜索' }] });
+  // 结果容器不用 .grid：结果卡在 search.html 里是紧凑行，不是首页那种 4 列卡片网格（配色见 PAGE_CSS.catalog）
+  // 零命中的兜底容器：空壳由本模板渲染，[data-search-sug] 与 hidden 的切换由 src/main.js 接管，
+  // 构建期不写任何填充逻辑（另一侧英文页同一份骨架）
+  const empty = '<div data-search-empty hidden>'
+    + '<p>没有匹配「<q></q>」的词条</p>'
+    + '<ul data-search-sug></ul>'
+    + '<a href="all.html">浏览全部 ' + terms.length + ' 条</a></div>';
+  const body = catalogShell(cats, base, heading, '<div class="srch-list" id="searchResults"></div>' + empty,
+    { links: true, crumb: [{ label: '搜索' }] });
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, page: 'home', extraAttrs: ' data-search-page' });
 }
 

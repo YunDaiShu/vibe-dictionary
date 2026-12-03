@@ -457,16 +457,22 @@ say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
 // 「有落点才渲染」钉死，避免以后又画一个指向 /index.html 的英文导航项。
 // C 档的散文页（start / about / support）一并纳入：它们的页脚同样列着英文落点，要一起验。
-// F 档补出的 motion / changelog 也纳入：这两页自己带着同一条 7 项导航，不列进来就是守卫的盲区。
+// F 档补出的 motion / changelog 也纳入：这两页自己带着同一条导航，不列进来就是守卫的盲区。
+// E 档补出的 en/styles/ 从「只在页脚」升级成主导航项（排在动效之前，与中文「风格库 → 动效」同序），
+// 所以风格库索引与风格详情页也必须进这份清单：英文导航现在是 8 项，项数在这里一并钉死。
+const EN_NAV_ITEM_COUNT = 8;
 const EN_PAGES_DIR = path.join(ROOT, 'en');
 const enPages = [];
 if (fs.existsSync(EN_PAGES_DIR)) {
-  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', 'start.html', 'about.html', 'support.html', 'motion.html', 'changelog.html', '404.html']) {
+  for (const f of ['index.html', 'all.html', 'search.html', 'favorites.html', 'start.html', 'about.html', 'support.html', 'motion.html', 'changelog.html', 'styles/index.html', '404.html']) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, f))) enPages.push('en/' + f);
   }
   for (const d of fs.readdirSync(EN_PAGES_DIR)) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, d, 'index.html'))) enPages.push('en/' + d + '/index.html');
   }
+  // 风格详情页抽三条：52 页同一条渲染路径，带的是同一条 8 项导航
+  const sDir = path.join(EN_PAGES_DIR, 'styles');
+  if (fs.existsSync(sDir)) for (const f of fs.readdirSync(sDir).filter((n) => n.endsWith('.html')).slice(0, 3)) enPages.push('en/styles/' + f);
   // 词条页抽三条即可：742 页同一条渲染路径
   const tDir = path.join(EN_PAGES_DIR, 't');
   if (fs.existsSync(tDir)) for (const f of fs.readdirSync(tDir).filter((n) => n.endsWith('.html')).slice(0, 3)) enPages.push('en/t/' + f);
@@ -485,12 +491,13 @@ for (const rel of enPages) {
   if (navEnd < 0) { enNavBad++; problems.push(rel + '：找不到主导航'); continue; }
   const anchors = [...html.slice(navAt, navEnd).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
   enNavItems += anchors.length;
+  if (anchors.length !== EN_NAV_ITEM_COUNT) { enNavBad++; problems.push(rel + '：英文主导航应为 ' + EN_NAV_ITEM_COUNT + ' 项，实为 ' + anchors.length); }
   for (const href of anchors) {
     const target = enNavTarget(rel, href);
     if (!target.startsWith(EN_PAGES_DIR) || !fs.existsSync(target)) { enNavBad++; problems.push(rel + '：导航项没落在英文页上 ' + href); }
   }
 }
-say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项全部指向存在的英文页' : enNavBad + ' 处问题');
+say('英文导航落点', enNavBad === 0 ? enPages.length + ' 页 · ' + enNavItems + ' 项（每页 ' + EN_NAV_ITEM_COUNT + ' 项）全部指向存在的英文页' : enNavBad + ' 处问题');
 
 // 英文页脚与侧栏落点守卫：上面那条只扫 <nav class="nav-primary">，页脚（Styles / Motion / Changelog /
 // Sitemap / RSS）与首页侧栏（Browse terms / More）一直是人工验的 —— 改错了没有任何机器拦得住。
