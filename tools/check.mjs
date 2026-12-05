@@ -420,6 +420,96 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((n) => n.endsWi
 }
 say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + radiusException + ' 处 · 违规 ' + radiusBad + ' 处');
 
+/* ── Web Interface Guidelines 守卫 ──
+   这一组的共同点：复发时页面照样能用，只是对一部分人更差——焦点环没了鼠标用户看不出来，
+   暗色模式里原生控件仍是亮色，日期退化成字符串搜索引擎读不懂，安全区被刘海吃掉。
+   所以固化成断言，谁改回去谁红。口径一律读 assets/*.css 的源文件（含派生文件）与生成后的页面。 */
+const CSS_FILES = fs.readdirSync(path.join(ROOT, 'assets')).filter((n) => n.endsWith('.css'));
+const CSS_TEXT = new Map(CSS_FILES.map((f) => [f, fs.readFileSync(path.join(ROOT, 'assets', f), 'utf8')]));
+const noComment = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '');
+
+// ① transition: all —— 全量过渡会把将来任何属性都拖进动画，且多半是在掩盖"没想清楚改了什么"
+let transAll = 0;
+for (const [f, text] of CSS_TEXT) {
+  noComment(text).split('\n').forEach((line, i) => {
+    if (/transition(?:-property)?:\s*all\b/.test(line)) { transAll++; problems.push('transition: all —— ' + f + ':' + (i + 1) + '，请逐属性列出'); }
+  });
+}
+say('过渡守卫（无 all）', transAll === 0 ? '通过' : transAll + ' 处 transition: all');
+
+// ② color-scheme：暗色模式只换 CSS 变量不带原生 UI，滚动条与下拉框会留在亮色
+let schemeLight = 0, schemeDark = 0;
+for (const text of CSS_TEXT.values()) {
+  for (const m of noComment(text).matchAll(/color-scheme:\s*([^;}]+)/g)) {
+    if (/\blight\b/.test(m[1])) schemeLight++;
+    if (/\bdark\b/.test(m[1])) schemeDark++;
+  }
+}
+if (!schemeLight || !schemeDark) problems.push('color-scheme 缺一条：light ' + schemeLight + ' 处 / dark ' + schemeDark + ' 处（两条都要有，且跟 data-mode 走）');
+say('原生 UI 主题（color-scheme）', 'light ' + schemeLight + ' · dark ' + schemeDark);
+
+// ③ viewport-fit=cover：不给它，env(safe-area-inset-*) 恒为 0，下面那些安全区全是空转
+const VP_PAGES = ['index.html', 'all.html', 't/state.html', 'en/index.html', 'en/t/ab-testing.html', '404.html', 'en/404.html', 'about.html'];
+let vpBad = 0, vpN = 0;
+for (const rel of VP_PAGES) {
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) continue;
+  vpN++;
+  const m = fs.readFileSync(p, 'utf8').match(/<meta name="viewport" content="([^"]*)">/);
+  if (!m || !/viewport-fit=cover/.test(m[1])) { vpBad++; problems.push(rel + ' 的 viewport meta 缺 viewport-fit=cover'); }
+}
+say('viewport-fit', vpBad === 0 ? vpN + ' 页均含 cover' : vpBad + ' 页缺失');
+
+// ④ 焦点环：带 tabindex 的容器不许只写 outline: none 了事。
+//    做法是先看生成页面里真的有哪些元素带 tabindex（现在是 .flow-journey 与 .accent-hue），
+//    再回 CSS 找它们的规则：凡压掉 outline 的，必须有一个同名元素的 :focus-visible 把环补回来。
+//    比"只盯 .flow-journey"宽一档：下一个加 tabindex 的容器同样会被这条抓住。
+const tabTargets = new Set();
+for (const rel of ['index.html', 't/state.html', 't/prompt.html', 'en/t/ab-testing.html', 'styles/index.html', 'motion/index.html']) {
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) continue;
+  for (const m of fs.readFileSync(p, 'utf8').matchAll(/<[a-z]+[^>]*\stabindex="[^"]*"[^>]*>/g)) {
+    const cls = /class="([^"]+)"/.exec(m[0]);
+    if (cls) cls[1].trim().split(/\s+/).forEach((c) => tabTargets.add('.' + c));
+  }
+}
+const rules = [];
+for (const [f, text] of CSS_TEXT) {
+  for (const m of noComment(text).matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push({ file: f, sel: m[1].trim(), body: m[2] });
+}
+let focusOk = 0;
+for (const target of tabTargets) {
+  const killed = rules.filter((r) => r.sel.includes(target) && !/:focus/.test(r.sel) && /outline:\s*(?:none|0)(?:\s|;|$)/.test(r.body));
+  if (!killed.length) { focusOk++; continue; }
+  const restored = rules.some((r) => r.sel.includes(target) && /:focus-visible/.test(r.sel) && /outline:\s*(?!none|0)/.test(r.body));
+  if (restored) focusOk++;
+  else problems.push('焦点环：' + target + ' 在 ' + killed[0].file + ' 里被 outline 清零，却没有 :focus-visible 补回');
+}
+say('焦点环（tabindex 容器）', tabTargets.size ? focusOk + ' / ' + tabTargets.size + ' 有补回' : '未发现 tabindex 容器');
+
+// ⑤ 移动端手感：touch-action: manipulation 让点按不再等 300ms 双击缩放；点按高亮不留在默认灰
+let tacN = 0, tapN = 0;
+for (const text of CSS_TEXT.values()) {
+  tacN += (noComment(text).match(/touch-action:\s*manipulation/g) || []).length;
+  tapN += (noComment(text).match(/-webkit-tap-highlight-color:/g) || []).length;
+}
+if (!tacN) problems.push('缺少 touch-action: manipulation（点按仍有 300ms 双击缩放等待）');
+if (!tapN) problems.push('缺少 -webkit-tap-highlight-color（iOS 点按会闪默认灰块）');
+say('移动端手感', 'touch-action: manipulation ' + tacN + ' 处 · tap-highlight ' + tapN + ' 处');
+
+// ⑥ 日期语义：页脚「最后更新」必须是 <time datetime="YYYY-MM-DD">，不能退回裸文本
+let timeN = 0, timeBad = 0;
+for (const rel of ['index.html', 'all.html', 'about.html', 't/state.html', 'en/index.html', 'en/about.html']) {
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) continue;
+  const html = fs.readFileSync(p, 'utf8');
+  const n = (html.match(/<time datetime="\d{4}-\d{2}-\d{2}"/g) || []).length;
+  timeN += n;
+  if (/class="foot__updated">[^<]*\d{4}-\d{2}-\d{2}/.test(html)) { timeBad++; problems.push(rel + ' 的页脚日期是裸文本，没包 <time datetime>'); }
+  if (!/class="foot__updated">[^<]*<time datetime=/.test(html)) { timeBad++; problems.push(rel + ' 的页脚日期缺 <time datetime>'); }
+}
+say('日期语义（<time>）', timeN + ' 处 · 违规 ' + timeBad);
+
 // 导航首项文案守卫：同一个链接（index.html）全站只许一个名字。
 // 此前首页与 720 个词条页写死「全部词条」、其余页面是「术语词典」，同链接两个名字（78a097f 已统一过一次，漏了这两处）。
 // 文案的唯一来源是 build.mjs 的 UI_STRINGS.zh.navTerms（与首页 H1 一致）：这里直接读它，不在检查脚本里另抄一份。

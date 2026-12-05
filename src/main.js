@@ -38,7 +38,10 @@ const replayIn = (nodes) => {
   addIn(nodes, 0);
 };
 
-function toast(msg, href, ms) {
+/* 提示条：href 给了就渲染成 <a>（「已收藏 · 去收藏页」那条，点气泡即跳转）；
+   第四个参数是可选的动作按钮 { label, run }，只给会丢数据的操作（收藏撤销）用。
+   带动作时不设固定 ms，气泡停 6 秒——1.2 秒就消失的「撤销」等于没给机会。 */
+function toast(msg, href, ms, action) {
   let el = document.querySelector('.toast');
   if (el && Boolean(href) !== (el.tagName === 'A')) { el.remove(); el = null; }
   if (!el) {
@@ -48,11 +51,25 @@ function toast(msg, href, ms) {
     if (href) el.style.textDecoration = 'none';
     document.body.appendChild(el);
   }
-  if (href) el.setAttribute('href', href);
+  if (href) el.setAttribute('href', href); else el.removeAttribute('href');
   el.textContent = msg;
+  el.classList.toggle('has-action', Boolean(action));
+  if (action) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast__action';
+    btn.setAttribute('data-undo', '');
+    btn.textContent = action.label;
+    btn.addEventListener('click', () => {
+      clearTimeout(toast._t);
+      el.classList.remove('is-on');
+      action.run();
+    });
+    el.appendChild(btn);
+  }
   el.classList.add('is-on');
   clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('is-on'), ms || 1500);
+  toast._t = setTimeout(() => el.classList.remove('is-on'), ms || (action ? 6000 : 1500));
 }
 
 /* 动效页的堆叠提示：每条一个节点，旧的不被新的一条顶掉（与下面的全站单条 toast 分开） */
@@ -491,15 +508,31 @@ function mkFavRemove(key, label, card) {
   return btn;
 }
 
-/* 取消收藏：写回存储 → 摘掉这张卡 → 段标题计数与空态一起同步 */
+/* 取消收藏：写回存储 → 摘掉这张卡 → 段标题计数与空态一起同步 → 给一次撤销机会。
+   撤销要能把卡放回原位，所以摘之前先记下原来的父节点与下一个兄弟；加回时照原位插回去，
+   计数与空态仍交给 syncFavSections 重算，不另写一套。 */
 function removeFav(key, card) {
+  const en = isEnPage();
   const favs = readSet(KEY_FAV);
   favs.delete(key);
   writeSet(KEY_FAV, favs);
-  if (card && card.parentNode) card.parentNode.removeChild(card);
+  const parent = card && card.parentNode ? card.parentNode : null;
+  const next = card ? card.nextSibling : null;
+  if (parent) parent.removeChild(card);
   syncFavSections();
   syncFavBadge();
-  toast(isEnPage() ? 'Removed' : '已取消收藏', '', 1200);
+  toast(en ? 'Removed' : '已取消收藏', '', 0, {
+    label: en ? 'Undo' : '撤销',
+    run: () => {
+      const back = readSet(KEY_FAV);
+      back.add(key);
+      writeSet(KEY_FAV, back);
+      if (parent) parent.insertBefore(card, next && next.parentNode === parent ? next : null);
+      syncFavSections();
+      syncFavBadge();
+      toast(en ? 'Restored' : '已恢复收藏', '', 1500);
+    },
+  });
 }
 
 /* 收藏页侧栏收起来的分组多于这个数，才给「还有 N 个分类没有收藏」的展开入口。
@@ -1563,14 +1596,28 @@ function bindCardFav(root) {
       event.preventDefault();
       event.stopPropagation();
       const slug = btn.dataset.favCard;
-      if (favs.has(slug)) favs.delete(slug); else favs.add(slug);
+      const wasOn = favs.has(slug);
+      if (wasOn) favs.delete(slug); else favs.add(slug);
       writeSet(KEY_FAV, favs);
       paint(btn);
       syncFavBadge();
       const on = favs.has(slug);
       // 收藏要给出「下一步」：气泡本身链到收藏页，键盘与读屏都能顺着点过去
-      toast(on ? (en ? 'Saved · view saved' : '已收藏 · 去收藏页') : (en ? 'Removed' : '已取消收藏'),
-        on ? basePath() + (en ? 'en/favorites.html' : 'favorites.html') : '', 1200);
+      if (on) {
+        toast(en ? 'Saved · view saved' : '已收藏 · 去收藏页', basePath() + (en ? 'en/favorites.html' : 'favorites.html'), 1200);
+        return;
+      }
+      // 取消收藏反过来要给一次撤销：星标是用户一点点攒起来的，误点一下不该直接没
+      toast(en ? 'Removed' : '已取消收藏', '', 0, {
+        label: en ? 'Undo' : '撤销',
+        run: () => {
+          favs.add(slug);
+          writeSet(KEY_FAV, favs);
+          paint(btn);
+          syncFavBadge();
+          toast(en ? 'Restored' : '已恢复收藏', '', 1500);
+        },
+      });
     });
   });
 }

@@ -17,6 +17,18 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 
+/* 原生 UI 跟着主题走：滚动条、<select> 下拉、自动填充底色都由 color-scheme 决定，
+   不声明的话深色页里会嵌进一层亮色原生控件。亮色是默认分支——initTheme 在亮色时直接删掉
+   data-mode 属性（只有暗色才写 data-mode="dark"），所以 light 只能声明在 html 上，不能挂在
+   html[data-mode="light"] 上。 */
+html { color-scheme: light; }
+html[data-mode="dark"] { color-scheme: dark; }
+
+/* 移动端手感：点按元素不再等 300ms 双击缩放判定，iOS 上也不再闪一层默认灰块。
+   留空点按高亮（透明）比换成站点色更稳——按钮自己的 :active 态才是该被看见的反馈。 */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, summary, label, select, [role="button"], [role="slider"], [tabindex] { touch-action: manipulation; }
+
 body {
   margin: 0;
   background: var(--bg);

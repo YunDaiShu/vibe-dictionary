@@ -45,9 +45,24 @@
 
 
 /* 提示条 */
-.toast{ position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 8px); background: var(--text); color: var(--bg); font-size: var(--fs-13); padding: 9px 18px; border-radius: var(--r-2); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+.toast{ position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translate(-50%, 8px); background: var(--text); color: var(--bg); font-size: var(--fs-13); padding: 9px 18px; border-radius: var(--r-2); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
 
 .toast.is-on{ opacity: 1; transform: translate(-50%, 0); }
+
+/* 带动作的提示条（收藏撤销）：气泡本身 pointer-events: none，得把这一条还回来，
+   否则里面那颗「撤销」按不动。用 .has-action 限定，普通提示条仍不吃点击。
+   同理那条 <a class="toast">「已收藏 · 去收藏页」——它本来就是链接，pointer-events: none
+   让它一直点不动（实测点击穿透到下面的 .grid），这里一并放开。
+   只放开这两类：纯状态提示条保持穿透，免得它挡住下面 1.2 秒。 */
+.toast.has-action.is-on, a.toast.is-on{ pointer-events: auto; }
+
+.toast__action{
+  margin-left: 10px; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+  cursor: pointer; touch-action: manipulation;
+}
+
+.toast__action:hover{ color: inherit; opacity: .78; }
 
 
 /* 入场：卡片按序浮现，只播一次 */
@@ -151,7 +166,11 @@
   background: var(--bg-soft);
   padding: 32px 24px;      /* 统一内距：上下 32、左右 24（首页与内页同一套） */
   padding-top: 40px;       /* 视觉收口：顶部再抬 8px */
-  padding-bottom: 32px;
+  /* 页脚是整个页面最贴边的部分：刘海屏横屏让开左右安全区，底部让开手势条。
+     env() 在普通屏上是 0，max() 取到的仍是 24/32px，不会多出白边。 */
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
   font-size: var(--fs-13);
   color: var(--text-2);
   text-align: left;
@@ -408,7 +427,7 @@ html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
 /* ── 首页快捷入口：让首屏一进来就有可点的东西 ── */
 
 /* ── 回到顶部 ── */
-.totop{ position: fixed; right: 24px; bottom: 24px; z-index: 120; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text-2); box-shadow: 0 6px 18px rgba(15,17,22,.12); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); cursor: pointer; }
+.totop{ position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 120; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text-2); box-shadow: 0 6px 18px rgba(15,17,22,.12); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); cursor: pointer; }
 
 .totop.is-on{ opacity: 1; transform: none; pointer-events: auto; }
 
@@ -912,7 +931,7 @@ html[data-page="term"] main#main{
   border: 1px solid var(--border); border-radius: 999px;
   background: var(--bg); box-shadow: var(--shadow-card);
   color: var(--text-2); font-size: 14px;
-  transition: all 0.22s ease; white-space: nowrap;
+  transition: border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease; white-space: nowrap;
 }
 
 :is(html[data-page="term"],html[data-page="en"]) .float-nav .fn-arrow{ font-size: 16px; color: var(--text-3); transition: color 0.2s, transform 0.22s ease; }
@@ -923,9 +942,9 @@ html[data-page="term"] main#main{
 
 :is(html[data-page="term"],html[data-page="en"]) .float-nav:hover .fn-arrow{ color: var(--brand); }
 
-:is(html[data-page="term"],html[data-page="en"]) .float-nav.left{ right: calc(50% + 514px); left: auto; }
+:is(html[data-page="term"],html[data-page="en"]) .float-nav.left{ right: max(calc(50% + 514px), calc(env(safe-area-inset-left) + 12px)); left: auto; }
 
-:is(html[data-page="term"],html[data-page="en"]) .float-nav.right{ right: auto; left: calc(50% + 514px); }
+:is(html[data-page="term"],html[data-page="en"]) .float-nav.right{ right: auto; left: max(calc(50% + 514px), calc(env(safe-area-inset-right) + 12px)); }
 
 :is(html[data-page="term"],html[data-page="en"]) .float-nav.left:hover .fn-arrow{ transform: translateX(-3px); }
 
@@ -1608,6 +1627,18 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
 .card-in{ animation: vdCardIn 120ms var(--ease) both; }
 
 
+/* ── 吸顶导航的安全区：刘海屏横屏时左右让开 env(safe-area-inset-*)。
+   env() 在普通屏上是 0，max() 取回原本的 32px（桌面）/ 16px（≤1023 的两行顶栏），
+   所以非刘海设备一个像素的额外留白都不会多出来。
+   三种写法是因为三种皮肤各自用更高特异性设了 padding（term / home / 全站默认），
+   只写 .nav 会被那两条 0,2,1 的规则压掉。 ── */
+html[data-page="term"] .nav{ padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
+
+html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
+
+.nav{ padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
+
+
 @media (max-width: 1099px){
   .foot__inner{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -1696,9 +1727,9 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
 @media (max-width: 1240px){
   :is(html[data-page="term"],html[data-page="en"]) .float-nav{ padding: 0 13px; }
 
-  :is(html[data-page="term"],html[data-page="en"]) .float-nav.left{ left: 12px; right: auto; }
+  :is(html[data-page="term"],html[data-page="en"]) .float-nav.left{ left: max(12px, env(safe-area-inset-left)); right: auto; }
 
-  :is(html[data-page="term"],html[data-page="en"]) .float-nav.right{ right: 12px; left: auto; }}
+  :is(html[data-page="term"],html[data-page="en"]) .float-nav.right{ right: max(12px, env(safe-area-inset-right)); left: auto; }}
 
 @media (max-width: 1140px){
   :is(html[data-page="term"],html[data-page="en"]) .detail-entry-navigation{ display: flex; gap: 10px; margin: 12px 0 20px; min-width: 0; }
@@ -1946,6 +1977,13 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
   .log__month{ scroll-margin-top: 116px; }}
 
 @media (prefers-reduced-motion: reduce){ .card-in{ animation: none; }}
+
+@media (max-width: 1023px){
+  html[data-page="term"] .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+
+  html[data-page="home"] .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+
+  .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }}
 
 @keyframes cardIn{ to { opacity: 1; transform: none; } }
 

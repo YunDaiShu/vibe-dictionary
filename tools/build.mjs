@@ -323,6 +323,10 @@ function recordCssUsage(group, html) {
 const CSS_PAGES = [];
 function emitPage(rel, html) {
   const abs = '/' + rel.replace(/\\/g, '/');
+  // 代码标识符不该被浏览器自动翻译翻掉：正文里的 <code>/<kbd> 一律补 translate="no"
+  // （slug、localStorage、vibe-dictionary 这类东西一旦被翻译，改的就不是文章而是可复制的代码）。
+  // 这里统一补一次，省得在几十处拼接点上各写一遍、还漏掉将来新加的。
+  html = html.replace(/<(code|kbd)(?![^>]*\stranslate=)/g, '<$1 translate="no"');
   recordCssUsage(cssUsageGroupOf(abs), html);
   fs.writeFileSync(path.join(ROOT, rel), html);
   CSS_PAGES.push({
@@ -663,7 +667,7 @@ function layoutHead(opts, t, locale, langAttr) {
   return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
-    + '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
     + bingVerifyTag()
     + '<title>' + esc(opts.title) + '</title>\n'
     + '<meta name="description" content="' + esc(opts.desc) + '">\n'
@@ -797,7 +801,7 @@ function layoutNav(opts, t, locale) {
     + '<header class="nav">'
     + '<div class="nav-left">'
     + '<a class="vh-logo" href="' + opts.base + home + '" aria-label="' + (en ? t.brand : SITE_NAME) + '">' + LOGO_MARK
-    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">' + t.brandTag + '</span></span></a>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand" translate="no">Vibe</span><span class="vh-word vh-word-tagline">' + t.brandTag + '</span></span></a>'
     + '<nav class="nav-primary" aria-label="' + t.navAria + '">'
     + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? catName(opts.current, locale) : '', locale)
     + '</nav></div>'
@@ -861,7 +865,7 @@ function footHtml(base, locale) {
       + '<p class="foot__title">' + t.footMore + '</p><ul class="foot__list">' + enMore + '</ul></nav>'
       + '</div>'
       + '<div class="foot__bottom">'
-      + '<p class="foot__updated">' + t.footUpdated + LAST_UPDATED + '</p>'
+      + '<p class="foot__updated">' + t.footUpdated + '<time datetime="' + LAST_UPDATED + '">' + LAST_UPDATED + '</time></p>'
       + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
       + ' aria-label="' + t.footRepo + '" title="' + t.footRepo + '">'
       + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
@@ -893,7 +897,9 @@ function footHtml(base, locale) {
     + '<p class="foot__title">' + UI_STRINGS.zh.footMore + '</p><ul class="foot__list">' + more + '</ul></nav>'
     + '</div>'
     + '<div class="foot__bottom">'
-    + '<p class="foot__updated">' + UI_STRINGS.zh.footUpdated + LAST_UPDATED + '</p>'
+    // 显示格式故意保持 ISO（YYYY-MM-DD）：对一部技术词典，2026-12-03 不会读错，
+    // 换成「2026年12月3日」反而把可读性绑到语言区域上；机器可读的那一份交给 datetime 属性。
+    + '<p class="foot__updated">' + UI_STRINGS.zh.footUpdated + '<time datetime="' + LAST_UPDATED + '">' + LAST_UPDATED + '</time></p>'
     + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
     + ' aria-label="' + UI_STRINGS.zh.footRepo + '" title="' + UI_STRINGS.zh.footRepo + '">'
     + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
@@ -1379,13 +1385,18 @@ function termPageScriptsS(t, prev, next, base) {
     + 'var KEY_FAV="vd:fav";'
     + 'var readSet=function(k){try{return new Set(JSON.parse(localStorage.getItem(k)||"[]"))}catch(e){return new Set()}};'
     + 'var writeSet=function(k,s){try{localStorage.setItem(k,JSON.stringify([...s].slice(0,200)))}catch(e){}};'
-    + 'function toast(msg){var el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.appendChild(el);requestAnimationFrame(function(){el.classList.add("is-on")});setTimeout(function(){el.classList.remove("is-on");setTimeout(function(){el.remove()},300)},1500)}'
+    // 提示条：第二个参数是可选的动作按钮 {label, run}，取消收藏时挂一颗「撤销」（停 6 秒）
+    + 'function toast(msg,act){var el=document.createElement("div");el.className="toast"+(act?" has-action":"");el.textContent=msg;var tm;if(act){var b=document.createElement("button");b.type="button";b.className="toast__action";b.setAttribute("data-undo","");b.textContent=act.label;b.addEventListener("click",function(){clearTimeout(tm);el.classList.remove("is-on");setTimeout(function(){el.remove()},300);act.run()});el.appendChild(b)}document.body.appendChild(el);requestAnimationFrame(function(){el.classList.add("is-on")});tm=setTimeout(function(){el.classList.remove("is-on");setTimeout(function(){el.remove()},300)},act?6000:1500)}'
     + 'function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(text).then(function(){return true}).catch(function(){return false})}return Promise.resolve(false)}'
     // 收藏（与全站 vd:fav 互通）
     + 'var favBtn=document.querySelector("[data-fav-term]");'
     + 'if(favBtn){var favs=readSet(KEY_FAV);var slug=favBtn.getAttribute("data-fav-term");'
     + 'var paint=function(){var on=favs.has(slug);favBtn.setAttribute("aria-pressed",String(on));favBtn.setAttribute("title",on?"取消收藏":"收藏术语");favBtn.setAttribute("aria-label",on?"取消收藏":"收藏术语");};'
-    + 'paint();favBtn.addEventListener("click",function(){if(favs.has(slug)){favs.delete(slug);toast("已取消收藏")}else{favs.add(slug);toast("已收藏")}writeSet(KEY_FAV,favs);paint()});}'
+    + 'paint();favBtn.addEventListener("click",function(){'
+    // 取消收藏分支：先落盘再挂「撤销」，撤销只是把 slug 加回同一个 vd:fav 并重画星标
+    + 'if(favs.has(slug)){favs.delete(slug);writeSet(KEY_FAV,favs);paint();'
+    + 'toast("已取消收藏",{label:"撤销",run:function(){favs.add(slug);writeSet(KEY_FAV,favs);paint();toast("已恢复收藏")}});return}'
+    + 'favs.add(slug);writeSet(KEY_FAV,favs);paint();toast("已收藏")});}'
     // 复制为 Markdown
     + termScriptsPart1(t, prev, next, base)
     + termScriptsPart2(t, prev, next, base, stepsData)
@@ -1659,7 +1670,7 @@ function termPagePart1(t, all, base) {
     + '<header class="nav">'
     + '<div class="nav-left">'
     + '<a class="vh-logo" href="' + base + 'index.html" aria-label="' + SITE_NAME + '">' + LOGO_MARK
-    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand" translate="no">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
     + navPrimaryInner(base, 'home', ui('zh').navTerms)   // 首项文案只取 UI_STRINGS，勿写死：此处曾写死「全部词条」，与其余页面的「术语词典」并存
     + '</nav></div>'
@@ -3219,7 +3230,7 @@ function homeShellHead(terms, groups, ld) {
     + '<header class="nav">'
     + '<div class="nav-left">'
     + '<a class="vh-logo" href="index.html" aria-label="' + SITE_NAME + '">' + LOGO_MARK
-    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
+    + '<span class="vh-logo-stage"><span class="vh-word vh-word-brand" translate="no">Vibe</span><span class="vh-word vh-word-tagline">术语词典</span></span></a>'
     + '<nav class="nav-primary" aria-label="站点导航">'
     + navPrimaryInner('', 'home', ui('zh').navTerms)   // 同上：首页与词条页曾各写一份「全部词条」
     + '</nav></div>'
@@ -3319,7 +3330,7 @@ function aboutPage(terms, groups, base) {
     + '<p class="about__eyebrow">关于本站</p>'
     + '<h1>一个能查、能抄、能读完的术语站</h1>'
     + '<p class="about__lede">把 AI 与开发术语翻成中文，每条都给解释、例子、能直接粘给 AI 的提示词和一道自测。</p>'
-    + '<p class="about__meta">' + total + ' 条词条 · 52 种风格 · 50 个动效细节 · 最后更新 ' + esc(updatedMax) + '</p>'
+    + '<p class="about__meta">' + total + ' 条词条 · 52 种风格 · 50 个动效细节 · 最后更新 <time datetime="' + esc(updatedMax) + '">' + esc(updatedMax) + '</time></p>'
     + '</header>'
     + '<nav class="about__toc" aria-label="本页目录">' + toc + '</nav>'
     + sec('why', '01', '这个站要解决什么',
