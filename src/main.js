@@ -1586,7 +1586,8 @@ function bindCardFav(root) {
     // 英文页没有中文页那段内联脚本，按钮的可读标签在这里跟着状态走（中文卡片保持原样）
     if (en) {
       btn.setAttribute('aria-label', on ? 'Remove from saved' : 'Save this term');
-      btn.setAttribute('title', btn.getAttribute('aria-label'));
+      // 视觉提示跟着同一个标签走：这里原先是 title，浏览器会画一个系统级灰框
+      btn.setAttribute('data-tip', btn.getAttribute('aria-label'));
     }
   };
   buttons.forEach((btn) => {
@@ -2531,7 +2532,85 @@ function initDirNav() {
 let catalogFilter = null;
 let favGroupFilter = null;
 
+/* ---------- 全站文字提示：替代浏览器原生的 title 灰框 ---------- */
+/* 一个挂在 <body> 上的 fixed 节点 + 事件委托，触发元素只带 data-tip、不参与布局。
+   不是子孙关系是关键：主题色圆点躺在 .accent-menu 的下拉里，而它外面套着 .nav（带
+   backdrop-filter 与 z-index，一个改包含块、一个建层叠上下文），下拉本身将来加 overflow 也会
+   切掉 ::after。挂在 body 上、position: fixed，祖先这几件事一个都够不着它。
+   悬停等 400ms 再出，鼠标扫过一排 12 个圆点不会闪一片；键盘 :focus-visible 命中时立刻出
+   （延迟是为了鼠标，不是为了键盘）。无障碍：名字仍由各元素自己的 aria-label 提供，
+   这里只做视觉补充，不碰 aria-describedby、也不新造第二个名字。 */
+function initTips() {
+  const tip = document.createElement('div');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  let timer = 0;
+  const gap = 8, pad = 8;   // 与触发元素的间距 / 与视口边缘的最小留白
+
+  const place = (el) => {
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) return false;      // 元素被折叠（菜单已关）就不显示
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    // 竖直：默认在下方，底部放不下翻到上方；上方也放不下时贴边
+    let top = r.bottom + gap;
+    if (top + h > window.innerHeight - pad) top = Math.max(pad, r.top - gap - h);
+    // 水平：与元素居中对齐，再夹进视口——右边缘的「切换暗色模式」会自动往左让
+    let left = r.left + r.width / 2 - w / 2;
+    left = Math.min(Math.max(pad, left), window.innerWidth - pad - w);
+    tip.style.left = Math.round(left) + 'px';
+    tip.style.top = Math.round(top) + 'px';
+    return true;
+  };
+  const hide = () => {
+    clearTimeout(timer);
+    timer = 0;
+    tip.classList.remove('is-on');
+    tip.hidden = true;
+  };
+  const show = (el, delay) => {
+    const text = el.getAttribute('data-tip');
+    if (!text) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = 0;
+      tip.textContent = text;
+      tip.hidden = false;          // opacity: 0 时已在布局里，能量到真实尺寸
+      if (!place(el)) { tip.hidden = true; return; }
+      tip.classList.add('is-on');
+    }, delay);
+  };
+
+  document.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return;                 // 触摸没有悬停概念，别闪
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el) show(el, 400);
+  });
+  document.addEventListener('pointerout', (e) => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    // 指针只是从按钮的图标挪到同一颗按钮的文字上时，还在同一个触发元素里，不该重来一遍 400ms
+    if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+    hide();
+  });
+  document.addEventListener('focusin', (e) => {
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (!el) return;
+    // 只在键盘可见焦点时出：鼠标点按钮留下的 :focus 不该弹提示
+    let keyboard = false;
+    try { keyboard = el.matches(':focus-visible'); } catch (err) { keyboard = true; }
+    if (keyboard) show(el, 0);
+  });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('click', hide);
+  window.addEventListener('scroll', hide, { passive: true, capture: true });
+  window.addEventListener('resize', hide);
+  onEsc(hide);
+}
+
 initDirNav();
+initTips();
 initSpeak();
 initCursorRing();
 initNavSearch();

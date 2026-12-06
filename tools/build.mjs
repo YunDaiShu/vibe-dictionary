@@ -26,6 +26,14 @@ const SITE_PATH = new URL(SITE).pathname.replace(/\/$/, '') + '/';
 const SITE_NAME = 'Vibe 术语词典';
 // 页脚 GitHub 仓库地址：若仓库地址不同，改这一行
 const REPO_URL = 'https://github.com/yundaishu/vibe-dictionary';
+/* 顶栏仓库胶囊的星标数：读 data/repo.json，是**人手工更新的一份快照，不是实时数**。
+   两条约束把自动取值这条路全堵死了：① 站点审计要求「外部请求 0 个」，运行期打 GitHub API
+   就是第 1 个请求；② 构建期联网拉会让 CI 的「产物与工作树一致」检查因为星数在自己变而红一半。
+   所以星数只能是一份提交在仓库里的静态记录。更新方式：改 data/repo.json 的 stars 与 updated
+   （updated 填改这一行的那天，UTC），再 npm run build。stars 为 0 时胶囊不出数字也不出星形图标——
+   真实值是 0，写「★ 0」比不写更难看，而写「★ 25」就是在撒谎。 */
+const REPO_DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'repo.json'), 'utf8'));
+const REPO_STARS = Number(REPO_DATA.stars) || 0;
 // Bing Webmaster 验证位：把 Bing 控制台给的 content 值填进来（默认空 = 不输出该 meta）
 const BING_VERIFY = '';
 // IndexNow key：32 位小写十六进制。仓库根的 <key>.txt 与本常量同名同内容，由 build 一并写出，
@@ -141,6 +149,9 @@ const UI_STRINGS = {
         toTop: '回到顶部',
         accentMenu: '切换主题色', accentGroup: '主题色', accentPrefix: '主题色：', accentCustom: '自定义', accentHue: '自定义主题色：色相',
         footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码',
+        // 顶栏仓库胶囊：repoPill 是可见文字（星数为 0 时胶囊上唯一的字），
+        // repoStars 只在 data/repo.json 的 stars > 0 时拼进可访问名，胶囊上的数字另有视觉位置
+        repoPill: '开源', repoStars: '星标',
         // 收藏页空态的第二句：收藏为 0 时这页只有一句话，看不出它已经支持分类分组与筛选
         savedEmptyHint: '收藏多了以后，这一页会按分类分组，左侧可以直接跳到某一类。' },
   en: { brand: 'Vibe Dictionary', navTerms: 'All terms', navAll: 'All', navFav: 'Saved', navTopics: 'Topics', navStyles: 'Styles',
@@ -152,6 +163,7 @@ const UI_STRINGS = {
         toTop: 'Back to top',
         accentMenu: 'Change theme color', accentGroup: 'Theme colors', accentPrefix: 'Theme color: ', accentCustom: 'Custom', accentHue: 'Custom theme color: hue',
         footMore: 'More', footUpdated: 'Last updated: ', footRepo: 'View the source on GitHub',
+        repoPill: 'Open source', repoStars: 'stars',
         quizReset: 'Try again', quizCorrect: 'Correct answer',
         // B 档补键：英文分类页/搜索页/收藏页/页脚用到的文案（zh 侧一个键都没动）
         footCats: 'Categories', contentType: 'Terms', searchTitle: 'Search', sitemap: 'Sitemap',
@@ -713,12 +725,12 @@ function cssHead(opts) {
 function accentMenu(t, locale) {
   const dots = ACCENTS.map(([slug, name, hex]) => {
     const label = locale === 'en' ? (ACCENT_NAMES_EN[slug] || slug) : name;
-    return '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="' + t.accentPrefix + label + '" title="' + label + '" aria-pressed="false" style="--dot:' + hex + '"></button>';
+    return '<button type="button" class="accent-dot" data-accent="' + slug + '" aria-label="' + t.accentPrefix + label + '" data-tip="' + label + '" aria-pressed="false" style="--dot:' + hex + '"></button>';
   }).join('');
   const custom = '<div class="accent-custom"><span class="accent-custom__preview" data-accent-preview aria-hidden="true"></span>'
     + '<span class="accent-hue" role="slider" tabindex="0" data-accent-hue aria-label="' + t.accentHue + '" aria-valuemin="0" aria-valuemax="360" aria-valuenow="24"><span class="accent-hue__thumb" data-accent-thumb></span></span>'
     + '<span class="accent-custom__label">' + t.accentCustom + '</span></div>';
-  return '<details class="accent-menu" data-accent-menu><summary aria-label="' + t.accentMenu + '" title="' + t.accentMenu + '"></summary>'
+  return '<details class="accent-menu" data-accent-menu><summary aria-label="' + t.accentMenu + '" data-tip="' + t.accentMenu + '"></summary>'
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
@@ -780,6 +792,24 @@ function langMenuHtml(opts, locale) {
     + '</div>';
 }
 
+/* 顶栏仓库胶囊：GitHub 图标 + 「开源」+ 星形 + 数字（星数 > 0 才出后两项）。
+   三条导航渲染路径共用这一处。可见文字极少，所以可访问名用 aria-label 写全——这也正是窄屏
+   只剩图标时唯一还留着的名字（CSS 只藏 .repo-pill__label，标签本身不动）。aria-label 以可见的
+   「开源」开头，WCAG 2.5.3 的 label-in-name 才成立。data-tip 给视觉提示，与 aria-label 不重复造名字。 */
+function repoPill(t, locale) {
+  const en = locale === 'en';
+  const name = t.repoPill + (en ? ': ' : '：') + t.footRepo
+    + (REPO_STARS > 0 ? (en ? ', ' : '，') + t.repoStars + ' ' + REPO_STARS : '');
+  return '<a class="repo-pill" href="' + REPO_URL + '" target="_blank" rel="noopener"'
+    + ' aria-label="' + esc(name) + '" data-tip="' + esc(t.footRepo) + '">'
+    + '<svg class="i-github" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><use href="#i-github"/></svg>'
+    + '<span class="repo-pill__label" aria-hidden="true">' + t.repoPill + '</span>'
+    + (REPO_STARS > 0
+      ? '<span class="repo-pill__star" aria-hidden="true">★</span><span class="repo-pill__count" aria-hidden="true">' + REPO_STARS + '</span>'
+      : '')
+    + '</a>';
+}
+
 function layoutNav(opts, t, locale) {
   const en = locale === 'en';
   // 当前页高亮：由 path 推导，避免每个页面调用处都要传 nav。英文页先去 en/ 前缀再比，
@@ -809,10 +839,11 @@ function layoutNav(opts, t, locale) {
     + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="' + esc(t.searchPh) + '" autocomplete="off" aria-label="' + esc(t.searchAria) + '" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + repoPill(t, locale)
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="' + t.langSwitch + '">' + (en ? 'English' : '简体中文') + '<i aria-hidden="true">▾</i></summary>'
     + langMenuHtml(opts, locale) + '</details></div>'
     + accentMenu(t, locale)
-    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="' + t.theme + '" title="' + t.theme + '">' + ICONS.moon + ICONS.sun + '</button>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="' + t.theme + '" data-tip="' + t.theme + '">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>\n';
 }
 
@@ -866,9 +897,6 @@ function footHtml(base, locale) {
       + '</div>'
       + '<div class="foot__bottom">'
       + '<p class="foot__updated">' + t.footUpdated + '<time datetime="' + LAST_UPDATED + '">' + LAST_UPDATED + '</time></p>'
-      + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
-      + ' aria-label="' + t.footRepo + '" title="' + t.footRepo + '">'
-      + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
       + '</div></footer>\n';
   }
   const cats = CAT_COUNTS.map((c) => '<li><a href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.count + '</span></a></li>').join('');
@@ -900,9 +928,6 @@ function footHtml(base, locale) {
     // 显示格式故意保持 ISO（YYYY-MM-DD）：对一部技术词典，2026-12-03 不会读错，
     // 换成「2026年12月3日」反而把可读性绑到语言区域上；机器可读的那一份交给 datetime 属性。
     + '<p class="foot__updated">' + UI_STRINGS.zh.footUpdated + '<time datetime="' + LAST_UPDATED + '">' + LAST_UPDATED + '</time></p>'
-    + '<a class="foot__repo" href="' + REPO_URL + '" target="_blank" rel="noopener"'
-    + ' aria-label="' + UI_STRINGS.zh.footRepo + '" title="' + UI_STRINGS.zh.footRepo + '">'
-    + '<svg class="i-github" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#i-github"/></svg></a>'
     + '</div></footer>\n';
 }
 
@@ -1391,7 +1416,7 @@ function termPageScriptsS(t, prev, next, base) {
     // 收藏（与全站 vd:fav 互通）
     + 'var favBtn=document.querySelector("[data-fav-term]");'
     + 'if(favBtn){var favs=readSet(KEY_FAV);var slug=favBtn.getAttribute("data-fav-term");'
-    + 'var paint=function(){var on=favs.has(slug);favBtn.setAttribute("aria-pressed",String(on));favBtn.setAttribute("title",on?"取消收藏":"收藏术语");favBtn.setAttribute("aria-label",on?"取消收藏":"收藏术语");};'
+    + 'var paint=function(){var on=favs.has(slug);favBtn.setAttribute("aria-pressed",String(on));favBtn.setAttribute("data-tip",on?"取消收藏":"收藏术语");favBtn.setAttribute("aria-label",on?"取消收藏":"收藏术语");};'
     + 'paint();favBtn.addEventListener("click",function(){'
     // 取消收藏分支：先落盘再挂「撤销」，撤销只是把 slug 加回同一个 vd:fav 并重画星标
     + 'if(favs.has(slug)){favs.delete(slug);writeSet(KEY_FAV,favs);paint();'
@@ -1521,10 +1546,10 @@ function floatNavHtml(dir, target, href, base, label, arrow, locale) {
   const textHtml = '<span class="fn-text">' + esc(label) + '</span>';
   const cls = 'float-nav ' + dir;
   if (!target) {
-    return '<span class="' + cls + '" aria-disabled="true" title="' + esc(left ? w.first : w.last) + '">' + arrowHtml + '</span>';
+    return '<span class="' + cls + '" aria-disabled="true" aria-label="' + esc(left ? w.first : w.last) + '" data-tip="' + esc(left ? w.first : w.last) + '">' + arrowHtml + '</span>';
   }
   const name = (left ? w.prev : w.next) + (locale === 'en' ? ': ' : '：') + label;
-  return '<a class="' + cls + '" href="' + base + href + '" aria-label="' + esc(name) + '" title="' + esc(name) + '">'
+  return '<a class="' + cls + '" href="' + base + href + '" aria-label="' + esc(name) + '" data-tip="' + esc(name) + '">'
     + (left ? arrowHtml + textHtml : textHtml + arrowHtml) + '</a>';
 }
 
@@ -1534,7 +1559,7 @@ function termSecPart1(t, base, d) {
     + detailCrumbHtml(base, base + t.category + '/index.html', '返回' + d.catName,
       '<a class="breadcrumb-link" href="' + base + t.category + '/index.html">' + d.catName + '</a>', t.zh)
     + '<div class="detail-topbar-actions">'
-    + '<button type="button" class="favorite-button" data-fav-term="' + t.slug + '" aria-pressed="false" aria-label="收藏术语" title="收藏术语">'
+    + '<button type="button" class="favorite-button" data-fav-term="' + t.slug + '" aria-pressed="false" aria-label="收藏术语" data-tip="收藏术语">'
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
     + '<button type="button" class="detail-copy-markdown" data-copy-md-term>'
     + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
@@ -1551,7 +1576,7 @@ function termSecPart1(t, base, d) {
 function termSecPart2(t, base, d) {
   return '<section class="detail-hero" id="detail-hero">'
     + '<div class="dh-head"><h1>' + esc(t.zh) + '<span>' + esc(t.en) + '</span></h1>'
-    + '<button type="button" class="pronunciation-button" data-speak="' + esc(t.zh) + '" aria-label="朗读" title="朗读">' + ICONS.volume + '</button></div>'
+    + '<button type="button" class="pronunciation-button" data-speak="' + esc(t.zh) + '" aria-label="朗读" data-tip="朗读">' + ICONS.volume + '</button></div>'
     + '<div class="dh-quote"><span class="dh-quote-label">你可能会说</span>'
     + '<p class="dh-quote-text">' + esc(t.question) + '</p></div>'
     + '<div class="dh-tagline"><strong class="dh-summary-lead">' + esc(t.definition) + '</strong>'
@@ -1678,10 +1703,11 @@ function termPagePart1(t, all, base) {
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + repoPill(ui('zh'), 'zh')
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
     + langMenuHtml({ base, path: '/t/' + t.slug + '.html', altPath: enAltOfTerm(t.slug) }, 'zh') + '</details></div>'
     + accentMenu(ui('zh'), 'zh')
-    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" data-tip="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>';
 }
 
@@ -2346,9 +2372,9 @@ function enTermPage(zh, en, base) {
     + '<span class="breadcrumb-separator">›</span>'
     + '<span class="breadcrumb-current">' + esc(zh.en) + '</span></nav>'
     + '<div class="detail-topbar-actions">'
-    + '<button type="button" class="favorite-button" data-fav-card="' + esc(zh.slug) + '" aria-pressed="false" aria-label="' + esc(t.favAdd) + '" title="' + esc(t.favAdd) + '">'
+    + '<button type="button" class="favorite-button" data-fav-card="' + esc(zh.slug) + '" aria-pressed="false" aria-label="' + esc(t.favAdd) + '" data-tip="' + esc(t.favAdd) + '">'
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>'
-    + '<button type="button" class="detail-copy-markdown" data-copy-md-term aria-label="' + esc(t.copyMd) + '" title="' + esc(t.copyMd) + '">'
+    + '<button type="button" class="detail-copy-markdown" data-copy-md-term aria-label="' + esc(t.copyMd) + '" data-tip="' + esc(t.copyMd) + '">'
     + '<span class="detail-copy-icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></span>'
     + '<span class="detail-copy-label">' + esc(t.copyMd) + '</span></button></div></div>';
   const nav = '<nav class="detail-entry-navigation" aria-label="Adjacent terms">'
@@ -3238,10 +3264,11 @@ function homeShellHead(terms, groups, ld) {
     + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
+    + repoPill(ui('zh'), 'zh')
     + '<div class="nav-language"><details class="nav-lang-dd"><summary class="nav-lang" aria-label="语言切换">简体中文<i aria-hidden="true">▾</i></summary>'
     + langMenuHtml({ base: '', path: '/', altPath }, 'zh') + '</details></div>'
     + accentMenu(ui('zh'), 'zh')
-    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" title="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
+    + '<button type="button" class="nav-circle" data-theme-toggle aria-pressed="false" aria-label="切换暗色模式" data-tip="切换暗色模式">' + ICONS.moon + ICONS.sun + '</button>'
     + '</div></header>'
     + '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
 }

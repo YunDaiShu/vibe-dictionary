@@ -420,6 +420,77 @@ for (const f of fs.readdirSync(path.join(ROOT, 'assets')).filter((n) => n.endsWi
 }
 say('圆角合规（R9）', '令牌 ' + radiusOk + ' 处 · 白名单例外 ' + radiusException + ' 处 · 违规 ' + radiusBad + ' 处');
 
+/* ── 原生 title 守卫 ──
+   浏览器给 title 画的是系统级灰框，和站点的暖色纸质感毫不相干；而且它只在鼠标悬停时出现
+   （键盘用户根本没有），一排 12 个主题色圆点扫过去还会连闪。全站已改用 [data-tip] + 一个挂在
+   <body> 上的 fixed 提示节点（src/main.js 的 initTips），title 留着就还会出原生框，所以在这里
+   钉死：生成页里除了 link[rel="alternate"] 的订阅源名字，一处 title= 都不许有。
+   反向验证方式：往任意生成页塞一个 title="x"，本条即红。 */
+const titleFiles = [];
+(function walkHtml(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.name === 'node_modules' || e.name.startsWith('.')) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walkHtml(p);
+    else if (e.name.endsWith('.html')) titleFiles.push(p);
+  }
+})(ROOT);
+let titleBad = 0;
+for (const f of titleFiles) {
+  const html = fs.readFileSync(f, 'utf8');
+  if (!html.includes('title=')) continue;
+  // 唯一允许的一类：<link rel="alternate" … title="订阅源名字">，整只标签先摘掉
+  const rest = html.replace(/<link\b[^>]*\brel="alternate"[^>]*>/gi, '');
+  // 再把所有引号里的属性值换成空串：这样 "?title=x" 这种**地址里的查询参数**不算命中，
+  // 只有真的作为属性出现的 title= 才会被下面这条抓到（词条页的反馈链接带 ?title=…，第一版就误报过 1510 页）
+  const bare = rest.replace(/"[^"]*"/g, '""').replace(/'[^']*'/g, "''");
+  const hit = bare.match(/<[a-zA-Z][^>]*?\stitle\s*=/);
+  if (!hit) continue;
+  titleBad++;
+  const at = bare.indexOf(hit[0]);
+  // 报出来的片段取自已抹掉属性值的 bare：属性名还在、地址里的查询参数不会把片段挤走
+  const ctx = bare.slice(at, at + 110).replace(/\s+/g, ' ');
+  problems.push('原生 title 回流：' + path.relative(ROOT, f).split(path.sep).join('/') + ' → ' + ctx);
+}
+say('原生 title（除订阅源）', titleBad === 0 ? '0 处 · ' + titleFiles.length + ' 个页面已扫' : titleBad + ' 个页面还有');
+
+/* 同一件事的另一半：title 还能在**运行时**被写回去。
+   静态扫 HTML 抓不到 setAttribute("title", …)——词条页那段内联脚本与 main.js 的 bindCardFav
+   原先都靠 title 承载「收藏 / 取消收藏」的状态文字，页面加载后才写上去，于是英文站每个卡片星标、
+   每个词条页的收藏按钮都还在出原生灰框，而静态检查全绿。所以这条读源码：写 title 的位置必须是 0。 */
+const TITLE_WRITE = /setAttribute\(\s*['"]title['"]|\.title\s*=\s*['"`]/;
+let titleWrite = 0;
+const jsSources = [['src/main.js', fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8')]];
+for (const [name, src] of jsSources) {
+  const line = src.split('\n').findIndex((l) => TITLE_WRITE.test(l));
+  if (line >= 0) { titleWrite++; problems.push('运行期写回 title：' + name + ':' + (line + 1)); }
+}
+// 内联脚本同一口径：生成页里的 <script> 正文也不许写 title
+for (const f of titleFiles) {
+  const html = fs.readFileSync(f, 'utf8');
+  if (!/setAttribute\(\s*['"]title['"]/.test(html)) continue;
+  titleWrite++;
+  problems.push('生成页的内联脚本写回 title：' + path.relative(ROOT, f).split(path.sep).join('/'));
+}
+say('运行期写回 title', titleWrite === 0 ? '0 处（src/main.js 与内联脚本）' : titleWrite + ' 处');
+
+/* ── 顶栏仓库星数守卫 ──
+   星数只能来自 data/repo.json 这份人手工更新的快照：构建期联网会让 CI 的「产物与工作树一致」
+   检查因为星数自己在变而红，运行期联网会打破站点「外部请求 0 个」的审计。
+   所以这里两头都钉：快照本身形状要真（非负整数 + 不写未来日期），运行期代码里也不许出现 GitHub API。 */
+let repoBad = 0;
+try {
+  const repo = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'repo.json'), 'utf8'));
+  if (!Number.isInteger(repo.stars) || repo.stars < 0) { repoBad++; problems.push('data/repo.json：stars 必须是非负整数，实际 ' + JSON.stringify(repo.stars)); }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(repo.updated))) { repoBad++; problems.push('data/repo.json：updated 必须是 YYYY-MM-DD，实际 ' + JSON.stringify(repo.updated)); }
+  else if (String(repo.updated) > localToday) { repoBad++; problems.push('data/repo.json：updated 是未来日期 ' + repo.updated + '（UTC 今天 ' + localToday + '）'); }
+} catch (e) { repoBad++; problems.push('data/repo.json 读取失败：' + e.message); }
+if (/api\.github\.com|fetch\([^)]*github/i.test(fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8'))) {
+  repoBad++;
+  problems.push('src/main.js 里出现了 GitHub 请求：星数只能读构建期快照，运行期必须零外部请求');
+}
+say('仓库星数快照', repoBad === 0 ? 'data/repo.json 合规 · 运行期零外部请求' : repoBad + ' 处问题');
+
 /* ── Web Interface Guidelines 守卫 ──
    这一组的共同点：复发时页面照样能用，只是对一部分人更差——焦点环没了鼠标用户看不出来，
    暗色模式里原生控件仍是亮色，日期退化成字符串搜索引擎读不懂，安全区被刘海吃掉。

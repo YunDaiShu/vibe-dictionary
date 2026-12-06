@@ -205,10 +205,6 @@
 
 .foot__updated{ margin: 0; font-size: var(--fs-13); }
 
-.foot__repo{ display: inline-flex; align-items: center; min-height: 24px; font-size: var(--fs-13); color: var(--text-2); text-decoration: none; }
-
-.foot__repo:hover{ color: var(--accent-strong); }
-
 
 /* 缩略图底色：按演示类型给一层很淡的底，用来区分类型 */
 
@@ -1639,6 +1635,35 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 .nav{ padding-left: max(32px, env(safe-area-inset-left)); padding-right: max(32px, env(safe-area-inset-right)); }
 
 
+/* ── 顶栏仓库胶囊：GitHub 图标 + 「开源」+（星数 > 0 时）星形与数字。
+   星数来自 data/repo.json 的静态快照，不是实时数；为 0 时模板根本不渲染后两项，
+   所以这里不用处理 0 的排版。≥1280 出整颗胶囊，更窄只剩图标（可访问名在 aria-label 上，
+   CSS 藏掉的只是 .repo-pill__label 这个视觉冗余），1024 那档与 .nav-circle 同宽同高。 ── */
+.repo-pill{ display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text-2); font-size: var(--fs-13); font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; transition: color 0.2s ease, border-color 0.2s ease; }
+
+.repo-pill:hover{ color: var(--brand); border-color: var(--brand); }
+
+.repo-pill svg{ width: 15px; height: 15px; flex: none; }
+
+.repo-pill__star{ font-size: 11px; line-height: 1; color: var(--text-3); }
+
+.repo-pill__count{ font-variant-numeric: tabular-nums; }
+
+
+/* ── 全站文字提示（替代浏览器原生 title 灰框）。
+   一个挂 <body> 的 fixed 节点，由 src/main.js 按触发元素的 getBoundingClientRect() 定位。
+   为什么不会被祖先裁掉：它不是任何触发元素的子孙。主题色圆点在 .accent-menu 的下拉里，
+   实测那个 .accent-menu__panel 今天是 overflow: visible，但它外面套着 .nav——.nav 带
+   backdrop-filter: blur(16px) 与 z-index: 100，前者按规范是 fixed 后代的包含块、后者是层叠上下文，
+   提示一旦挂进导航，坐标基准和绘制层都跟着变；下拉将来加 overflow 也照样会切掉 ::after。
+   挂 body + fixed 让 ancestor 的 overflow / filter / 层叠上下文一个都够不着它（强行给 panel 加
+   overflow: hidden 的 A/B 实测：提示坐标与不透明度一字不变）。
+   配色直接取反色令牌（亮色深底、暗色浅底），不新增变量。 ── */
+.tip{ position: fixed; z-index: 200; top: 0; left: 0; display: block; max-width: 240px; padding: 5px 9px; border-radius: var(--r-1); background: var(--text); color: var(--bg); font-size: var(--fs-12); font-weight: 500; line-height: 1.45; text-align: center; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 120ms ease, transform 120ms ease; }
+
+.tip.is-on{ opacity: 1; transform: none; }
+
+
 @media (max-width: 1099px){
   .foot__inner{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
@@ -1984,6 +2009,17 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
   html[data-page="home"] .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 
   .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }}
+
+/* 折叠阈值定在 1365 不是 1279：英文侧「Open source」那颗胶囊比中文宽 57px，实测 1280 宽下
+   英文顶栏已经溢 9px（1298>1280）、带星数时溢 46px；1366 才是两头都量过的安全线
+   （带星数 1351 ≤ 1366，不带星数同一数字）。窄于这条线只剩图标，与 .nav-circle 同宽同高。 */
+@media (max-width: 1365px){
+  .repo-pill{ width: 28px; height: 28px; padding: 0; justify-content: center; gap: 0; }
+
+  .repo-pill__label, .repo-pill__star, .repo-pill__count{ display: none; }}
+
+/* 减少动效：不位移、不淡入，直接出现 */
+@media (prefers-reduced-motion: reduce){ .tip{ transition: none; transform: none; }}
 
 @keyframes cardIn{ to { opacity: 1; transform: none; } }
 
