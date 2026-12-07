@@ -2163,6 +2163,12 @@ function initGroupFilter() {
    ③ 全局进度「已加载 N / 总数」：到没到底一眼看得出，不再是一个黄金死局。
    IntersectionObserver 不可用时仍一次性补齐全部，不留看不到的内容。 */
 const CAT_BATCH = 12;
+/* 关掉 content-visibility 的页面（<html data-cards="few">：分类页 / 风格库 / 动效页）放弃「每个二级分组
+   各补 12 张」，改成一次总共只补 12 张。原因是这类页面上屏外的卡真的参与布局：后端的片段按二级分组
+   归拢，一批会把 7 个分组各补满 12 张 = 84 张卡在同一个任务里排完，实测一个 116ms 的长任务；
+   按总预算补之后同一段滚动 0 个 >50ms 长任务（代价是多触发几次哨兵，底部就地排空那条路照旧排空）。
+   降级路径（size=Infinity，一次补全）不受预算约束，否则没有 IntersectionObserver 的浏览器会缺卡。 */
+const CAT_BATCH_EAGER = 12;
 
 function initCatMore() {
   const sentinels = Array.from(document.querySelectorAll('.cat-sentinel'));
@@ -2241,6 +2247,8 @@ function initCatMore() {
     if (moreBtn) moreBtn.hidden = n >= total;
   };
   paintMore();
+  // 本页是否关掉了 content-visibility（见 components.css 第 27 节）：关掉时屏外的卡也真的参与布局
+  const eager = document.documentElement.getAttribute('data-cards') === 'few';
   // 补一批：size 传 Infinity 就是一次性补全（降级路径）。返回 Promise，排空循环靠它串行。
   // 补完还有剩余就重新观察同一个哨兵——新卡片把它推下去，下次进入视口再补下一批。
   const fill = (sent, size) => {
@@ -2255,10 +2263,13 @@ function initCatMore() {
       const fresh = [];
       let added = 0;
       let left = 0;
+      // 预算只在关掉 content-visibility 的页面上生效（见 CAT_BATCH_EAGER）；降级路径（size=Infinity）不受限
+      let budget = eager && size !== Infinity ? CAT_BATCH_EAGER : Infinity;
       buckets.forEach(({ grid, cards }) => {
         // 卡片族三选一：词条 .card / 风格 .scard / 动效 .md-card（风格库页也用哨兵补齐）
         const have = grid.querySelectorAll(':scope > :is(.card, .scard, .md-card)').length;
-        const rest = cards.slice(have, have + size);
+        const rest = cards.slice(have, have + Math.min(size, budget));
+        budget -= rest.length;
         left += Math.max(0, cards.length - have - rest.length);
         if (!rest.length) return;
         grid.insertAdjacentHTML('beforeend', rest.join(''));

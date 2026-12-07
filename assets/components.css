@@ -2360,11 +2360,13 @@ html[data-page="term"] .nav-primary-item.is-current { color: var(--brand); }
 .log .log__rail-title { display: inline-flex; align-items: center; gap: 5px; }
 .log .log__rail-title svg { color: var(--text-3); flex: none; }
 
-/* 27. 图标精灵与离屏卡片跳过绘制 */
+/* 27. 图标精灵与离屏卡片跳过绘制：只有卡片总数 ≥ 300 的长列表（首页 / all.html，755 张）带
+   <html data-cards="many">。其余页面一行都不开——屏幕外的卡只画占位框，整页截图/打印会拍到空框。
+   关掉之后 210 张的分类页配合 main.js「一批只补 12 张」是 0 个长任务，755 张仍然是 60+ 个。 */
 .i-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .i-star, .i-github { fill: none; stroke: currentColor; stroke-width: 1.6; }
 .favorite-button[aria-pressed="true"] .i-star { fill: var(--brand); stroke: var(--brand); }
-:is(.card, .scard, .md-card) { content-visibility: auto; contain-intrinsic-size: auto 360px; }
+html[data-cards="many"] :is(.card, .scard, .md-card) { content-visibility: auto; contain-intrinsic-size: auto 360px; }
 
 /* 28. 滚动补齐：哨兵只有 1px 高，给 IntersectionObserver 一个观测点；进度用离屏 status 播报 */
 .cat-sentinel { display: block; height: 1px; }
@@ -2393,6 +2395,16 @@ html[data-page="term"] .vh-logo-mark,
 .cat-chips--top .catalog-filter-chip:hover { background: var(--bg-soft); color: var(--text); }
 .cat-chips--top .catalog-filter-chip[aria-current="page"],
 .cat-chips--top .catalog-filter-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+/* 32a. 一级分类栏末尾的「跳转」组（风格库 / 动效）：这一行其余胶囊是筛词条或跳分类页，
+   这两个是去另一个板块，所以最末 + 一条竖分隔线 + 胶囊内「→」，三重区分。
+   分隔线高度跟着胶囊走（32px 高的三分之一视觉重心），窄屏横向滚动时与胶囊同属一列一起滚。 */
+.cat-chips--top .cat-chips__sep { flex: none; align-self: center; width: 1px; height: 16px; margin: 0 4px; background: var(--border); }
+.cat-chips--top .cat-chips__jump { color: var(--text-2); }
+.cat-chips--top .cat-chips__jump i { font-style: normal; font-size: 12px; opacity: .6; transition: transform .18s ease; }
+.cat-chips--top .cat-chips__jump:hover { color: var(--text); }
+.cat-chips--top .cat-chips__jump:hover i { transform: translateX(2px); opacity: 1; }
+.cat-chips--top .cat-chips__jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .cat-chips--top .cat-chips__jump i { transition: none; } .cat-chips--top .cat-chips__jump:hover i { transform: none; } }
 html[data-page="home"] .catalog-layout.no-side,
 html[data-page="term"] .catalog-layout.no-side,
 .catalog-layout.no-side { grid-template-columns: minmax(0, 1fr); }

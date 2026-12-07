@@ -587,14 +587,16 @@ say('日期语义（<time>）', timeN + ' 处 · 违规 ' + timeBad);
 const buildSource = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8');
 const navTermsHit = buildSource.match(/navTerms:\s*'([^']+)'/);
 const NAV_TERMS = navTermsHit ? navTermsHit[1] : '';
-// 主导航固定 6 项：术语词典、收藏、风格库、动效、更新日志、支持作者。
-// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：7 项
-// （All terms / Saved / Styles / Motion / Changelog / About / Support），每项都必须有
+// 主导航固定 4 项：术语词典、收藏、更新日志、支持作者。
+// 支持作者排在最后（读完逛完才点的落点）。英文站是另一条公式：5 项
+// （All terms / Saved / Changelog / About / Support），每项都必须有
 // 英文落点，由下面的「英文导航落点」守卫逐页验（两个数字互不牵连）。
+// 风格库 / 动效已从顶栏挪进一级分类栏（见下面的「一级分类栏跳转」守卫）：顶栏只留四件事——
+// 「我是谁 / 我存了什么 / 最近改了什么 / 怎么帮作者」。
 // 引导入口 /start.html 不进导航：首页 h1 下那枚胶囊已经指向它，同一屏两个入口是冗余（英文侧两个入口
 // 同名同链接，胶囊还没有任何说明）。所以这里的断言反过来——导航里必须**没有** start.html，
 // 那条「更新日志在导航里」的断言仍在，start.html 只由下面的「首屏引导胶囊」守卫看着。
-const NAV_ITEM_COUNT = 6;
+const NAV_ITEM_COUNT = 4;
 if (!NAV_TERMS) problems.push('导航守卫：build.mjs 里找不到 UI_STRINGS 的 navTerms');
 // 首页前 10 个词条页（720 页同一条渲染路径，抽到就够）+ 每种页面各一个；
 // 英文页首项走 UI_STRINGS.en.navTerms（一直是对的），不在本次守卫范围
@@ -636,14 +638,65 @@ for (const rel of navPages) {
 }
 say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项 · 含 changelog.html、不含 start.html' : navBad + ' 处不一致');
 
+// 一级分类栏跳转守卫：风格库 / 动效从顶栏挪进 `.cat-chips--top` 之后，这一行成了它们的主入口，
+// 顶栏（上面那条）已经不再兜底。两个链接必须出现在每一页带分类栏的页面上——首页、all.html、
+// 10 个分类页、搜索页，中英各一套。少了就是「某些页面只能从页脚进」，而页脚远在最后。
+// 风格库/动效自己那两页不带这一行（它们的分组胶囊是就地筛选），不在本守卫范围。
+const CATBAR_JUMP = { zh: ['styles/index.html', 'motion/index.html'], en: ['en/styles/index.html', 'en/motion.html'] };
+let jumpBad = 0, jumpPages = 0;
+const catBarPages = ['index.html', 'all.html', 'search.html', 'frontend/index.html', 'backend/index.html',
+  ...(fs.existsSync(path.join(ROOT, 'en')) ? ['en/index.html', 'en/all.html', 'en/search.html', 'en/frontend/index.html', 'en/backend/index.html'] : [])];
+for (const rel of catBarPages) {
+  const file = path.join(ROOT, rel);
+  if (!fs.existsSync(file)) { jumpBad++; problems.push('一级分类栏：找不到 ' + rel); continue; }
+  const html = fs.readFileSync(file, 'utf8');
+  const at = html.indexOf('<nav class="cat-chips cat-chips--top"');
+  const end = at < 0 ? -1 : html.indexOf('</nav>', at);
+  if (end < 0) { jumpBad++; problems.push('一级分类栏：' + rel + ' 找不到 .cat-chips--top'); continue; }
+  jumpPages++;
+  const bar = html.slice(at, end);
+  const sepAt = bar.indexOf('cat-chips__sep');
+  if (sepAt < 0) { jumpBad++; problems.push('一级分类栏缺分隔线 cat-chips__sep：' + rel); continue; }
+  const tail = bar.slice(sepAt);   // 分隔线之后就是跳转组，别的一律不许有
+  for (const href of CATBAR_JUMP[rel.startsWith('en/') ? 'en' : 'zh']) {
+    // base 前缀随页面深度变（分类页是 ../、en 分类页是 ../../），只比路径尾部
+    if (tail.indexOf(href + '"') < 0) { jumpBad++; problems.push('一级分类栏缺跳转 ' + href + '：' + rel); }
+  }
+  const tailChips = (tail.match(/catalog-filter-chip/g) || []).length;
+  if (tailChips !== 2) { jumpBad++; problems.push('一级分类栏：分隔线之后应只有 2 个跳转胶囊，实为 ' + tailChips + '：' + rel); }
+}
+say('一级分类栏跳转', jumpBad === 0 ? jumpPages + ' 页都含风格库 / 动效两个跳转，且排在分隔线之后的整行最末' : jumpBad + ' 处问题');
+
+// 全站可达性守卫：风格库 / 动效从顶栏挪走后，没有一级分类栏的那些页面（词条页、风格详情页、
+// 更新日志、散文页、404）只剩页脚一条路。每类抽一页，(footer 内) 必须同时含这两个入口。
+// 少一个就是一座孤岛：从词条页读到底的读者再也找不到风格库（站内搜索只搜词条，不搜风格）。
+const FOOT_REACH = ['t/cache.html', 'styles/bauhaus.html', 'motion/index.html',
+  'changelog.html', 'start.html', '404.html',
+  'en/t/cache.html', 'en/styles/bauhaus.html', 'en/motion.html', 'en/changelog.html'];
+let reachBad = 0, reachPages = 0;
+for (const rel of FOOT_REACH) {
+  const file = path.join(ROOT, rel);
+  if (!fs.existsSync(file)) { reachBad++; problems.push('全站可达：找不到 ' + rel); continue; }
+  const html = fs.readFileSync(file, 'utf8');
+  const footAt = html.lastIndexOf('<footer');
+  const foot = footAt < 0 ? '' : html.slice(footAt);
+  if (!foot) { reachBad++; problems.push('全站可达：' + rel + ' 没有页脚'); continue; }
+  reachPages++;
+  for (const target of rel.startsWith('en/') ? ['en/styles/index.html', 'en/motion.html'] : ['styles/index.html', 'motion/index.html']) {
+    if (!foot.includes(target + '"')) { reachBad++; problems.push('全站可达：' + rel + ' 的页脚缺 ' + target); }
+  }
+}
+say('全站可达（页脚兜底）', reachBad === 0 ? reachPages + ' 类页面（含无一级分类栏的词条页/风格页/散文页/404，中英）页脚都含风格库 + 动效' : reachBad + ' 处问题');
+
 // 英文导航落点守卫：英文站每项导航都必须落在一个真实存在的英文页上（不许出现跳回中文站的链接）。
 // A 档曾把英文导航砍到只剩「All terms」，B 档补出 all/分类/搜索/收藏页后恢复；这条守卫把
 // 「有落点才渲染」钉死，避免以后又画一个指向 /index.html 的英文导航项。
 // C 档的散文页（start / about / support）一并纳入：它们的页脚同样列着英文落点，要一起验。
 // F 档补出的 motion / changelog 也纳入：这两页自己带着同一条导航，不列进来就是守卫的盲区。
-// E 档补出的 en/styles/ 从「只在页脚」升级成主导航项（排在动效之前，与中文「风格库 → 动效」同序），
-// 所以风格库索引与风格详情页也必须进这份清单：英文导航现在是 7 项（引导入口那一项已删），项数在这里一并钉死。
-const EN_NAV_ITEM_COUNT = 7;
+// E 档补出的 en/styles/ 页与 F 档的 en/motion.html 仍在清单里，但已不是导航项——它们的入口在
+// 一级分类栏（上面那条守卫盯着）。英文导航现在是 5 项：All terms / Saved / Changelog / About / Support，
+// 项数在这里一并钉死（引导入口与风格库/动效都不在里面）。
+const EN_NAV_ITEM_COUNT = 5;
 const EN_PAGES_DIR = path.join(ROOT, 'en');
 const enPages = [];
 if (fs.existsSync(EN_PAGES_DIR)) {
@@ -653,7 +706,7 @@ if (fs.existsSync(EN_PAGES_DIR)) {
   for (const d of fs.readdirSync(EN_PAGES_DIR)) {
     if (fs.existsSync(path.join(EN_PAGES_DIR, d, 'index.html'))) enPages.push('en/' + d + '/index.html');
   }
-  // 风格详情页抽三条：52 页同一条渲染路径，带的是同一条 7 项导航
+  // 风格详情页抽三条：52 页同一条渲染路径，带的是同一条 5 项导航
   const sDir = path.join(EN_PAGES_DIR, 'styles');
   if (fs.existsSync(sDir)) for (const f of fs.readdirSync(sDir).filter((n) => n.endsWith('.html')).slice(0, 3)) enPages.push('en/styles/' + f);
   // 词条页抽三条即可：742 页同一条渲染路径
@@ -792,8 +845,10 @@ say('首屏 JS（gzip）', (js / 1024).toFixed(1) + ' KB');
 // ③v2 词条页参考站对齐样式并入 components.css 后 29.2KB，预算上调至 32KB（RULES.md CSS 预算段同步）；
 // ④ 首页参考站对齐样式（catalog 目录结构）并入后实测 32.5KB，⑤ 卡片演示紧凑样式并入后 33.0KB，⑥ chips 单行收紧后 33.2KB，⑪ 毛玻璃/收藏按钮样式后 34.6KB，㉑ 第三波新增 24 个动效演示样式后 37.0KB，预算上调至 40KB（RULES.md 同步）；⑦ 二级分类目录 + 分类页分组 + 顶部胶囊重排后实测 39.8KB，仅剩 0.2KB，按用户决定上调至 48KB（RULES.md 同步），保留约 8KB 余量；
 // ㉒ 英文站补齐（首页卡片/all/分类页/风格库 53 页/动效页/更新日志）+ 交互反馈与新组件后实测 47.3KB，
-// 仅剩 0.7KB 挡住后续工作（风格库调参控件、长页吸顶导航等），按用户决定上调至 56KB，保留约 8.7KB 余量
-if (css > 56 * 1024) problems.push('CSS 超过 56KB');
+// 仅剩 0.7KB 挡住后续工作（风格库调参控件、长页吸顶导航等），按用户决定上调至 56KB，保留约 8.7KB 余量；
+// ㉓ 原生 title 改自绘提示 + GitHub 胶囊后实测 53.4KB；用户决定「放开 CSS 限制」，上调至 72KB，
+// 不再为几百字节反复腾挪——代价是首屏 CSS 体积，但站点是静态页且已分 6 个分包，按需加载
+if (css > 72 * 1024) problems.push('CSS 超过 72KB');
 if (js > 60 * 1024) problems.push('首屏 JS 超过 60KB');
 const idxSize = gz(path.join(ROOT, 'index.json'));
 say('搜索索引（gzip）', (idxSize / 1024).toFixed(1) + ' KB');

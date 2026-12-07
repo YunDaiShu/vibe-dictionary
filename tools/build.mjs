@@ -135,8 +135,10 @@ const CATEGORY_NAMES_EN = {
 };
 
 // 分类展示顺序：按初学者上手顺序固定，前端在最前，避免首屏落在后端接口类内容
-// 小程序紧跟前端：两者同属「界面怎么写」，新手读完前端接着读小程序最顺
-const CAT_ORDER = ['frontend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'backend', 'git', 'testing'];
+// 后端紧跟前端：读者按「界面怎么写 → 数据怎么存」连着读最顺，后端因此在第 2 位（此前排第 8，
+// 中间隔着设计/AI/游戏/产品/技术栈，读起来像被随手插进去的）。小程序退到第 3 位。
+// 这一行是分类顺序的唯一来源：分类胶囊、首页分节、all.html 分节、收藏页侧栏都读它。
+const CAT_ORDER = ['frontend', 'backend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'git', 'testing'];
 
 const UI_STRINGS = {
   zh: { brand: 'Vibe 术语词典', navTerms: '术语词典', navAll: '全部', navFav: '收藏', navTopics: '专题', navStyles: '设计风格',
@@ -246,12 +248,9 @@ const catName = (slug, locale) => (locale === 'en' ? CATEGORY_NAMES_EN[slug] : C
    742×2 个词条页各背一份同样的字节）。追加在派生文件末尾 = 与源规则同一层叠顺序、同一份缓存条目，
    不新增请求；要改这里等于改 components.css 的末尾，改完 npm run build。 */
 const PAGE_CSS = {
-  shell: [
-    // 英文顶栏在 1024–1100 这段窄桌面一行放不下（8 项时实测 1024 横向溢出 44px；删掉引导入口后 7 项
-    // 仍放不下：470px 导航 + 200px 搜索框 + 语言/主题控件 > 1024）。按 ≤1023 那套的同一思路处理——
-    // 导航折成两行、顶栏跟着长高，绝不横向溢出。
-    '@media (min-width: 1024px) and (max-width: 1100px) { html[lang="en"] .nav { height: auto; min-height: 60px; padding-block: 6px; } html[lang="en"] .nav-primary { flex-wrap: wrap; } }',
-  ].join('\n'),
+  // shell（每页都加载的派生文件）已无页面级补丁：英文顶栏那条 1024–1100 的两行折行补丁曾经在这里，
+  // 风格库/动效挪进一级分类栏后英文侧只剩 5 项，实测 1024 顶栏 60px 单行、导航 354px，
+  // 补丁删掉——留着会让读者在 1024–1100 看到一条没人需要的两行顶栏。
   catalog: [
     'html[data-page="home"] .cat-title .cat-more { font-size: 13px; font-weight: 500; color: var(--brand); text-decoration: none; }',
     'html[data-page="home"] .cat-title .cat-more:hover { text-decoration: underline; }',
@@ -671,12 +670,38 @@ function layout(opts) {
   return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
 
+/* 本页最终会有多少张卡（含滚动补齐的那部分）。只用来给 <html> 打 data-cards，决定要不要开
+   content-visibility——`.card/.scard/.md-card` 上的 content-visibility:auto 会让屏幕外的卡只画占位框，
+   所以在卡片不多的页面上它是白拿的副作用（整页截图、打印、任何不走滚动的渲染路径都拍到空框）。 */
+function cardCountOfPage(rel) {
+  const p = String(rel == null ? '/' : rel);
+  if (p === '/' || p === '/index.html' || p === '/' + ALL_FILE) return TOTAL_COUNT;
+  if (p === '/en/index.html' || p === '/en/' + ALL_FILE) return EN_COUNT;
+  if (p === '/styles/index.html' || p === '/en/styles/index.html') return STYLE_COUNT;
+  if (p === '/motion/index.html' || p === '/en/motion.html') return MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0);
+  const m = /^(\/en)?\/([\w-]+)\/index\.html$/.exec(p);
+  if (m) {
+    const group = m[1]
+      ? EN_CATS.find((c) => c.slug === m[2])
+      : CAT_COUNTS.find((c) => c.slug === m[2]);
+    if (group) return group.list ? group.list.length : group.count;
+  }
+  return 0;
+}
+/* 阈值 300 张：实测（1440×900，一屏 900px 一次 400px 滚到底）关掉 content-visibility 之后，
+   210 张的 frontend 分类页配合「一批只补 12 张」是 0 个长任务，755 张的 all.html / 首页是 60+ 个、
+   最长 678ms。现有产物里 210 与 755 之间没有任何页面（545 张的真空），300 落在正中间，
+   两边各留 90 张余量；将来长到 300 张的页面自动回到跳过绘制那一档。 */
+const CARDS_MANY_MIN = 300;
+
 /* data-page 决定 components.css 第 1 节那套皮肤令牌落到哪些页：中文侧是 term / home 两个值，
    英文站整站用 en。英文页此前不带这个属性，:is(html[data-page="term"], html[data-page="home"])
    作用域里的 --brand/--brand-hover/--border 一整套取不到值，按钮、hover、强调色全算成透明。 */
 function layoutHead(opts, t, locale, langAttr) {
   const page = opts.page || (locale === 'en' ? 'en' : '');
-  return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '') + (opts.extraAttrs || '') + '>\n<head>\n'
+  return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '')
+    + ' data-cards="' + (cardCountOfPage(opts.path) >= CARDS_MANY_MIN ? 'many' : 'few') + '"'
+    + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
@@ -734,14 +759,35 @@ function accentMenu(t, locale) {
     + '<div class="accent-menu__panel" role="group" aria-label="' + t.accentGroup + '">' + dots + custom + '</div></details>';
 }
 
-/* 主导航：全站唯一来源。英文站只渲染真的有英文落点的项——首页（全部词条列表）、收藏页、风格库、
-   F 档补出的 en/motion.html 与 en/changelog.html，以及 C 档补出的两张散文页 About / Support。
-   项序跟中文主导航同一套（术语词典/收藏/风格库/动效/更新日志/支持作者）：E 档补出 en/styles/
-   之后风格库也进了英文主导航，排在动效之前，与中文侧同序，所以英文侧是 7 项；两张散文页排在更新日志之后，
-   支持页仍在最后，因为它是「读完、逛完，愿意再帮一把」才点的落点。
-   中文侧 6 项。引导入口（/start.html）不进导航：首页 h1 下的那枚胶囊已经指向它，同一个屏上放两个入口
-   只是重复（英文侧更糟，导航项与胶囊同名同链接，胶囊还光秃秃没有说明）。所以两种语言都只有首屏胶囊
-   一条入口，导航里连 start.html 的影子都不留（check.mjs 有一条守卫钉死这件事）。 */
+/* 一级分类栏末尾的两个「跳转」：风格库 / 动效（原来在顶栏，顶栏因此从 6 项减到 4 项）。
+   这一行其余胶囊是「换一片词条看」——在 all.html 上是就地筛选（button + aria-pressed），
+   在首页与分类页上是跳同级分类页（a + aria-current）；这两个则是离开词条列表去另一个板块。
+   同行动作不同，必须让人看出来，所以三种信号叠着用：
+   ① 位置：永远排在整行最末，不插在分类之间（分类先读完再看出口）；
+   ② 分隔线：前面一条 1px 竖线把它和 10 个分类隔成两组，窄屏横向滚动时也跟着它一起走；
+   ③ 箭头：胶囊里带一个「→」，其余胶囊一律没有方向符号。
+   aria 上不额外标注：它们是普通链接，读屏读到的就是「风格库 52 →」，箭头 aria-hidden。 */
+function catJumpChips(base, locale) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
+  const jump = (href, label, n) => '<a class="catalog-filter-chip cat-chips__jump" href="' + base + href + '">'
+    + esc(label) + '<span>' + n + '</span><i aria-hidden="true">→</i></a>';
+  const motionCount = MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0);
+  return '<span class="cat-chips__sep" aria-hidden="true"></span>'
+    + jump(en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
+    + jump(en ? 'en/motion.html' : 'motion/index.html', en ? t.navMotion : '动效', motionCount);
+}
+
+/* 主导航：全站唯一来源。只有四类落点留在顶栏——词典本身（首页/全部词条）、收藏、更新日志、支持作者；
+   英文侧多一张 About（英文站把「关于」写成了一条独立的散文页，中文侧它一直在页脚）。
+   风格库与动效已从顶栏挪进一级分类栏（.cat-chips--top 末尾那两个带「→」的胶囊）：它们和 10 个分类
+   是同一类东西——「换一片内容看」，放在分类栏里比塞进顶栏更贴合读者找它们的地方；顶栏留给
+   「我是谁 / 我存了什么 / 这站最近改了什么 / 怎么帮作者」这四件事。
+   于是中文 4 项、英文 5 项。挪走后的可达性由页脚兜底（页脚「更多」栏本来就有这两个入口，
+   check.mjs 有一条守卫盯着全站每一页的页脚都带它俩）。
+   引导入口（/start.html）不进导航：首页 h1 下的那枚胶囊已经指向它，同一个屏上放两个入口
+   只是重复（英文侧更糟，导航项与胶囊同名同链接，胶囊还光秃秃没有说明）。所以两种语言都只有
+   首屏胶囊一条入口，导航里连 start.html 的影子都不留（check.mjs 有一条守卫钉死这件事）。 */
 function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
   const item = (href, label, key) => '<a class="nav-primary-item' + (cur === key ? ' is-current' : '') + '" href="' + base + href + '"' + (cur === key ? ' aria-current="page"' : '') + '>' + label + '</a>';
   const homeLabel = termsLabel + (catLabel ? ' <em class="nav-cat">' + catLabel + '</em>' : '');
@@ -749,18 +795,12 @@ function navPrimaryInner(base, cur, termsLabel, catLabel, locale) {
     const et = ui('en');
     return item('en/index.html', homeLabel, 'home')
       + item('en/favorites.html', et.navFav, 'fav')
-      // 风格库排在动效之前，与中文侧「风格库 → 动效」同序：52 个英文风格页此前只能从页脚进
-      + item('en/styles/index.html', et.navStyles, 'styles')
-      + item('en/motion.html', et.navMotion, 'motion')
       + item('en/changelog.html', et.navLog, 'log')
       + item('en/about.html', et.aboutNav, 'about')
       + item('en/support.html', et.supportNav, 'support');
   }
   return item('index.html', homeLabel, 'home')
     + item('favorites.html', '收藏', 'fav')
-    + item('styles/index.html', '风格库', 'styles')
-    + item('motion/index.html', '动效', 'motion')
-    // 更新日志留在第 5 位：英文侧 Changelog 也在同一位置，两侧同序。
     + item('changelog.html', '更新日志', 'log')
     // 支持页排在最后：它是「读完、逛完，愿意再帮一把」才点的落点
     + item('support.html', '支持作者', 'support');
@@ -818,10 +858,11 @@ function layoutNav(opts, t, locale) {
   const rel = en ? p.replace(/^\/en(?=\/)/, '') : p;
   // 语言菜单与导航高亮都从本页 path 推：cur 是「导航第几项亮」，不是 opts.current（那是分类名）。
   // 英文站现在也有 about / support 两个落点，这两页要亮自己那一项，而不是一律亮首项；
-  // F 档补了 en/motion.html 与 en/changelog.html，这两页同样亮自己那一项。
+  // F 档补了 en/motion.html 与 en/changelog.html，后者同样亮自己那一项。
   // 中文侧 changelog 也亮自己那一项。start 两页仍在表里、但导航已无对应项（引导入口只有首屏胶囊）：
   // 留着 'start' 才不会有任何一项被点亮——抹掉它就落到兜底的 home 上，把「术语词典」点亮，
-  // 读者会以为自己站在词典首页。
+  // 读者会以为自己站在词典首页。风格库/动效两族同理：它们已从顶栏挪进一级分类栏，留在表里就是
+  // 「站在这一族页面上，顶栏不点亮任何一项」，而不是假装站在词典首页。
   const navKey = en
     ? { '/favorites.html': 'fav', '/motion.html': 'motion', '/changelog.html': 'log', '/about.html': 'about', '/start.html': 'start', '/support.html': 'support' }
     : { '/favorites.html': 'fav', '/changelog.html': 'log', '/start.html': 'start', '/support.html': 'support' };
@@ -2517,6 +2558,7 @@ function enChips(base, active) {
   return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(t.footCats) + '">'
     + chip(base + 'en/index.html', t.navAll, EN_COUNT, active === 'all')
     + EN_CATS.map((c) => chip(base + 'en/' + c.slug + '/index.html', c.name, c.list.length, c.slug === active)).join('')
+    + catJumpChips(base, 'en')
     + '</nav>';
 }
 
@@ -3173,7 +3215,8 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
     : '<button type="button" class="catalog-filter-chip" data-filter-cat="' + c.slug + '" aria-pressed="' + (c.slug === active ? 'true' : 'false') + '">' + esc(c.name) + '<span>' + c.list.length + '</span></button>');
   // 分类入口回到内容区顶部（与参考站同结构：顶部一行胶囊，侧栏只留筛选面板）
   // opts.chips：整段换掉（收藏页用自己的分组胶囊），不传仍按一级分类生成
-  const chipsRow = (opts && opts.chips) || ('<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + sorted.map(chip).join('') + '</nav>');
+  const chipsRow = (opts && opts.chips) || ('<nav class="cat-chips cat-chips--top" aria-label="分类导航">'
+    + allChip + sorted.map(chip).join('') + catJumpChips(base, 'zh') + '</nav>');
   // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
   // 首版筛选面板只在按钮模式的目录页（index/all）出现；分类页的侧栏放当前一级的二级目录
   const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
@@ -3206,7 +3249,7 @@ function homePageChips(groups, base) {
     + esc(label) + '<span>' + count + '</span></a>';
   const allChip = chip('全部', totalCount, base + 'index.html', true);
   // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
-  const sideChips = allChip + catNames.map((c) => chip(c.name, c.list.length, base + c.slug + '/index.html', false)).join('');
+  const sideChips = allChip + catNames.map((c) => chip(c.name, c.list.length, base + c.slug + '/index.html', false)).join('') + catJumpChips(base, 'zh');
   return { catNames, sideChips };
 }
 

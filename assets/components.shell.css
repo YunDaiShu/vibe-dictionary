@@ -1,6 +1,5 @@
 /* assets/components.shell.css — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。
-   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。
-   末尾的「页面级补丁」段不是从 components.css 拆出来的，它写在 tools/build.mjs 的 PAGE_CSS 里。 */
+   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。 */
 [hidden]{ display: none !important; }
 
 
@@ -1479,14 +1478,16 @@ html[data-page="term"] .nav-primary-item.is-current{ color: var(--brand); }
 .log__month{ scroll-margin-top: 96px; }
 
 
-/* 27. 图标精灵与离屏卡片跳过绘制 */
+/* 27. 图标精灵与离屏卡片跳过绘制：只有卡片总数 ≥ 300 的长列表（首页 / all.html，755 张）带
+   <html data-cards="many">。其余页面一行都不开——屏幕外的卡只画占位框，整页截图/打印会拍到空框。
+   关掉之后 210 张的分类页配合 main.js「一批只补 12 张」是 0 个长任务，755 张仍然是 60+ 个。 */
 .i-sprite{ position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .i-star, .i-github{ fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 .favorite-button[aria-pressed="true"] .i-star{ fill: var(--brand); stroke: var(--brand); }
 
-:is(.card, .scard, .md-card){ content-visibility: auto; contain-intrinsic-size: auto 360px; }
+html[data-cards="many"] :is(.card, .scard, .md-card){ content-visibility: auto; contain-intrinsic-size: auto 360px; }
 
 
 /* 29. 站标与 favicon 同源 */
@@ -2065,4 +2066,3 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 @keyframes mdbump{ 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
 
 @keyframes vdCardIn{ from { opacity: 0; transform: translateY(6px); } }
-@media (min-width: 1024px) and (max-width: 1100px) { html[lang="en"] .nav { height: auto; min-height: 60px; padding-block: 6px; } html[lang="en"] .nav-primary { flex-wrap: wrap; } }
