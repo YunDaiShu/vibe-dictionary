@@ -1,0 +1,110 @@
+{
+  "slug": "nextjs",
+  "question": "I want a real React site with real URLs that search engines can find. Do I have to assemble routing, rendering and bundling myself?",
+  "definition": "Next.js adds routing, rendering choices and a build to React.",
+  "example": "Someone opens /products/42: the file layout matches app/products/[id]/page.tsx, the server fetches product 42 first and returns HTML that already has content, so the first screen shows something and a crawler can read it; the parts needing clicks and scrolling hydrate in the browser afterwards. The same page can also fetch in the browser, at the cost of a blank first moment. It supplies no database, accounts or permissions: who may see this product and where the data lives is still your backend.",
+  "summary": "Next.js is the layer that turns React into a full site: folders become routes, each page chooses where it renders, and the build works out of the box. It owns neither the database nor permissions, and you still decide which code runs on the server.",
+  "prompts": {
+    "vague": "I want a full React site with page URLs that Baidu and Google can pick up. Is installing a framework enough?",
+    "precise": "Goal: decide between Next.js and a plain React single page, and settle how rendering is chosen. Boundaries: a selection and page-structure plan only, no business logic; no database; no second routing library. Acceptance: list three page URLs with their file paths; state how often each page's content changes and therefore whether it is generated statically or per request; name the data calls that can only run on the server and why."
+  },
+  "points": [
+    {
+      "title": "It fills in what React leaves out, without replacing it",
+      "body": "React gives a rendering model and leaves page URLs, first-screen content, bundling and code splitting to you. Next.js takes those in: the directory is the route table, each page chooses server or browser rendering, and the build and splitting have defaults. Component code is untouched, still React components and state. So it is not a replacement for React but the layer that saves assembling the surroundings, and for a static few-page site it makes little difference against plain HTML."
+    },
+    {
+      "title": "You choose where a piece of code runs",
+      "body": "Code runs on the server by default, and anything needing browser abilities such as window, local storage or events must be marked as a client component, after which its code ships to the browser with the page. Two accidents come from this seam: reading window directly in a server component, which fails the build; and writing a database call with its key into a client component, which ships the key to users with the script. The test is plain, if the code touches a key or a database it has to stay on the server."
+    },
+    {
+      "title": "Static or per request depends on how often content changes",
+      "body": "A product detail page that changes twice a day suits generation at build time or on a schedule, serving a cached HTML directly; stock and price that may change on every visit need rendering per request. Getting the direction wrong shows opposite symptoms: rendering everything per request makes each first screen wait a full server round trip and folds under peak load, while rendering everything statically shows the price from the last build. Do not decide once for the whole site, since both shapes coexist and each page deserves the question of how often it changes."
+    }
+  ],
+  "flow": {
+    "title": "Who handles a request for /products/42",
+    "steps": [
+      {
+        "label": "The browser asks",
+        "caption": "It wants a URL, not an empty shell plus scripts."
+      },
+      {
+        "label": "The file layout matches",
+        "caption": "app/products/[id]/page.tsx fits, with no separate route table."
+      },
+      {
+        "label": "The server fetches first",
+        "caption": "Load product 42, then render; keys stay on the server."
+      },
+      {
+        "label": "HTML arrives, then hydration",
+        "caption": "Content is already there; interactive parts start in the browser."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One page request passes three places",
+      "columns": [
+        {
+          "title": "Browser",
+          "note": "the visible side",
+          "items": [
+            {
+              "text": "GET /products/42",
+              "step": 1
+            },
+            {
+              "text": "receives HTML with content",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Routing",
+          "note": "matches the file layout",
+          "items": [
+            {
+              "text": "app/products/[id]/page.tsx",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Server",
+          "note": "fetching and rendering happen here",
+          "items": [
+            {
+              "text": "load product 42",
+              "step": 3
+            },
+            {
+              "text": "render to HTML and return",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The page works locally, but the build fails with window is not defined. What is most likely the cause?",
+    "options": [
+      "the installed Node version is too old",
+      "that code runs on the server by default, where there is no browser window",
+      "an environment variable file is missing"
+    ],
+    "answer": 1,
+    "explain": "The build runs in a server environment, which has no window, document or localStorage, so code reading them explodes during the build and looks fine in development. \"the installed Node version is too old\" fails because a version mismatch reports syntax or dependency resolution errors and names the required Node version, never pointing at window. \"an environment variable file is missing\" fails because a missing variable surfaces as an undefined value or a failed connection, not as an undefined global object."
+  },
+  "further": [
+    {
+      "label": "Next.js docs · project structure and routing conventions",
+      "url": "https://nextjs.org/docs/app/getting-started/project-structure"
+    },
+    {
+      "label": "Next.js docs · fetching data",
+      "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+    }
+  ]
+}

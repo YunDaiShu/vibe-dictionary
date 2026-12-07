@@ -1,0 +1,116 @@
+{
+  "slug": "route",
+  "question": "People hit different URLs. How does the backend decide whose code takes over?",
+  "definition": "A route maps a request method plus path to the code that handles it, which is an endpoint.",
+  "example": "GET /posts reads the list, POST /posts creates an article, GET /posts/42 reads number 42. The three addresses differ by a little and land on three different pieces of code. A POST /posts missing its required title answers 400 and names the missing field; GET /posts/999 answers 404; a DELETE against an address that only supports GET should answer 405 rather than 404. Two methods on one address do not conflict, but putting a fixed segment like /posts/new after /posts/:id does: the request is first treated as a record whose id is new, and the reader gets a 404 for an article that was never meant to be looked up that way.",
+  "summary": "A route answers whose request this is: method plus path marks one entry, and behind that entry sits a contract with the outside world. Keep fixed segments before parameter segments and let the fallback answer only 404, because those two are the lines rushed work gets backwards.",
+  "prompts": {
+    "vague": "Different links open different pages. How does the backend tell which code should handle which one?",
+    "precise": "Goal: split this feature into a set of endpoints, each with a fixed method, path, input, success shape and failure shape. Boundaries: routing and the reply contract only; no schema changes; no single wildcard route swallowing every path; stay inside the existing API layer. Acceptance: the method-to-path table; a demonstration of 404, 405 and 400; a check that fixed segments precede parameter segments and that an older client still parses the replies."
+  },
+  "points": [
+    {
+      "title": "Method plus path is one route",
+      "body": "GET /posts and POST /posts look like one address in a browser and are two routes with two pieces of code on the server. Dispatch on the path alone and a submit request runs the read branch, which the caller experiences as a 405 or, worse, as a query quietly doing the job of a write. That also sets the debugging order: interleaved 200 and 405 lines usually do not mean the endpoint broke, they mean one address is caught by two routes and the front end believes it called one while the backend ran the other."
+    },
+    {
+      "title": "An endpoint is a contract with the outside",
+      "body": "Once someone calls an endpoint it stops being an internal detail: who calls it, what they send, what success looks like and which status code means which failure all have to be written down. Renaming a field, wrapping a success body in an error shape, turning a paged array into an object: each is a contract change, and callers may end up reading undefined. Change it in two moves instead, add the new thing, let both live for a while, then remove the old. The bar is concrete: send a request from an older client and it still parses the reply."
+    },
+    {
+      "title": "Order and fallback break more often than syntax",
+      "body": "Matching runs top down, so /posts/new placed after /posts/:id never gets a turn: the request is read as a record with id new and answered 404. In the other direction, one wildcard route that catches every path turns a typo into a 200, and the front end renders an empty array as if there were genuinely no data. Two rules remove a whole class of intermittent not-found tickets: fixed segments before parameter segments, and a fallback that answers 404 with the requested path in the body."
+    }
+  ],
+  "flow": {
+    "title": "Five steps a request takes through routing",
+    "steps": [
+      {
+        "label": "The request arrives",
+        "caption": "Method, path, query string and body are laid out side by side."
+      },
+      {
+        "label": "Match method plus path",
+        "caption": "GET and POST are separate routes even when the path is identical."
+      },
+      {
+        "label": "Read the parameters",
+        "caption": "A path parameter, a query string and a body land in three places."
+      },
+      {
+        "label": "Validate and authorise",
+        "caption": "Missing field 400, not signed in 401, no permission 403."
+      },
+      {
+        "label": "Answer with a status code",
+        "caption": "200 or 201 on success, 404 when absent, 405 for the wrong method."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "One route table",
+      "url": "api.example.com",
+      "head": [
+        "Method",
+        "Path",
+        "Handler"
+      ],
+      "rows": [
+        [
+          "GET",
+          "/posts",
+          "List articles"
+        ],
+        [
+          "POST",
+          "/posts",
+          "Create an article"
+        ],
+        [
+          "GET",
+          "/posts/:id",
+          "Read one"
+        ],
+        [
+          "DELETE",
+          "/posts/:id",
+          "Delete"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "label": "Send request",
+          "primary": true
+        }
+      ],
+      "hint": "Click once and see which row this request lands on"
+    }
+  },
+  "quiz": {
+    "question": "A newly added /posts/new keeps being answered as a missing article with a 404. What is the most likely cause?",
+    "options": [
+      "It is being matched by /posts/:id first",
+      "The front end sends POST where GET belongs",
+      "No row with id new exists in the database"
+    ],
+    "answer": 0,
+    "explain": "A parameter segment accepts any string as an id, so when /posts/:id comes first, /posts/new is taken by it and the handler looks up a record named new, which naturally answers 404. \"The front end sends POST where GET belongs\" ends in a 405 or a different branch, not in a stable record-not-found. \"No row with id new exists in the database\" mistakes the symptom for the cause, since the real problem is that this request should never reach the query-by-id branch at all."
+  },
+  "further": [
+    {
+      "label": "Express · Routing guide",
+      "url": "https://expressjs.com/en/guide/routing.html"
+    },
+    {
+      "label": "FastAPI · First steps: path and query parameters",
+      "url": "https://fastapi.tiangolo.com/tutorial/first-steps/"
+    }
+  ]
+}

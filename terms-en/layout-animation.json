@@ -1,0 +1,112 @@
+{
+  "slug": "layout-animation",
+  "question": "When I filter cards, delete a to-do, or switch from two columns back to one, the remaining cards jump straight to their new spots. Can they glide there instead?",
+  "definition": "Layout animation measures the old position first, changes the layout, then animates a transform from the old spot to the new one.",
+  "example": "Pinning the design-review card to the top of a kanban board: before touching the DOM, measure that its top is 412px; after the reorder it is 96px. Write transform: translateY(316px) with the transition switched off, so it still looks like it is sitting in place, then on the next frame enable a 240ms transition and reset the offset to zero. The card slides from the eighth slot to the first. Not one frame changes height or top, the column widths stay put, and the title and thumbnail inside move as one piece rather than being squashed.",
+  "summary": "Layout animation separates the two things people confuse: the layout changes once, and the movement is filled in with transform. The order is measure, change, invert, play, and acceptance checks whether anything inside got squashed.",
+  "prompts": {
+    "vague": "After I switch the list to two columns the remaining cards just teleport. Can we add a slide to them?",
+    "precise": "Goal: after filtering, deleting or switching grid, make the cards still on screen move smoothly from their old position to their new one. Boundaries: touch only transform and opacity, never height, top or margin; same-page reflow only, no cross-page transitions; above 60 items on screen, spread the work across frames. Acceptance: start and end positions match the real layout within 1px; text and images inside never distort or blur while moving; deleting a middle item makes the items below settle frame by frame instead of snapping; under reduced motion everything lands immediately."
+  },
+  "points": [
+    {
+      "title": "Measure before you change, never after",
+      "body": "A lot of people remember to record positions only after swapping the class, by which point the old coordinates are gone and all that is left is the new ones. The order is read, write, read: copy every card's rect before the layout change, read again after it, and subtract to get the offset to invert. Do not alternate reads and writes inside a loop either, because each round forces a synchronous reflow and a few dozen cards will drop you to 20 frames."
+    },
+    {
+      "title": "Touch only transform and opacity",
+      "body": "Hand the movement to transform and the browser can keep it on the compositor, changing one matrix per frame. Changing height, top or margin walks the full layout, paint and composite path every frame and drags everything below along with it. If the size genuinely has to change, scaling is cheaper than width and height, at the cost of squashing borders and corner radii during the transition, which needs its own workaround."
+    },
+    {
+      "title": "Acceptance looks at what got squashed inside",
+      "body": "If you reach for scale to cover the size difference while moving an element, every headline, avatar and corner radius inside scales with it, and single frames show text pinched sideways and bouncing back. The test is simple: grab any frame and the text should still have normal weight and width, just in a different place. For long travel across the whole screen, keep it under 400ms or it reads as dragging."
+    }
+  ],
+  "flow": {
+    "title": "FLIP is four letters and four moves",
+    "steps": [
+      {
+        "label": "First, measure",
+        "caption": "Record every element's rect before the layout changes."
+      },
+      {
+        "label": "Last, apply the layout",
+        "caption": "Swap the class or reorder the DOM and let the browser settle."
+      },
+      {
+        "label": "Invert, pull it back",
+        "caption": "Write the reverse offset from the delta and turn transitions off."
+      },
+      {
+        "label": "Play, let it go",
+        "caption": "On the next frame enable the transition and reset to zero."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Four stops for one card",
+      "columns": [
+        {
+          "title": "First, measure",
+          "note": "Read only, no reflow triggered",
+          "items": [
+            {
+              "text": "getBoundingClientRect records x, y, width, height",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Last, apply",
+          "note": "One reflow here, keep it cheap",
+          "items": [
+            {
+              "text": "Swap the class or reorder, read the new rect",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Invert, pull back",
+          "note": "Looks like the old spot, layout untouched",
+          "items": [
+            {
+              "text": "translate(-dx, -dy) with the transition set to none",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Play, release",
+          "note": "Hands off to the compositor",
+          "items": [
+            {
+              "text": "Next frame, enable the transition and zero the offset",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Why can't you just put a transition on height and top when re-laying out a batch of cards?",
+    "options": [
+      "Because transition does not support those two properties",
+      "Because animating those two forces layout on every frame, and the content inside gets squashed as the size changes",
+      "Because only transform can be paired with an easing curve"
+    ],
+    "answer": 1,
+    "explain": "height and top are layout properties: changing them reflows the page and drags everything below along, and worse, the size really changes so the text and images inside re-lay themselves out and you can watch them squash mid-flight. Picking \"Because transition does not support those two properties\" is a guess people make without trying it, since transition supports both fine and the problem was never support but cost. Picking \"Because only transform can be paired with an easing curve\" is wrong too, as easing treats transform and height the same way and the identical cubic-bezier still runs, it just reflows on every frame."
+  },
+  "further": [
+    {
+      "label": "MDN · Element.animate()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/animate"
+    },
+    {
+      "label": "MDN · Using the Web Animations API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API/Using_the_Web_Animations_API"
+    }
+  ]
+}

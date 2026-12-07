@@ -1,0 +1,102 @@
+{
+  "slug": "coroutine",
+  "question": "While the endpoint waits on another service, how do I stop the whole path from stalling?",
+  "definition": "A coroutine is an execution unit that can suspend at an explicit point and later be resumed.",
+  "example": "One endpoint has to call three external services, user, orders and shipping. Written as three awaits handed to asyncio.gather, all three requests are in flight: the code suspends at the first await and returns the thread to the event loop, the loop spends that time on several hundred other connections, whichever reply arrives first wakes its coroutine, and the three results are merged into one response. Put a synchronous requests.get in the middle and the picture changes, because for those tens of milliseconds the loop is held by that one call and every other connection waits. A coroutine overlaps waiting, never computation.",
+  "summary": "A coroutine is worth it because waiting time gets handed to someone else: the yield point is written by the code, one call that refuses to yield holds the whole thread, and no second core appears. Work that mostly waits suits it, work that mostly computes belongs to processes or a thread pool.",
+  "prompts": {
+    "vague": "The endpoint calls three external services one after another and feels slow. If I make it a coroutine, does it get faster?",
+    "precise": "Goal: let this endpoint release the thread while it waits on external services so other requests can proceed, and keep failures visible. Boundaries: this call path and its timeouts only; no synchronous blocking clients; no CPU-heavy work moved into coroutines; stay inside the current runtime. Acceptance: elapsed time and concurrency on the same load before and after; a check that the event loop is not held during the wait; a demonstration of how the other two results are closed out when one service times out."
+  },
+  "points": [
+    {
+      "title": "Suspension is explicit and cannot be preempted",
+      "body": "A thread is switched out by the kernel while a coroutine is switched out by the code: only at an await or a yield does another coroutine get a turn. That makes switching cheap and the count large, tens of thousands of coroutines on one thread is unremarkable, and it hands responsibility to whoever writes the code, since one stretch that refuses to yield makes every coroutine on that thread wait with it. Which is why coroutine projects tend to keep a single rule: no synchronous blocking call inside this function."
+    },
+    {
+      "title": "One call that does not yield holds the whole thread",
+      "body": "The event loop is single-threaded and is both the scheduler and the executor. So a synchronous HTTP client, a sleep of fixed length, or a few hundred milliseconds of image resizing blocks not just this request but everything queued on that thread, and the symptom is latency rising across the board while CPU stays low. That makes debugging concrete: put a stall probe on the loop and dump the current call stack once it exceeds a threshold, and the call that refuses to yield names itself."
+    },
+    {
+      "title": "It overlaps waiting, not computing",
+      "body": "A coroutine cannot conjure a second core: one coroutine still runs at any instant and what gets used is the time others spend waiting on I/O. So faster as a coroutine only holds when there is waiting to overlap. Resizing a batch of images or summarising a long text does not get faster, and may slow the API down because the work now sits on the same thread. Heavy work belongs in a process pool, a thread pool, or a separate process, which is the same decision that shows up in the entry on processes."
+    }
+  ],
+  "flow": {
+    "title": "How three coroutines interleave on one thread",
+    "steps": [
+      {
+        "label": "The request arrives",
+        "caption": "The current thread starts running this coroutine."
+      },
+      {
+        "label": "It reaches an await",
+        "caption": "The call goes out and the code suspends, handing control back to the loop."
+      },
+      {
+        "label": "The loop runs something else",
+        "caption": "Other coroutines advance on the same thread, no new thread is created."
+      },
+      {
+        "label": "A reply wakes it",
+        "caption": "The saved position resumes exactly where it stopped."
+      },
+      {
+        "label": "Results merge and return",
+        "caption": "The response is assembled once all three are back."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "What happens inside one millisecond",
+      "panelTitle": "Event loop output",
+      "stages": [
+        {
+          "label": "Request A suspends",
+          "detail": "t = 0ms"
+        },
+        {
+          "label": "Loop runs others",
+          "detail": "advances B and C"
+        },
+        {
+          "label": "B's reply arrives",
+          "detail": "t = 40ms"
+        },
+        {
+          "label": "A resumes",
+          "detail": "t = 60ms"
+        }
+      ],
+      "log": [
+        "A: GET /user sent, suspended",
+        "loop: serves connection #2041",
+        "loop: serves connection #2042",
+        "B: reply arrived, waking B",
+        "A: reply arrived, waking A",
+        "three results merged, 200 returned"
+      ],
+      "result": "Total elapsed is close to the slowest call, not the sum of three"
+    }
+  },
+  "quiz": {
+    "question": "After switching the endpoint to coroutines, load testing shows worse latency while CPU stays low. What do you suspect first?",
+    "options": [
+      "The coroutines never suspend, a synchronous blocking call slipped in",
+      "Too few coroutines, more of them would fix it",
+      "The machine has too few cores and needs more CPU"
+    ],
+    "answer": 0,
+    "explain": "Latency rising while CPU stays low is what queuing looks like rather than a shortage of compute: the event loop is held by a call that will not yield, and later requests can only wait. \"Too few coroutines, more of them would fix it\" points backwards, since coroutines are not threads and adding more grants no new execution capacity, so a held loop stays held. \"The machine has too few cores and needs more CPU\" is about parallel compute, and this code path uses one core at a time, so extra cores cannot release the thread that is stuck."
+  },
+  "further": [
+    {
+      "label": "Python · Coroutines and tasks",
+      "url": "https://docs.python.org/3/library/asyncio-task.html"
+    },
+    {
+      "label": "Kotlin · Coroutine basics",
+      "url": "https://kotlinlang.org/docs/coroutines-basics.html"
+    }
+  ]
+}

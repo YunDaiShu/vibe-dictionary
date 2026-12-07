@@ -1,0 +1,96 @@
+{
+  "slug": "import-export",
+  "question": "The accountant wants the 200 quotes out, edits them, and sends them back. How do I spell that out for the AI?",
+  "definition": "Import and export move data in bulk: export saves records into a file, import turns a file back into records.",
+  "example": "Export: tap Export CSV, the browser downloads one file, 200 rows and five columns, and Chinese renders correctly in Excel. The accountant adds an approved column, deletes three cancelled rows and sends it back. Import: pick the file, preview the first five rows, confirm updating 197, adding 1, skipping 2, then write. Garbled text is almost always encoding: Excel on a Chinese system guesses the local code page unless the file carries a UTF-8 BOM. And if anyone drags a column, the whole batch lands in the wrong fields, which is why import must show a preview first.",
+  "summary": "Export packs the whole batch into a file, import turns a file back into records. Fix the format once (column order, encoding, date shape), preview before importing, and leave a way to undo the batch.",
+  "prompts": {
+    "vague": "Add an export button to the quote list that downloads everything as a CSV, and make Chinese open cleanly in Excel.",
+    "precise": "Goal: the quote list exports a full CSV and also imports an edited CSV back. Boundaries: CSV only, UTF-8 with BOM, no xlsx and no cloud sync; import may change values and flag rows for deletion, it may not add fields. Acceptance: the exported file opens with Chinese intact and a fixed column order; import shows a five-row preview plus counts of updated, added and skipped rows; confirm the imported batch can be rolled back as a whole."
+  },
+  "points": [
+    {
+      "title": "An export is not a backup",
+      "body": "An export is a snapshot for humans and other tools: the current columns, the current filter, a format that changes with the version. A backup must restore the whole store, relations, indexes and history included. Using CSVs as backups usually shows up at restore time, when the quotes come back and the clients do not, and attachment paths point nowhere. The question that separates them: on the bad day, does this file get me back to yesterday?"
+    },
+    {
+      "title": "Import needs a preview and an undo",
+      "body": "A file has been through human hands, so shifted columns, blank rows, full-width punctuation and encoding round trips are normal. The minimum for import is three things: a five-row preview, a count summary of updated, added and skipped rows, and a rollback for the whole batch. Without the preview a shifted column writes itself in silently; without the summary nobody can say how much moved; without the rollback one slip means fixing rows by hand."
+    },
+    {
+      "title": "Encoding is the usual looks broken",
+      "body": "Garbled Chinese is rarely damaged data: the file was written in one encoding and is being read in another. UTF-8 without a BOM makes Excel on a Chinese system guess the local code page, so a column turns into question marks; add the BOM and it reads correctly. The reverse trap is dates: exported as 2026/3/3, imported back after Excel rewrites it as 2026-03-03, the two shapes no longer match and rows silently skip. The format contract has to reach the byte level."
+    }
+  ],
+  "flow": {
+    "title": "One export and one import, both ends have to line up",
+    "steps": [
+      {
+        "label": "Fix the file shape first",
+        "caption": "Column names, order, encoding and date shape, all at once."
+      },
+      {
+        "label": "Export the whole batch",
+        "caption": "One record per row, no paging, no truncation."
+      },
+      {
+        "label": "Import previews before writing",
+        "caption": "Five rows for a human, counts to check, then confirm."
+      },
+      {
+        "label": "Keep a way back",
+        "caption": "The batch rolls back as a whole, no dirty rows stay."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Two hundred records out to a file and back again",
+      "panelTitle": "Transfer log",
+      "stages": [
+        {
+          "label": "Pick scope",
+          "detail": "200 rows"
+        },
+        {
+          "label": "Build CSV",
+          "detail": "UTF-8 with BOM"
+        },
+        {
+          "label": "Download",
+          "detail": "quotes-2026-03-03.csv"
+        },
+        {
+          "label": "Import back",
+          "detail": "write after preview"
+        }
+      ],
+      "log": [
+        "Columns: client, amount, status, date",
+        "Encoding: UTF-8 with BOM, Chinese opens cleanly in Excel",
+        "Preview: update 197, add 1, skip 2",
+        "Written, and this batch can be rolled back"
+      ],
+      "result": "Both directions are on record, and mistakes can step back"
+    }
+  },
+  "quiz": {
+    "question": "An exported CSV opens in Excel with Chinese as gibberish. What should be fixed first?",
+    "options": [
+      "The font and size of the cells",
+      "The order the records are sorted in",
+      "The encoding of the file, rewritten as UTF-8 with a BOM"
+    ],
+    "answer": 2,
+    "explain": "Gibberish means bytes were written in one encoding and read as another, so only the encoding can fix it, and UTF-8 with a BOM is the shape Excel on a Chinese system accepts. \"The font and size of the cells\" fails because a font only decides how glyphs are drawn, and the bytes were already decoded wrongly, so any font still shows garbage. \"The order the records are sorted in\" fails because sorting only changes row order and touches no bytes, leaving every character just as broken."
+  },
+  "further": [
+    {
+      "label": "RFC 4180 · The CSV format",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180"
+    },
+    {
+      "label": "MDN · File API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/File_API"
+    }
+  ]
+}

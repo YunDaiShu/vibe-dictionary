@@ -1,0 +1,101 @@
+{
+  "slug": "thread",
+  "question": "Two requests update the same cache and occasionally overwrite each other. Why?",
+  "definition": "A thread is the unit the kernel schedules inside a process, sharing that process's memory.",
+  "example": "One process starts eight worker threads and counter is a variable they share. Thread A reads 5 and is about to write back when thread B also reads 5; each adds one and writes 6, so two increments raised the number by one. The log does not show two processes but one PID with two different thread ids a few milliseconds apart. Running top -H -p 4123 shows per-thread CPU, and the common shape is one thread pegged while the rest wait on a lock. Python adds a layer on top: the GIL lets one thread execute bytecode at a time, so multi-threading pure computation is not faster, yet the GIL is released while waiting on the network or the disk, so that waiting does overlap.",
+  "summary": "A thread saves memory and start-up cost, and the bill arrives as every writable shared variable needing a queue discipline. The kernel preempts it, real parallelism depends on the runtime, and it isolates nothing: one thread corrupting state brings the whole process down with it.",
+  "prompts": {
+    "vague": "The number in the cache occasionally goes up by one less than it should, and a rerun looks fine. Do I just add a lock, and where?",
+    "precise": "Goal: find which shared state inside one process several threads write, and synchronise those read-modify-write paths. Boundaries: this shared state and its write paths only; no single lock around everything; no external interface changes; single process, no cross-instance coordination. Acceptance: the list of shared writable variables and who owns each; a 50-way concurrent run reproducing the old lost update; the same load after the fix showing the final count equals the number of increments."
+  },
+  "points": [
+    {
+      "title": "Sharing is what was saved, and where the trouble comes from",
+      "body": "Threads do not copy memory: every thread in a process sees the same heap, the same open file handles, the same global config. What that saves is memory and creation cost, and what it costs is that any writable shared state may be touched by two threads at once. The test is short, will two threads ever write this? If yes it needs synchronisation; if no, read-only or one copy per thread, only then is it free. Writing down who owns this state in a comment does not count, the answer has to live in the structure: immutable, or held behind one owner."
+    },
+    {
+      "title": "Preemptive scheduling, but parallelism depends on the runtime",
+      "body": "The kernel decides when to switch threads, without any cooperation from the code, so an infinite loop cannot hold a whole machine hostage: a time slice ends and someone else runs. Whether two threads run on two cores at the same moment is a different question. Multi-core CPUs allow it by default while a language runtime may add constraints, as Python's GIL does by allowing one thread's bytecode at a time. So does more threads mean faster has no single answer: the higher the share of time spent waiting on the network, the disk or a lock, the likelier it helps, and for pure computation first check whether this runtime grants parallelism at all."
+    },
+    {
+      "title": "Threads are not isolated, so they fail together",
+      "body": "An out-of-bounds write, a stale pointer, a half-applied state left behind by one thread: every other thread sits in the same memory and none of them escapes. Reliability therefore rests on two things, whether shared state is protected and whether there is a boundary to fall back to, and real isolation means a process or a container. One question tells you where this layer stands: if a thread were interrupted at an arbitrary line, would the process still be intact? The places where it would not are the reasons for that 3am restart."
+    }
+  ],
+  "flow": {
+    "title": "How two threads get one counter wrong",
+    "steps": [
+      {
+        "label": "The process starts",
+        "caption": "One heap, one process id."
+      },
+      {
+        "label": "A few threads join",
+        "caption": "They share the heap and the file handles, each adding only a stack."
+      },
+      {
+        "label": "The kernel schedules them",
+        "caption": "Truly parallel on several cores, back in a single queue when a lock contends."
+      },
+      {
+        "label": "Shared state is touched twice",
+        "caption": "Both read the same old value and each writes one higher."
+      },
+      {
+        "label": "A lock or an atomic instruction closes it",
+        "caption": "The read-modify-write collapses into one indivisible action."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One counter seen three ways",
+      "panes": [
+        {
+          "title": "Thread A",
+          "lines": [
+            "Read counter = 5",
+            "Add one, get 6",
+            "Write back 6"
+          ]
+        },
+        {
+          "title": "Thread B",
+          "lines": [
+            "Read counter = 5",
+            "Add one, get 6",
+            "Write back 6"
+          ]
+        },
+        {
+          "title": "Shared variable",
+          "tone": "bad",
+          "lines": [
+            "Final counter = 6",
+            "One of two increments lost",
+            "Nothing reported an error"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Eight threads each add one to the same counter and it only rises by five. What went wrong?",
+    "options": [
+      "Too few threads, so the CPU was never busy",
+      "Another thread stepped into the read-modify-write and updates were lost",
+      "The counter is stored as an integer, so precision is short"
+    ],
+    "answer": 1,
+    "explain": "The five missing increments are exactly the overwritten updates: two threads read the same old value, each writes the same new value, and one of them disappears at the moment of writing, which has nothing to do with thread count. \"Too few threads, so the CPU was never busy\" shows up as slowness rather than a wrong total, and more threads only make overwriting more frequent. \"The counter is stored as an integer, so precision is short\" is a type choice, and integer addition is exact, so what got lost is an overwritten write rather than a rounding error."
+  },
+  "further": [
+    {
+      "label": "Linux man-pages · pthreads(7)",
+      "url": "https://man7.org/linux/man-pages/man7/pthreads.7.html"
+    },
+    {
+      "label": "The Rust Book · Using threads to run code simultaneously",
+      "url": "https://doc.rust-lang.org/book/ch16-01-threads.html"
+    }
+  ]
+}

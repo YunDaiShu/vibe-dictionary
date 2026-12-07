@@ -1,0 +1,105 @@
+{
+  "slug": "hero-reveal",
+  "question": "When our homepage opens, can the headline, subtitle, button and product shot arrive in a crisp order, without leaving a blank screen behind?",
+  "definition": "A hero reveal sends the headline, the copy and the primary button out in priority order within half a second.",
+  "example": "The instant a landing page opens: the headline is already there on the first frame and only settles from an 8px offset over 240ms, because it is also the Largest Contentful Paint element and must not start fully transparent. The subtitle fades in 80ms later, the primary button 160ms later with a 12px lift, and the product shot arrives last, with the whole sequence ending at 420ms. The eye is walked from headline to button the whole time and there is never a blank frame. Under reduced motion all four steps are skipped and the four elements simply sit where they belong.",
+  "summary": "A hero reveal walks attention from the headline to the button in a fixed order, and it is judged on two things: something readable on the first frame, and the whole sequence done inside 500ms. Get the order right and it is rhythm, get it wrong and it is a blank screen.",
+  "prompts": {
+    "vague": "Can the homepage feel a bit more ceremonial on load, with the title, button and image each coming in, without making people wait?",
+    "precise": "Goal: bring the hero headline, subtitle, primary button and key visual into place in priority order after load. Boundaries: the headline and visual must not start at opacity: 0 and must be readable on the first frame; the whole sequence finishes within 500ms and never runs past 1s; no full-page overlay or loader that interrupts the first screen; under reduced motion everything renders statically. Acceptance: Largest Contentful Paint is not delayed and matches the animated-off measurement; the last element lands within 500ms; reloading ten times gives the same order and rhythm; tabbing in never lands focus on a still-transparent button."
+  },
+  "points": [
+    {
+      "title": "The opening must not borrow against the first screen",
+      "body": "Setting the headline and hero image to opacity: 0 and fading them in after 400ms pushes Largest Contentful Paint back by the same amount, because the browser only counts the paint once they actually render. It looks the same way too: the page opens blank and then the content floats up, which is a blank screen wearing a costume. Movement is fine, but the first frame has to be opaque; if it must fade, start from something already bright such as 0.6."
+    },
+    {
+      "title": "Order matters more than duration",
+      "body": "Four elements fading at once just reads as one page refresh; spacing them 80ms apart in headline, copy, button, visual order is what makes the eye follow. Too tight, at 20ms, and the order is invisible; too loose, at 300ms, and it becomes a step-by-step loading sequence. Eighty to 120ms is the common range with the whole sequence kept under 500ms, because beyond that people are already trying to scroll."
+    },
+    {
+      "title": "Finish with the keyboard and the fallback",
+      "body": "While a button is still transparent, Tab can focus it and draw a focus ring on something invisible, which loses anyone navigating by keyboard. Either keep transparent elements unfocusable or animate position only and leave opacity alone. The other half is reduced motion, where the whole sequence is skipped and all four elements are static. Finally reload ten times and watch the rhythm, because first-frame jitter usually comes from a font swap rather than the animation itself."
+    }
+  ],
+  "flow": {
+    "title": "Four hero layers, 80ms apart",
+    "steps": [
+      {
+        "label": "Headline first",
+        "caption": "From 0ms; it is the LCP element, so it never fades in."
+      },
+      {
+        "label": "Subtitle follows",
+        "caption": "At +80ms, fading in with a 12px lift."
+      },
+      {
+        "label": "Primary button lands",
+        "caption": "At +160ms, the action should be seen, so it comes slightly later."
+      },
+      {
+        "label": "Visual closes",
+        "caption": "Done by +280ms, with the whole sequence under 500ms."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Each layer's timing and opacity",
+      "panes": [
+        {
+          "title": "Headline",
+          "status": "from 0ms",
+          "lines": [
+            "Visible on frame one, only an 8px settle",
+            "Carries Largest Contentful Paint, never starts transparent",
+            "Settled by 240ms"
+          ]
+        },
+        {
+          "title": "Subtitle",
+          "status": "+80ms",
+          "lines": [
+            "Fades in and lifts 12px",
+            "Finished inside 400ms"
+          ]
+        },
+        {
+          "title": "Primary button",
+          "status": "+160ms",
+          "lines": [
+            "Fades in with a lift, slightly slower",
+            "Clickable on landing, focus ring never earlier than visible"
+          ]
+        },
+        {
+          "title": "Key visual",
+          "status": "+280ms",
+          "lines": [
+            "Last batch to arrive",
+            "Whole sequence closes at 420ms"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which hero reveal habit drags the measured performance score down?",
+    "options": [
+      "Starting the headline at opacity: 0 and fading it in after 400ms",
+      "Letting the primary button fade in 160ms later",
+      "Keeping the whole sequence inside 420ms"
+    ],
+    "answer": 0,
+    "explain": "Largest Contentful Paint is only counted once the content actually renders, so 400ms of the headline sitting fully transparent counts against the metric and hands the first screen half a second of delay. Picking \"Letting the primary button fade in 160ms later\" is not the problem, since a button is rarely the LCP element and a short fade or a position-only move does not shift that metric. Picking \"Keeping the whole sequence inside 420ms\" describes the correct practice, because the shorter the sequence, the less it can interfere."
+  },
+  "further": [
+    {
+      "label": "MDN · LargestContentfulPaint",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/LargestContentfulPaint"
+    },
+    {
+      "label": "MDN · prefers-reduced-motion",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion"
+    }
+  ]
+}

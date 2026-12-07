@@ -1,0 +1,164 @@
+{
+  "slug": "nextjs",
+  "zh": "Next.js",
+  "en": "Next.js",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "Next"
+  ],
+  "aliasNotes": {
+    "Next": "口语简称，说「我们用 Next」一般就是它",
+    "React": "不是别名：Next.js 是建在 React 之上的框架，组件照 React 写；它补的是路由、渲染位置与构建这几件事"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "我想用 React 做个有真网址、能被搜到的完整网站，是不是得自己把路由、渲染、打包都拼一遍？",
+  "definition": "Next.js 在 React 之上补了路由、渲染位置与构建。",
+  "example": "有人打开 /products/42：按文件结构找到 app/products/[id]/page.tsx，服务端先查商品 42 的资料，把带内容的 HTML 直接返回，所以首屏就有东西、搜索引擎也读得到；需要点击、滚动这类交互的部分再在浏览器里接管。同一份页面也可以改成在浏览器里取数据，代价是首屏白一下。它不提供数据库、账号与权限：谁能看这个商品、资料存在哪，仍要自己接后端。",
+  "prerequisites": [
+    "react",
+    "npm"
+  ],
+  "prompts": {
+    "vague": "我想用 React 做个完整的网站，要有页面地址、要能被百度谷歌收到，是不是装个框架就行了？",
+    "precise": "目标：判断这个站该用 Next.js 还是纯 React 单页，并写清渲染方式怎么选。边界：只做选型与页面结构方案，不写业务逻辑；不接数据库；不引入第二套路由方案。验收：列出三个页面的网址与对应文件路径；说明每页的内容多久变一次、因此选静态生成还是每次请求渲染；指出哪些数据获取只能放在服务端以及为什么。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "打开 /products/42 这一路经过谁",
+    "steps": [
+      {
+        "label": "浏览器发出请求",
+        "caption": "要的是一个网址，不是一个空壳加一堆脚本",
+        "target": "请求",
+        "highlight": [
+          "request"
+        ]
+      },
+      {
+        "label": "按文件结构找页面",
+        "caption": "app/products/[id]/page.tsx 对上了，不用另写路由表",
+        "target": "路由",
+        "highlight": [
+          "route"
+        ]
+      },
+      {
+        "label": "服务端先取数据",
+        "caption": "查商品 42，拿到资料再出页面，密钥留在服务端",
+        "target": "取数",
+        "highlight": [
+          "fetch"
+        ]
+      },
+      {
+        "label": "返回 HTML 并接管",
+        "caption": "首屏已经有内容，交互部分随后在浏览器里跑起来",
+        "target": "交付",
+        "highlight": [
+          "hydrate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "一次页面请求经过三处",
+      "columns": [
+        {
+          "title": "浏览器",
+          "note": "看得见的部分",
+          "items": [
+            {
+              "text": "GET /products/42",
+              "step": 1
+            },
+            {
+              "text": "先收到带内容的 HTML",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "路由",
+          "note": "按文件结构匹配",
+          "items": [
+            {
+              "text": "app/products/[id]/page.tsx",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "服务端",
+          "note": "取数与渲染在这里",
+          "items": [
+            {
+              "text": "查商品 42 的资料",
+              "step": 3
+            },
+            {
+              "text": "渲染成 HTML 再返回",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它补的是 React 缺的几件事，不是换掉 React",
+      "body": "React 只给渲染模型，页面地址、首屏内容、打包、按需加载这些都得自己搭。Next.js 把这些收进来：目录就是路由、每个页面可选在服务端还是浏览器渲染、构建与拆包有默认配置。组件写法一点没变，还是 React 的组件与状态。所以它不是「React 的替代品」，而是「不用自己拼周边的那一层」。反过来说，只上一个几页的静态站，用不用它区别不大，纯 HTML 更轻。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "目录即路由",
+          "可选渲染位置",
+          "构建与拆包开箱"
+        ]
+      }
+    },
+    {
+      "title": "「这段代码在哪跑」要你自己选",
+      "body": "默认在服务端跑，要用浏览器能力（窗口、本地存储、事件）得显式标成客户端组件，标了之后它的代码会随页面发给浏览器。这条边界最容易出两类事故：在服务端组件里直接用 window，构建就报错；或者把带数据库密钥的调用写进客户端组件，密钥跟着脚本发到用户浏览器上。判断办法很朴素——这段代码用到了密钥或数据库吗，用到就必须在服务端。",
+      "demo": {
+        "kind": "code",
+        "text": "\"use client\" // 从此这段代码会发给浏览器"
+      }
+    },
+    {
+      "title": "静态生成还是每次请求渲染，看内容多久变一次",
+      "body": "商品详情页一天改两次，适合构建时或定期生成，访问时直接给缓存好的 HTML；库存、价格这种每次都可能变的，得按请求渲染。选错方向症状相反：全都按请求渲染，首屏等服务器一回合一回合，高峰期直接顶不住；全都静态，用户看到的是上一次构建时的价格。别一次定死，一个站里两种可以混着用，逐个页面对着「多久变一次」判断才靠谱。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一天变两次：静态",
+          "每次都可能变：按请求渲染"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页面在本地跑得好好的，一构建就报「window is not defined」，最可能的原因是什么？",
+    "options": [
+      "装了 Node 版本太旧",
+      "这段代码默认在服务端执行，那里没有浏览器的 window",
+      "缺少一份环境变量文件"
+    ],
+    "answer": 1,
+    "explain": "构建发生在服务端环境里，而服务端没有 window、document、localStorage 这些浏览器对象，所以直接读它们的代码一构建就炸，跑起来反而看不出问题。至于「装了 Node 版本太旧」：版本不匹配的报错是语法或依赖解析层面的，会明说 node 版本要求，不会指着 window；「缺少一份环境变量文件」：缺变量通常表现为值取到 undefined 或连接失败，而不是一个「未定义」的全局对象。"
+  },
+  "further": [
+    {
+      "label": "Next.js 官方 · 目录结构与路由约定",
+      "url": "https://nextjs.org/docs/app/getting-started/project-structure"
+    },
+    {
+      "label": "Next.js 官方 · 在哪取数据",
+      "url": "https://nextjs.org/docs/app/getting-started/fetching-data"
+    }
+  ],
+  "summary": "Next.js 是把 React 补成完整网站的那一层：目录即路由、每页可选在哪渲染、构建开箱可用。它不管数据库与权限，也得你自己决定哪段代码在服务端跑。"
+}

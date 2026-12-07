@@ -1,0 +1,97 @@
+{
+  "slug": "regex",
+  "question": "The AI handed me a regex that starts with ^1 and ends with a dollar sign. I cannot read it, should I use it?",
+  "definition": "A regex describes the text to match with a short notation, used for searching or for constraining input.",
+  "example": "Read ^1\\d{10}$ piece by piece: the caret anchors at the start, 1 means the first character must be a 1, \\d is any single digit, {10} asks for ten more, and the dollar anchors at the end. Together they say the whole string is eleven characters and starts with 1. Drop the closing dollar and 13800138000123 passes too, because the pattern now only checks the beginning. That is the common trap: without anchors, contains gets mistaken for the whole string matches. A pass also only says the shape is right, proving the number exists needs a verification code.",
+  "summary": "A regex is a short notation for the text you want to match. Before using one, check that the anchors are there, read every piece as a sentence, test three strings that should pass and three that should not, and let the server check again.",
+  "prompts": {
+    "vague": "The AI wrote a regex and I cannot tell what it accepts or rejects.",
+    "precise": "Goal: pin down the input constraints for phone number and amount, with each regex explained piece by piece. Boundaries: shape only, no regex that decides whether a number really exists and no regex parsing HTML; no third-party library. Acceptance: every regex split into pieces with a one-line reading each; three strings that should pass and three that should be rejected, actually run; confirm both anchors are present so contains cannot slip through."
+  },
+  "points": [
+    {
+      "title": "Without anchors it only tests for contains",
+      "body": "The caret and the dollar are the two ends of the ruler. Without them the pattern hunts for a section somewhere inside the string, so 13800138000123 passes an eleven-digit rule and user@1abc234567890 passes an amount rule. In production that reads as validation was written and dirty data still arrived. After writing one, ask whether the rule means the whole string matches or a match anywhere, since both are legitimate but only one is what you chose."
+    },
+    {
+      "title": "A regex judges shape, never meaning",
+      "body": "A regex can say this is eleven digits, it cannot say this number belongs to a real person or that this amount stays under a limit. Pushing business judgement into a regex makes the expression grow long and can stall on a longer input. Front-end validation is also bypassable by anyone who edits the request. So block the shape on the client and again on the server, and keep business rules in validation logic rather than in the pattern."
+    },
+    {
+      "title": "Do not ship a regex you cannot read",
+      "body": "Before accepting one, get two things: a piece-by-piece explanation, and six examples, three that must pass and three that must be rejected. Watch for nested quantifiers as well, a pattern like (a+)+ backtracks exponentially on a hostile long input and can hold a request until it times out, so keep such patterns on short controlled text. The test is plain: if what it matches disagrees with the rule you stated out loud, the rule is what changes, not the data."
+    }
+  ],
+  "flow": {
+    "title": "Four steps to put an unreadable regex to work",
+    "steps": [
+      {
+        "label": "Write what must pass and fail",
+        "caption": "Eleven digits starting with 1, no spaces and no dashes."
+      },
+      {
+        "label": "Read it piece by piece",
+        "caption": "The anchors are the ends, a backslash-d is one digit, braces give a count."
+      },
+      {
+        "label": "Run the edge cases",
+        "caption": "Ten digits, twelve digits, one with a space: all three must fail."
+      },
+      {
+        "label": "Shape here, business rules elsewhere",
+        "caption": "Passing the pattern does not prove the number exists."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "Three spellings side by side, only one matches the whole string",
+      "rules": [
+        {
+          "selector": "^1\\d{10}$",
+          "prop": "whole string",
+          "value": "eleven digits, first one is 1",
+          "winner": true
+        },
+        {
+          "selector": "1\\d{10}",
+          "prop": "no anchors",
+          "value": "a match anywhere passes",
+          "winner": false
+        },
+        {
+          "selector": "^\\d{11}$",
+          "prop": "first digit unconstrained",
+          "value": "numbers starting with 0 or 2 get through",
+          "winner": false
+        }
+      ],
+      "result": "Adopted ^1\\d{10}$, anchors on both ends and the first digit pinned",
+      "currentByStep": [
+        0,
+        0,
+        1,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The phone regex the AI gave you is missing the closing dollar. What actually happens?",
+    "options": [
+      "Anything with the right beginning passes, extra digits and all",
+      "The whole rule stops working and matches nothing",
+      "Only the speed changes, the verdict stays the same"
+    ],
+    "answer": 0,
+    "explain": "Dropping the dollar does not delete the rule, the first half still matches, it simply stops requiring the end of the string, so validation degrades from whole-string to contains and a number with extra digits slips through. \"The whole rule stops working and matches nothing\" fails because one missing anchor is not a broken expression, matching still works and is looser than before. \"Only the speed changes, the verdict stays the same\" fails because an anchor sets the boundary of the claim, not a performance switch, and removing it turns a rejection into a pass."
+  },
+  "further": [
+    {
+      "label": "MDN · Regular expression guide",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions"
+    },
+    {
+      "label": "MDN · RegExp",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp"
+    }
+  ]
+}

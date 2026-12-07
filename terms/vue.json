@@ -1,0 +1,167 @@
+{
+  "slug": "vue",
+  "zh": "Vue",
+  "en": "Vue",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "Vue.js"
+  ],
+  "aliasNotes": {
+    "Vue.js": "带 .js 后缀的老写法，同一个东西",
+    "渐进式框架": "不是别名：那是 Vue 的自我定位，意思是能从一个页面里的一小段开始用，不必一次接管整站；说的用法范围，不是名字"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "听说 Vue 对新手更友好，是真的吗？它跟 React 到底差在哪？",
+  "definition": "Vue 用模板加响应式数据，把界面和数据绑在一起。",
+  "example": "一个计数器：脚本里 const count = ref(0)，模板里写 {{ count }}，按钮上挂 @click=\"count++\"。点一次，模板里那个位置从 0 变成 1，开发者没写过任何「找到这个节点、改它的字」的代码。差别在于写在哪：模板本身还是 HTML，改样式、改结构都像改普通网页；React 那边同样的东西写成 JSX 表达式，结构也在 JavaScript 里。两边都只负责显示，刷新后还在不在仍由后端或存储决定。",
+  "prerequisites": [
+    "javascript"
+  ],
+  "prompts": {
+    "vague": "我想学个前端框架，听说 Vue 适合新手，是不是应该从它开始？",
+    "precise": "目标：在 Vue 与 React 之间为这个项目选一个，并写下可检验的理由。边界：只做选型对比，不写业务代码；不比性能微差；不引入第三种方案。验收：列出团队现有经验与要用的组件库；说明模板与 JSX 两种写法的取舍；给出一个用 Vue 会更快、用 React 会更快的小场景各一个。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "点一次 +1，模板里的数字怎么变",
+    "steps": [
+      {
+        "label": "声明一份响应式数据",
+        "caption": "ref(0) 包住的不是普通数字，改动会被追踪",
+        "target": "声明",
+        "highlight": [
+          "ref"
+        ]
+      },
+      {
+        "label": "模板里引用它",
+        "caption": "写 {{ count }}，读的时候顺手记下了依赖",
+        "target": "绑定",
+        "highlight": [
+          "bind"
+        ]
+      },
+      {
+        "label": "点击改值",
+        "caption": "count++ 改的是被追踪的那一份，不是副本",
+        "target": "改动",
+        "highlight": [
+          "mutate"
+        ]
+      },
+      {
+        "label": "画面局部重画",
+        "caption": "只有用到它的那处更新，别处不跟着抖",
+        "target": "更新",
+        "highlight": [
+          "patch"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "一个计数器窗口，看数据与画面同步",
+      "url": "app.example.com/counter",
+      "title2": "计数器",
+      "field": {
+        "label": "count",
+        "value": "0"
+      },
+      "head": [
+        "位置",
+        "显示"
+      ],
+      "rows": [
+        [
+          "state.count",
+          "0"
+        ],
+        [
+          "按钮旁文字",
+          "0"
+        ],
+        [
+          "刷新页面后",
+          "回到 0，未保存"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "states": [
+        {
+          "hint": "ref(0) 是响应式数据，改变它会被 Vue 看到"
+        },
+        {
+          "hint": "模板 {{ count }} 读了一次，这处就成了它的依赖"
+        },
+        {
+          "hint": "点 +1：state 与按钮旁文字一起从 0 变 1"
+        },
+        {
+          "hint": "刷新之后仍是 0：Vue 管显示，不管保存"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它把 HTML 还给你，也把表达力关进模板",
+      "body": "Vue 的单文件组件是一个文件里三段：template 写结构、script 写数据与逻辑、style 写样式且默认作用域隔离。好处是结构还是 HTML，设计师或后端同事看得懂，改布局不用先学一门语法。代价是模板里的表达式能力有限，判断复杂一点就得写 computed 或 method 搬回脚本。React 反过来，结构就是 JavaScript 表达式，灵活但要求整个团队熟悉 JS。这不是谁先进的问题，是「谁来看这些代码」的问题。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "template：结构",
+          "script：数据与逻辑",
+          "style：作用域样式"
+        ]
+      }
+    },
+    {
+      "title": "响应式是自动追踪，断了就不响",
+      "body": "Vue 用 Proxy 追踪读与写，谁在渲染时读过这个数据，改动时就重画那一处。省心，但有三种写法会让追踪失效：把 reactive 对象解构成普通变量，值被拷走，之后改的是副本；整体替换 reactive 对象，新对象没人追踪；把数据先存进普通变量再改。症状都长一个样——数据真的变了，页面不动，控制台也没有报错。React 那边没有这条坑，但有自己的：回调里读到的可能是上一次渲染的旧值。",
+      "demo": {
+        "kind": "code",
+        "text": "const { count } = state // 解构后改 count，页面不动"
+      }
+    },
+    {
+      "title": "「新手友好」不是选型理由，团队和组件库才是",
+      "body": "Vue 的官方文档、脚手架、状态与路由都是由同一批人给的，装好就能跑，第一天上手确实更顺。但项目跑过半年之后，决定成本的是别的东西：现有同事会不会、要用的表格与图表组件库哪边更全、招人时简历池多大、出问题时搜到的答案多不多。这些 React 目前占优，Vue 在中小团队和需要快速交付的项目里很能打。所以问题不是「哪个更简单」，而是「这个团队接下来两年维护谁更省」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "文档一体，上手快",
+          "生态与招聘面：React 更宽"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页面上改一个值，数据确实变了但界面没动，控制台也没报错。在 Vue 里最可能是怎么回事？",
+    "options": [
+      "模板里少写了 v-if 指令",
+      "组件的 style 没有加 scoped",
+      "改的是被解构或整体替换过的那份数据，响应式已经断了"
+    ],
+    "answer": 2,
+    "explain": "这类故障的招牌正是「数据变了、页面不动、无报错」：解构 reactive 会拷走值，整体替换 reactive 对象会让新对象脱离追踪，之后的修改都没人听。至于「模板里少写了 v-if 指令」：v-if 决定这段要不要渲染，少写了顶多内容一直在，不会出现「值变了却不更新」；「组件的 style 没有加 scoped」：那是样式作用范围的问题，只影响别的样式渗进来，与数据更新一条链都不搭。"
+  },
+  "further": [
+    {
+      "label": "Vue 官方 · 简介与渐进式用法",
+      "url": "https://vuejs.org/guide/introduction.html"
+    },
+    {
+      "label": "Vue 官方 · 响应式基础（ref 与 reactive）",
+      "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html"
+    }
+  ],
+  "summary": "Vue 的路线是把 HTML 留在手边，用模板绑定加自动追踪的响应式数据驱动画面。它上手快、写法接近网页，但同样只管显示，不管保存。"
+}

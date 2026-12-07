@@ -1,0 +1,151 @@
+{
+  "slug": "http-methods",
+  "zh": "HTTP 方法",
+  "en": "HTTP Methods",
+  "tier": "b",
+  "category": "backend",
+  "sub": "api",
+  "aliases": [
+    "请求方法",
+    "HTTP 动词",
+    "GET / POST"
+  ],
+  "aliasNotes": {
+    "请求方法": "最常用的同义说法，和「请求头」「请求体」并列着讲",
+    "HTTP 动词": "教学里爱用的比喻，强调它是一个动作词",
+    "GET / POST": "口语里拿两个最常见的当代表，其实还有 PUT、PATCH、DELETE",
+    "状态码": "不是别名：那个说的是结果，方法说的是打算做什么"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "AI 说这里该用 POST 而不是 GET，这两个到底差在哪？",
+  "definition": "HTTP 方法是请求开头的动词，说明这次要对资源做什么。",
+  "example": "Network 面板里两行挨着：GET /api/articles/7 与 POST /api/articles。前者点刷新还能再跑十次，数据一个字都不变；后者每跑一次就多一篇。真出事的写法是把删除做成 GET 链接，某天被预取器或爬虫顺手扫一遍，就少了一批数据，而日志里看起来只是几次正常的 200。",
+  "prerequisites": [
+    "http"
+  ],
+  "prompts": {
+    "vague": "接口文档里一堆 GET、POST、DELETE，我照着抄能跑，但不知道什么时候该用哪个。",
+    "precise": "目标：给现有接口逐个核对方法，把写数据的操作从 GET 挪到该用的动词上。边界：只改方法与调用处，不改路径结构与返回格式，不动数据库。验收：列出每个接口现在的方法、它是否改变数据、改后应该用什么；说明 GET 重放与 POST 重放各会发生什么；演示同一个地址换成另一种方法后返回 405 而不是悄悄生效。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次请求的动词要过的四道判断",
+    "steps": [
+      {
+        "label": "先看动词",
+        "caption": "GET 读、POST 提交、PUT 整体替换、PATCH 局部改、DELETE 删",
+        "target": "动词",
+        "highlight": [
+          "verb"
+        ]
+      },
+      {
+        "label": "再看路径",
+        "caption": "路径说找哪个资源，动词说对它做什么",
+        "target": "路径",
+        "highlight": [
+          "path"
+        ]
+      },
+      {
+        "label": "约定副作用",
+        "caption": "GET 重发不该改变数据，这条不是风格是契约",
+        "target": "语义",
+        "highlight": [
+          "side-effect"
+        ]
+      },
+      {
+        "label": "对不上会怎样",
+        "caption": "通常不报错，只是结果不对，或者被缓存吞掉",
+        "target": "后果",
+        "highlight": [
+          "wrong"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "同一个地址，两种意思",
+      "method": "GET",
+      "path": "/api/articles/7",
+      "requestHeaders": [
+        "Accept: application/json",
+        "Cache-Control: no-cache"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"id\": 7,\n  \"title\": \"HTTP 方法\"\n}",
+      "note": "同一个地址换成 DELETE，就是另一种意思；方法错了不会报错，结果会错"
+    }
+  },
+  "points": [
+    {
+      "title": "五个动词，一张对照表",
+      "body": "GET 只读，POST 提交给目标资源处理，PUT 用整份内容替换，PATCH 改其中几个字段，DELETE 删掉它。区别不在技术能不能做到，而在双方约好的语义：POST 也可以做成幂等，PUT 也可以只改一半，但那样写的人自己知道、调用的人不知道，下次谁读代码都要重新推导一遍。所以判断标准是「别人按约定预期它会做什么」，而不是「这样写能不能跑通」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "GET 读",
+          "POST 提交",
+          "PUT 替换",
+          "PATCH 局部改",
+          "DELETE 删"
+        ]
+      }
+    },
+    {
+      "title": "方法说打算，状态码说结果",
+      "body": "两个维度经常被混成一句「接口报错了」。资源不支持这个动词时回 405，并在 Allow 头里列出它支持哪些；路径本身不存在是 404；方法对、参数不对是 400 或 422；服务端自己出错是 500。分开之后排查有方向：405 说明调用方的动词选错，400 说明参数错，500 才轮到翻服务端日志。全都回一句 200 加错误信息，等于把这四条路堵成一条。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "405 动词不对",
+            "width": "35%",
+            "value": "改调用方"
+          },
+          {
+            "label": "400 参数不对",
+            "width": "45%",
+            "value": "改调用方"
+          },
+          {
+            "label": "500 服务端错",
+            "width": "80%",
+            "value": "改自己"
+          }
+        ]
+      }
+    },
+    {
+      "title": "方法与缓存、预取、重试绑在一起",
+      "body": "浏览器和中间层只按方法决定要不要缓存、能不能重试、可不可以预取。GET 的响应会被缓存，地址被写进页面时还可能被预取；POST 默认不进缓存，也不能被安全重试。所以把一个「提交订单」做成 GET 链接，风险不在今天，而在某次有人把链接贴进文档、被爬虫抓到的那天。反过来，把纯查询做成 POST，丢掉的是缓存与可重放性，表面上什么都没坏。",
+      "demo": {
+        "kind": "code",
+        "text": "curl -sS -o /dev/null -w '%{http_code}\\n' -X DELETE https://api.example.com/articles/7"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "「这里应该用 POST 而不是 GET」这句话，实际在说什么？",
+    "options": [
+      "POST 比 GET 快，适合提交数据",
+      "GET 约好只读，要改数据就得换一个动词",
+      "只有 POST 能带请求体，GET 技术上发不出来"
+    ],
+    "answer": 1,
+    "explain": "方法是一份约定：GET 答应过重发一百次也不改数据，一旦这个请求会写库，选它就违约了，问题不在快慢也不在能不能。「POST 比 GET 快，适合提交数据」没有依据，两者差在语义与可缓存性，服务端处理同一段逻辑的耗时是一样的。「只有 POST 能带请求体，GET 技术上发不出来」是常见误解，GET 带体在协议里并不禁止，只是各家实现处理不一，真正的原因是改了数据的请求不该长得像只读的。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP 请求方法",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods"
+    },
+    {
+      "label": "RFC 9110 · HTTP 语义（方法一节）",
+      "url": "https://httpwg.org/specs/rfc9110.html"
+    }
+  ],
+  "summary": "方法就是请求的动词，它同时决定三件事：这次打算做什么、失败了该回哪个状态码、能不能被缓存和重试。选错通常不报错，只是安静地做错。"
+}

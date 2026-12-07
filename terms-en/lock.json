@@ -1,0 +1,95 @@
+{
+  "slug": "lock",
+  "question": "Two requests decrement the last item at once. How do I let one go first and make the other wait?",
+  "definition": "A lock lets only one execution path at a time enter the shared resource it protects.",
+  "example": "The stock row is a single record. Request A runs SELECT ... FOR UPDATE and takes the row lock, reads n=1, decides there is stock, writes 0 and releases on commit. Request B runs the same query and stops there, not with an error but in a queue. Once A commits, B takes the lock, re-reads n=0, fails its check and answers 409 having deducted nothing. One succeeds and one fails, and no second order exists. The scope of that lock matters: it protects one row in the database, so another instance guarding a same-named cache with an in-process mutex shares nothing with it, and neither blocks the other.",
+  "summary": "A lock is the means of making people queue, not the result: what you want is the all-or-nothing property, and conditional updates or unique constraints give it too. Scope, location, a fixed acquisition order and a timeout decide whether the lock protects you or becomes the next outage.",
+  "prompts": {
+    "vague": "Two requests can drive stock negative. Can I just add a lock somewhere, and where does it go?",
+    "precise": "Goal: make the check and the change on one shared resource happen in sequence so exactly one request can succeed. Boundaries: only the stretch that must be serial; no remote calls inside the lock; no global lock around a whole endpoint; same storage layer, cross-instance locking handled separately. Acceptance: which resource is protected, who takes the same lock, and which code sits inside it; 20 concurrent requests showing successes equal remaining stock; the acquisition order and timeout shown to prevent a mutual wait."
+  },
+  "points": [
+    {
+      "title": "A lock is a means, atomicity is the property",
+      "body": "The two get spoken of as one thing while one is a method and the other a result. Locking makes two execution paths enter the same code one after the other, while atomicity says this step has exactly two outward faces, all done or none. The method is replaceable: a single conditional update, a unique constraint or a compare-and-swap instruction each produce an atomic result with no lock at all. The reverse also holds, since a lock does not make a step atomic by itself: if the lock only covers the stock decrement and the order insert happens after it is released, that half step is still visible to everyone."
+    },
+    {
+      "title": "Granularity and location decide whether it works",
+      "body": "A lock too coarse puts everybody in one queue and turns a concurrent endpoint into a serial one, a lock too fine leaves a corner of the protected range exposed and the problem survives. Location matters just as much: an in-process mutex counts only inside that process, so two instances each locking their own copy is the same as locking nothing, and a database row lock guards that row while a different key walks around it. Write three things down before typing: which resource is protected, who must take the same lock, and which code is inside it. If you cannot, the lock about to be written is a comfort, not a fix."
+    },
+    {
+      "title": "Waiting needs a ceiling and an order",
+      "body": "A deadlock needs no mistake, only two pieces of code taking two locks in opposite orders: A holds 1 and wants 2 while B holds 2 and wants 1, and neither lets go. Two rules prevent most of it, one global acquisition order and no remote calls while holding a lock, plus a timeout so a request gives up and retries instead of waiting forever. Cross-instance locks add one more constraint, because the holder may simply die, so the key needs an expiry refreshed by a heartbeat, which is the reason leases exist."
+    }
+  ],
+  "flow": {
+    "title": "Two requests queueing for one row",
+    "steps": [
+      {
+        "label": "A takes the lock",
+        "caption": "It locks that row, not the whole table."
+      },
+      {
+        "label": "B waits outside",
+        "caption": "No error, just waiting for the release."
+      },
+      {
+        "label": "A finishes and commits",
+        "caption": "Changes happen only while holding, and the hold ends at once."
+      },
+      {
+        "label": "Release",
+        "caption": "Commit or rollback both release, and the error path must too."
+      },
+      {
+        "label": "B re-reads after acquiring",
+        "caption": "Getting the lock is not passing the check, so read again."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two holders of one row",
+      "panes": [
+        {
+          "title": "Request A",
+          "tone": "good",
+          "lines": [
+            "SELECT ... FOR UPDATE takes the lock",
+            "n: 1 to 0",
+            "COMMIT and release",
+            "200 returned"
+          ]
+        },
+        {
+          "title": "Request B",
+          "lines": [
+            "SELECT ... FOR UPDATE waits",
+            "waits for A to release",
+            "takes the lock, re-reads n = 0",
+            "409 returned, nothing deducted"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Two requests each succeeded in creating an order even after a lock went in. What was most likely left out?",
+    "options": [
+      "The lock timeout was set too short",
+      "The locking code was written inside an async function",
+      "The lock covered the decrement only, the order insert happened outside it"
+    ],
+    "answer": 2,
+    "explain": "Two orders succeeding means one critical stretch was not enclosed by the same lock: stock was decremented and the lock released, then the order was written as a separate step, so both requests could complete on their own. \"The lock timeout was set too short\" makes the second request give up or retry sooner, which shows up as under-selling and a 409, never as an extra order. \"The locking code was written inside an async function\" is the classic mistake of holding a synchronous lock across a suspension point, and its first symptoms are stalls and occasional hangs rather than two clean paths to success."
+  },
+  "further": [
+    {
+      "label": "Linux man-pages · pthread_mutex_lock(3p)",
+      "url": "https://man7.org/linux/man-pages/man3/pthread_mutex_lock.3p.html"
+    },
+    {
+      "label": "PostgreSQL · Explicit locking",
+      "url": "https://www.postgresql.org/docs/current/explicit-locking.html"
+    }
+  ]
+}

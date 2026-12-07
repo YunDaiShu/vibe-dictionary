@@ -1588,6 +1588,37 @@ function floatNavHtml(dir, target, href, base, label, arrow, locale) {
     + (left ? arrowHtml + textHtml : textHtml + arrowHtml) + '</a>';
 }
 
+/* 专属演示：参考站给每条词条单独画了一张定式插图，tools/extract-demos.mjs 把它的最小 CSS
+   与标记落到 data/demos/<slug>.{css,html}。没有落地的词条不出这一块，页面保持零变化——
+   所以先移植 5 条时，其余 854 页的产物字节不变。字体/圆角/reset 由 .vd-demo 外壳提供，
+   这里只贴逐词提取出来的那段 CSS。 */
+const DEMOS = (() => {
+  const dir = path.join(ROOT, 'data', 'demos');
+  const map = new Map();
+  if (!fs.existsSync(dir)) return map;
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith('.css')) continue;
+    const slug = f.slice(0, -4);
+    const htmlFile = path.join(dir, slug + '.html');
+    if (!fs.existsSync(htmlFile)) continue;
+    map.set(slug, {
+      css: fs.readFileSync(path.join(dir, f), 'utf8').trim(),
+      html: fs.readFileSync(htmlFile, 'utf8').trim(),
+    });
+  }
+  return map;
+})();
+
+function termDemoSection(t) {
+  const demo = DEMOS.get(t.slug);
+  if (!demo) return '';
+  return '<section class="vd-demo-section" aria-labelledby="vd-demo-title">'
+    + '<h2 class="section-title" id="vd-demo-title">专属演示</h2>'
+    + '<p class="flow-overview-p">参考站为这个词单独画的一张图，用来看形状。它是插图，不能点也不能聚焦。</p>'
+    + '<div class="vd-demo dh-demo" aria-hidden="true" inert>' + demo.html + '</div>'
+    + '<style>' + demo.css + '</style></section>';
+}
+
 function termSecPart1(t, base, d) {
   return '<div class="detail">'
     + '<div class="detail-topbar">'
@@ -1621,7 +1652,8 @@ function termSecPart2(t, base, d) {
     + '</div>'
     + (d.aliasChips ? '<div class="alias-row" aria-label="也常被叫作"><span>也常被叫作</span>' + d.aliasChips + '</div>' : '')
     + (d.aliasNotesHtml ? '<dl class="alias-notes" aria-label="叫法与区别">' + d.aliasNotesHtml + '</dl>' : '')
-    + '</section>';
+    + '</section>'
+    + termDemoSection(t);
 }
 
 function termSecPart3(t, base, d) {

@@ -1,0 +1,147 @@
+{
+  "slug": "gantt-chart",
+  "question": "Design, development and testing sit on one timeline. How do I see which delay kills the launch?",
+  "definition": "A Gantt chart draws task dates, lengths and dependencies as bars, so slips show up.",
+  "example": "One release schedules like this: interaction design 2 to 4 March (3 days), development 5 to 11 March (5 days), testing 12 to 13 March (2 days), launch on 14 March. Development slips three days and now runs 5 to 14 March, testing is squeezed to 15 and 16, and the launch moves to the 17th, unless testing is cut to a single day to hold the 14th. That single move is the point of the chart: it turns development ran late into either test one day less or ship three days later.",
+  "summary": "A Gantt chart puts tasks on a day-level timeline, wires the dependencies, marks the milestone, and answers delay questions by moving one bar and watching what follows.",
+  "prompts": {
+    "vague": "Lay these tasks out as a Gantt chart so that everyone can see who does what when.",
+    "precise": "Goal: a Gantt chart for this release that exposes delay impact, tasks by day, dependencies wired, milestone marked. Boundaries: this release path only; no resource loading or cost; when a duration is unknown write a range such as 4 to 6 days instead of inventing a tidy date. Acceptance: every dependency explains why it must come first; the tasks on the critical path are marked; moving any single duration shows which tasks and which launch date get pushed."
+  },
+  "points": [
+    {
+      "title": "Without dependencies it is a pretty calendar",
+      "body": "Bars with no links between them never move each other, so the chart stays peaceful no matter what. Connect testing after development and launch after testing, and a three-day development slip pushes both on its own. Dependencies are the skeleton and bars are the flesh, and the crude test is to move one task and check whether anything else turns red."
+    },
+    {
+      "title": "Write ranges, not single points",
+      "body": "Five days looks clean and nobody can estimate to the day. Four to six says the truth: four optimistic, six pessimistic, planned at six, and finishing early becomes buffer. A single-point date reads as failure when it slips, while a range simply tightens, and an unknown duration forced into a precise date only dresses a guess up as a fact."
+    },
+    {
+      "title": "It schedules, it does not steer",
+      "body": "The Gantt chart answers who blocks whom this week, the roadmap answers where the next quarters go. Draw quarterly goals into a Gantt chart and an hour-accurate tree hangs off a strategy that is not settled; push a dependency chain into a roadmap and the page turns into a commitment table. Ask which question you are answering, direction or date, before choosing the chart."
+    }
+  ],
+  "flow": {
+    "kind": "timeline",
+    "title": "Four steps, and the second one gets skipped",
+    "steps": [
+      {
+        "label": "List tasks and durations",
+        "caption": "By day, with a range when unsure."
+      },
+      {
+        "label": "Wire the dependencies",
+        "caption": "What must finish before what starts."
+      },
+      {
+        "label": "Mark the milestone",
+        "caption": "The launch day gets its own marker."
+      },
+      {
+        "label": "Move one bar",
+        "caption": "See which tasks follow the change."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One release, three days after development slipped",
+      "panes": [
+        {
+          "title": "Original plan",
+          "head": [
+            "Task",
+            "Start",
+            "End",
+            "Length"
+          ],
+          "rows": [
+            [
+              "Interaction design",
+              "3/2",
+              "3/4",
+              "3 days"
+            ],
+            [
+              "Development",
+              "3/5",
+              "3/11",
+              "5 days"
+            ],
+            [
+              "Testing",
+              "3/12",
+              "3/13",
+              "2 days"
+            ],
+            [
+              "Launch",
+              "3/14",
+              "3/14",
+              "Milestone"
+            ]
+          ],
+          "note": "Testing still has a two-day window",
+          "tone": "good"
+        },
+        {
+          "title": "Development slips three days",
+          "head": [
+            "Task",
+            "Start",
+            "End",
+            "Length"
+          ],
+          "rows": [
+            [
+              "Interaction design",
+              "3/2",
+              "3/4",
+              "3 days"
+            ],
+            [
+              "Development",
+              "3/5",
+              "3/14",
+              "8 days"
+            ],
+            [
+              "Testing",
+              "3/15",
+              "3/16",
+              "2 days"
+            ],
+            [
+              "Launch",
+              "3/17",
+              "3/17",
+              "Three days late"
+            ]
+          ],
+          "note": "Cut testing to one day or ship three days late",
+          "tone": "bad"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What does a Gantt chart drop most often, after which the whole chart stops working?",
+    "options": [
+      "The avatar of whoever owns each task",
+      "The colour scheme and the legend",
+      "The dependencies between tasks"
+    ],
+    "answer": 2,
+    "explain": "The dependencies between tasks are the only thing that computes impact: without them no bar moves anything else, so a slip looks harmless. The avatar of whoever owns each task only helps you recognise a name, and printing the name on the bar covers that need. The colour scheme and the legend is readability dressing, and no palette tells you whether the launch follows a three-day development slip."
+  },
+  "further": [
+    {
+      "label": "Atlassian · Reading and building Gantt charts",
+      "url": "https://www.atlassian.com/agile/project-management/gantt-chart"
+    },
+    {
+      "label": "ProjectManager · Gantt chart guide",
+      "url": "https://www.projectmanager.com/gantt-chart"
+    }
+  ]
+}

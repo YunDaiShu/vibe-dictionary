@@ -1,0 +1,114 @@
+{
+  "slug": "http-status-code",
+  "question": "The page opens to a 404. Was the link wrong, or did this deployment never land?",
+  "definition": "The three digits in a response that point to the layer worth checking next.",
+  "example": "Open /docs/getting-started and get a 404: the Network panel shows 404 on the main document, and the body is the application's own 404 page, so routing works and this slug simply has no data. Try another path, still 404, but the body is nginx's plain-text 404 line, which means the file never made it into the static output and the build or the upload is the suspect. Same three digits, completely different next step.",
+  "summary": "A status code is the first line you read while debugging: it says which family the result belongs to and points a direction. To assign responsibility you still need to know who answered and what came after.",
+  "prompts": {
+    "vague": "One page is broken in production and I see a pile of errors on my side. Is this a frontend problem or a deployment problem?",
+    "precise": "Goal: use the status code to locate which layer the failure stopped at, and name the next check. Boundaries: read-only investigation through the Network panel and curl; no business code changes; no server configuration changes. Acceptance: the method, full URL, status line and first bytes of the response body reported; the layer that produced the code identified (browser, gateway or application); a recommendation of logs versus frontend work for whoever picks this up."
+  },
+  "points": [
+    {
+      "title": "Five families, five directions",
+      "body": "1xx is rare in daily work; 2xx is success, including 204 with no body and 206 with just a range; 3xx means another request is coming, where 301 and 302 change the address and 304 means use the cache you already hold, which is not an error; 4xx means this particular request does not stand; 5xx means the server failed to hold it together. The family alone settles half of what comes next: 4xx sends you to the URL, the route, the parameters and the credentials, while 5xx sends you to server logs and dependencies. 304 and 204 looking empty in the panel is normal, not a failure."
+    },
+    {
+      "title": "The code may come from something in between",
+      "body": "502 and 504 almost always come from a proxy or gateway: the machine behind it did not answer, or answered too late, which says nothing about your application logic. CDNs answer on their own too, with 403 for hotlink and region rules and 502 when the origin fetch fails, and serverless platforms wrap a function that failed to boot into a 500. The fastest way to tell who spoke is the response headers, where fields like server, x-cache and x-served-by expose the middle layer, plus the shape of the body: your JSON or your HTML, or something else. When those disagree, the thing answering is not the service you wrote."
+    },
+    {
+      "title": "Single page apps swallow the 404",
+      "body": "A single page app often answers every unknown path with index.html and a 200, so page not found exists only in the copy the frontend renders: the Network panel says 200 forever and search engines treat the address as valid. That soft 404 is the worst trap while debugging, because it removes the status code as evidence. The test: curl a path that certainly does not exist and read the status line only. A 200 means the site swallowed its 404s and you are down to noindex tags and frontend copy; a real 404 is what makes the code usable for locating anything."
+    }
+  ],
+  "flow": {
+    "title": "Same digits, three possible authors",
+    "steps": [
+      {
+        "label": "The browser sends a request",
+        "caption": "A URL, a method, and possibly a cache entry."
+      },
+      {
+        "label": "The gateway answers some of it",
+        "caption": "502, 504, and CDN 403s all come from this layer."
+      },
+      {
+        "label": "The application answers the rest",
+        "caption": "4xx means the request fails, 5xx means the server did."
+      },
+      {
+        "label": "The page branches on the code",
+        "caption": "Copy on the page can lie, the status line cannot."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Who actually sent this 404",
+      "columns": [
+        {
+          "title": "Browser",
+          "note": "Check for a cache hit first",
+          "items": [
+            {
+              "text": "Requests the document /docs/x",
+              "step": 1
+            },
+            {
+              "text": "disk cache miss",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Gateway / CDN",
+          "note": "The codes it sends are rarely the app's",
+          "items": [
+            {
+              "text": "Forwards the path to static output",
+              "step": 2
+            },
+            {
+              "text": "No such file, answers 404 itself",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Application",
+          "note": "Only relevant once routing matches",
+          "items": [
+            {
+              "text": "Matches the /docs/:slug route",
+              "step": 3
+            },
+            {
+              "text": "Unknown slug, answers 404 with its own page",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A page will not open and the main document request in the Network panel is 502. Where do you look first?",
+    "options": [
+      "The gateway or proxy logs: did the backend answer, did it time out",
+      "Whether the error boundary in the frontend components caught the exception",
+      "Whether the browser cache is holding an older version of the page"
+    ],
+    "answer": 0,
+    "explain": "502 comes from the gateway and means it forwarded but the machine behind it produced no valid answer, so the next place to look is the gateway and whatever sits behind it, not code in the browser. \"Whether the error boundary in the frontend components caught the exception\" treats a server failure as a rendering problem: an error boundary can only catch what a response throws while rendering, and here there is no response body at all. \"Whether the browser cache is holding an older version of the page\" explains nothing either, since a cache hit shows up as memory cache or disk cache in the panel and never as a 502 line."
+  },
+  "further": [
+    {
+      "label": "IANA · HTTP status code registry",
+      "url": "https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml"
+    },
+    {
+      "label": "MDN · HTTP response status codes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status"
+    }
+  ]
+}

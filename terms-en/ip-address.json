@@ -1,0 +1,98 @@
+{
+  "slug": "ip-address",
+  "question": "Why does the page open on my computer but not for the coworker I sent it to?",
+  "definition": "A device's numeric address on a network, used to route data to the right machine.",
+  "example": "The terminal prints http://localhost:5173 for npm run dev and you paste that into a chat. Your coworker opens 5173 on their own laptop: either their own project or nothing at all. Change it to http://192.168.1.24:5173 and a coworker on the same Wi-Fi can open it, while the same link over a phone hotspot fails again, because that address only means anything inside one local network.",
+  "summary": "Addresses sort into circles before reachability matters: loopback stays on this machine, private ranges stay in one network, public ones need four more things to line up. Before crossing circles, replace the address.",
+  "prompts": {
+    "vague": "People cannot open what I am running locally. Is the firewall blocking the port?",
+    "precise": "Goal: decide whether an address points at this machine, the local network or the public internet, and give the smallest change that lets someone else in. Boundaries: startup flags and network configuration only; no opening ports to the public internet; no business code changes. Acceptance: the loopback, LAN and egress addresses each reported; which link in the chain is missing for the coworker (address meaning, same subnet, listen address, port allowed) named; one verification with curl from another device."
+  },
+  "points": [
+    {
+      "title": "127.0.0.1 never points at anyone else",
+      "body": "localhost, 127.0.0.1 and ::1 are loopback addresses and always mean the device making the request, whatever the network, city or carrier. So pasting localhost into a chat is not a firewall accident: that address points at the coworker's own computer, running their own project. The practical rule is direct: once a loopback address appears, treat it as never leaving this machine, and swap it out before any cross-device scenario."
+    },
+    {
+      "title": "Three private ranges, meaningful only inside",
+      "body": "RFC 1918 set aside three blocks for private networks: 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16. They are not routable on the public internet, which is why the same 192.168.1.24 can exist in millions of homes and offices at once with no conflict. That also explains the usual misunderstanding: a LAN address that will not open is usually a coworker who is not on that network, not a digit you mistyped."
+    },
+    {
+      "title": "A public address is not the same as reachable",
+      "body": "A public IP is only the first item; four more have to line up. The service must listen on the outward interface, since many dev servers bind 127.0.0.1 only and need an explicit 0.0.0.0, the port must be open in the host firewall and the cloud security group, routing must deliver packets to this machine, and the carrier must not have NATed a whole building behind one egress. Most home broadband has no dedicated public IPv4, so exposure means a tunnel or a port forward. The test: curl from another device and see whether the reply is the service you meant."
+    }
+  ],
+  "flow": {
+    "title": "An address draws its circle first",
+    "steps": [
+      {
+        "label": "Split off the host part",
+        "caption": "The address picks the machine, the port picks the service."
+      },
+      {
+        "label": "See which circle it belongs to",
+        "caption": "Loopback, private and public rarely reach across."
+      },
+      {
+        "label": "Reachability only inside a circle",
+        "caption": "Off that network, the address points somewhere else entirely."
+      },
+      {
+        "label": "Crossing circles needs more",
+        "caption": "Public address, open port, listen address, routing."
+      }
+    ],
+    "mock": {
+      "kind": "table",
+      "title": "Three kinds of address, three reach scopes",
+      "head": [
+        "Address",
+        "Means",
+        "Who can reach it"
+      ],
+      "rows": [
+        [
+          "127.0.0.1 / ::1",
+          "Always the device making the request",
+          "Only that device"
+        ],
+        [
+          "192.168.x.x / 10.x.x.x",
+          "Some device on the same network",
+          "Devices on the same subnet"
+        ],
+        [
+          "A public address such as 203.0.113.x",
+          "The egress your carrier assigned",
+          "Depends on ports, listen address and firewall"
+        ]
+      ],
+      "stepRows": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A coworker cannot open the http://192.168.1.24:5173 you sent. What is the most likely situation?",
+    "options": [
+      "You have no public IP, so that address fails for everyone equally",
+      "They are not on the same local network, so the address points at another device or nothing",
+      "Port 5173 is not registered with IANA, so browsers block it on purpose"
+    ],
+    "answer": 1,
+    "explain": "A 192.168 address is private and only points at your machine inside one network, so the first thing to confirm is whether they share your Wi-Fi or subnet. \"You have no public IP, so that address fails for everyone equally\" merges two different facts: a missing public IP affects access from outside, and a coworker on the same LAN still gets in without one. \"Port 5173 is not registered with IANA, so browsers block it on purpose\" is not how it works: the registry is a record of assignments, thousands of ports are unregistered, and no browser blocks a request because of a registry entry."
+  },
+  "further": [
+    {
+      "label": "MDN · IP address glossary entry",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/IP_Address"
+    },
+    {
+      "label": "RFC 1918 · private address allocation",
+      "url": "https://www.rfc-editor.org/rfc/rfc1918.html"
+    }
+  ]
+}

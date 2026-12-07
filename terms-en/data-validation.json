@@ -1,0 +1,98 @@
+{
+  "slug": "data-validation",
+  "question": "People can submit anything and it gets saved. How do I stop bad input before it is written?",
+  "definition": "Validation checks the shape and range of data before it is used or stored.",
+  "example": "Submit a registration form with the address abc and the Network panel shows the request leaving anyway, answered by a 422 whose body carries errors.email set to an invalid format, which the page prints under the field. Now disable the client check and send the same body with curl: the backend still refuses it, and only then is validation in the right place. The reverse case, a frontend that blocks while the backend accepts, is no validation at all, because anyone can skip the page and write straight through.",
+  "summary": "Validation is the gate data passes on its way in. Shape, values and cross-field rules are checked before anything is written, and the answer has to name the field that failed. Frontend hints are a courtesy; the backend layer is what actually protects the data.",
+  "prompts": {
+    "vague": "Users type whatever they want and it lands in the database. How do I block the junk before it gets saved?",
+    "precise": "Goal: check shape and range before a write, so invalid input never reaches business logic. Boundaries: validation and error reporting only, no schema changes, no validation library, no change to paths that already work. Acceptance: give one failing sample per rule family, required, format and range; say which checks can run as you type and which must wait for submit; send a bad body with curl past the page and confirm a 422 that names the field."
+  },
+  "points": [
+    {
+      "title": "Validation stands on the data side, not the page",
+      "body": "Frontend hints buy experience, backend checks buy data. The page can be closed, the request can be replayed, and scripts never touch your interface, so the only honest test is what happens when the page is bypassed. Comment out the client check, send the same body with curl, and see whether the API still says no. The page-level variant is a separate topic with its own name, form validation, precisely because it lives on the other side of that line."
+    },
+    {
+      "title": "Shape first, business rules second",
+      "body": "Structural checks ask about form: is this valid JSON, are the field names right, are the types right. Business rules ask about conditions: is the balance enough, does the end date come after the start, how many are still in stock. Keep them apart with different status codes, 400 for a malformed request and 422 for a condition that fails, and the log tells you at a glance whether the caller sent garbage or the state simply did not allow it. Mixed together, every failure becomes one sentence about bad parameters and debugging turns into replaying and guessing."
+    },
+    {
+      "title": "Point at the field, not just at failure",
+      "body": "Return a map from field to reason and the client has somewhere to print it. The difference is large in practice: one sentence saying the request was invalid leaves the user hunting for which box is wrong and leaves support with nothing to quote, while a field-level map puts the message under the right input and lets tests assert per field. While you are there, never echo the submitted value back in the error, because that ships an injection and a privacy problem in the same package."
+    }
+  ],
+  "flow": {
+    "title": "Four checks one input passes",
+    "steps": [
+      {
+        "label": "Look at the shape",
+        "caption": "Valid JSON, no missing keys, no invented ones."
+      },
+      {
+        "label": "Then the values",
+        "caption": "Required, format, length and range, one rule at a time."
+      },
+      {
+        "label": "Cross-field rules",
+        "caption": "Password confirmation, date order, discount thresholds: submit-time work."
+      },
+      {
+        "label": "Answer with a field",
+        "caption": "Say which field failed and why, never just that it failed."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One bad body, two positions",
+      "body": "text",
+      "text": [
+        "email: abc",
+        "name: (empty string)",
+        "role: gost"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "columns": [
+        {
+          "label": "Frontend only",
+          "note": "the page blocks it, curl walks past",
+          "style": {}
+        },
+        {
+          "label": "Backend too",
+          "note": "422 with a field name, cannot be skipped",
+          "style": {}
+        }
+      ],
+      "tips": [
+        "One submission, two places to check",
+        "Skipping the page is the only real exam"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The backend already checks length and format, so why check again in the frontend?",
+    "options": [
+      "The frontend can replace the backend, its checks can go",
+      "Backend checks are slow, doing it in the browser is faster",
+      "So people see the mistake right away and skip a doomed submit"
+    ],
+    "answer": 2,
+    "explain": "What you save is the round trip: the error appears while the field is still in focus, without a submit, a two second wait and a sentence. \"The frontend can replace the backend, its checks can go\" has the order backwards, since the browser runs on the user's machine where an extension, disabled scripts or a plain curl walk straight past it, and only the server can hold the door. \"Backend checks are slow, doing it in the browser is faster\" does not hold either: comparing one string costs far less than a database write, and removing it saves nothing any dashboard would ever notice."
+  },
+  "further": [
+    {
+      "label": "OWASP · Input Validation Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html"
+    },
+    {
+      "label": "MDN · Form data validation",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Form_validation"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "slug": "assertion",
+  "question": "The discount came out wrong and the tests are still green, so did the test check anything at all?",
+  "definition": "An assertion is the check that judges the actual result inside a test and fails it the moment the result is wrong.",
+  "example": "A pricing function takes 30 off any order of 200 or more: feed it exactly 200 for one item and the hand-computed total is 170. Assert expect(total).toBe(170) and breaking the discount branch turns the test red. Swap in expect(total).toBeTruthy() and the broken build returning 200 is still truthy, so the suite stays green; swap in expect(total).toBeGreaterThan(0) and 200 is still above zero, still green. This site's own tools/check.mjs uses the line if (!Array.isArray(t.points) || t.points.length !== 3) for exactly this: drop the count and an entry with two points passes, so the page quietly loses one of its three cards. A failing assertion has to be readable at a glance: expected 170, received 200.",
+  "summary": "An assertion is the one line that turns running the code into judging it. It either pins a concrete value or it does not deserve the name.",
+  "prompts": {
+    "vague": "The tests all pass but the discount is clearly wrong. Did we write the tests wrong?",
+    "precise": "Goal: change the pricing test from runs without throwing to an assertion that judges the expected amount. Boundaries: touch assertions and test data only, do not edit the business code, and do not add a new test framework. Acceptance: list the input and the hand-computed expected amount for every case; show that breaking the discount branch turns the test red; make the failure message print expected 170 against actual 200."
+  },
+  "points": [
+    {
+      "title": "A test without an assertion is just an execution",
+      "body": "Coverage lies: a line touched by a loop counts as covered, so code that is executed and never judged can sit at 100% coverage and stay green forever. The assertion is the only thing that turns execution into a verdict. To find out whether a test is really testing anything, skip the coverage report and comment out the assertion lines, then run again. Still green means it never judged anything. A number printed to the console, a log line, a counter in a report are not assertions; only the line that can fail the run is."
+    },
+    {
+      "title": "A loose assertion is barely an assertion",
+      "body": "The same result supports three very different assertions: toBeTruthy(), toBeGreaterThan(0) and toBe(170). The first two hold when the discount silently fails and 200 comes back; only the third goes red. The rule is to compute one concrete value by hand, then assert that value. When no fixed value exists (current time, a random id, a hash), assert structure and range instead: length, format, bounds, ordering, never just that something came back. How much a test can catch is decided by how specific its assertion is."
+    },
+    {
+      "title": "A wrong assertion gives the bug an alibi",
+      "body": "Assertions get written backwards too: paste the current output 200 in as the expected value and the suite now protects the defect. When someone finally fixes the discount, the test goes red, and a hurried reader reverts the fix. Two rules prevent it: expected values come from hand calculation or the written requirement, never copied out of the output; and changes to assertions ship separately from changes to business code, so review sees that the expectation itself moved. A passing test does not prove the feature is right, it proves the code still agrees with whatever the person writing the test believed."
+    }
+  ],
+  "flow": {
+    "title": "Four steps behind one assertion",
+    "steps": [
+      {
+        "label": "Write the expected value first",
+        "caption": "By hand: 200 minus 30 is 170, not 200."
+      },
+      {
+        "label": "Get the actual value",
+        "caption": "Actually call the pricing function, not just check it did not throw."
+      },
+      {
+        "label": "Compare and fail at once",
+        "caption": "Red on mismatch, with both numbers in the message."
+      },
+      {
+        "label": "Break it once to prove it",
+        "caption": "Disable the discount branch and confirm the test really turns red."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Same code, two endings",
+      "panes": [
+        {
+          "title": "Runs it only",
+          "tone": "bad",
+          "lines": [
+            "Call the pricing function, get 200",
+            "Nothing is compared, nothing throws",
+            "Test: green",
+            "The page shows 200, the user pays full price"
+          ],
+          "note": "Running is not testing"
+        },
+        {
+          "title": "Asserts 170",
+          "tone": "good",
+          "lines": [
+            "Call the pricing function, get 200",
+            "expect(total).toBe(170)",
+            "Test: red, stack points at the discount branch",
+            "Fix it, rerun, get 170"
+          ],
+          "note": "Red in the right place"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The test runs, it has an assertion, and it stays green while the discount fails. What is most likely wrong?",
+    "options": [
+      "The assertion only checks the amount is above zero, and 200 satisfies that",
+      "Coverage is 30%, so the pricing function never ran",
+      "CI never executed the test file"
+    ],
+    "answer": 0,
+    "explain": "\"Coverage is 30%, so the pricing function never ran\" fails because the premise already says the test ran and asserted: code that never executed would hand the assertion an undefined and crash, it would not sit there quietly green. \"CI never executed the test file\" fails because that is a test that did not run, which looks different: CI has no record at all, rather than a record marked green. The fault is in the assertion itself. toBeGreaterThan(0) holds for 200 and holds for 170, so it cannot tell whether the discount applied, and the only thing it proves is that some positive number came back."
+  },
+  "further": [
+    {
+      "label": "Node.js · assert",
+      "url": "https://nodejs.org/api/assert.html"
+    },
+    {
+      "label": "pytest · How to write and report assertions",
+      "url": "https://docs.pytest.org/en/stable/how-to/assert.html"
+    }
+  ]
+}

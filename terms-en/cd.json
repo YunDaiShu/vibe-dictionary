@@ -1,0 +1,99 @@
+{
+  "slug": "cd",
+  "question": "Every check in the pipeline passed. When does the code actually count as live?",
+  "definition": "CD keeps a verified version continuously releasable or released.",
+  "example": "One merge runs through: the image builds in three minutes, deploys to staging automatically and runs eight smoke checks, and ninety seconds later the team gets a message. That is where the two practices split. Continuous delivery parks the version at a door marked ready to ship, and whoever presses the button owns it, usually inside a release window; continuous deployment opens the door itself, sending smoke-passing builds to production at five percent of traffic, watching the error rate, and rolling back automatically over the threshold. The difference is not testing, it is whether the pre-production confirmation belongs to a person or to a rule.",
+  "summary": "CD is the half after CI: the version is always releasable or already released, and the only real question is whether the pre-production confirmation stays with a person or becomes a rule. It requires one immutable artifact and automatic releases that carry brakes.",
+  "prompts": {
+    "vague": "We say we want CD. Is automating the deploy script enough?",
+    "precise": "Goal: settle this project's delivery chain as continuous delivery or continuous deployment, and name who owns each step. Boundaries: release stage only, no product code; a traceable approval record before production, human or rule-based; no rebuilding at staging. Acceptance: draw every stop from merge to production with its dwell time; show that staging and production run the same artifact; give the threshold that triggers an automatic rollback."
+  },
+  "points": [
+    {
+      "title": "Delivery and deployment differ by one human gate",
+      "body": "The first half is identical: the version is always releasable, the checks run on their own, and shipping is a button press or a rule firing. The only difference is who decides before production, a person or a rule. So the sentence we do CD is incomplete until you say which one. Delivery means the release rhythm stays with people, who can hold versions and ship on a weekday morning; deployment means every merge may go live, and the team has to accept ten releases a day. Both are fine, but pick first, because the choice decides approvals, on-call and rollback."
+    },
+    {
+      "title": "CD requires one artifact moving between environments",
+      "body": "What staging proved must be what production runs, or every earlier check was theatre. Rebuilding at staging changes dependency versions, environment variables and build time, which is how staging passed and production broke becomes routine. The right shape builds once, stamps an immutable version, and only deploys afterwards, never compiling again. This also decides rollback: rolling back means pointing at the previous version, not re-running the pipeline to reconstruct older code, which cannot be done in ten minutes under pressure."
+    },
+    {
+      "title": "Automatic release needs brakes",
+      "body": "A person pressing the button adds hesitation by default; removing the person means writing the hesitation into rules, or the automation also automates how fast an incident spreads. The minimum is three parts: a canary at five percent of traffic, a decision metric with a threshold fixed in advance, and an automatic rollback that reverts and notifies the moment the threshold trips. The third is the one most often skipped, always because the rollback script is not written yet, and it is the only thing that makes the first two safe. An automatic release without brakes is an irreversible experiment."
+    }
+  ],
+  "flow": {
+    "title": "From merge to production, which stops a version passes",
+    "steps": [
+      {
+        "label": "Build once, stamp a version",
+        "caption": "Every later environment moves this artifact, none rebuilds."
+      },
+      {
+        "label": "Staging deploys and smokes",
+        "caption": "Checks finish here and the result stays readable."
+      },
+      {
+        "label": "The pre-production gate",
+        "caption": "Delivery leaves it to a person; deployment hands it to a rule."
+      },
+      {
+        "label": "Ship and watch the brakes",
+        "caption": "Canary, an error-rate threshold, and automatic rollback."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three environment windows: where the version waits",
+      "panes": [
+        {
+          "title": "Build",
+          "status": "built once",
+          "lines": [
+            "image web:sha-1a2b3c",
+            "staging and production share it",
+            "one code change, one new version"
+          ]
+        },
+        {
+          "title": "Staging",
+          "status": "auto deployed",
+          "lines": [
+            "8 smoke checks passed",
+            "error rate 0.2 percent, normal",
+            "result recorded in the release log"
+          ]
+        },
+        {
+          "title": "Production",
+          "status": "awaiting approval",
+          "lines": [
+            "delivery: nothing moves until someone ships",
+            "deployment: the gate opens itself",
+            "5 percent of traffic, then all of it"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A team says they already do CD, but every release still needs someone to shout in the channel and press the button. Which practice is that?",
+    "options": [
+      "continuous delivery: the version is always releasable, with a human approval kept before production",
+      "continuous deployment: passing checks go straight to production",
+      "neither, it is just CI under a new name"
+    ],
+    "answer": 0,
+    "explain": "Running automatically to staging, finishing the checks and waiting only for a person to confirm is exactly continuous delivery, and the human gate is its feature rather than a shortfall. \"continuous deployment: passing checks go straight to production\" fails because someone is plainly pressing the button here, and describing a manual step as automatic release voids every approval and on-call arrangement built on it. \"neither, it is just CI under a new name\" fails because CI ends at build and test results with the version still in the artifact store, while this version already reached staging and is one step from production, which is past the CI boundary."
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · what continuous delivery means and where it came from",
+      "url": "https://martinfowler.com/bliki/ContinuousDelivery.html"
+    },
+    {
+      "label": "Continuous Delivery · what a deployment pipeline should look like",
+      "url": "https://continuousdelivery.com/"
+    }
+  ]
+}

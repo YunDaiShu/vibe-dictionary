@@ -1,0 +1,97 @@
+{
+  "slug": "dependency",
+  "question": "I just cloned this repo and it dies on a missing module. Is the code broken?",
+  "definition": "A dependency is an outside package the project declares and installs.",
+  "example": "A freshly cloned project has package.json and package-lock.json but no node_modules. Running npm start stops instantly on Cannot find module dayjs, because the manifest declares it and nothing is on disk yet. One npm ci rebuilds node_modules from the lockfile versions and the app starts. If the same error survives the install, what remains is a misspelled package name, an import of something that was never declared, or a package only resolvable from another package's own folder.",
+  "summary": "A dependency is code the project declares it will use: the manifest says what it wants, the lockfile pins which version this install resolves to, and node_modules is the result laid out from it. Keep the three apart and a missing module has an order of investigation.",
+  "prompts": {
+    "vague": "Someone sent me a zipped project and it errors the moment I run it. Did they write broken code?",
+    "precise": "Goal: decide whether this startup failure is a missing dependency, a wrong version or a code mistake, and get the project running. Boundaries: installs and import paths only, no business logic edits, no major upgrades, no changes to versions in the lockfile. Acceptance: report the version the manifest and lockfile expect and the version actually installed; say whether node_modules was committed; name the fix as reinstall, version alignment or import path."
+  },
+  "points": [
+    {
+      "title": "The dependency is the content, npm is the mover",
+      "body": "Two things get spoken of as one. A package manager resolves versions, downloads and links; a dependency is what ends up installed. Split them and failures gain a direction. An install that will not happen, a network error, a permissions problem, all belong to the tool and the environment. Installed and then misbehaving points at the package itself or its version. And a package imported without ever being declared is a gap in the declaring step. Rolled together, every report is some vague complaint about dependencies."
+    },
+    {
+      "title": "Manifest, lockfile, folder, three jobs",
+      "body": "The manifest says what I want and which range I allow, the lockfile says which version this resolution picked and where it came from, and node_modules is what gets laid out from that. The first two go into the repository, the third does not: it is large, rebuildable, and differs by platform. Without a lockfile two people installing the same manifest can land on different versions, which surfaces as works on my machine. And a lockfile change nobody mentioned is invisible in review until production is two minor versions ahead."
+    },
+    {
+      "title": "Not found means three different things",
+      "body": "One error, three sources, three different fixes. Nothing installed: follow the project's install step once. A different version installed: check what that package actually exports, because major upgrades rename things. A package used but never declared: it worked locally only because another package dragged it in, and a clean install elsewhere proves it. Start with whether a reinstall reproduces the error, since that single step separates the first two from the third."
+    }
+  ],
+  "flow": {
+    "title": "Four steps for an outside package",
+    "steps": [
+      {
+        "label": "Declare it",
+        "caption": "A package name and a range of versions the project will accept."
+      },
+      {
+        "label": "Pin it",
+        "caption": "The range is a ceiling; the lockfile decides what actually installs."
+      },
+      {
+        "label": "Install it",
+        "caption": "node_modules is output, not source, and normally stays out of the repo."
+      },
+      {
+        "label": "Import it",
+        "caption": "The name is only used at import time, and that is where typos blow up."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "The manifest writes a range, the lockfile decides",
+      "rules": [
+        {
+          "selector": "package.json",
+          "prop": "dayjs",
+          "value": "^1.11.0",
+          "winner": false
+        },
+        {
+          "selector": "package-lock.json",
+          "prop": "dayjs",
+          "value": "1.11.10",
+          "winner": true
+        },
+        {
+          "selector": "node_modules/dayjs",
+          "prop": "version",
+          "value": "1.11.10",
+          "winner": true
+        }
+      ],
+      "result": "1.11.10 is what installs; ^1.11.0 only says how far it may go",
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A freshly cloned repo fails on Cannot find module. What is the first move?",
+    "options": [
+      "Reinstall Node itself, the environment must be broken",
+      "Edit the code and delete the import that failed",
+      "Install the dependencies as documented, then see if it still fails"
+    ],
+    "answer": 2,
+    "explain": "A clone usually has no node_modules, so a missing dependency is the cheapest explanation and one install either kills it or confirms it. \"Reinstall Node itself, the environment must be broken\" puts the most expensive step first, and a broken Node would produce a different class of error without naming one package. \"Edit the code and delete the import that failed\" silences a symptom: the package is used, so removing the import only moves the error down a line or quietly removes a feature."
+  },
+  "further": [
+    {
+      "label": "npm docs · package.json fields",
+      "url": "https://docs.npmjs.com/cli/v10/configuring-npm/package-json"
+    },
+    {
+      "label": "npm docs · About semantic versioning",
+      "url": "https://docs.npmjs.com/about-semantic-versioning"
+    }
+  ]
+}

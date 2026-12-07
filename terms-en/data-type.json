@@ -1,0 +1,96 @@
+{
+  "slug": "data-type",
+  "question": "The amount column was stored as text, so it cannot be summed. Where did that go wrong?",
+  "definition": "A data type is the format contract for one piece of information: text, number, date or an on/off value.",
+  "example": "With amount stored as text the list looks fine, 800 and 1,200 both display. Then a sum turns into 8001200, and sorting by size puts 9 before 100. A date stored as text opens no date picker and sorts alphabetically, so 9 March lands after 10 March. Switch to number and date types and summing, sorting and the picker all arrive together. The trap runs the other way too: a phone number is digits-shaped text, and storing it as a number eats the leading zero, turning 010 into 10.",
+  "summary": "A type is the format contract of a field. Pick a number when you will do arithmetic, a date when you will sort by time, and never a number for an identifier: a phone number stored as a number loses its leading zero.",
+  "prompts": {
+    "vague": "The amount column is stored as text and cannot be summed. Change it to a number, and make the date a real date picker.",
+    "precise": "Goal: fix the types of the amount, date and phone fields, with one line of reasoning for each choice. Boundaries: change only the types and their input controls, leave field names and page structure alone; the 200 existing rows need a migration plan. Acceptance: amount sums and sorts numerically; date opens a picker and sorts by time; phone keeps its leading zero; confirm the migrated rows pass a spot check."
+  },
+  "points": [
+    {
+      "title": "A type decides what you can do, not how it looks",
+      "body": "Numbers sum and compare, dates measure intervals and sort by time, booleans work directly as conditions. Choosing the wrong type usually breaks capability rather than appearance: an amount stored as text cannot total anything no matter how careful the screen is, only by parsing each string back into a number, and one bad row in 200 makes the total wrong. The fastest question for picking a type is whether you will ever do arithmetic on it."
+    },
+    {
+      "title": "The type comes first, validation comes later",
+      "body": "A type fixes the shape before writing: a number column will not take eight hundred spelled out, a date column will not hold next week. Validation happens at submit and covers business rules, amount not below zero, end date not before start date. Blending the two produces brittle work: a regex that decides whether something is a date rejects 2026-13-45 but can never know how many days February has. Split, and each layer answers exactly one question."
+    },
+    {
+      "title": "Digits-shaped does not mean numeric",
+      "body": "Phone numbers, postal codes, order ids and document numbers are all digits-shaped text. Storing them as numbers costs little at the time and is hard to repair: the leading zero disappears, long ids lose their last digits to floating point, and a trimmed leading space changes matching. One test covers it, does this information ever get added or compared by size? If not, keep it as text and let validation own the length and the pattern."
+    }
+  ],
+  "flow": {
+    "title": "Four steps to the right type for one field",
+    "steps": [
+      {
+        "label": "See what the value must do",
+        "caption": "Comparing and summing means number, ordering by time means date."
+      },
+      {
+        "label": "Pick by meaning, not by looks",
+        "caption": "Phone, postal code and document ids are digits-shaped text."
+      },
+      {
+        "label": "Migrate the historical rows",
+        "caption": "The 200 old rows change too, not only the new ones."
+      },
+      {
+        "label": "Let validation cover the rest",
+        "caption": "The type blocks shape, validation rules on amount above zero."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "One amount, three storages, three outcomes",
+      "panes": [
+        {
+          "title": "Amount as text",
+          "status": "cannot sum",
+          "lines": [
+            "Sum comes out 8001200",
+            "Sort by size: 9 before 100"
+          ]
+        },
+        {
+          "title": "Amount as number",
+          "status": "sums fine",
+          "lines": [
+            "Sum comes out 2000",
+            "Sort by size: 9 after 100"
+          ]
+        },
+        {
+          "title": "Phone as number",
+          "status": "eats the zero",
+          "lines": [
+            "010 becomes 10",
+            "Only text keeps the leading zero"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these should be stored as text rather than as a number?",
+    "options": [
+      "The amount on an order",
+      "A client phone number",
+      "The item count in stock"
+    ],
+    "answer": 1,
+    "explain": "A phone number is digits-shaped text: it is never added up, and it has to keep its leading zero and its grouping, both of which a number type destroys. \"The amount on an order\" fails because it exists to be summed, compared and filtered by threshold, so as text it must be parsed before any arithmetic. \"The item count in stock\" fails because it is a plain countable quantity, checked against zero and sorted by remaining stock, which a number type handles with no extra work."
+  },
+  "further": [
+    {
+      "label": "SQLite · Datatypes and type affinity",
+      "url": "https://www.sqlite.org/datatype3.html"
+    },
+    {
+      "label": "PostgreSQL · Overview of data types",
+      "url": "https://www.postgresql.org/docs/current/datatype.html"
+    }
+  ]
+}

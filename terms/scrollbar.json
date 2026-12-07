@@ -1,0 +1,173 @@
+{
+  "slug": "scrollbar",
+  "zh": "滚动条",
+  "en": "Scrollbar",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "滚动槽",
+    "滚动条样式",
+    "scrollbar-gutter",
+    "覆盖式滚动条"
+  ],
+  "aliasNotes": {
+    "滚动槽": "滚动条占住的那条空间，gutter 说的就是它",
+    "滚动条样式": "只指粗细与配色这一段，和位置逻辑无关",
+    "scrollbar-gutter": "CSS 属性名，专门决定槽位要不要常驻",
+    "覆盖式滚动条": "浮在内容上方的那种滚动条，一点版心宽度都不占"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "弹窗一打开，右边滚动条冒出来，整个页面跟着往左跳一下，这个有救吗？",
+  "definition": "滚动条是内容溢出后可拖动的轨道与滑块，指示当前位置。",
+  "example": "在 1440 像素宽的窗口里读一条长词条：Windows 上经典滚动条实占 15 像素，翻到短页面时它消失，正文整块右移 15 像素，正读到的那一行忽然挪了位置。给 html 加一行 scrollbar-gutter: stable，槽位从打开页面那一刻就预留着，滚动条来去，版心不再动。macOS 的覆盖式滚动条不占位，所以同一个问题在 Mac 上根本看不出来——这也是它总在换机器那天才被发现的原因。",
+  "prerequisites": [
+    "overflow"
+  ],
+  "prompts": {
+    "vague": "我看别人网站的滚动条又细又淡，我这默认的黑粗条太扎眼了，怎么调一下？",
+    "precise": "目标：把滚动条外观调细调淡，同时消掉它出现或消失时版心的横向抖动。边界：只动 CSS；不用 JS 伪造滚动条；不改页面其它间距；不整条隐藏滚动条。验收：长页与短页来回切换时版心左边界不动，并说明用的是预留槽位还是覆盖式；滚动条在 Windows 经典样式与 macOS 覆盖样式下各看一遍；说明隐藏滚动条之后键盘与读屏用户靠什么发现还有内容。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "滚动条是结果，不是原因",
+    "steps": [
+      {
+        "label": "内容先溢出",
+        "caption": "内容比容器高，才有滚动这回事",
+        "target": "溢出",
+        "highlight": [
+          "overflow"
+        ]
+      },
+      {
+        "label": "容器允许滚动",
+        "caption": "overflow 说可以滚，滚动条才有存在的位置",
+        "target": "滚动",
+        "highlight": [
+          "scroll"
+        ]
+      },
+      {
+        "label": "滚动条占掉一条空间",
+        "caption": "经典样式的 15 像素是从版心里扣的",
+        "target": "占位",
+        "highlight": [
+          "gutter"
+        ]
+      },
+      {
+        "label": "把位置固定下来",
+        "caption": "预留槽位或改用覆盖式，二选一",
+        "target": "稳定",
+        "highlight": [
+          "stable"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一个页面，两种槽位策略",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "默认：滚动条挤占版心",
+          "style": {
+            "width": "86%"
+          },
+          "value": "版心 86%",
+          "note": "长页出现滚动条时，正文被压窄 15 像素"
+        },
+        {
+          "label": "scrollbar-gutter: stable",
+          "style": {
+            "width": "100%"
+          },
+          "value": "版心 100%",
+          "note": "槽位常驻，滚动条来去都不动版心"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "tips": [
+        "先确认是内容溢出，不是容器的 overflow 写错",
+        "overflow 只负责允许滚动，它不管外观",
+        "经典滚动条从版心里扣空间，覆盖式不扣",
+        "固定版心的代价是短页面也留一条空槽"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "抖动来自占位，不来自滚动条",
+      "body": "经典滚动条是占空间的那一类：Windows 上的 Chrome、Edge 与 Firefox 都实占 15 到 17 像素，macOS 默认的覆盖式滚动条则浮在内容上方，一点宽度都不扣。所以同一份 CSS 在 Mac 上毫无问题，换到 Windows 每开一次弹窗就晃一下。收口的办法只有两个：预留槽位（scrollbar-gutter: stable），或者干脆换覆盖式。别写 overflow: overlay，那个值已经被废弃，只剩部分浏览器还认得。判据很土：把窗口高度压到正文刚好不满一屏，再来回拉一下。",
+      "demo": {
+        "kind": "code",
+        "text": "html { scrollbar-gutter: stable; }  /* 长页短页都不再挪版心 */"
+      }
+    },
+    {
+      "title": "能调的是外观，不是可发现性",
+      "body": "标准写法只有 scrollbar-width: auto | thin 与 scrollbar-color，Firefox 认这两个，老一点的内核一个都不认；::-webkit-scrollbar 那一套是 Chromium 与 Safari 的私有伪元素，能定宽度与颜色，Firefox 直接忽略。想跨浏览器就得两套一起写，只写一半是常态。外观可以调细、可以调淡，但别把整条藏起来：桌面用户看不出下面还有内容，键盘用户也不知道还能往哪儿 Tab。真要隐藏，必须同时给出口——渐隐遮罩、明确的向下提示，以及键盘仍然可以滚动的保证。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "scrollbar-width: thin",
+          "scrollbar-color",
+          "::-webkit-scrollbar",
+          "两套要一起写"
+        ]
+      }
+    },
+    {
+      "title": "自定义的是容器，不是整页",
+      "body": "值得自己调的是那些带着自己滚动条的小容器：侧边目录、代码块、横向表格、聊天记录。整页那一条交给系统更稳——用户的桌面设置里写着滚动条宽度、对比度模式、以及「始终显示滚动条」，你把它锁死，这些偏好就全失效了。做法是把规则限制在 .toc、pre、.table-wrap 这类选择器上，body 与 html 一律不动。判据：把系统里的「自动隐藏滚动条」打开再关掉，整页应该跟着变，容器不该变。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "代码块",
+            "width": "18%",
+            "value": "可调细"
+          },
+          {
+            "label": "侧栏目录",
+            "width": "45%",
+            "value": "可调细"
+          },
+          {
+            "label": "整页",
+            "width": "100%",
+            "value": "交给系统"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "长页切到短页时正文横向跳了一下，第一步该做什么？",
+    "options": [
+      "把滚动条整条隐藏掉，眼不见为净",
+      "给滚动容器预留槽位，让它来去都不占版心",
+      "给 body 加 overflow: hidden 把滚动锁死"
+    ],
+    "answer": 1,
+    "explain": "版心跳动的原因只有一个：滚动条出现时占走宽度，消失时又把宽度还回来，所以第一步是把这块空间固定住，scrollbar-gutter: stable 做的就是这件事。另外两个选项各自错在不同地方：「把滚动条整条隐藏掉，眼不见为净」只是把症状藏起来，桌面用户看不出下面还有内容，键盘与读屏用户连「还能往下」这条信息也一起丢了；「给 body 加 overflow: hidden 把滚动锁死」把长页的可滚动能力一并关掉，后半截直接读不到，比跳动严重得多。"
+  },
+  "further": [
+    {
+      "label": "W3C · CSS Overflow 3（溢出与滚动）",
+      "url": "https://www.w3.org/TR/css-overflow-3/"
+    },
+    {
+      "label": "MDN · scrollbar-gutter 预留滚动条槽位",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter"
+    }
+  ],
+  "summary": "滚动条只在内容溢出之后才有意义。要动的其实只有两件事：它占不占位，决定版心跳不跳；你敢不敢让它不可见，决定别人找不找得到内容。"
+}

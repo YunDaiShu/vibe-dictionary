@@ -1,0 +1,124 @@
+{
+  "slug": "horizontal-scroll",
+  "question": "I do not want this row of case cards taking up the whole page. Can it be a sideways gallery track that snaps to each card edge when I let go?",
+  "definition": "Horizontal scrolling lays cards out along the X axis and browses them with native scrolling plus snap alignment.",
+  "example": "A case-study row: the container gets overflow-x: auto and scroll-snap-type: x mandatory, each 320px card gets scroll-snap-align: start and scroll-margin-left: 24px, and the container gets a little padding because rounded cards otherwise get their corners clipped by the scroll box. The right edge deliberately shows 40px of the next card, and that uneven edge is the entire affordance for it. Desktop gets a pair of arrows that move exactly one card, plus a 2px progress bar computed from scrollLeft over the total scrollable width. The track never swallows the page's vertical wheel, so scrolling onward down the page keeps working.",
+  "summary": "A horizontal track is judged on three things: whether the snap is mandatory or free, whether the right edge shows that more exists, and whether script stole the page's vertical wheel.",
+  "prompts": {
+    "vague": "These case cards make the page way too long vertically. Can they all go in one row that I scroll sideways?",
+    "precise": "Goal: turn a row of case cards into a horizontal track that snaps to card edges, usable with a mouse on desktop too. Boundaries: use native overflow-x and scroll-snap, never a script that hijacks the wheel; never take away the page's vertical scrolling; never leave a last card that cannot be fully reached. Acceptance: releasing always aligns to a card's left edge and never rests between two cards; the next card peeks in at the right edge as a scrollable cue; desktop arrows move exactly one card per click; Tab reaches the track and arrow keys move it; snap resolves without smooth scrolling under reduced motion; the last card is fully visible at the end."
+  },
+  "points": [
+    {
+      "title": "Snap must be mandatory, not just nearby",
+      "body": "With proximity, the track only aligns when you happen to land close to a snap point, so most of the time cards rest between two positions and both neighbours are half-cut. A gallery where one card is the unit should use mandatory: releasing always lands on a snap point, at the cost of not being able to drift freely, which for card-by-card browsing is the right trade. Add scroll-margin so the snap point keeps some padding, otherwise the card's rounded corner is clipped by the scroll box."
+    },
+    {
+      "title": "The cue beats the button",
+      "body": "A row that ends flush with its container gives no hint that it scrolls. Letting the next card peek in by 40px, or pressing a gradient over the right edge, says it faster than any button. The other half is discoverability on desktop, where there is no horizontal gesture: arrows are mandatory, and the track has to be reachable by Tab with arrow keys working. Disable the arrows at each end rather than leaving a button that does nothing."
+    },
+    {
+      "title": "Do not steal the page's vertical scroll",
+      "body": "The classic failure is a wheel listener on the track that converts vertical scrolling into horizontal movement, so a reader trying to continue down the page gets stuck the moment the cursor crosses the row. Native horizontal scrolling already consumes trackpad swipes and touch drags, and script has no business adding to that. If mouse users need help, listen to the wheel only while a drag or a button is held, and always leave a path for vertical page scrolling."
+    }
+  ],
+  "flow": {
+    "title": "Four things a comfortable track needs",
+    "steps": [
+      {
+        "label": "Lay out the track",
+        "caption": "overflow-x: auto, cards on a single row."
+      },
+      {
+        "label": "Set the snap points",
+        "caption": "mandatory means releasing always aligns to a card."
+      },
+      {
+        "label": "Show the next card",
+        "caption": "A sliver at the right edge hints that more exists."
+      },
+      {
+        "label": "Add desktop controls",
+        "caption": "Arrows and a progress bar, not just a trackpad."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "Portfolio track, aligned to card one after release",
+      "url": "portfolio.example.com/cases",
+      "title2": "Cases, 12 total",
+      "head": [
+        "Card",
+        "Width",
+        "Snap point"
+      ],
+      "rows": [
+        [
+          "01 Rebrand",
+          "320px",
+          "Left edge"
+        ],
+        [
+          "02 Store redesign",
+          "320px",
+          "Left edge"
+        ],
+        [
+          "03 Dashboard",
+          "320px",
+          "Left edge"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "actions": [
+        {
+          "label": "<-"
+        },
+        {
+          "label": "->",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "scroll-snap-type: x mandatory, each card scroll-snap-align: start"
+        },
+        {
+          "hint": "Release aligns to the nearest card; resting between two is impossible"
+        },
+        {
+          "hint": "Only 40px of the next card shows, and that ragged edge is the cue"
+        },
+        {
+          "hint": "One click, one card: scrollBy({ left: 320, behavior: 'smooth' })"
+        }
+      ],
+      "hint": "Try scrolling it sideways"
+    }
+  },
+  "quiz": {
+    "question": "A horizontal track keeps resting between two cards after every swipe. What should change first?",
+    "options": [
+      "Set scroll-snap-type from proximity to mandatory",
+      "Widen every card so it fills the viewport",
+      "Add scroll-behavior: smooth to the track"
+    ],
+    "answer": 0,
+    "explain": "Proximity only aligns when the resting point happens to be close enough to a snap point, and leaves every other distance wherever the scroll stopped, which is exactly why cards rest half-cut. Mandatory makes it a hard rule that a release must land on a snap point. Picking \"Widen every card so it fills the viewport\" changes the content size without touching the snapping rule, so it will still stop between cards, only with wider ones. Picking \"Add scroll-behavior: smooth to the track\" only softens programmatic scrolling, which is a different mechanism from where a release settles."
+  },
+  "further": [
+    {
+      "label": "MDN · CSS scroll snap",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll_snap"
+    },
+    {
+      "label": "MDN · scroll-snap-type",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-snap-type"
+    }
+  ]
+}

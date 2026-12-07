@@ -1,0 +1,114 @@
+{
+  "slug": "integration-test",
+  "question": "Every function has a test, so why does release still need an integration test?",
+  "definition": "An integration test checks whether two or more real parts, wired together, read the same contract the same way.",
+  "example": "This site's own toolchain is a set of parts that have to fit together: tools/check.mjs reads terms/*.json and validates field by field, then tools/build.mjs turns the same data into t/*.html. Unit-testing check is easy, hand it an object with every field present and assert it reports a clean pass, and that says nothing about the wire. The easiest thing to miss sits on the English side: put a slug of i18n-e in a file under terms-en/ and that file still parses, the validator still passes when tested on its own, but build.mjs looks up i18n-e in terms/, finds nothing and never generates the English page. The guard in check.mjs reading a slug that is not in terms/ never gets an English page is written for exactly this class. A test only catches it when read, validate and generate really run against each other, which means at least two real parts (a real filesystem, a real database, a real HTTP endpoint) and no double in the middle.",
+  "summary": "An integration test does one job: run two real parts against each other once and see whether they read the same data the same way. Everything outside that seam belongs to unit and end-to-end tests.",
+  "prompts": {
+    "vague": "I already wrote tests for every function, so why set up a separate integration suite?",
+    "precise": "Goal: add a repeatable integration suite for the submit order, write to the database, show the result chain. Boundaries: cover only the seam between the two parts this change touches, do not try to drive the whole user journey, and connect to a test database only, never staging or production. Acceptance: name the parts being wired and the real dependency behind each; give three cases covering field names, data format and error handoff; show that a wrong field name on the API side turns this suite red while the unit tests stay green."
+  },
+  "points": [
+    {
+      "title": "The seam decides the scope",
+      "body": "A unit test owns one function, an end-to-end test owns the whole user journey, and the layer between them is the integration test: two or three parts, with at least one of them real. The test is blunt, so list the doubles in the suite. If a central part is fake, it is a unit test wearing a costume; if the whole chain is there, from the home page to a finished payment, it is end-to-end. Layers are not decoration, they tell you where to look when something goes red: a unit test fails inside a function, an integration test fails on the contract between two parts, an end-to-end test fails because the flow broke. On this site check and build are the two parts, and their contract is the terms/*.json file format."
+    },
+    {
+      "title": "What breaks is the contract, not the algorithm",
+      "body": "What an integration test catches barely overlaps with unit tests: the page sends pageSize while the server reads page_size; the page expects JSON while a failure comes back as 204 with an empty body; the API reports failure with a 200 carrying {error} while the page only shows a message on non-2xx. All three are cases where each side is individually correct and the pair is wrong. So do not restate the business rules in the suite. Copy the contract down as a list first: field names, types, nullability, status codes, the shape of an error body. Every line on that list earns a case; branches belong to unit tests."
+    },
+    {
+      "title": "The looser the double, the greener the lie",
+      "body": "An in-memory database makes integration tests cheap, and it is also more forgiving than production: it usually has no jsonb, ON CONFLICT does not look the same as in the real engine, and a connection never times out for real. A suite that is fully green on the in-memory engine can fail on line one against production. So either use the real engine (start an empty container, drop it afterwards) or list the dialect features the code relies on and confirm the double supports each one. There is one question to settle it: would this double fail where production fails? If not, the green is a lie."
+    }
+  ],
+  "flow": {
+    "title": "Three layers one order has to cross",
+    "steps": [
+      {
+        "label": "Decide where the seam is",
+        "caption": "Which two parts count as this boundary."
+      },
+      {
+        "label": "Wire the real dependency",
+        "caption": "Real database, real HTTP, doubles only at the outside."
+      },
+      {
+        "label": "Send data by the contract",
+        "caption": "Field names, types and status codes must match the other side."
+      },
+      {
+        "label": "Assert at the seam only",
+        "caption": "That row in the table, that line on the page."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One order crossing three layers",
+      "columns": [
+        {
+          "title": "Page",
+          "note": "Fills fields from the API doc",
+          "items": [
+            {
+              "text": "Submit the form",
+              "step": 1
+            },
+            {
+              "text": "Send amount and quantity",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "API",
+          "note": "A real server, not a double",
+          "items": [
+            {
+              "text": "Validate, then write",
+              "step": 2
+            },
+            {
+              "text": "Return 201 or an error body",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Database",
+          "note": "Empty instance, dropped after",
+          "items": [
+            {
+              "text": "The order row really lands",
+              "step": 2
+            },
+            {
+              "text": "Read it back, compare fields",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which defect would most likely be caught only by an integration test?",
+    "options": [
+      "A pricing function rounds 199.5 down to 199",
+      "The page sends pageSize while the server reads page_size, so paging never leaves page one",
+      "Going from home to product, checkout, payment and order detail, the last step errors out"
+    ],
+    "answer": 1,
+    "explain": "\"A pricing function rounds 199.5 down to 199\" fails as a candidate because it happens inside one function: feed it a number and the answer is decidable, which makes a unit test the fastest tool and an integration suite pure overhead. \"Going from home to product, checkout, payment and order detail, the last step errors out\" fails because it describes the whole user journey, which is end-to-end territory; an integration test holds two or three parts and cannot see the payment segment. The paging bug has both sides individually correct, each writes its own field name and reads its own field name, so nobody made a mistake in isolation; only wiring the two real parts together makes that undefined show up."
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · IntegrationTest",
+      "url": "https://martinfowler.com/bliki/IntegrationTest.html"
+    },
+    {
+      "label": "Martin Fowler · The Practical Test Pyramid",
+      "url": "https://martinfowler.com/bliki/TestPyramid.html"
+    }
+  ]
+}

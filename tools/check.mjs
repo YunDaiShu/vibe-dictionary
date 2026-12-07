@@ -699,6 +699,34 @@ if (/content-visibility\s*:\s*auto/.test(cssDeclarations)) problems.push('空白
 // 第二个空白页来源：把 opacity:0 写成默认态，靠入场动画补回可见；截图/打印不推进动画就只剩空框
 if (/\[data-stagger\][^{]*\{[^}]*opacity\s*:\s*0/.test(cssDeclarations)) problems.push('空白页回归：[data-stagger] 又把卡片默认藏成透明');
 const sampleCards = catBarPages.slice(0, 8).map((rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')).join('');
+
+// 「正式名 vs 别名」撞车（棘轮）：一条词条的 zh/en 正式名，不该同时是另一条词条的别名——
+// 那样读者搜这个词会看到两个看起来同名的入口。check 原来只查「别名 vs 别名」，漏了这一类。
+// 2026-12-07 全站扫描 32 处，本轮修掉 7 处（新词条持有名字，从老词条摘掉别名），剩 25 处是历史遗留。
+// 用棘轮而非直接清零：新增的会红，修掉旧的就把基线往下调。
+const NAME_ALIAS_RATCHET = 25;
+{
+  const rows = [];
+  for (const f of fs.readdirSync(path.join(ROOT, "terms"))) {
+    if (!f.endsWith(".json")) continue;
+    const d = JSON.parse(fs.readFileSync(path.join(ROOT, "terms", f), "utf8"));
+    rows.push({ slug: d.slug, zh: d.zh || "", en: d.en || "", al: d.aliases || [] });
+  }
+  const norm = (x) => (x || "").toLowerCase().replace(/\s|·/g, "");
+  const owner = new Map();
+  rows.forEach((t) => { if (t.zh) owner.set(norm(t.zh), t.slug); if (t.en) owner.set(norm(t.en), t.slug); });
+  const aliasOwn = new Map();
+  rows.forEach((t) => t.al.forEach((a) => { const k = norm(a); if (!aliasOwn.has(k)) aliasOwn.set(k, []); aliasOwn.get(k).push(t.slug); }));
+  const hits = [];
+  for (const [k, who] of aliasOwn) {
+    const o = owner.get(k);
+    if (o && !who.includes(o)) hits.push(k + "（属 " + o + "，别名挂在 " + who.join(",") + "）");
+  }
+  if (hits.length > NAME_ALIAS_RATCHET) {
+    problems.push("正式名 vs 别名撞车 " + hits.length + " 处，超过基线 " + NAME_ALIAS_RATCHET + "：" + hits.slice(0, 5).join("；"));
+  }
+  say("正式名 vs 别名撞车（棘轮）", hits.length + " 处 · 基线 " + NAME_ALIAS_RATCHET);
+}
 if (/data-cards=/.test(sampleCards)) problems.push('空白页回归：产物里又出现了 data-cards 分级');
 say('空白页回归', problems.some((p) => p.startsWith('空白页回归')) ? '见上方问题' : '卡片始终绘制 · 无 data-cards 分级');
 

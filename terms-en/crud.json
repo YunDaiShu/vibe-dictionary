@@ -1,0 +1,112 @@
+{
+  "slug": "crud",
+  "question": "I asked for a quote list I can add to, edit and delete from. Do these four moves have one name in development?",
+  "definition": "CRUD is the four basic moves made on one kind of data: create, read, update, delete.",
+  "example": "Week one of a client quote list: a rep taps New quote and fills in client and amount, that is a create; the list opens showing all 200 rows, that is a read; the accountant changes an amount from 800 to 900, that is an update; test data has to go, and tapping delete first says this cannot be undone, that is a delete. With all four working the table is usable. Grouping by status, exporting reports and approval flows are none of these four: they sit on top of the data and come later.",
+  "summary": "Create, read, update, delete: the four moves that make a tool usable. Exports, charts and approvals grow on top of them, so keep them out of version one.",
+  "prompts": {
+    "vague": "Build me a client quote table: add rows, edit amount and status, delete rows, and show every record on open.",
+    "precise": "Goal: finish all four CRUD moves, meaning create a quote, read every record into a list, update amount and status, delete records that are no longer wanted. Boundaries: only these four moves, no exports, charts or approval flow yet; delete is a soft delete behind a confirmation; the field list does not change. Acceptance: walk each move once and show the screens; confirm a deleted record leaves both the list and the count and can be restored; confirm the list opens in under two seconds with 200 rows."
+  },
+  "points": [
+    {
+      "title": "The four moves do not cost the same",
+      "body": "Create adds a row, read changes nothing, update has to know the previous value, and delete is the one that cannot be undone. So the four cannot share one layer of protection: reads can be clicked freely, creates must block double submits, updates must keep the previous version, and deletes should mark first and remove later. Write those four lines into the brief, otherwise delete quietly ships as a one-tap disappearance."
+    },
+    {
+      "title": "Settle what one record looks like first",
+      "body": "All four moves act on the same data structure: with no field list, create does not know what to ask for, read does not know how many columns to draw, update does not know what may change. So the order is fields, then moves, then screens. Doing it backwards, sketching screens and reverse-engineering fields later, usually means throwing the work away on day three, because groups that look tidy on a screen rarely match the fields the data needs."
+    },
+    {
+      "title": "Everything past the four moves is the product",
+      "body": "Export, statistics, share links and approval flows are not part of the four moves. They are built on top of the data and assume the records are already stable. Shipping only CRUD first and adding export in the second pass is a schedule that can pass acceptance; pushing approvals into the first pass usually ends with three half-built paths. The test is simple: does the feature need somebody else to have filled in data first? If yes, it comes after CRUD."
+    }
+  ],
+  "flow": {
+    "title": "One quote through all four moves",
+    "steps": [
+      {
+        "label": "Create a quote",
+        "caption": "Client and amount written into the table, that is create."
+      },
+      {
+        "label": "Open the list",
+        "caption": "All 200 rows listed, none missing, that is read."
+      },
+      {
+        "label": "Change the amount to 900",
+        "caption": "This edits the existing row, it does not add another."
+      },
+      {
+        "label": "Remove the test rows",
+        "caption": "Delete asks twice, and a mistake must still be recoverable."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One move per column, the current cell lights up",
+      "columns": [
+        {
+          "title": "Create",
+          "note": "write it in",
+          "items": [
+            {
+              "text": "New quote: client + amount",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Read",
+          "note": "pull it out",
+          "items": [
+            {
+              "text": "List loads 200 rows at once",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Update",
+          "note": "edit the existing row",
+          "items": [
+            {
+              "text": "Amount 800 becomes 900",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Delete",
+          "note": "mark, do not erase",
+          "items": [
+            {
+              "text": "Soft delete behind a confirmation",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these is not one of the four CRUD moves?",
+    "options": [
+      "Changing one quote amount from 800 to 900",
+      "Opening the list and seeing all 200 records",
+      "Exporting every record to a CSV for the accountant"
+    ],
+    "answer": 2,
+    "explain": "Export is not one of the four: it moves the whole batch into a file, so the subject is a file rather than a single record. \"Changing one quote amount from 800 to 900\" fails because it is exactly the update move, changing the value of a record that already exists. \"Opening the list and seeing all 200 records\" fails because it is the read move, fetching existing records to display without creating or altering anything."
+  },
+  "further": [
+    {
+      "label": "MDN · CRUD",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/CRUD"
+    },
+    {
+      "label": "PostgreSQL · INSERT / UPDATE / DELETE / SELECT",
+      "url": "https://www.postgresql.org/docs/current/dml.html"
+    }
+  ]
+}

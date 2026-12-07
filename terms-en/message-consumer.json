@@ -1,0 +1,126 @@
+{
+  "slug": "message-consumer",
+  "question": "The message was sent, but the queue keeps growing. Is nobody receiving them?",
+  "definition": "A consumer takes messages from a queue, handles them and acknowledges.",
+  "example": "The queue dashboard reads one hundred twenty thousand pending and the curve is still climbing, while the consumer log stops at the last ack three hours ago. Those two numbers settle it: the producer is writing and the reading side is not moving. The opposite shape is a pending count in the single digits with the same message id repeating in the log, which means handling keeps failing and the message keeps coming back, and the dead letter queue has it.",
+  "summary": "A consumer is the labour at the far end of the queue: fetch, do the work, acknowledge, and take another swing when it fails. A successful publish only means the message is in the queue; the business changed when the consumer finished and confirmed.",
+  "prompts": {
+    "vague": "I sent the message and the backend looks idle. How do I even tell whether anything is consuming it?",
+    "precise": "Goal: find where the path from publish to handling stops, whether nobody consumes, someone consumed without acknowledging, or handling keeps failing and redelivering. Boundaries: read-only investigation of queue numbers and consumer logs, no logic changes, no message replay, no live configuration changes. Acceptance: report the publish rate, the pending depth and the ack rate; say whether the consumer process is running; conclude which of the three cases it is."
+  },
+  "points": [
+    {
+      "title": "Three numbers locate the break",
+      "body": "Publish rate, pending depth and ack rate, read together, beat guessing one at a time. Publishing climbing, pending climbing, acknowledgements at zero means no consumer is running. Publishing climbing with pending flat and acknowledgements climbing means the consumer keeps up and the problem is elsewhere. Pending flat while handling fails repeatedly means the work itself throws. None of this needs a shell on the box, because the queue dashboard already carries the numbers and it is the first thing on call can reach."
+    },
+    {
+      "title": "When you acknowledge decides loss or repetition",
+      "body": "Acknowledge before handling and a crash erases that message for good. Handle then acknowledge and a crash midway brings it back, at the cost of doing it twice. Almost every system picks the second, because a duplicate can be fixed and a loss cannot. That choice pushes idempotence into the business: the same task id arriving again must return the previous result instead of charging the card twice or shipping twice. Acknowledge after success and an idempotency key inside the handler are one change, and either one alone just swaps one incident for another."
+    },
+    {
+      "title": "It is another process with another fate",
+      "body": "A consumer's lifetime has nothing to do with a web request. It may still be running old code during your deploy, and it does not shrink when traffic falls off. Two consequences. First, deploy order: teach the consumer the new format before the producer sends it, or those few minutes are all parse failures. Second, monitoring: APIs watch error rate while consumers watch backlog depth and redelivery counts, and a flat error rate says nothing about the second dashboard."
+    }
+  ],
+  "flow": {
+    "title": "Four steps inside a consumer",
+    "steps": [
+      {
+        "label": "Fetch a message",
+        "caption": "It pulls at its own pace, not in step with the producer's requests."
+      },
+      {
+        "label": "Do the work",
+        "caption": "Transcode, notify, write the shipping record: the real job is here."
+      },
+      {
+        "label": "Acknowledge",
+        "caption": "Only after the ack does the queue drop the message."
+      },
+      {
+        "label": "Redeliver on failure",
+        "caption": "An unacknowledged message returns and may land on another instance."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One message, three places it shows up",
+      "columns": [
+        {
+          "title": "Queue",
+          "note": "the message waits here to be fetched",
+          "items": [
+            {
+              "text": "task-88 pending",
+              "step": 1
+            },
+            {
+              "text": "visibility timeout 30s",
+              "step": 2
+            },
+            {
+              "text": "no ack, so it reappears",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Consumer",
+          "note": "fetches and handles",
+          "items": [
+            {
+              "text": "picked up task-88",
+              "step": 2
+            },
+            {
+              "text": "transcode threw",
+              "step": 3
+            },
+            {
+              "text": "dead-lettered on the third try",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Product side",
+          "note": "where the result is felt",
+          "items": [
+            {
+              "text": "video stays pending",
+              "step": 2
+            },
+            {
+              "text": "user sees the word processing",
+              "step": 3
+            },
+            {
+              "text": "still failing, needs a human",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The pending count keeps rising while the consumer log stopped two hours ago. Which case fits best?",
+    "options": [
+      "The producer is too fast and the consumer cannot keep up",
+      "The message format changed and the consumer fails to parse it",
+      "The consumer process died or was never started"
+    ],
+    "answer": 2,
+    "explain": "A log that stops two hours back means it did not even manage to say it received something, which looks like a process that is not there rather than one that got slow. \"The producer is too fast and the consumer cannot keep up\" leaves plenty of receiving and completing entries, just an unsettled backlog, instead of a log that goes silent. \"The message format changed and the consumer fails to parse it\" produces a flood of parse errors and is the loudest failure there is, while this scene is total quiet. Quiet plus a growing backlog means check the process first."
+  },
+  "further": [
+    {
+      "label": "Apache Kafka · Documentation (consumers)",
+      "url": "https://kafka.apache.org/documentation/"
+    },
+    {
+      "label": "Cloudflare Queues · Delivery guarantees",
+      "url": "https://developers.cloudflare.com/queues/reference/delivery-guarantees/"
+    }
+  ]
+}

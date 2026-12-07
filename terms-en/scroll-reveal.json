@@ -1,0 +1,94 @@
+{
+  "slug": "scroll-reveal",
+  "question": "As people scroll down this long page, can each block rise gently into view once it enters the screen, and then stop blinking every time they scroll back up?",
+  "definition": "A scroll reveal plays one fade-and-lift the first time a block enters the viewport, then stops observing it.",
+  "example": "The why-us section sits 900px below the first screen. It starts at opacity: 0 with translateY(16px); the moment an IntersectionObserver reports 25% of it visible, a 480ms transition drives opacity to 1 and the offset to 0, and the element is unobserved in the same callback. Scrolling back up later, it is simply there, it does not vanish and replay. The first-screen headline never took part in any of this and is visible from frame one, because hiding above-the-fold content behind an untriggered state is just a blank first screen with extra steps.",
+  "summary": "A scroll reveal is less about the fade than about three rules: play once, keep the travel small, and never let the first screen take part. It is safer to show content by default and let script hide it than the other way around.",
+  "prompts": {
+    "vague": "As you scroll down, can the sections below wait until they are on screen and then ease in, instead of all sitting there at once?",
+    "precise": "Goal: fade and slightly lift each below-the-fold section the first time it enters the viewport, and keep it visible afterwards. Boundaries: play once, never replay on every pass; above-the-fold content is excluded and must not start transparent; travel stays under 20px; no scroll listener that recomputes every frame. Acceptance: scrolling down brings sections in one after another, scrolling back up neither hides nor flickers them; the headline and hero image are visible on the first frame; dragging the scrollbar straight to the bottom leaves every section visible; under reduced motion everything renders statically."
+  },
+  "points": [
+    {
+      "title": "Once is enough, replays are noise",
+      "body": "The default callback fires on every entry and exit, so a reader who scrolls back to re-read a section watches it disappear and fade in again, which looks like the page twitching. Make the first line of the callback an unobserve, taking the element off the list. If a replay is genuinely wanted, drive it from an action the user takes rather than from a side effect of scroll position."
+    },
+    {
+      "title": "Keep the travel under 20px",
+      "body": "Lifting 80px with a fade looks like the content is growing out of the ground, which is charming the first time and noise by the eighth on one page. The usual range for marketing pages is 12 to 20px over 400 to 600ms: enough that people notice something arrived, short enough that nobody waits for it to land before reading. The larger the distance, the more likely a slow device renders it as a stutter."
+    },
+    {
+      "title": "The first screen never joins in, and it must all be switchable off",
+      "body": "Starting above-the-fold content at opacity: 0 pushes Largest Contentful Paint back by hundreds of milliseconds and costs a tier in any measurement, all so a reader can watch a headline fade in when they only wanted to read it. The rule is simple: the first screen gets no untriggered state. The other half is the fallback, where a script that never runs, an unsupported observer, or a reduced-motion preference all have to leave content visible, so write it visible first and let script add the hidden state, never the reverse."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from invisible to stayed",
+    "steps": [
+      {
+        "label": "Set the untriggered state",
+        "caption": "Transparent and lifted, but below the first screen only."
+      },
+      {
+        "label": "Wait for the threshold",
+        "caption": "A quarter visible counts as arrived, do not wait for full."
+      },
+      {
+        "label": "Play once, then stop observing",
+        "caption": "Unobserve so scrolling back never replays it."
+      },
+      {
+        "label": "Keep a fallback",
+        "caption": "Reduced motion or a failed script leaves it visible."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two ways to observe, two different results on the way back up",
+      "panes": [
+        {
+          "title": "Fires on enter and exit",
+          "tone": "bad",
+          "lines": [
+            "Enters: fades and lifts",
+            "Leaves: falls back to transparent",
+            "Comes back: plays all over again",
+            "The reader sees content blinking"
+          ],
+          "note": "The default outcome when nobody unobserves"
+        },
+        {
+          "title": "Once, then unobserved",
+          "tone": "good",
+          "lines": [
+            "Enters: fades and lifts",
+            "Unobserves itself in the callback",
+            "Leaves and returns: stays visible",
+            "Scrolling back is quiet"
+          ],
+          "note": "The recommended shape, retire the observer"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After shipping a scroll reveal, content disappears and fades in again when a reader scrolls back up. What went wrong?",
+    "options": [
+      "The transition duration is too short",
+      "The travel distance is too large",
+      "The observer was never released after the first trigger, so leaving the viewport reset the state"
+    ],
+    "answer": 2,
+    "explain": "The callback runs on every entry and exit, so if it only adds a class and never removes the observation, leaving the viewport puts the element back into the untriggered state and re-entering replays it, which is exactly the disappear-then-fade seen here. Adjusting \"The transition duration is too short\" cannot fix this, because duration only sets how fast the fade is while the replay logic stays. Adjusting \"The travel distance is too large\" is also off target: a big distance only makes the replay more obvious, and changing 80px to 12px still makes the content vanish, just less dramatically."
+  },
+  "further": [
+    {
+      "label": "MDN · IntersectionObserver",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver"
+    },
+    {
+      "label": "MDN · Intersection Observer API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API"
+    }
+  ]
+}

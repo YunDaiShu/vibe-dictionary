@@ -1,0 +1,96 @@
+{
+  "slug": "rolling-counter",
+  "question": "When revenue and active users update, can the numbers roll smoothly to the new figure like a mechanical odometer instead of snapping?",
+  "definition": "A rolling counter tweens the old value into the new one instead of replacing the text outright.",
+  "example": "A revenue card reads 1,284,900 and the API pushes 1,291,400. Setting textContent swaps every digit in a single frame, so the reader cannot tell how much it moved; a 600ms tween lets each digit roll upward and the eye can read the direction and size of the change. Add font-variant-numeric: tabular-nums to that line as well, otherwise the 1 and the 8 are different widths and the whole row shrinks by 3px on the frame the 8 arrives, which reads as the page twitching.",
+  "summary": "The point of a rolling counter is letting people see how much changed, so tabular figures come first, time-based tweening second, and deciding which numbers should not roll at all third.",
+  "prompts": {
+    "vague": "Can the numbers stop jumping around when they change and sort of roll into place instead?",
+    "precise": "Goal: make the figures in a metric card roll smoothly from the old value to the new one while the row never shifts sideways. Boundaries: handle value changes up to a few digits, do not take over high-frequency cells inside a table; no setInterval that forces a re-layout every millisecond; under reduced motion show the final value immediately. Acceptance: the row's left and right edges never move during the roll; the tween lands on the exact target within 600ms; figures use tabular glyphs; several updates arriving within one second resolve to the last one instead of queueing replays."
+  },
+  "points": [
+    {
+      "title": "Tabular figures are not optional",
+      "body": "In a default font the 1 is narrower than the 8, so the row widens on the frame the 8 arrives and shrinks back on the 1, which reads as the container breathing. With font-variant-numeric: tabular-nums every digit occupies the same advance width and the edges do not move at all. This matters far more than the curve: a mediocre curve is merely ungraceful, unmatching digit widths are visible jitter."
+    },
+    {
+      "title": "Tween by elapsed time, not by a fixed step",
+      "body": "Adding 1 per frame is the most common version and it rolls fast on a quick machine, stops halfway on a slow one, and can skip the target when frames are dropped. Record the start time, compute progress as (now - start) / duration each frame, and run that through an ease-out curve. Write the target value explicitly on the last frame, otherwise rounding can leave it 1 short forever. When a new value arrives mid-roll, restart from the currently displayed number instead of queueing it."
+    },
+    {
+      "title": "Not every number deserves to roll",
+      "body": "A monitoring dashboard refreshing every second, a live log, or a table with a hundred cells turns into noise the moment all of it rolls; the reader stops being able to read anything. The test is whether the change is worth noticing: crossing a million in revenue or a jump in active users is worth a roll, a latency figure that changes every 200ms is not. Under reduced motion show the final value, and announce that final number with aria-live rather than letting a screen reader read every frame."
+    }
+  ],
+  "flow": {
+    "title": "Four stops in one value update",
+    "steps": [
+      {
+        "label": "Capture the old value",
+        "caption": "The number on the previous frame is the starting point."
+      },
+      {
+        "label": "Tween per frame",
+        "caption": "Compute the intermediate value from elapsed time, not a fixed step."
+      },
+      {
+        "label": "Switch to tabular figures",
+        "caption": "Every digit needs the same advance width."
+      },
+      {
+        "label": "Land on the target",
+        "caption": "The final frame must equal the target exactly."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "1,284,900 to 1,291,400 in four steps",
+      "panelTitle": "Counter output",
+      "stages": [
+        {
+          "label": "Old value",
+          "detail": "1,284,900"
+        },
+        {
+          "label": "Per-frame tween",
+          "detail": "ease-out"
+        },
+        {
+          "label": "Tabular render",
+          "detail": "tabular-nums"
+        },
+        {
+          "label": "Land",
+          "detail": "1,291,400"
+        }
+      ],
+      "log": [
+        "read old value 1284900, target 1291400, delta 6500",
+        "frame 1: 1285103, frame 30: 1290822, frame 36: 1291400",
+        "glyphs switched to tabular, row width stays 96px",
+        "settled at 1,291,400, last digit matches the target"
+      ],
+      "result": "Up 6,500, and the reader can follow the direction of the roll"
+    }
+  },
+  "quiz": {
+    "question": "A metric card's numbers sway left and right while rolling. What should you check first?",
+    "options": [
+      "Tabular figures are missing, so each digit has a different width",
+      "The easing curve is the wrong one",
+      "The animation duration is too long"
+    ],
+    "answer": 0,
+    "explain": "The sway comes from width, not from the value: in a default font the digits differ in width, so the widest one pushes the row open. Add font-variant-numeric: tabular-nums and the very same curve stops swaying. Checking \"The easing curve is the wrong one\" looks in the wrong place, because a curve only sets the rhythm and never changes how wide the container is. Checking \"The animation duration is too long\" is wrong as well: duration only controls how long it rolls, the width still changes, and shortening it merely compresses the jitter into a faster twitch."
+  },
+  "further": [
+    {
+      "label": "MDN · font-variant-numeric",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-numeric"
+    },
+    {
+      "label": "MDN · Window.requestAnimationFrame",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+    }
+  ]
+}

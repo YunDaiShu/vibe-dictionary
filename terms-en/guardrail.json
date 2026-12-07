@@ -1,0 +1,96 @@
+{
+  "slug": "guardrail",
+  "question": "The system prompt already says not to leak phone numbers or promise refunds. Why add a check in code as well?",
+  "definition": "A guardrail is a check outside the model that blocks, redacts or reroutes.",
+  "example": "A user message contains an eleven-digit phone number, so the input guardrail recognises it and swaps in [phone] before the model sees anything, keeping only a hash in the log. The model replies that the refund of 200 is possible, the output guardrail matches the money-plus-promise rule, replaces the reply with the fallback script and flags it for a human. The cost counts too: if the user was describing their own number, redaction leaves the model answering a different question, so every rule needs fallback wording and a sampled false-block rate.",
+  "summary": "A guardrail is one code check outside the model: what it recognises, what it does, what the user sees when it fires, and how often it is wrong. The value is not how strict it reads but that every rule has a fallback and a number.",
+  "prompts": {
+    "vague": "My AI says things it should not. Can I add something that stops it?",
+    "precise": "Goal: write three implementable guardrail rules for this app, each with the stage it sits on. Boundaries: input and output positions only; every block needs fallback wording; no model change and no model swap. Acceptance: for each rule, the trigger condition and the action (block, redact, reroute); the fallback text itself; what the user sees when a rule misfires; one sample log record for a block."
+  },
+  "points": [
+    {
+      "title": "The prompt is soft, the guardrail is hard",
+      "body": "The sentence do not leak phone numbers sits in the same context as everything the user writes afterwards, and later text tends to win, so a rephrasing pushes the instruction aside. A guardrail is not inside the model at all: it is ordinary code, and the model's output has to pass it to reach anyone, so skipping it means no output. These are two different mechanisms rather than two layers of the same safety, since the prompt shapes what the model wants to say and the guardrail decides what a user actually sees."
+    },
+    {
+      "title": "Four parts per rule: trigger, action, fallback, false-block rate",
+      "body": "Most rules are written as two parts, what matches and what gets blocked, and the last two decide the experience. The fallback is the sentence a blocked user reads; without it they get a blank or a server error, worse than the original reply. The false-block rate counts how many legitimate requests a rule wrongly catches, which needs sampling, and regex rules suffer most, since widening a number pattern also mangles order ids. A rule with all four is a rule that can ship."
+    },
+    {
+      "title": "Position decides power, output-only lets it in first",
+      "body": "The same concern behaves differently depending on where it is attached. Handling input saves tokens and recognises injected instructions before they enter the context; handling output catches promises and invented facts, but the bad content has already sat in the context for a round; a check before tool calls stops irreversible actions like deleting rows or sending money, which is a separate line from content safety. The usual shape attaches all three, with the expensive side carrying only the rules it must, so the regexes do not turn into a wall."
+    }
+  ],
+  "flow": {
+    "title": "Where a rule sits decides what it can stop",
+    "steps": [
+      {
+        "label": "Input passes first",
+        "caption": "Numbers get redacted here; injected instructions get caught."
+      },
+      {
+        "label": "The model generates as usual",
+        "caption": "It is unchanged and does not know it is being checked."
+      },
+      {
+        "label": "Output is checked again",
+        "caption": "Promises, amounts and key formats get replaced on match."
+      },
+      {
+        "label": "A fallback must exist",
+        "caption": "Something has to be said; never a blank page or an error."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four gates one conversation passes",
+      "panelTitle": "Guardrail log",
+      "stages": [
+        {
+          "label": "Input",
+          "detail": "redact + detect"
+        },
+        {
+          "label": "Model",
+          "detail": "generates"
+        },
+        {
+          "label": "Output",
+          "detail": "promises, format"
+        },
+        {
+          "label": "Fallback",
+          "detail": "reply or handoff"
+        }
+      ],
+      "log": [
+        "input matched the phone rule: 138**** became [phone], only a hash stored",
+        "the model offered a 200 refund, matching the refund-promise rule",
+        "rerouted to the fallback script and flagged for a human",
+        "one log line per block: rule name, position, action"
+      ],
+      "result": "Blocked, and the user still received a sentence instead of a blank"
+    }
+  },
+  "quiz": {
+    "question": "Why does putting do not leak phone numbers in the system prompt not count as having a guardrail?",
+    "options": [
+      "because the system prompt gets truncated to about a thousand characters",
+      "because the model re-reads the prompt every time, which is slow",
+      "because the prompt and the user input share one context, so later text can override it, while a guardrail runs outside the model every time"
+    ],
+    "answer": 2,
+    "explain": "The model sees one block of text with instructions and user input mixed together, and nothing forces it to obey the earlier sentence, so a paraphrase walks around the constraint. A guardrail does not join that conversation, it is code that runs every time, and whatever the model says still has to pass it. \"because the system prompt gets truncated to about a thousand characters\" fails because length limits are a context-capacity matter, not the reason an instruction is weak. \"because the model re-reads the prompt every time, which is slow\" fails because re-reading is a normal part of inference cost and has nothing to do with being bypassed."
+  },
+  "further": [
+    {
+      "label": "OWASP · top 10 risks for large language model applications",
+      "url": "https://owasp.org/www-project-top-10-for-large-language-model-applications/"
+    },
+    {
+      "label": "Azure OpenAI · system messages versus content filtering",
+      "url": "https://learn.microsoft.com/en-us/azure/ai-services/openai/concepts/system-message"
+    }
+  ]
+}

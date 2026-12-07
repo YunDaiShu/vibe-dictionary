@@ -1,0 +1,101 @@
+{
+  "slug": "scrollbar",
+  "question": "Whenever a modal opens the scrollbar shows up and the whole page jumps sideways. Can that be fixed?",
+  "definition": "The track and thumb that appears once content overflows a container.",
+  "example": "In a 1440-pixel window reading a long entry: on Windows a classic scrollbar physically takes 15 pixels, so switching to a short page makes it vanish and the text block shifts 15 pixels to the right, moving the very line you were reading. One line of CSS, scrollbar-gutter: stable, keeps the track reserved from the moment the page opens, and the layout stops moving. macOS overlay scrollbars take no space at all, which is why this is invisible on a Mac and only surfaces on the day someone changes machines.",
+  "summary": "A scrollbar only means anything after content overflows. Two decisions are all you really make: whether it takes up space, which decides whether the layout jumps, and whether you dare hide it, which decides whether people can find the rest of the content.",
+  "prompts": {
+    "vague": "Other sites have thin, pale scrollbars and mine is this fat black default bar. How do I restyle it?",
+    "precise": "Goal: make the scrollbar thinner and quieter, and remove the horizontal jump when it appears or disappears. Boundaries: CSS only; no JavaScript fake scrollbar; no other spacing changes; no hiding the scrollbar entirely. Acceptance: the content edge stays put when switching between long and short pages, with a note on whether you reserved the track or went overlay; checked under both classic Windows and overlay macOS scrollbars; a statement of how keyboard and screen reader users still discover that more content exists if you hide it."
+  },
+  "points": [
+    {
+      "title": "The jump comes from space, not from the bar",
+      "body": "Classic scrollbars take space: Chrome, Edge and Firefox on Windows all reserve 15 to 17 pixels, while the default macOS overlay floats above the content and reserves nothing. So the same CSS looks perfect on a Mac and wobbles on every modal in Windows. There are only two ways out: reserve the gutter with scrollbar-gutter: stable, or switch to overlay. Do not reach for overflow: overlay, that value is deprecated and only some engines still honour it. The crude test: shrink the window until the body is just under one screen and pull it back and forth."
+    },
+    {
+      "title": "Style is yours, discoverability is not",
+      "body": "The standard surface is small: scrollbar-width: auto or thin plus scrollbar-color, honoured by Firefox and by nothing older. The ::-webkit-scrollbar pseudo-elements belong to Chromium and Safari, can set width and colour, and Firefox ignores them completely, so cross-browser work means writing both and half-written is the normal state. Thin and pale is fine; hiding the whole bar is not, because desktop users then cannot see there is more below and keyboard users do not know where Tab will take them. If you must hide it, ship an exit: a fade mask, an explicit scroll hint, and a guarantee that the keyboard still scrolls."
+    },
+    {
+      "title": "Style the container, not the page",
+      "body": "The bars worth tuning belong to small scrollers: a sticky table of contents, a code block, a wide table, a chat log. The page bar is better left to the system, because the user's desktop settings already carry scrollbar width, contrast mode and always-show-scrollbars, and locking it kills all of them at once. Keep the rules on .toc, pre and .table-wrap, and never touch body or html. The test: toggle the system auto-hide setting and watch the page follow it while your containers do not."
+    }
+  ],
+  "flow": {
+    "title": "The scrollbar is a result, not a cause",
+    "steps": [
+      {
+        "label": "Content overflows first",
+        "caption": "Taller than the container, and only then is scrolling a thing."
+      },
+      {
+        "label": "The container allows scrolling",
+        "caption": "overflow says yes, so the bar has somewhere to live."
+      },
+      {
+        "label": "The bar takes a slice",
+        "caption": "The classic 15 pixels come out of the content width."
+      },
+      {
+        "label": "Pin the position down",
+        "caption": "Reserve the gutter or go overlay, pick one."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Same page, two gutter strategies",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Default: the bar eats the content",
+          "style": {
+            "width": "86%"
+          },
+          "value": "content 86%",
+          "note": "When a long page shows its bar, the text narrows by 15 pixels"
+        },
+        {
+          "label": "scrollbar-gutter: stable",
+          "style": {
+            "width": "100%"
+          },
+          "value": "content 100%",
+          "note": "The track stays reserved, so the bar coming and going changes nothing"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "tips": [
+        "Confirm the content overflows before blaming overflow",
+        "overflow only permits scrolling, it has nothing to say about looks",
+        "Classic bars subtract from the content width, overlay bars do not",
+        "The price of a stable gutter is an empty strip on short pages"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The body jumps sideways when you move from a long page to a short one. What is the first thing to do?",
+    "options": [
+      "Hide the scrollbar completely and stop looking at it",
+      "Reserve the gutter on the scroller so the bar no longer takes space",
+      "Add overflow: hidden to body and lock scrolling out"
+    ],
+    "answer": 1,
+    "explain": "There is exactly one cause: the bar takes width when it appears and gives it back when it leaves, so step one is to hold that space still, which is what scrollbar-gutter: stable does. The other two fail for different reasons. \"Hide the scrollbar completely and stop looking at it\" only buries the symptom: desktop users can no longer tell there is more below, and keyboard and screen reader users lose the same information. \"Add overflow: hidden to body and lock scrolling out\" removes the ability to scroll a long page at all, so the second half of the article becomes unreachable, which is far worse than a jump."
+  },
+  "further": [
+    {
+      "label": "W3C · CSS Overflow 3",
+      "url": "https://www.w3.org/TR/css-overflow-3/"
+    },
+    {
+      "label": "MDN · scrollbar-gutter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scrollbar-gutter"
+    }
+  ]
+}

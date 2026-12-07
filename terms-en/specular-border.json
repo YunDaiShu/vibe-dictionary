@@ -1,0 +1,97 @@
+{
+  "slug": "specular-border",
+  "question": "That grey 1px border on dark cards looks stiff. How do I get an edge that catches light on top and fades darker downward?",
+  "definition": "A directional 1px gradient stroke that mimics a single overhead light.",
+  "example": "A row of feature cards in a dark workspace: the top edge is 1px of rgba(255,255,255,0.16), fading to fully transparent by 40% down each side, with the bottom edge switched to rgba(0,0,0,0.5); the card itself is opaque and the whole screen carries no shadow at all. Twelve cards in a grid all take light from the same direction, so a squint shows the bright edges joining into one line, as if one lamp hung overhead.",
+  "summary": "A specular border explains material inside 1px: where the light comes from, which edge is lit, which edge sinks. What it replaces is the heavy shadow, not the border.",
+  "prompts": {
+    "vague": "All the dark-mode cards here have plain grey borders and look like a spreadsheet. Can they feel more like metal?",
+    "precise": "Goal: replace the flat 1px grey border on dark cards with a directional gradient stroke that is lit on top and recedes at the bottom. Boundaries: border and one subtle inner highlight only; no layout changes, no glow, no animation; one light direction for the entire site, top-down. Acceptance: the gradient stops and opacities stated; rounded cards still rounded, with a reason for not using border-image; dark and light mode screenshots proving the lit edge does not eat body text contrast."
+  },
+  "points": [
+    {
+      "title": "One light source, everywhere",
+      "body": "The lit edge must always land on the same side, top-down by default: cards, dialogs, buttons and menus all agree. The moment one card is lit on top and another on the left, a reader parses two different lamps, and the finish collapses into collage. The test: squint at the whole screen and the bright edges should join into one line running the same way. If one card fights its neighbour, that card is copying another lighting rig."
+    },
+    {
+      "title": "border-image eats your corner radius",
+      "body": "border-image is the only standard way to paint a gradient stroke with one property, and the price is that it does not coexist with border-radius: the rounded corner becomes square, and it looks like a forgotten radius rather than a choice. For rounded cards use a pseudo element instead, ::before with the gradient, inset 0 and 1px of padding to hold the stroke width, with the inner surface covering the middle. If you only need a top catchlight, inset 0 1px 0 over an ordinary border is enough. The test: set the radius to 0 and if the border suddenly looks better, you are on border-image."
+    },
+    {
+      "title": "The finish comes from restraint, not brightness",
+      "body": "The practical ceiling for the highlight is about 0.18 opacity; past that the machined chamfer becomes a neon tube. Do not add blur and do not pair it with drop-shadow: glow is a different language, it talks about energy, while a 1px lit edge talks about material, and mixing them kills both readings. By the same logic the dark bottom line does not need weight, 0.4 to 0.5 is enough to lift the card off the background. The test: drop screen brightness to half and the lit edge should still be a fine line rather than a halo."
+    }
+  ],
+  "flow": {
+    "title": "How one edge becomes one lamp",
+    "steps": [
+      {
+        "label": "Put the light on top",
+        "caption": "An edge gets exactly one light direction, the same one sitewide."
+      },
+      {
+        "label": "Draw the two materials apart",
+        "caption": "Bright on top and upper-left, dark at the bottom, a ramp between."
+      },
+      {
+        "label": "Land it as a 1px gradient",
+        "caption": "Fade out by 40%, never light the whole ring."
+      },
+      {
+        "label": "Add the inner catchlight",
+        "caption": "inset 0 1px 0 pushes the lit face one step further."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "Three declarations, only one draws the stroke",
+      "rules": [
+        {
+          "selector": ".card",
+          "prop": "border",
+          "value": "1px solid #2A2C31",
+          "winner": false
+        },
+        {
+          "selector": ".card",
+          "prop": "border-color",
+          "value": "transparent",
+          "winner": false
+        },
+        {
+          "selector": ".card::before",
+          "prop": "background",
+          "value": "linear-gradient(180deg, #ffffff29, transparent 40%, #00000080)",
+          "winner": true
+        }
+      ],
+      "result": "The stroke is the pseudo element gradient, 1px comes from padding, radius survives",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After switching to a gradient stroke the card corners turned square. What is the likely cause?",
+    "options": [
+      "The gradient was painted with border-image, which cannot hold a radius",
+      "The radius sits on a child element and got clipped by the parent",
+      "Dark mode needs a larger radius before it is visible"
+    ],
+    "answer": 0,
+    "explain": "A gradient stroke has exactly two routes and only the border-image one is incompatible with a radius, so a pretty gradient with square corners is nearly always border-image. \"The radius sits on a child element and got clipped by the parent\" cannot explain it: real clipping shaves the corners while the stroke still follows the parent curve, and here the stroke itself turned into a right angle. \"Dark mode needs a larger radius before it is visible\" mistakes perception for implementation: a radius is less obvious on dark surfaces, but it never disappears, and a disappeared radius has been clipped."
+  },
+  "further": [
+    {
+      "label": "MDN · box-shadow, including inset",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-shadow"
+    },
+    {
+      "label": "MDN · linear-gradient",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/linear-gradient"
+    }
+  ]
+}

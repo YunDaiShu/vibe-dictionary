@@ -1,0 +1,97 @@
+{
+  "slug": "load-balancer",
+  "question": "The site runs on two servers now. How does a request know which one to hit, and what happens when one dies?",
+  "definition": "A single entry point in front of several instances that routes traffic to healthy ones.",
+  "example": "Three application instances sit behind one domain: one instance fails /healthz three times in a row and the load balancer drops it from the pool while the other two keep serving. What the user sees is still one domain, and that request did not fail either, because it was retried onto an instance that was still alive.",
+  "summary": "A load balancer turns one machine into a pool: distribution handles pressure, health checks handle failure, and externalized sessions handle the part neither of those can.",
+  "prompts": {
+    "vague": "We added a second server to share the load, but every request still seems to land on the old one. What is going on?",
+    "precise": "Goal: put one entry point in front of multiple instances, distribute requests to healthy nodes, and drop a failing node automatically. Boundaries: entry configuration and health checks only; no business logic changes; settle where sessions live before talking about scaling. Acceptance: the distribution rule plus the health check path, interval and failure threshold stated; a demonstration that stopping one instance moves traffic with no user-facing error; where session state lives, and why single-machine memory is not an option."
+  },
+  "points": [
+    {
+      "title": "Sessions cannot live on one machine",
+      "body": "Once an entry point exists, a user's next request lands on another instance more often than not, so anything held in local memory like a login session, a cart or a captcha vanishes at random and shows up as logging in one second and dropping out the next. The fix is to externalize state into shared storage or move to stateless tokens. Pinning one IP to one machine looks easier but only welds the problem to that machine: when it restarts, all those sessions are still lost together."
+    },
+    {
+      "title": "Check dependencies, not the process",
+      "body": "The commonest mistake is a health endpoint that only returns 200: the process is alive, the database is unreachable and the queue is jammed, yet it still tells the entry point it is fine, so requests keep flowing into a machine that can no longer work. The check should actually probe key dependencies, get removed after a run of failures, and come back gradually by weight. Restoring full weight at once crushes the instance that just recovered."
+    },
+    {
+      "title": "The rule decides what failure looks like",
+      "body": "Round robin is even but ignores how busy instances are; least connections suits slow requests and long-lived connections; consistent hashing pins a key to one instance, at the cost of moving some requests whenever nodes are added or removed, which makes cache hit rates wobble. Separate layer 4 from layer 7 as well: the first only sees addresses and ports, the second can route on path and headers and is what makes per-endpoint retry possible. One more thing gets forgotten: the entry point itself fails, so production normally runs two or more of them behind a shared address."
+    }
+  ],
+  "flow": {
+    "title": "Four stops for one request",
+    "steps": [
+      {
+        "label": "The request hits the entry",
+        "caption": "Users know one domain, not how many machines sit behind it."
+      },
+      {
+        "label": "The entry checks health",
+        "caption": "Only instances that can still work stay in the pool."
+      },
+      {
+        "label": "A rule picks one",
+        "caption": "Round robin, least connections, consistent hashing, each trades off."
+      },
+      {
+        "label": "Retry elsewhere on failure",
+        "caption": "Only safe when the call is idempotent, writes included."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "What happens when one instance is removed",
+      "panelTitle": "Entry point log",
+      "stages": [
+        {
+          "label": "Terminate",
+          "detail": "domain and certificate"
+        },
+        {
+          "label": "Health check",
+          "detail": "every 5 seconds"
+        },
+        {
+          "label": "Distribute",
+          "detail": "round robin over three"
+        },
+        {
+          "label": "Evict",
+          "detail": "3 failures in a row"
+        }
+      ],
+      "log": [
+        "app-2 /healthz attempt 1 timed out",
+        "app-2 /healthz attempt 2 returned 500",
+        "app-2 /healthz attempt 3 timed out, threshold reached",
+        "app-2 removed, app-1 and app-3 remain",
+        "next request to app-1, 200 OK"
+      ],
+      "result": "2 of 3 instances in the pool, zero failed requests on the user side"
+    }
+  },
+  "quiz": {
+    "question": "After adding two instances and a load balancer, users report logging in and dropping out. Most likely cause?",
+    "options": [
+      "The health check interval is too short, so instances keep getting evicted",
+      "The load balancer has no HTTPS, so sessions got downgraded away",
+      "Session state only exists in each instance's own memory"
+    ],
+    "answer": 2,
+    "explain": "Whichever instance takes the request is the only one where that user's login means anything, so state living in one machine's memory reads as logged out the moment traffic lands elsewhere. \"The health check interval is too short, so instances keep getting evicted\" does cause intermittent unavailability, but the signature is failed or timed-out requests rather than a login flipping back to signed out, and eviction concentrates traffic on the rest, which shows up as slowness. \"The load balancer has no HTTPS, so sessions got downgraded away\" mixes encryption with state: missing HTTPS affects transport safety and the Secure attribute on some cookies, and it cannot make one instance spontaneously read another's session."
+  },
+  "further": [
+    {
+      "label": "nginx · HTTP load balancing",
+      "url": "https://nginx.org/en/docs/http/load_balancing.html"
+    },
+    {
+      "label": "Kubernetes · Service and service discovery",
+      "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+    }
+  ]
+}

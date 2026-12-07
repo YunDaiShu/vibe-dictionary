@@ -1,0 +1,117 @@
+{
+  "slug": "conversion-funnel",
+  "question": "From a visit to a finished sign-up, people drop away step by step. Is there a way to see where the main leak is?",
+  "definition": "A conversion funnel counts people and conversion rates per step to locate where users drop off.",
+  "example": "One week of data: 1,000 visits, 620 taps on start sign-up, 310 submit details, 280 finish. The step rates are 62, 50 and 90 percent, and the weakest cell is submit details, which asks for nine fields; the last step is the strongest, so the problem is not after submitting. The same data changes shape with the definitions: counting start sign-up as a page view instead of a button tap moves 620 to 780, and widening the window from 7 to 30 days adds dozens of completions. So state three things with the numbers: how each step is defined, which people count, over what period.",
+  "summary": "Define the path as measurable cells, fix the definitions, compute people and rates per step, then recompute under another window. The weakest cell is where to work, and the numbers mean nothing without the event definitions and the time window.",
+  "prompts": {
+    "vague": "Line up visits, start sign-up, details submitted and finished sign-ups as a funnel, and see where people drop away.",
+    "precise": "Goal: compute the four-step funnel from visit to finished sign-up and name the step to fix first. Boundaries: one entry point, one 7-day window, one set of users; no changes to the event tracking and no new metrics. Acceptance: the event definition and counting rule for every step are written down; each step has a count and a rate; recompute with a 30-day window and confirm the conclusion still holds."
+  },
+  "points": [
+    {
+      "title": "Read the rate before the volume",
+      "body": "Volume shows size, rate shows quality, and a rate compares across weeks and across entry points: last week a thousand in and three hundred on, this week two thousand in and five hundred on. Volume doubled while the rate fell from thirty to twenty-five percent, so the bad news hides inside the good news. Report both side by side; a report with only counts treats growth as a conclusion. Very early products distort rates because the sample is small, so look at both, but read the rate first."
+    },
+    {
+      "title": "Without definitions a funnel is only a shape",
+      "body": "One funnel can yield three different numbers: does the first step count an exposure or a click, new and returning users together or new only, calendar days or event time. Swap any one of those and the weakest cell moves somewhere else. So a funnel on a dashboard travels with a line of text stating the event definitions, the population and the window. Without that line, half an hour into the review the discussion becomes my number does not match yours."
+    },
+    {
+      "title": "It is not the funnel model, and not a flow diagram",
+      "body": "A funnel is a general analysis model and can have any goal, browsing to saving for example; a conversion funnel specifically ends in a business conversion event such as a finished sign-up, an order or a payment, so every step has to earn that ending. Nor is it a user flow diagram: the diagram is the designed path, the funnel is the measured path after launch. Mixing the two produces the familiar argument about a three-step diagram and four-step data."
+    }
+  ],
+  "flow": {
+    "title": "Four steps to a funnel you can act on",
+    "steps": [
+      {
+        "label": "Turn the path into four cells",
+        "caption": "Every cell has to be an event you can track and count."
+      },
+      {
+        "label": "Fix who counts and for how long",
+        "caption": "One population, one seven-day window, decided first."
+      },
+      {
+        "label": "Compute counts and step rates",
+        "caption": "62, 50, 90 percent: the weakest cell is the problem."
+      },
+      {
+        "label": "Recompute under another window",
+        "caption": "If the conclusion flips, the definitions were never written."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Bar length is how many people remain at each step",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Visits 1,000",
+          "style": {
+            "width": "100%"
+          },
+          "value": "100%",
+          "note": "entry baseline"
+        },
+        {
+          "label": "Start sign-up 620",
+          "style": {
+            "width": "62%"
+          },
+          "value": "62%",
+          "note": "first cell"
+        },
+        {
+          "label": "Details 310",
+          "style": {
+            "width": "31%"
+          },
+          "value": "50%",
+          "note": "weakest cell"
+        },
+        {
+          "label": "Finished 280",
+          "style": {
+            "width": "28%"
+          },
+          "value": "90%",
+          "note": "strongest cell"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "tips": [
+        "Count the entry event once, not every reload",
+        "A tap on start sign-up counts, a page view needs its own definition",
+        "Nine fields is long, this is the cell to work on",
+        "The last cell is the strongest, so the block sits before it"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The same funnel with a 30-day window instead of 7 shows clearly more completions. What does that mean?",
+    "options": [
+      "The data was corrected, 30 days is the real answer",
+      "The funnel model does not fit this case",
+      "The definitions changed, so the two numbers are not the same measurement"
+    ],
+    "answer": 2,
+    "explain": "The window is part of the definition, so widening it pulls in people who finished a few days later; the number grew because the question changed, not because the product improved, and the two cannot be compared directly. \"The data was corrected, 30 days is the real answer\" fails because it assumes one window is right: the two answer different questions, one about finishing within a week, one within a month. \"The funnel model does not fit this case\" fails because changing a window only changes the counted range while the model still applies."
+  },
+  "further": [
+    {
+      "label": "PostHog · Funnel analysis",
+      "url": "https://posthog.com/docs/product-analytics/funnels"
+    },
+    {
+      "label": "Amplitude · Build a funnel analysis chart",
+      "url": "https://amplitude.com/docs/analytics/charts/funnel-analysis"
+    }
+  ]
+}

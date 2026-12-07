@@ -1,0 +1,174 @@
+{
+  "slug": "http-status-code",
+  "zh": "HTTP 状态码",
+  "en": "HTTP Status Code",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "Status Code",
+    "响应状态",
+    "状态行"
+  ],
+  "aliasNotes": {
+    "Status Code": "英文稿里的叫法，Network 面板那一列的表头就是它",
+    "响应状态": "口语说法，指这条响应给出的结果类别",
+    "状态行": "指整行，含版本号、三位数字与原因短语"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "页面打开是一片 404，是链接写错了，还是这次部署没生效？",
+  "definition": "HTTP 状态码是响应里那行三位数字，指向下一站该查哪一层。",
+  "example": "打开 /docs/getting-started 得到一个 404：Network 里那条主文档请求的状态行写着 404，响应体是应用自己的 404 页 HTML，说明路由通了、只是这条 slug 没数据。换一条路径再试，状态行还是 404，但响应体是 nginx 那行纯文本 404，那就是静态产物里根本没有这个文件，该去查构建与上传。同样是三位数，下一步完全不同。",
+  "prerequisites": [
+    "http",
+    "deploy"
+  ],
+  "prompts": {
+    "vague": "线上有个页面打不开，我这边看就是一堆报错，到底是前端的问题还是部署的问题？",
+    "precise": "目标：用响应里的状态码定位这次失败停在哪一层，并给出下一步该查什么。边界：只做只读排查，只用 Network 面板与 curl；不改业务代码；不动服务器配置。验收：报出这条请求的方法、完整地址、状态行与响应体开头；说明这个码是哪一层给的（浏览器、网关还是应用）；给出下一位该看日志还是改前端。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "同一个数字，三种人给的",
+    "steps": [
+      {
+        "label": "浏览器发出请求",
+        "caption": "地址、方法，可能还带着一份缓存",
+        "target": "发出",
+        "highlight": [
+          "request"
+        ]
+      },
+      {
+        "label": "网关先答一部分",
+        "caption": "502、504，以及 CDN 自己回的 403，都在这一层",
+        "target": "边缘",
+        "highlight": [
+          "edge"
+        ]
+      },
+      {
+        "label": "应用再答一部分",
+        "caption": "4xx 是这次请求不成立，5xx 是服务端没兜住",
+        "target": "应用",
+        "highlight": [
+          "app"
+        ]
+      },
+      {
+        "label": "页面按码分支",
+        "caption": "页面文案可以胡写，状态行不会",
+        "target": "呈现",
+        "highlight": [
+          "render"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "这条 404 到底是谁回的",
+      "columns": [
+        {
+          "title": "浏览器",
+          "note": "先看有没有缓存命中",
+          "items": [
+            {
+              "text": "请求主文档 /docs/x",
+              "step": 1
+            },
+            {
+              "text": "disk cache 未命中",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "网关 / CDN",
+          "note": "它回的码往往不是应用的",
+          "items": [
+            {
+              "text": "按路径转发到静态产物",
+              "step": 2
+            },
+            {
+              "text": "找不到文件，自己回一个 404",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "应用",
+          "note": "路由通了才轮到它",
+          "items": [
+            {
+              "text": "命中 /docs/:slug 路由",
+              "step": 3
+            },
+            {
+              "text": "slug 不存在，回 404 加自己的页",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "五族，五条路",
+      "body": "1xx 日常基本见不到；2xx 是成功，含 204 没有内容与 206 只给一段；3xx 是还要再来一次，301 与 302 换地址，304 表达的是用你手里的缓存，它不是错误；4xx 是这次请求本身不成立；5xx 是服务端没兜住。看到哪一族，下一站就定了一半：4xx 先去查地址、路由、参数与鉴权，5xx 直接看服务端日志与依赖。304 与 204 在面板里看着没有内容，这很正常，别当成失败。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "2xx 成功",
+          "3xx 再请求",
+          "4xx 请求不成立",
+          "5xx 服务端没兜住"
+        ]
+      }
+    },
+    {
+      "title": "码可能是路上某个中间层回的",
+      "body": "502 与 504 几乎总是代理或网关回的：后面那台没应答，或者应答超时，不是应用逻辑算错了。CDN 也会自己回码，防盗链或地区限制是 403，回源失败是 502；Serverless 平台还会把函数启动失败包装成 500。判断是谁答的最快办法是看响应头：server、x-cache、x-served-by 这些字段会暴露中间层，再看响应体是不是应用自己的 JSON 或 HTML 结构。两者对不上，说明答话的不是你写的服务。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "server",
+          "x-cache",
+          "x-served-by",
+          "响应体结构"
+        ]
+      }
+    },
+    {
+      "title": "单页应用会把 404 吞掉",
+      "body": "SPA 常把未知路径一律回 index.html 加 200，于是页面不存在只体现在前端渲染出来的文案里：Network 面板永远 200，搜索引擎也认为这条地址有效。这类软 404 是排错时最大的坑，它让状态码这条线索整个失效。判据：curl 一条肯定不存在的路径，只看状态行，回 200 说明这个站把 404 吞了，之后只能靠页面里的 noindex 与前端文案判断；回真 404 才谈得上用码定位。",
+      "demo": {
+        "kind": "code",
+        "text": "curl -sI https://example.com/definitely-not-here | head -1"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "页面打不开，Network 里主文档那条请求是 502，先查哪里？",
+    "options": [
+      "网关或代理的日志：后端有没有应答、有没有超时",
+      "前端组件里的错误边界有没有接住这个异常",
+      "浏览器缓存里是不是存着旧版本的页面"
+    ],
+    "answer": 0,
+    "explain": "502 是网关给的，含义是它转发了、但后面那台没给出有效应答，所以下一站只能是网关与它身后那台，而不是浏览器里的代码。「前端组件里的错误边界有没有接住这个异常」把服务端故障当成了渲染问题：错误边界只能接住已经拿到的响应在渲染时抛的错，这次连响应体都没有。「浏览器缓存里是不是存着旧版本的页面」也解释不了，命中缓存时面板里显示的是 memory cache 或 disk cache，根本不会出现 502 这一行。"
+  },
+  "further": [
+    {
+      "label": "IANA · HTTP 状态码注册表",
+      "url": "https://www.iana.org/assignments/http-status-codes/http-status-codes.xhtml"
+    },
+    {
+      "label": "MDN · HTTP 响应状态码",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Status"
+    }
+  ],
+  "summary": "状态码是排错时最先看的一行字：它只说明这次结果属于哪一族，指个方向。要定责任，还得看这一行是谁回的、后面跟着什么。"
+}

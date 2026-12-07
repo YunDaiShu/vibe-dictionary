@@ -1,0 +1,95 @@
+{
+  "slug": "react",
+  "question": "Everyone says to use React for websites. What is it actually better at than writing the page directly?",
+  "definition": "React describes interfaces as components, and repaints them when data changes.",
+  "example": "On a cart page the item count appears three times: the header badge, the sidebar list and the checkout button. One tap on Add to cart grows the same array from two items to three, and all three update together. Hand-written DOM means finding all three nodes in the click handler and changing each, then remembering the fourth place added next month, so missing one leaves the badge reading three while the button says two. React takes that job: you describe what the count looks like and it repaints. It does not decide where the data lives, because surviving a refresh depends on the backend and the storage.",
+  "summary": "React is a rendering model where the interface is a function of data: change the state and the affected screen repaints. It buys component reuse and an ecosystem, but it owns neither routing nor persistence, and it is not automatically faster.",
+  "prompts": {
+    "vague": "Everyone says to use React for websites. Do I have to learn it, or am I falling behind if I do not?",
+    "precise": "Goal: decide whether this page should use React, and write the reason as checkable lines. Boundaries: a technology decision only, no product code; assume the backend stays; no new framework. Acceptance: count the interaction points and the data they share; give the cost of each option; state what React will not handle, such as storage, permissions and first-load size."
+  },
+  "points": [
+    {
+      "title": "It offers a rendering model, not a website",
+      "body": "React does two things: describe an interface as a tree of components, and repaint when state changes. Routing, data fetching, bundling and server rendering are all outside it, each needing a library of its own. So the phrase use React for the site hides most of the actual work in assembling the surroundings. Routing plus a rendering choice out of the box is the Next.js layer; the smallest possible static page is plain HTML with a little script, which loads faster. The test is whether the page has state that several places share and that changes repeatedly. Without that, React is pure cost."
+    },
+    {
+      "title": "People choose it for components and ecosystem, not speed",
+      "body": "The same page built in React is usually not faster than hand-written DOM: there is a runtime layer and one more script on the first load. What you buy is three things. Components split and reuse, third-party libraries cover tables and date pickers so you rarely write them, and strange errors are already answered somewhere. All three matter more as the team grows. The reverse holds too: a one-person static CV or a landing page with two interactions installs React and invents work."
+    },
+    {
+      "title": "Repainting is not saving",
+      "body": "State lives in memory, so a refresh returns it to the initial value and another device starts from scratch. A badge going from two to three proves rendering works, not that anything was remembered: either an endpoint wrote it to the database, or it sits in local storage and is lost when the device changes. This boundary is easiest to skip in a demo, where the presenter taps, sees the number move and calls the feature done, and the user comes back the next day to an empty cart. Acceptance says the count survives a refresh, not that it changes on click."
+    }
+  ],
+  "flow": {
+    "title": "How one tap becomes three updates",
+    "steps": [
+      {
+        "label": "Keep one copy of the data",
+        "caption": "The cart array is the only source; three places read it."
+      },
+      {
+        "label": "The tap changes that copy",
+        "caption": "The handler does one thing: append an item."
+      },
+      {
+        "label": "Components run again",
+        "caption": "They read the new array and describe a new interface."
+      },
+      {
+        "label": "The screen follows",
+        "caption": "Badge, list and button change together, once."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From one array to three places on screen",
+      "panelTitle": "Render log",
+      "stages": [
+        {
+          "label": "State",
+          "detail": "items: 2"
+        },
+        {
+          "label": "Handler",
+          "detail": "append one"
+        },
+        {
+          "label": "Recompute",
+          "detail": "3 items"
+        },
+        {
+          "label": "Repaint",
+          "detail": "three places"
+        }
+      ],
+      "log": [
+        "Add to cart tapped: items goes from 2 to 3",
+        "Badge reads 3, sidebar appends a row, button says 3 items",
+        "Three views of one array change together, none edited by hand"
+      ],
+      "result": "After a refresh the count is back to 2: that state only lived in memory"
+    }
+  },
+  "quiz": {
+    "question": "A colleague says this page has so many interactions it must use React. What is weakest about that argument?",
+    "options": [
+      "the many interactions may be a few independent ones, each cheaper as its own script",
+      "React is out of date and something else should be used now",
+      "React does not support mobile browsers"
+    ],
+    "answer": 0,
+    "explain": "What decides React is not the number of interactions but whether they share one piece of state and must stay in sync across several places. Five unrelated small interactions are smaller and faster as hand-written scripts. \"React is out of date and something else should be used now\" fails on two counts: the claim is not true of the ecosystem, and fashion is not a sizing argument. \"React does not support mobile browsers\" fails because React emits ordinary web pages that run in mobile browsers fine, and the real mobile concerns are first-load size and slow devices rather than support."
+  },
+  "further": [
+    {
+      "label": "React docs · start with components and state",
+      "url": "https://react.dev/learn"
+    },
+    {
+      "label": "React docs · thinking in React",
+      "url": "https://react.dev/learn/thinking-in-react"
+    }
+  ]
+}

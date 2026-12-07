@@ -1,0 +1,109 @@
+{
+  "slug": "damped-drawer",
+  "question": "Can this bottom drawer follow my finger as I drag it, resist like a rubber band when I pull past the top, and spring back or dismiss on release?",
+  "definition": "A damped drawer tracks the pointer, damps any overshoot, and settles or dismisses based on release velocity.",
+  "example": "A filter sheet rises from the bottom of a phone screen. A finger drags it down 120px and the panel moves 120px with no perceptible lag. Past the dismissal boundary it keeps going but ever more slowly, another 120px of finger travel buying only 40px of panel, then 91px in total, and it stops feeling like it will keep sliding forever. Flick it downward and it dismisses even from a short distance; drag it slowly past the halfway mark and it also dismisses; drag it slowly for only 90px and it springs back. Nothing but transform: translate3d() is touched, so the list inside never re-lays-out.",
+  "summary": "The feel comes from three things: 1:1 tracking in the closing direction, resistance that grows with overshoot, and a release check that reads both distance and velocity. Everything moves through transform, and the inner scroller keeps its own scroll first.",
+  "prompts": {
+    "vague": "That panel that slides up from the bottom, can I just drag it down with my finger and have it feel a bit springy?",
+    "precise": "Goal: wire drag-to-track into a bottom drawer, apply non-linear resistance past the boundary, and decide dismiss versus spring-back from both distance and velocity. Boundaries: animate transform: translate3d() only, never height or top; no pinch or multi-touch; the gesture is only taken over once the inner scroller is already at the top. Acceptance: finger travel and panel travel stay 1:1 with no perceptible lag; overshoot movement decreases with distance and never hard-stops; a fast flick dismisses even below the distance threshold; a slow drag past the threshold dismisses; under reduced motion the drawer fades out without tracking."
+  },
+  "points": [
+    {
+      "title": "Damping must grow, not be a flat discount",
+      "body": "Multiplying every overshoot pixel by 0.7 feels like tracking is broken, because it treats each pixel identically and the finger never learns there is an edge. Rubber banding means resistance grows with distance: the further out you pull, the less panel movement the same finger travel buys, approaching zero. Map the overshoot through a function with a ceiling, an exponential or a rational falloff, so the panel can only travel one more fixed stretch before it stops."
+    },
+    {
+      "title": "Read distance and velocity together",
+      "body": "Distance alone means a fast flick that stops a hair short of the threshold makes the drawer spring back, and the hand immediately reads that as wrong. Read both the progress ratio and the average velocity over the last 100ms: past halfway, or faster than 500px per second outward, counts as dismiss. Compute velocity from the pointermove timestamps yourself rather than from the last frame's delta, otherwise a slow drag gets mistaken for a flick."
+    },
+    {
+      "title": "Transform only, and hand the scroll over first",
+      "body": "Staying on transform: translate3d() keeps the work on the compositor; animating top or height re-lays-out the list inside on every frame and long lists visibly stutter. The other half is scroll ownership: until the drawer's content is scrolled to the top, vertical drags belong to the list, and the gesture should only be taken over after that. Grab it early and users trying to read further up will close the drawer instead. Under reduced motion, switch to a short fade."
+    }
+  ],
+  "flow": {
+    "title": "Four checks one drag has to pass",
+    "steps": [
+      {
+        "label": "Press and capture",
+        "caption": "Capture the pointer on pointerdown so it is not lost outside the panel."
+      },
+      {
+        "label": "Track 1:1",
+        "caption": "Follow in the closing direction only; overshoot goes to the next step."
+      },
+      {
+        "label": "Damp the overshoot",
+        "caption": "Past the boundary it gets heavier and heavier, signalling the edge."
+      },
+      {
+        "label": "Decide on release",
+        "caption": "Halfway there, or fast enough, both count as dismiss."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "The same 240px drag under three kinds of resistance",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "No damping, 1:1 throughout",
+          "style": {
+            "width": "100%"
+          },
+          "value": "240px of travel",
+          "note": "Tracks well but has no edge, feels like it can slide forever"
+        },
+        {
+          "label": "Linear resistance, 70% per pixel",
+          "style": {
+            "width": "70%"
+          },
+          "value": "168px of travel",
+          "note": "Evenly slower, and any momentum disappears the moment you stop"
+        },
+        {
+          "label": "Rubber band, resistance grows",
+          "style": {
+            "width": "38%"
+          },
+          "value": "91px of travel",
+          "note": "Almost 1:1 first, then clearly heavier"
+        }
+      ],
+      "currentByStep": [
+        0,
+        2,
+        2,
+        1
+      ],
+      "tips": [
+        "Press on the panel and capture the pointer, so every later move belongs to it",
+        "Inside the tracking range the panel moves exactly with the finger",
+        "Past the boundary each pixel buys less, but never zero",
+        "On release check two things: past halfway, and fast enough in the last 100ms"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Why does multiplying every overshoot pixel by 0.7 feel wrong?",
+    "options": [
+      "Because 0.7 is too small and 0.9 would be better",
+      "Because resistance has to grow with distance, and a flat discount leaves the finger unable to feel the edge",
+      "Because past the boundary the panel should lock completely and not move at all"
+    ],
+    "answer": 1,
+    "explain": "A single multiplier means the panel and the finger keep a fixed ratio wherever you pull, so every position feels the same and there is no signal that you have hit the end; something feels like a rubber band only because it gets harder the further you stretch it. Picking \"Because 0.7 is too small and 0.9 would be better\" treats the problem as tuning, when 0.9 merely moves faster and stays just as uniform. Picking \"Because past the boundary the panel should lock completely and not move at all\" goes the opposite way, since a hard stop feels rigid and the resistance only reads if a little damped movement is allowed."
+  },
+  "further": [
+    {
+      "label": "MDN · Pointer events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+    },
+    {
+      "label": "MDN · Element.setPointerCapture()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture"
+    }
+  ]
+}

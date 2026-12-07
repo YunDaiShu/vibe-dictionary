@@ -1,0 +1,161 @@
+{
+  "slug": "dependency",
+  "zh": "依赖",
+  "en": "Dependency",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "deps",
+  "aliases": [
+    "依赖包",
+    "Dependency",
+    "第三方包"
+  ],
+  "aliasNotes": {
+    "依赖包": "把范围收窄到一个个包在说，和「依赖」指的是同一批东西",
+    "Dependency": "英文原词，package.json 里那一节的键名就是它",
+    "第三方包": "强调不是自己写的，但自己发布出去给别人用的包，对别人也算第三方",
+    "npm": "不是别名：npm 是装这些包的工具，依赖是它装进来的内容"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "刚下载的仓库一运行就报找不到模块，是代码坏了吗？",
+  "definition": "依赖是项目声明要用的外部代码包，由包管理器装进本地。",
+  "example": "克隆一个项目，目录里只有 package.json 与 package-lock.json，没有 node_modules。直接 npm start 会立刻停在一句 Cannot find module 'dayjs'，因为清单里声明了它，但本地还没装。跑一次 npm ci，node_modules 按锁文件里的版本重建出来，再启动就好了。反过来，如果装完仍然报同一个错，要看的就变成包名拼错、导入了不在依赖里的包，或者那个包只在自己的目录里能被找到。",
+  "prerequisites": [
+    "npm"
+  ],
+  "prompts": {
+    "vague": "别人给我一个项目压缩包，解压完一跑就报错，是不是他代码写坏了？",
+    "precise": "目标：判断这次启动失败是缺依赖、版本不对还是代码本身写错，并把项目跑起来。边界：只装依赖与排查导入路径，不改业务代码、不升级主版本、不动锁文件里的版本。验收：给出清单与锁文件里该包的版本、本地实际装的版本；说明 node_modules 有没有被提交进仓库；指出修复动作属于重装依赖、对齐版本还是改导入路径。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一个外部包进到项目里的四步",
+    "steps": [
+      {
+        "label": "先在清单里声明",
+        "caption": "写下一个包名与一个允许的版本范围",
+        "target": "声明",
+        "highlight": [
+          "manifest"
+        ]
+      },
+      {
+        "label": "由锁文件定版",
+        "caption": "范围只是上限，真正装哪个版本由锁文件说了算",
+        "target": "定版",
+        "highlight": [
+          "lock"
+        ]
+      },
+      {
+        "label": "装进本地目录",
+        "caption": "node_modules 是产物，不是源码，通常不进仓库",
+        "target": "安装",
+        "highlight": [
+          "install"
+        ]
+      },
+      {
+        "label": "被代码引进来",
+        "caption": "import 时才真正用到，名字写错就在这一步炸",
+        "target": "引用",
+        "highlight": [
+          "import"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "清单写的范围，锁文件说了算",
+      "rules": [
+        {
+          "selector": "package.json",
+          "prop": "dayjs",
+          "value": "^1.11.0",
+          "winner": false
+        },
+        {
+          "selector": "package-lock.json",
+          "prop": "dayjs",
+          "value": "1.11.10",
+          "winner": true
+        },
+        {
+          "selector": "node_modules/dayjs",
+          "prop": "version",
+          "value": "1.11.10",
+          "winner": true
+        }
+      ],
+      "result": "实际装的是 1.11.10，^1.11.0 只说明允许装到哪",
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "依赖是内容，npm 是搬运工具",
+      "body": "两件事经常被说成一件：包管理器负责解析版本、下载、连链接一起装好，依赖是装进来的那些包本身。分开之后，很多问题就有方向了：装不上、报网络错、权限不足，属于工具与环境；装上了但运行报错，多半是依赖本身的行为或版本不对；而清单里根本没写却又 import 了，是声明这一步漏了。把它们混在一起，看到报错只能笼统地说依赖有问题。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "npm：解析与安装",
+          "依赖：装进来的包"
+        ]
+      }
+    },
+    {
+      "title": "清单、锁文件、目录，三层各管一件事",
+      "body": "清单写「我要什么、允许哪个范围」，锁文件写「这次实际解析成哪个版本、从哪来的」，node_modules 是照锁文件铺出来的结果。前两个进仓库，第三个不进去，因为它体积大、可重建、还会因为平台不同而不同。少了锁文件，两个人装同一份清单可能得到不同版本，症状是「我这能跑你那报错」；锁文件改了却没说明，代码评审里也看不出来，等到线上才发现多升了两个小版本。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "有锁文件",
+            "width": "100%",
+            "value": "谁装都一样"
+          },
+          {
+            "label": "只靠清单范围",
+            "width": "45%",
+            "value": "两人两套版本"
+          }
+        ]
+      }
+    },
+    {
+      "title": "找不到模块，先分清是没装、装错还是写错",
+      "body": "同一个报错有三种来源，处理方式完全不同：没装依赖，按项目说明装一次就好；装的是另一个版本，检查那个包里到底导出了什么名字，大版本升级常常改了导出；包没写进清单，本地能跑是因为别的包顺手带进来了，别人一装就崩，这种要靠重新安装一次来暴露。判断顺序建议从「重装一遍还能不能复现」开始，它一次就能把前两种和第三种分开。",
+      "demo": {
+        "kind": "code",
+        "text": "rm -rf node_modules && npm ci   # 照锁文件重装，再跑到不动的那一行"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "刚克隆的仓库一启动就报 Cannot find module，第一步该做什么？",
+    "options": [
+      "把 Node 卸了重装，环境肯定是坏的",
+      "先改代码，把报错的那个 import 删掉",
+      "按项目说明装一次依赖，再看还报不报"
+    ],
+    "answer": 2,
+    "explain": "仓库里通常不含 node_modules，缺依赖是最常见也最便宜的解释，装一次能立刻证伪或证实。「把 Node 卸了重装，环境肯定是坏的」把成本最高的一步放在最前面，而且 Node 本身坏了会是另一类报错，不会精确点到某个包名。「先改代码，把报错的那个 import 删掉」是把症状按下去：包确实被用到了，删掉导入只会让下一行继续报错，或者让功能悄悄少一块。"
+  },
+  "further": [
+    {
+      "label": "npm 文档 · package.json 字段说明",
+      "url": "https://docs.npmjs.com/cli/v10/configuring-npm/package-json"
+    },
+    {
+      "label": "npm 文档 · 语义化版本",
+      "url": "https://docs.npmjs.com/about-semantic-versioning"
+    }
+  ],
+  "summary": "依赖是项目声明要用的外部代码：清单说想要什么，锁文件钉住这次是哪个版本，node_modules 是照它铺出来的结果。三层分清，缺模块这类报错就有了排查顺序。"
+}

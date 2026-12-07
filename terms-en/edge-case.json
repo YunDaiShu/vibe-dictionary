@@ -1,0 +1,102 @@
+{
+  "slug": "edge-case",
+  "question": "Two items and 260 has always worked, so why does the page break the moment a user empties the cart?",
+  "definition": "An edge case is a situation that appears only when input or state lands exactly on a rule boundary.",
+  "example": "The rule reads 30 off orders of 200 or more, one to 99 items per person. The ordinary case, 260 for 2 items, never went red; what actually broke was four points: 0 items (submit after emptying the cart), 199.99 and 200.00 (the whole difference between > and >=), 200.01, and 100 items (one past the cap). This site has the same shapes: tools/check.mjs requires flow.steps to be 3 to 6, and anything else only explodes at two or seven; tools/check.mjs accepts quiz.answer only as 0, 1 or 2, so 3 fails outright; an updated field set to tomorrow is caught by a separate guard, because someone once shipped an unfilled placeholder date and the nearly-updated list kept it at the top forever while the page looked perfectly fine.",
+  "summary": "An edge case is not a rare input, it is the boundary line of a rule. Take the threshold of every rule and pick a value on each side of it, which finds more bugs than clicking around a hundred times.",
+  "prompts": {
+    "vague": "Checkout works fine normally, but the page dies when a user empties the cart or lands exactly on two hundred. What kind of problem is this?",
+    "precise": "Goal: add boundary cases to cart checkout and pin every rule threshold. Boundaries: cover the discount threshold, the quantity cap and the empty cart only, do not rewrite the happy path, and build test data inside this file instead of touching shared fixtures. Acceptance: list the critical points of every numeric rule (0, 1, 99, 100, 199.99, 200.00); give the expected result and matching assertion for each point; show that changing > to >= turns at least one boundary case red."
+  },
+  "points": [
+    {
+      "title": "The rule decides which side a threshold falls on",
+      "body": "30 off orders of 200 or more means 199.99 earns nothing and 200.00 earns the discount. The two points are one cent apart and they are exactly where > and >= differ. Before writing the case, ask whether the threshold itself counts, get a straight answer from the requirement or the product owner, and put the answer in the case name, as in 30 off at 200 exactly, threshold value hits. Guessing is expensive: a developer writes >, a tester verifies >=, both are sure they are right, and some user who landed exactly on the line pays 30 more than promised."
+    },
+    {
+      "title": "Empty, zero and missing are three different things",
+      "body": "An empty cart, an unchosen coupon and a quantity of 0 are three states in code: an empty array, null, and the number 0. Falling back with || treats 0 as missing, while ?? only catches null and undefined. Money has the same trap, where a total of 0 and a missing total cannot share a branch, and so do strings, where \"\" and \" \" are different inputs you can only judge after trimming. Build all three states in the cases instead of papering over them with one word for empty, because they usually do not take the same branch."
+    },
+    {
+      "title": "Do not enumerate, list the boundaries of each rule",
+      "body": "The input space is infinite, the rules are not. Take five points per numeric rule: one below the lower bound, the bound, inside, the upper bound, one above. A cap of one to 99 items gives 0, 1, 2, 98, 99 and 100; strings give empty, one character, exactly the length limit, one over; time gives the hour mark, midnight, a timezone change, a leap day. Then add two state-shaped boundaries: a double submit, and a retry after a timeout. That list catches far more defects than clicking at random a hundred times, and every line on it can explain why it is there."
+    }
+  ],
+  "flow": {
+    "title": "From a rule to a boundary list",
+    "steps": [
+      {
+        "label": "Write the rule as a range",
+        "caption": "Threshold, cap, and whether empty is allowed, each as a number."
+      },
+      {
+        "label": "List the critical points",
+        "caption": "One value on each side of every threshold."
+      },
+      {
+        "label": "Add the odd states",
+        "caption": "Empty cart, double submit, resubmit after a timeout."
+      },
+      {
+        "label": "Assert at the boundary",
+        "caption": "Discounted on this side, full price on that side, one case each."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Three piles of input, three fates",
+      "panes": [
+        {
+          "title": "Ordinary input",
+          "tone": "good",
+          "lines": [
+            "260 for 2 items",
+            "30 off, total 230",
+            "Test: green, the path every manual check walks"
+          ],
+          "note": "The only covered path"
+        },
+        {
+          "title": "Boundary input",
+          "tone": "bad",
+          "lines": [
+            "200.00: should get the discount, so >= is required",
+            "199.99: one cent short, no discount",
+            "Test: green, because neither case was ever written"
+          ],
+          "note": "One wrong symbol, two wrong results"
+        },
+        {
+          "title": "Out of range",
+          "tone": "bad",
+          "lines": [
+            "0 items: submit after emptying the cart",
+            "100 items: one past the cap",
+            "Double click: two orders created"
+          ],
+          "note": "Must be stopped before any maths"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The rule is 30 off 200 or more with one to 99 items. Which set most needs to join the regression list?",
+    "options": [
+      "The ordinary pair, 260 for 2 items",
+      "The large pair, 1000 for 5 items",
+      "The two one-cent-apart inputs, 199.99 and 200.00"
+    ],
+    "answer": 2,
+    "explain": "\"The ordinary pair, 260 for 2 items\" fails because it is the path every manual check clicks, so it has been covered for months and adding it repeats work that already happens. \"The large pair, 1000 for 5 items\" fails because it sits far from every rule boundary and takes the same normal branch: a bigger number is not a more dangerous number. Boundaries live at the line itself, and the one cent between 199.99 and 200.00 sits exactly on > versus >=, deciding whether the user who just made the threshold gets the 30 off."
+  },
+  "further": [
+    {
+      "label": "ISTQB glossary · edge case",
+      "url": "https://glossary.istqb.org/en_US/term/edge-case"
+    },
+    {
+      "label": "WikiWikiWeb · BoundaryCase",
+      "url": "https://c2.com/cgi/wiki?BoundaryCase"
+    }
+  ]
+}

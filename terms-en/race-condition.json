@@ -1,0 +1,107 @@
+{
+  "slug": "race-condition",
+  "question": "Coupons oversell now and then, and a rerun looks clean. How do I catch something that only happens sometimes?",
+  "definition": "A race condition is a defect whose result depends on the order concurrent operations happen to run in.",
+  "example": "One coupon left in stock and two requests arrive together. A reads stock=1 and B reads stock=1, A decides the coupon may be issued and B decides the same, A writes 0 and issues it, B writes 0 and issues it. The row says 0 and there are two issued records. One person clicking a hundred times never reproduces it, because in a single thread every read returns the newest value, and it takes 20 concurrent requests from one user to make it appear. The fix is not a delay to slow things down but folding the check and the write together: a unique index on user and coupon makes the second insert fail, or UPDATE ... WHERE stock > 0 exposes the affected row count so the second request gets an unambiguous failure.",
+  "summary": "A race condition means the order changes the answer, so it only shows up under concurrency and a hundred clean single runs prove nothing. It is wider than a data race, since two individually atomic steps can still leak. Fix it by priority: let the store decide in one step, then consider a lock, then rely on idempotency.",
+  "prompts": {
+    "vague": "Coupons get issued one extra time every so often and tests always pass. Where do I even start looking?",
+    "precise": "Goal: reproduce the wrong result that only appears under concurrency, then remove it. Boundaries: the ordering between this check and this write only; no fixed delays and no extra machines to hide it; no loosening of the business rule; one request path. Acceptance: the concurrent script and evidence that it reproduces reliably; several reruns after the fix showing issues never exceed stock; a statement of whether the guard is a unique constraint, a conditional update or a lock, and which status code a loser gets."
+  },
+  "points": [
+    {
+      "title": "The order decides the answer, which is why it hides",
+      "body": "The test is one sentence: swap the order of the two operations and ask whether the result changes. If it does, it is a race. The distribution of these defects is wildly uneven, since a single user, a single thread and a developer laptop look normal forever and only the second request inside the same millisecond makes it appear, so running it a hundred times locally is not evidence. Catching it takes different tools: a concurrent script hitting the same key, aligning operations on one resource by timestamp to see the interleaving, or stretching the window with a deliberate delay that never ships outside a test environment."
+    },
+    {
+      "title": "A race condition is not a data race",
+      "body": "A data race lives at the memory level: two threads touching the same location without synchronisation, which a language's memory model declares undefined behaviour and some languages reject at compile time through the type system. A race condition is wider. Even when every single memory access is properly synchronised, the combination of check once and change once can still be stepped into between the two, so reading stock and decrementing stock are each atomic while together they are not. Put the other way round, locking every access removes data races and leaves this check-then-act timing problem untouched."
+    },
+    {
+      "title": "Fold the check into the write, or let storage judge",
+      "body": "The fixes have an order. Anything the database can decide in one statement should not be decided in application code: a conditional update read through its affected row count, a unique index that makes the second insert fail, a state transition written with its precondition in the WHERE clause. When that is impossible comes a lock, and its range has to cover both the check and the write on the same resource. Further out sits idempotency, where the same request retried twice only takes effect once. The worst move is adding a fixed delay, which nudges a probability while the window stays open, and the delay turns into a performance problem of its own."
+    }
+  ],
+  "flow": {
+    "title": "How one coupon gets issued twice",
+    "steps": [
+      {
+        "label": "Two requests arrive together",
+        "caption": "Under a millisecond apart, and the log order proves nothing."
+      },
+      {
+        "label": "Both read the same old value",
+        "caption": "Neither can see that the other exists."
+      },
+      {
+        "label": "Both pass the check",
+        "caption": "The decision rests on a snapshot that is already stale."
+      },
+      {
+        "label": "Writes interleave",
+        "caption": "Both succeed and nothing in between objects."
+      },
+      {
+        "label": "The order decides the result",
+        "caption": "A different schedule gives a different answer."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One row of data, two answers",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Serial: one then the other",
+          "value": "1 coupon, 1 record",
+          "style": {
+            "width": "50%"
+          },
+          "note": "Every read sees the newest value"
+        },
+        {
+          "label": "Concurrent: both read at once",
+          "value": "1 coupon, 2 records",
+          "style": {
+            "width": "100%"
+          },
+          "note": "Both decisions rest on the old snapshot"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "tips": [
+        "Serial requests run one after the other, so the second reads 0",
+        "Concurrently the two reads sit on the same side of the write",
+        "Both checks pass, so the check is decoration",
+        "Both writes land, and stock is decremented twice",
+        "A different schedule produces a different answer again"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Coupons oversell at 20 concurrent requests and never in a single thread. Which kind of problem is this?",
+    "options": [
+      "The database connection pool is too small",
+      "A race whose result depends on timing, visible only under concurrency",
+      "The front end rendered the submit button twice"
+    ],
+    "answer": 1,
+    "explain": "The same code behaving perfectly in one thread and overselling under concurrency points exactly at the class of defect where the order of execution decides the result. \"The database connection pool is too small\" produces queueing and timeouts, so requests get slower or fail, and it never makes the system hand out one extra coupon. \"The front end rendered the submit button twice\" means the same request is submitted twice, which is a duplicate-request problem a idempotency key can absorb, and those two requests run one after the other rather than both reading the old value."
+  },
+  "further": [
+    {
+      "label": "The Rustonomicon · Data races and race conditions",
+      "url": "https://doc.rust-lang.org/nomicon/races.html"
+    },
+    {
+      "label": "PostgreSQL · Transaction isolation",
+      "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "slug": "marquee",
+  "question": "Can the partner logos and praise tags along the bottom glide sideways in a seamless loop like an airport belt, and pause when I hover over them?",
+  "definition": "A marquee duplicates its track and travels exactly half of it, so the seam lands on the copy and never shows.",
+  "example": "A logo wall has 8 marks, each 120px wide with 48px gaps, so one pass is 1344px. Duplicate those 8 marks directly behind the first, and the track becomes 2688px; then run a linear keyframe on the whole track from translateX(0) to translateX(-50%) over 40 seconds, infinitely. At the end of the run the picture is identical to the start, so it never appears to stop. Add a 64px mask-image gradient at each edge so marks fade into the background instead of being sliced by the container, and switch animation-play-state to paused on hover or when a link inside receives focus.",
+  "summary": "Seamlessness comes from one trick: duplicate the content, travel exactly half the track, reset. The other three pieces are feathered edges, a silenced copy, and motion that can always be stopped.",
+  "prompts": {
+    "vague": "Can that row of partner logos drift slowly to the left forever, and stop when I put the mouse over it?",
+    "precise": "Goal: build a horizontal, constant-speed, seamless, pausable strip. Boundaries: no third-party carousel library, CSS keyframes only; the track content must be duplicated with aria-hidden on the copy; no setInterval rewriting left. Acceptance: a full loop shows no seam and no jump; the strip keeps constant speed while the page scrolls; hovering and keyboard focus both pause it; both edges are feathered rather than cut off; a screen reader hears each mark once; under reduced motion it becomes a static wrapped layout."
+  },
+  "points": [
+    {
+      "title": "The seam is copied, not drawn",
+      "body": "There is only one reliable way to make motion look endless: duplicate the content behind itself, then let the track travel exactly one copy's length before snapping back. On the frame it snaps, the copy sits precisely where the original started and no eye can see a change. The travel ratio has to match the number of copies, 50% for two, 33.333% for three, and getting it wrong shows up as a jump."
+    },
+    {
+      "title": "Feather the ends, silence the copy",
+      "body": "The container edge is hard, so a mark sliding into it gets sliced in half and reads as a cropping bug. A mask-image gradient fading into the background over the first and last 64px makes entry and exit soft. The other commonly forgotten half is assistive tech: the duplicated marks get read a second time, so the copy needs aria-hidden=true or a logo wall becomes a repeated list of names."
+    },
+    {
+      "title": "Anything that moves must be stoppable",
+      "body": "Auto-scrolling content is a distraction for attention and for readers with reading difficulties, so pausing on hover is basic courtesy, and focus inside the strip must pause it too, otherwise tabbing to a link means aiming at a moving target. Use animation-play-state: paused rather than removing the animation, so resuming does not restart from the beginning. Under reduced motion, stop the strip entirely and fall back to a wrapped grid or native horizontal scrolling."
+    }
+  ],
+  "flow": {
+    "title": "Four pieces of a seamless loop",
+    "steps": [
+      {
+        "label": "Duplicate the track",
+        "caption": "The copy covers the frame where the reset happens."
+      },
+      {
+        "label": "Travel half, then reset",
+        "caption": "Offset -50% is exactly one copy's length."
+      },
+      {
+        "label": "Feather both ends",
+        "caption": "mask-image fades marks out instead of cutting them."
+      },
+      {
+        "label": "Pause and degrade",
+        "caption": "Hover and focus pause it; reduced motion goes static."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The reset frame, with one copy and with two",
+      "panes": [
+        {
+          "title": "One copy, travel -100%",
+          "tone": "bad",
+          "lines": [
+            "At the end the content has fully left",
+            "The frame after the reset has an empty right side",
+            "A visible seam and a jump",
+            "No amount of easing hides the gap"
+          ],
+          "note": "Only safe when content fills twice the width"
+        },
+        {
+          "title": "Two copies, travel -50%",
+          "tone": "good",
+          "lines": [
+            "The copy sits exactly where the original was",
+            "The reset frame matches the end frame exactly",
+            "No seam, and nothing jumps",
+            "The ratio must match the number of copies"
+          ],
+          "note": "Recommended, keyframes live on the track"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A marquee jumps visibly every time the loop restarts. What is the most direct fix?",
+    "options": [
+      "Lengthen the animation duration so people are less likely to notice",
+      "Duplicate the content and travel half the track before resetting",
+      "Add a blur layer over the track to cover the seam"
+    ],
+    "answer": 1,
+    "explain": "The jump happens because on the last frame everything has already left and the right side is empty, so the reset has to conjure the content back. Duplicating the content and travelling -50% makes the end frame the same picture as the start, which removes the seam entirely. Picking \"Lengthen the animation duration so people are less likely to notice\" only stretches the problem out, and the jump still happens, becoming easier to spot the slower the strip moves. Picking \"Add a blur layer over the track to cover the seam\" hides a symptom: the gap is still there, and blur just turns it into unreadable fog."
+  },
+  "further": [
+    {
+      "label": "MDN · mask-image",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/mask-image"
+    },
+    {
+      "label": "MDN · Using CSS animations",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations/Using_CSS_animations"
+    }
+  ]
+}

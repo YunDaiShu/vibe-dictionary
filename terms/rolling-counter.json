@@ -1,0 +1,171 @@
+{
+  "slug": "rolling-counter",
+  "zh": "数值滚动",
+  "en": "Rolling counter",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "content",
+  "aliases": [
+    "Tabular Counter",
+    "数字滚动动画",
+    "滚轮计数器",
+    "里程表数字",
+    "Number Ticker"
+  ],
+  "aliasNotes": {
+    "Tabular Counter": "强调必须用等宽数字（tabular-nums），英文组件库里常见",
+    "数字滚动动画": "最直白的中文叫法，需求文档里一般这么写",
+    "滚轮计数器": "按实现方式命名：每一位做一条滚筒位移",
+    "里程表数字": "按视觉参照物命名，机械里程表就是这么转的",
+    "Number Ticker": "英文站的写法，多指那种逐位翻牌的组件",
+    "数字滚动": "不是别名：动效馆 fx-count-up（34 / 50）与 fx-counter（40 / 50）演示的都是从 0 递增到目标值，是「入场时数一遍」；本条讲的是旧值到新值的过渡，重点在等宽防抖与高频更新，两者触发时机不同"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "销售额和在线人数更新的时候，能不能像机械里程表一样平滑滚到新数字，不要生硬地一下跳变？",
+  "definition": "数值滚动让旧值平滑补间到新值，而不是直接把文本换掉。",
+  "example": "一张营收卡片显示 1,284,900，接口推来新值 1,291,400。如果直接改 textContent，整行数字会在一帧之内全换掉，读者看不出涨了多少；改成 600ms 的补间，每一位数字自己滚上去，眼睛能顺着滚动的方向读出「涨了六千五」。同时给这一行加上 font-variant-numeric: tabular-nums，让 1 和 8 占同样宽，否则滚到 8 的那一帧整行会往左缩 3px，看着像页面在抖。",
+  "prerequisites": [
+    "transition",
+    "easing"
+  ],
+  "prompts": {
+    "vague": "数字变的时候能不能别一下跳过去，让它滚起来有那么点意思？",
+    "precise": "目标：让指标卡里的数字从旧值平滑滚到新值，并保证滚动过程中整行不左右抖。边界：只处理个位数以内位宽的数值变化，不接管表格里高频刷新的单元格；不要用 setInterval 每毫秒重排一次；减少动效偏好下必须直接显示终值。验收：滚动期间整行左右边缘不位移；600ms 内落到终值且末位精确；数字用等宽字形（tabular-nums）；同一秒内连续推来多个新值时以最后一个为准，不排队重播。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次数值更新要经过的四站",
+    "steps": [
+      {
+        "label": "记下旧值",
+        "caption": "上一帧显示的那个数字才是起点",
+        "target": "旧值",
+        "highlight": [
+          "from"
+        ]
+      },
+      {
+        "label": "按帧补间",
+        "caption": "每帧算一次中间值，别用固定步长硬加",
+        "target": "补间",
+        "highlight": [
+          "tween"
+        ]
+      },
+      {
+        "label": "等宽字形",
+        "caption": "tabular-nums 让每一位占同样宽",
+        "target": "等宽",
+        "highlight": [
+          "tabular"
+        ]
+      },
+      {
+        "label": "落到终值",
+        "caption": "最后一步必须精确等于目标值",
+        "target": "终值",
+        "highlight": [
+          "final"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "1,284,900 到 1,291,400 的四步",
+      "panelTitle": "计数器输出",
+      "stages": [
+        {
+          "label": "记旧值",
+          "detail": "1,284,900"
+        },
+        {
+          "label": "按帧补间",
+          "detail": "缓出曲线"
+        },
+        {
+          "label": "等宽渲染",
+          "detail": "tabular-nums"
+        },
+        {
+          "label": "落终值",
+          "detail": "1,291,400"
+        }
+      ],
+      "log": [
+        "读到旧值 1284900，目标 1291400，差 6500",
+        "第 1 帧 1285103 · 第 30 帧 1290822 · 第 36 帧 1291400",
+        "字形已切到等宽，整行宽度 96px 保持不变",
+        "落定 1,291,400，末位与目标完全一致"
+      ],
+      "result": "涨了 6,500，读者能顺着滚动方向读出来"
+    }
+  },
+  "points": [
+    {
+      "title": "等宽数字不是可选项",
+      "body": "默认字体里 1 比 8 窄，滚到 8 的那一帧整行会往右撑开，滚回 1 又缩回来，看起来像容器在呼吸。加上 font-variant-numeric: tabular-nums 之后每一位宽度一致，整行左右边缘纹丝不动。这条比动画曲线重要得多：曲线不好看只是不够优雅，字宽不统一是肉眼可见的抖动。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "1111 默认比例数字",
+            "width": "62%",
+            "value": "整行偏窄"
+          },
+          {
+            "label": "8888 默认比例数字",
+            "width": "100%",
+            "value": "整行变宽"
+          },
+          {
+            "label": "tabular-nums",
+            "width": "100%",
+            "value": "宽度恒定"
+          }
+        ]
+      }
+    },
+    {
+      "title": "按时间补间，不按固定步长",
+      "body": "每帧加 1 是最常见的写法，结果机器快就滚得飞快、机器慢就滚一半停下，还会因为掉帧跳过终值。正确做法是记下开始时间，每帧用 (now - start) / duration 算出进度再套缓出曲线。收尾那一帧要显式写死成目标值，否则四舍五入可能永远差 1。连续推来新值时，从当前显示值重新起步，不要在队列里排队。",
+      "demo": {
+        "kind": "code",
+        "text": "p = Math.min(1, (now - start) / 600); value = from + (to - from) * easeOut(p)"
+      }
+    },
+    {
+      "title": "不是所有数字都值得滚",
+      "body": "秒级刷新的监控面板、实时日志、表格里上百个单元格，一旦全都滚起来，读者反而读不出任何数。判据是变化是否值得被注意到：营收破百万、在线人数跳档值得滚；每 200ms 变一次的延迟数值只该原地替换。减少动效偏好下直接显示终值，屏幕阅读器一侧用 aria-live 播报最终数字，别让它把每一帧都念出来。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "榜单 / 营收：滚",
+          "秒级监控：直接换",
+          "reduce 时：只给终值"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "指标卡的数字一旦滚起来整行就在左右晃，最该先查哪一条？",
+    "options": [
+      "没开等宽数字，每一位宽度不一样",
+      "缓动曲线选得不对",
+      "动画时长设得太长"
+    ],
+    "answer": 0,
+    "explain": "晃动的来源是宽度变化而不是数值变化：默认字体下各位数字宽度不同，滚到宽的那一位整行就被撑开。补上 font-variant-numeric: tabular-nums 之后，同样一条曲线立刻不晃了。查「缓动曲线选得不对」是查错了方向——曲线只决定快慢节奏，不会让容器宽度变化。查「动画时长设得太长」也不对，时长只影响滚多久，宽度该变的还是会变，缩短时长只是把抖动压缩得更急促。"
+  },
+  "further": [
+    {
+      "label": "MDN · font-variant-numeric",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-numeric"
+    },
+    {
+      "label": "MDN · Window.requestAnimationFrame",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame"
+    }
+  ],
+  "summary": "数值滚动的价值在于让人看见「变了多少」，所以第一位是等宽数字，第二位是按时间补间，第三位是判断哪些数字根本不值得滚。"
+}

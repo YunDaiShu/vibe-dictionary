@@ -1,0 +1,97 @@
+{
+  "slug": "technical-debt",
+  "question": "Changing one button colour means five files and I still missed one. Pay this down now?",
+  "definition": "Technical debt is working code that makes later changes cost more, and paying it is a tradeoff.",
+  "example": "Five pages each keep their own copy of the login-button style. A primary-colour change from orange to deep orange touches four of them, the fourth page is missed, and one dashboard ships with two blues. The debt has a price: pull it into a single LoginButton for half a day plus a five-page regression pass. Not paying has a price too, since every future colour change touches five files and the odds of missing one are visible to anyone. The answer is rarely pay now or never, it is usually queue it for the next round that touches the login page anyway.",
+  "summary": "Technical debt is measured in change cost: count the change points and what missing one costs, queue it on the same backlog, and pay it down the next time that code gets touched.",
+  "prompts": {
+    "vague": "This code is ugly. Refactor it and tidy up the overall architecture while you are in there.",
+    "precise": "Goal: turn the maintenance burden into decidable items and judge whether this round pays it down. Boundaries: the duplicated login-button style only; no architecture work, no opportunistic edits elsewhere; if the benefit cannot be stated, price the cost first. Acceptance: affected files and the number of change points; the cost of paying (hours plus regression scope); the cost of not paying (extra effort next time and what missing one breaks); the moment chosen to pay it."
+  },
+  "points": [
+    {
+      "title": "Judge it by what the next change costs",
+      "body": "Whether code is ugly invites debate, cost can be counted: how many change points, how likely a miss, how much regression each edit triggers. Five copies mean a primary-colour change touches five places, and missing one leaves two blues live at once. Only countable things get written onto a backlog and argued about in review."
+    },
+    {
+      "title": "Queue it, do not open a second list",
+      "body": "A standalone technical-debt list usually becomes a list nobody opens, because it never affects this week's schedule and nobody has spare time. Put pull the login style into one component on the same product backlog and it queues against features and bugs: it earns a slot or someone says it does not. Split across two tables and only one of them keeps a reader."
+    },
+    {
+      "title": "Pay down when you next touch it",
+      "body": "A dedicated refactor week is expensive, scattered in scope and the first thing cut, since it sits behind every feature and dies at the first incident. The steadier move is to wait for the next change that already touches the area: rebuild the component while editing the login page, with the regression scope already in hand, and the extra cost is a one-off half day rather than a week."
+    }
+  ],
+  "flow": {
+    "kind": "code-compare",
+    "title": "Four steps a debt has to walk",
+    "steps": [
+      {
+        "label": "Name it",
+        "caption": "Duplication, hard-coding, a temporary switch."
+      },
+      {
+        "label": "Queue it on the same list",
+        "caption": "No second list, so it competes."
+      },
+      {
+        "label": "Price it",
+        "caption": "Change points, hours, regression scope."
+      },
+      {
+        "label": "Pick the moment",
+        "caption": "The next edit that touches this code."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From five style copies to one component",
+      "panelTitle": "Change-point pipeline",
+      "stages": [
+        {
+          "label": "Five copies",
+          "detail": "One style per page"
+        },
+        {
+          "label": "Edit one copy",
+          "detail": "Just swap the primary colour"
+        },
+        {
+          "label": "Miss the fourth",
+          "detail": "Two blues live at once"
+        },
+        {
+          "label": "Extract a component",
+          "detail": "One edit takes effect"
+        }
+      ],
+      "log": [
+        "grep finds 5 .login-btn definitions",
+        "4 files edited, the fourth page missed",
+        "two primary colours live, support asks why",
+        "LoginButton extracted, 1 edit covers all"
+      ],
+      "result": "Change points drop from 5 to 1, for half a day and one five-page regression pass"
+    }
+  },
+  "quiz": {
+    "question": "Technical debt and bugs get conflated. Where is the line?",
+    "options": [
+      "Debt is always worse, so it goes first",
+      "A bug is wrong now, debt is more expensive later",
+      "Debt only shows up in old code"
+    ],
+    "answer": 1,
+    "explain": "A bug is wrong now, debt is more expensive later is the only usable sorting rule: if behaviour works and only edits got costly, it is debt, and if behaviour misses expectations it is a defect. Debt is always worse, so it goes first fails because severity has nothing to do with the category, and a duplicated style that takes half a day is far lighter than an occasional wrong amount in a bill. Debt only shows up in old code fails because five pages that each got their own copy last week are brand-new debt, and age does not decide the kind."
+  },
+  "further": [
+    {
+      "label": "Martin Fowler · Technical debt",
+      "url": "https://martinfowler.com/bliki/TechnicalDebt.html"
+    },
+    {
+      "label": "Atlassian · Managing technical debt",
+      "url": "https://www.atlassian.com/agile/software-development/technical-debt"
+    }
+  ]
+}

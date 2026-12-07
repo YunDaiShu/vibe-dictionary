@@ -1,0 +1,91 @@
+{
+  "slug": "glass-dock",
+  "question": "I want a frosted-glass pill dock at the bottom like the macOS Dock. How do I keep it from smearing or covering content?",
+  "definition": "A glass dock is a pill navigation anchored at the viewport edge, with blurred backdrop behind icons.",
+  "example": "A dock that holds up looks roughly like these numbers: four icons, 8 by 10 pixels of padding, a background of rgba(247,244,238,.62), backdrop-filter at blur(14px) saturate(1.2), and a 1 pixel rgba(255,255,255,.7) inset border to keep the edge. On hover an icon scales to 1.08 over 120 milliseconds, and the current page gets a 3 pixel dot beneath it. Position it with bottom: calc(16px + env(safe-area-inset-bottom)) and give the page 96 pixels of bottom padding so footer buttons stay clear; under @supports not (backdrop-filter: blur(1px)) fall back to a solid fill at .94 opacity.",
+  "summary": "A dock is four to seven entries plus a translucent background, blur, a specular border and hover feedback, sitting on a reserved strip at the viewport edge; the accidents come from that reserved strip, not from the glass.",
+  "prompts": {
+    "vague": "Put a macOS-style frosted floating dock at the bottom of the page, icons grow a little on hover, make it look good.",
+    "precise": "Goal: build a frosted dock at the bottom edge holding four to seven high-traffic entries, with hover magnification and a current-item indicator. Boundaries: this one navigation element only, no other layout changes; invent no entry that does not exist; respect reduced-motion preferences. Acceptance: a written label and tab order for every icon; the values for blur, background and border; how much bottom padding the page reserves and where the dock sits on narrow screens with safe-area insets; a solid fallback where backdrop blur is unsupported."
+  },
+  "points": [
+    {
+      "title": "Settle the icon count before the glass",
+      "body": "A dock holds four to seven frequent entries and stops being a dock beyond that. Nine icons inside a 44-pixel pill leave under 8 pixels between targets, thumb accuracy drops immediately, and on a narrow screen the dock competes with the browser's own toolbar for the same strip. Pick the count from last week's real click ranking, take the top four to seven, and push the rest into a More entry or in-page navigation. Count first, material second."
+    },
+    {
+      "title": "Glass needs an edge and a fallback",
+      "body": "A translucent fill hides its own boundary, so keep it with a border: about .6 opacity, 12 to 16 pixels of blur, a 1 pixel specular inset border and a faint shadow. Over a plain white page the blur has almost nothing to chew on and the dock reads as a light grey rounded rectangle, which is exactly when the border and shadow carry the lift. Check text and icons at 4.5 to 1, because raising the blur radius is not a contrast fix. And mind the edge of the concept: backdrop-filter only blurs what sits behind, while whether a dock holds up comes from icon count, boundary and reserved space, none of which the filter knows about."
+    },
+    {
+      "title": "It permanently covers content",
+      "body": "Fixed to the viewport, the dock books a strip of every screen for good. Reserve bottom padding equal to dock height plus safe area, roughly 96 pixels plus env(safe-area-inset-bottom), or footer buttons, checkout bars and chat inputs end up underneath it, and on mobile add the browser toolbar on top of that. Icons also have to be reachable by keyboard: they are buttons, and no focus ring may be erased with outline: none."
+    }
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "Four steps to a dock that holds",
+    "steps": [
+      {
+        "label": "Settle the count",
+        "caption": "Four to seven entries, the rest into More."
+      },
+      {
+        "label": "Set the glass",
+        "caption": "Background, blur and specular border."
+      },
+      {
+        "label": "Add feedback",
+        "caption": "Hover magnification, active dot, keyboard focus."
+      },
+      {
+        "label": "Reserve space and fall back",
+        "caption": "96 pixels of bottom padding, solid fill if unsupported."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same nine entries, placed two ways",
+      "panes": [
+        {
+          "title": "Top bar: nine entries",
+          "lines": [
+            "Home Workspace Projects Canvas Members Reports Integrations Help Settings",
+            "Wraps to two rows on a narrow screen and covers the heading"
+          ],
+          "note": "Everything is reachable and nothing is legible",
+          "tone": "bad"
+        },
+        {
+          "title": "Bottom dock: four entries",
+          "lines": [
+            "Home · Projects · Canvas · Settings",
+            "Hover scales 1.08, active item carries a dot"
+          ],
+          "note": "The rest move into More, the footer keeps 96 pixels clear",
+          "tone": "good"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After a bottom dock ships, which complaint arrives first?",
+    "options": [
+      "The blur radius on the frosted glass is too small",
+      "Buttons at the bottom of the page now sit under the dock",
+      "The hover magnification animation feels too slow"
+    ],
+    "answer": 1,
+    "explain": "Buttons at the bottom of the page now sit under the dock is the classic failure of this component: fixed to the viewport without page padding underneath, footer buttons and checkout links end up covered, and nothing in the UI says a layout decision did it. The blur radius on the frosted glass is too small fails because blur is a look parameter, and 14 pixels or 24 changes no tappable area. The hover magnification animation feels too slow fails because duration is a feel detail, and 1.08 over 120 milliseconds is already enough; a slower curve never stops a tap."
+  },
+  "further": [
+    {
+      "label": "MDN · backdrop-filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+    },
+    {
+      "label": "MDN · env() and environment variables for safe areas",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/env"
+    }
+  ]
+}

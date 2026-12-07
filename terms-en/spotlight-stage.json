@@ -1,0 +1,99 @@
+{
+  "slug": "spotlight-stage",
+  "question": "How do I give the one important card on a dark hero that keynote-stage overhead light?",
+  "definition": "A soft overhead beam on a dark stage that pulls the eye to one focal point.",
+  "example": "A #0B0C0E hero: a 640-pixel radial gradient sits above the card, white at 14% fading to fully transparent by 60%; on pointer move two CSS variables update and a 180-pixel sheen at 6% follows, while the card's top edge brightens by 1px. There is exactly one bright area on the screen, so attention lands there and has nowhere else to go.",
+  "summary": "A spotlight is lighting design, not glow: one bright place, everything else dark, and the light underneath the content. Its ceiling is set by contrast, not by brightness.",
+  "prompts": {
+    "vague": "I want that expensive-looking light on the product card of a dark page, with a highlight that follows the cursor. How do I keep it from looking like a cheap effect?",
+    "precise": "Goal: a soft overhead beam on a dark hero plus a small sheen that follows the pointer. Boundaries: light is atmosphere only, no text colour or size changes; no blur filter and no animation library; on touch and reduced motion fall back to static overhead light. Acceptance: the radial radius, stops and opacity stated; body text contrast unchanged with the light layer hidden; the sheen still parked at the card centre at 375px width and when tabbing through."
+  },
+  "points": [
+    {
+      "title": "The light is drawn underneath",
+      "body": "The beam layer goes under the content, at a lower z-index, or the whole layer blends upward with mix-blend-mode: screen. The one thing to avoid is a semi-transparent white sheet sitting on top of the text, because it eats body contrast directly: light text on dark surfaces starts with little headroom, and 14% of white over it can push 4.5:1 down past 3:1. The test: set the light layer to display: none and screenshot; text contrast must not change at all."
+    },
+    {
+      "title": "Wide radius, small opacity",
+      "body": "Studio light is diffuse: radial-gradient(circle at 50% -20%, rgba(255,255,255,0.14), transparent 60%) spread over a 600 to 800 pixel radius. Collapse it to a 60px circle or push opacity past 30% and it reads as a torch on a wall, which is a cheap effect rather than lighting. The sheen that follows the pointer must be smaller and fainter still, usually under 8%, or the eye gets dragged around by the light every time the mouse moves."
+    },
+    {
+      "title": "Following has to live with standing still",
+      "body": "Three cases must fall back to static overhead light: touch, where there is no pointer and a tap must not flash; prefers-reduced-motion, where following should not exist; and keyboard use, where tabbing to the card must not reference wherever the mouse happened to stop. In implementation update only --mx and --my and let the gradient read them, never read layout inside pointermove, or every frame triggers a reflow and cheap devices drop frames. The test: shrink to 375px and tab through, and the sheen should stay exactly where it was."
+    }
+  ],
+  "flow": {
+    "title": "Four moments in the life of one beam",
+    "steps": [
+      {
+        "label": "Darken the floor first",
+        "caption": "A dark stage means the surroundings are dimmer than the subject."
+      },
+      {
+        "label": "Beam from the top",
+        "caption": "Wide radius, low opacity, the light is diffuse."
+      },
+      {
+        "label": "Let a small sheen follow",
+        "caption": "Two variables, and never read layout while moving."
+      },
+      {
+        "label": "Know when to withdraw",
+        "caption": "Touch, reduced motion and keyboard must park at centre."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three layers stacked on the stage",
+      "panes": [
+        {
+          "title": "Sheen layer",
+          "status": "bottom",
+          "lines": [
+            "A radial gradient across the whole stage",
+            "z-index below the card",
+            "Reads two CSS variables, never triggers reflow"
+          ]
+        },
+        {
+          "title": "Card layer",
+          "status": "middle",
+          "lines": [
+            "Opaque surface, catches the light",
+            "Top edge lit by 1px, same rig as the specular border",
+            "The radius clips any light that spills over"
+          ]
+        },
+        {
+          "title": "Text layer",
+          "status": "top",
+          "lines": [
+            "Takes no light, lives on its own contrast",
+            "Body copy at least 4.5:1, checked in place",
+            "Stays opaque, never fades into the beam"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The headline looks washed out once the overhead light is in. What changes first?",
+    "options": [
+      "Shrink the sheen so it only covers the strip above the card",
+      "Move the sheen layer under the content, or switch to mix-blend-mode",
+      "Change the headline colour from #EDEDED to pure white"
+    ],
+    "answer": 1,
+    "explain": "A washed-out headline means the light layer is sitting on top of the glyphs, so the problem is layer order rather than light strength, and the fix is to put it under the content. \"Shrink the sheen so it only covers the strip above the card\" changes the area while the light still lives above the text: as long as any of it lands on the headline, it eats contrast no matter how small it gets. \"Change the headline colour from #EDEDED to pure white\" treats contrast as a colour question when it is a luminance ratio against whatever sits behind the glyph; once that backdrop is lit, pure white cannot restore the ratio and smears faster in the brightest spot."
+  },
+  "further": [
+    {
+      "label": "MDN · using CSS custom properties",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Using_CSS_custom_properties"
+    },
+    {
+      "label": "MDN · radial-gradient",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gradient/radial-gradient"
+    }
+  ]
+}

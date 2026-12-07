@@ -1,0 +1,196 @@
+{
+  "slug": "horizontal-scroll",
+  "zh": "横向滚动",
+  "en": "Horizontal scroll",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "Horizontal Gallery",
+    "横向滚动轨道",
+    "水平滚动",
+    "横滑画廊",
+    "Scroll Snap Track"
+  ],
+  "aliasNotes": {
+    "Horizontal Gallery": "按内容形态命名，作品集与商品行常用",
+    "横向滚动轨道": "把「轨道」这个词点出来，对应 overflow-x 的那个容器",
+    "水平滚动": "最直白的说法，需求里常这么写",
+    "横滑画廊": "移动端口吻，强调用手指滑",
+    "Scroll Snap Track": "按实现手段命名：吸附点决定每张卡停在哪",
+    "轮播": "不是别名：轮播由脚本接管整页翻动与循环，位置由状态决定，滑到尽头要绕回来；横向滚动把控制权交给浏览器原生滚动，触控板、手指、方向键都能自由滑，脚本只负责在两端补按钮，性能开销更低",
+    "滚动吸附": "不是别名：滚动吸附（scroll-snap）只是一条 CSS 规则，管松手之后贴齐谁；横向滚动是整条轨道的交互模式，还包括露出下一张的边缘提示、两端按钮、进度条，以及「别劫持页面竖向滚轮」这条纪律",
+    "滚动条": "不是别名：滚动条是指示位置、可以拖的那根控件；横向滚动讲的是让一组卡片沿 X 轴排列并可顺手浏览，滚动条在其中只是可选的进度提示"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "这组作品案例卡片不想占太多竖向篇幅，能不能做成横向滑动的画廊轨道，并且每滑一下都自动对齐卡片边缘？",
+  "definition": "横向滚动让卡片沿 X 轴排列，靠原生滚动与吸附对齐逐张浏览。",
+  "example": "作品集页面的案例行：容器写 overflow-x: auto 加 scroll-snap-type: x mandatory，每张 320px 宽的卡片写 scroll-snap-align: start 和 scroll-margin-left: 24px；圆角卡片总会被裁切，所以再给容器加一点内边距。最右边故意只露出下一张的 40px——这个不整齐的边缘就是在说「右边还有」。桌面端配一对左右按钮，每次滚一整张卡片的宽度；底部一条 2px 的进度条按 scrollLeft 与可滚动总长算出来。整条轨道不吃页面竖向滚轮，用户滚到这一行继续往下滚，页面照常走。",
+  "prerequisites": [
+    "overflow",
+    "scroll-snap"
+  ],
+  "prompts": {
+    "vague": "这几张案例卡片竖着排太长了，能不能都横着放一排，左右滑着看？",
+    "precise": "目标：把一组案例卡片做成横向轨道，滑动时自动对齐卡片边缘，桌面端也能用鼠标操作。边界：用原生 overflow-x 与 scroll-snap，不要写脚本劫持滚轮；不许吃掉页面竖向滚动；不留永远滑不到的最后一张。验收：松手后自动贴齐卡片左边缘，不出现停在两张之间；右侧露出下一张的一小截作为可滑线索；桌面端有左右按钮且点一次走一张；键盘 Tab 能进入轨道并用方向键移动；减少动效偏好下吸附不播平滑滚动；触底时最后一张完整可见、不被裁掉。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条顺手轨道要配的四件东西",
+    "steps": [
+      {
+        "label": "排出横向轨道",
+        "caption": "overflow-x: auto，卡片不换行",
+        "target": "轨道",
+        "highlight": [
+          "track"
+        ]
+      },
+      {
+        "label": "定吸附点",
+        "caption": "mandatory 让松手必定贴齐某一张",
+        "target": "吸附",
+        "highlight": [
+          "snap"
+        ]
+      },
+      {
+        "label": "露出下一张",
+        "caption": "右边缘留一小截，暗示还有内容",
+        "target": "线索",
+        "highlight": [
+          "peek"
+        ]
+      },
+      {
+        "label": "补上桌面操作",
+        "caption": "左右按钮加进度条，不能只靠触控板",
+        "target": "按钮",
+        "highlight": [
+          "controls"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "作品集轨道 · 松手贴齐第一张",
+      "url": "portfolio.example.com/cases",
+      "title2": "案例 · 共 12 张",
+      "head": [
+        "卡片",
+        "宽度",
+        "吸附点"
+      ],
+      "rows": [
+        [
+          "01 品牌重塑",
+          "320px",
+          "左边缘对齐"
+        ],
+        [
+          "02 电商改版",
+          "320px",
+          "左边缘对齐"
+        ],
+        [
+          "03 数据看板",
+          "320px",
+          "左边缘对齐"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        2,
+        1
+      ],
+      "actions": [
+        {
+          "label": "←"
+        },
+        {
+          "label": "→",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "scroll-snap-type: x mandatory，每张卡 scroll-snap-align: start"
+        },
+        {
+          "hint": "松手后贴齐最近的一张，停在两张之间是不可能的"
+        },
+        {
+          "hint": "右侧只露 40px，边缘不整齐就是在说还有内容"
+        },
+        {
+          "hint": "点一次走一整张：scrollBy({ left: 320, behavior: 'smooth' })"
+        }
+      ],
+      "hint": "先把它横着滑一滑"
+    }
+  },
+  "points": [
+    {
+      "title": "吸附要强制，不能只做接近",
+      "body": "scroll-snap-type 用 proximity 时，只有滑得很接近吸附点才贴齐，剩下大半情况下卡片停在半张之间，读者看到的两张都残缺。画廊这类一张一屏的结构该用 mandatory：松手必定落在某个吸附点上，代价是滑不动太远，但对逐张浏览的节奏正合适。配上 scroll-margin 给吸附点留出内边距，卡片左边缘才不会被裁到圆角。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "proximity 自由停",
+            "width": "100%",
+            "value": "常停在两张之间"
+          },
+          {
+            "label": "mandatory 强制贴齐",
+            "width": "34%",
+            "value": "每次都落在卡片边缘"
+          }
+        ]
+      }
+    },
+    {
+      "title": "线索比按钮更管用",
+      "body": "一条齐刷刷收在容器里的横排，读者根本不知道能滑。把右边缘故意露出下一张的一小截，或者在右侧压一层渐变，比任何按钮都直观。另一半是可发现性：桌面用户没有横向滚动手势，必须有左右按钮，并让键盘能 Tab 进来用方向键走。按钮到两端要禁用，而不是点了没反应。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "右边缘露 40px",
+          "桌面补左右按钮",
+          "到头禁用而非失灵"
+        ]
+      }
+    },
+    {
+      "title": "别把页面竖向滚动抢走",
+      "body": "常见的翻车是给轨道加了滚轮监听，把竖向滚动换算成横向位移，结果用户想继续往下读页面，光标停在轨道上就卡住了。原生横向滚动本来就能吃掉触控板的横滑与触摸拖动，脚本不该再插手。真要给鼠标用户加速，也只监听按住拖拽或按住按钮时的滚轮，并且始终保留页面竖向滚动的通路。",
+      "demo": {
+        "kind": "code",
+        "text": "滚动交给浏览器；脚本只在按钮点击时 scrollBy"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "横向轨道滑完之后总是停在两张卡片中间，最该改哪一处？",
+    "options": [
+      "把 scroll-snap-type 从 proximity 改成 mandatory",
+      "把每张卡片加宽，让它占满一屏",
+      "给轨道加上 scroll-behavior: smooth"
+    ],
+    "answer": 0,
+    "explain": "proximity 只在足够接近吸附点时才贴齐，剩下的距离任由滚动停在哪就是哪，所以经常卡在半张之间；mandatory 把这件事变成硬约束，松手必须落在某个吸附点上。选「把每张卡片加宽，让它占满一屏」改的是内容尺寸，吸附规则没变，照样会停在两张之间，只是每张更宽。选「给轨道加上 scroll-behavior: smooth」只让程序化滚动变得平缓，和松手后贴不贴齐是两个机制。"
+  },
+  "further": [
+    {
+      "label": "MDN · CSS scroll snap",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_scroll_snap"
+    },
+    {
+      "label": "MDN · scroll-snap-type",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/scroll-snap-type"
+    }
+  ],
+  "summary": "横向滚动做得好不好，看三件事：吸附是强制贴齐还是自由停、右边缘有没有露出线索、脚本有没有把页面竖向滚动抢走。"
+}

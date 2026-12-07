@@ -1,0 +1,96 @@
+{
+  "slug": "ratchet",
+  "question": "There are over forty warnings in the legacy code and no way to clear them today, so can we at least make the number only go down?",
+  "definition": "A ratchet is a quality rule that only allows improvement: it locks today's level and tightens step by step.",
+  "example": "A legacy repository has 48 eslint warnings. In week one the cap goes into CI (--max-warnings 48) and one new warning turns the build red. Somebody clears 6 of them and immediately lowers the cap to 42, and that number has to live in the repository as one line (tools/quality-baseline, or an argument in a package.json script), not in a CI dashboard field, or nobody will know when it drifts back. Bundle size works the same way: 105 KB locks at 105, and a drop to 102 locks at 102. Raising a cap needs a record too: the build budget on this site moving from 60 KB to 80 KB for the English search index was a ratified increase, recorded in a commit with a reason instead of the check being quietly deleted.",
+  "summary": "A ratchet is a one-way valve for existing debt: the level is pinned at today, every improvement clicks it down a notch, and any loosening has to leave a trace.",
+  "prompts": {
+    "vague": "There are over forty warnings in the repo and I cannot clear them in one day. Can we set a rule so the count only goes down?",
+    "precise": "Goal: set a one-way ratchet on existing warnings and put the current level in the repository. Boundaries: track this single metric only, do not touch business code, do not relax any existing rule, and do not rely on anyone remembering a number. Acceptance: state which file holds the level and who rewrites it at what moment; show a new warning turning the check red; show the level tightening after some warnings are fixed, with the next run still judged against the new level."
+  },
+  "points": [
+    {
+      "title": "A ratchet locks a level, not a goal",
+      "body": "The goal answers how low we eventually want to get, the level answers what today is not allowed to be worse than. Both have to exist. Write only the goal, and a backlog that cannot be cleared in one go makes the rule permanently unmet, so it gets routed around in week one. Write only the level, and tightening without an end becomes procrastination with a green dashboard. A ratchet configuration therefore carries two numbers: the current cap of 48, and the terminating condition of 0. Pressure sits on the level, direction comes from the goal."
+    },
+    {
+      "title": "Improvement must be written back on the spot",
+      "body": "The hard part of a ratchet is not setting the first cap, it is lowering the number every time things improve. Clear 6 warnings and leave the cap alone and you have handed back the slack: three new warnings next week, four the week after, and in two months the count is 48 again while everyone believes it has been improving. So the tightening step belongs to a script that rewrites the file only when the new count is smaller than the stored one, and never allows an automatic increase. A human reviews the fact that the number went down, nobody has to remember it."
+    },
+    {
+      "title": "Loosening needs a record",
+      "body": "Sometimes the level genuinely has to rise: a new module, a stricter rule turned on, a parser upgrade all make the count climb for good reasons. The ratchet should not fight that, it should demand a recorded loosening, with the commit message saying why it rose, by how much, and when it comes back down. Editing the number quietly is the worst outcome, because nothing was recorded and nobody reviewed it, and the next incident has no trail to follow. Whether a ratchet is still alive is answered by one question: did every movement of that number leave a trace."
+    }
+  ],
+  "flow": {
+    "title": "Four clicks of one turn",
+    "steps": [
+      {
+        "label": "Measure today's level",
+        "caption": "Run it, count 48, write that into a file in the repo."
+      },
+      {
+        "label": "Wire the cap into the check",
+        "caption": "Above the level fails, equal to the level still passes."
+      },
+      {
+        "label": "Burn the backlog slowly",
+        "caption": "A few at a time as you pass by, not as a dedicated campaign."
+      },
+      {
+        "label": "Tighten right after a win",
+        "caption": "48 becomes 42 in the same commit that fixed them."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One commit through four ratchet gates",
+      "stages": [
+        {
+          "label": "Lock baseline",
+          "detail": "48 warnings"
+        },
+        {
+          "label": "Block increases",
+          "detail": "49 fails"
+        },
+        {
+          "label": "Burn backlog",
+          "detail": "6 fixed"
+        },
+        {
+          "label": "Tighten",
+          "detail": "locked at 42"
+        }
+      ],
+      "panelTitle": "Ratchet output",
+      "log": [
+        "baseline: 48 warnings",
+        "this commit adds one no-unused-vars, count 49, check fails",
+        "6 fixed, count 42, the script rewrites baseline to 42",
+        "one more warning next time fails, the cap never climbs on its own"
+      ],
+      "result": "cap 48 to 42, downward only"
+    }
+  },
+  "quiz": {
+    "question": "Which step of a ratchet is most often skipped, and kills the whole scheme when it is?",
+    "options": [
+      "Writing the current level into the configuration the first time",
+      "Tightening the cap after the number improves",
+      "Writing a fix plan for every warning"
+    ],
+    "answer": 1,
+    "explain": "\"Writing the current level into the configuration the first time\" fails because it is the easiest step of all, a one-off, and finishing it is what makes everyone believe the ratchet is live. \"Writing a fix plan for every warning\" fails because that is a way of working through the backlog and the ratchet ignores it entirely: the ratchet only cares whether the number moved backwards. The step that gets skipped is tightening. Clear 6 warnings, leave the number, hand the slack back, and a few weeks later it has crept back to 48 while the dashboard still reads cap 48, so nobody notices anything wrong."
+  },
+  "further": [
+    {
+      "label": "ESLint · --max-warnings and exit codes",
+      "url": "https://eslint.org/docs/latest/use/command-line-interface#--max-warnings"
+    },
+    {
+      "label": "Jest · coverageThreshold configuration",
+      "url": "https://jestjs.io/docs/configuration"
+    }
+  ]
+}

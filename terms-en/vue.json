@@ -1,0 +1,114 @@
+{
+  "slug": "vue",
+  "question": "People say Vue is friendlier for beginners. Is that true, and how does it really differ from React?",
+  "definition": "Vue binds the interface to reactive data through templates.",
+  "example": "A counter: the script declares const count = ref(0), the template prints {{ count }}, and a button carries @click=\"count++\". One tap turns that spot from 0 into 1 without a line of code that finds the node and rewrites its text. The difference is where the code lives: the template is still HTML, so restyling and restructuring feel like editing a web page, while React writes the same thing as JSX expressions, structure included, inside JavaScript. Both only handle display; a refresh still depends on the backend or on storage.",
+  "summary": "Vue keeps HTML close at hand and drives the screen with template bindings over automatically tracked reactive data. It is quick to start and reads like a web page, and it also handles only display, never persistence.",
+  "prompts": {
+    "vague": "I want to learn a frontend framework and hear Vue suits beginners. Should I start there?",
+    "precise": "Goal: choose Vue or React for this project and write the reason so it can be checked. Boundaries: a comparison only, no product code; ignore micro-benchmark speed differences; no third option. Acceptance: list the team's existing experience and the component library needed; state the trade-off between templates and JSX; give one small case where Vue is faster to build and one where React is."
+  },
+  "points": [
+    {
+      "title": "It gives HTML back, and fences in the expressions",
+      "body": "A Vue single-file component is one file in three parts: template for structure, script for data and logic, style for scoped styles. The gain is that structure stays HTML, so a designer or a backend colleague can read it and adjust a layout without first learning a language. The cost is that template expressions are limited, and anything more involved moves into computed properties or methods back in the script. React inverts this: structure is a JavaScript expression, flexible but demanding that everyone knows JavaScript. Neither is more advanced, the question is who reads the code."
+    },
+    {
+      "title": "Reactivity tracks automatically, and breaks quietly",
+      "body": "Vue tracks reads and writes through a Proxy, so whatever a render read gets repainted when it changes. That is restful until one of three habits kills it: destructuring a reactive object into plain variables, which copies the value so later writes hit the copy; replacing a reactive object wholesale, which leaves the new object untracked; or moving data into a plain variable before mutating it. All three look identical, the data really changed, the screen did not, and the console says nothing. React has no such trap but has its own: a callback can read the value from the previous render."
+    },
+    {
+      "title": "Friendlier is not a reason, the team and the libraries are",
+      "body": "Vue's documentation, scaffolding, router and state library come from one group, so a new project runs on day one and the first day is genuinely smoother. Six months in, cost is decided by other things: whether colleagues already know it, whether the table and chart libraries you need are thinner on one side, how large the hiring pool is, and whether search finds an answer when something breaks. React currently leads on those, Vue competes hard in small teams and in projects that must ship quickly. The question is not which is simpler but which is cheaper to maintain for two years."
+    }
+  ],
+  "flow": {
+    "title": "One tap on +1, and how the number in the template moves",
+    "steps": [
+      {
+        "label": "Declare reactive data",
+        "caption": "ref(0) is not a plain number; writes to it are tracked."
+      },
+      {
+        "label": "Read it in the template",
+        "caption": "{{ count }} reads once and registers the dependency."
+      },
+      {
+        "label": "A tap mutates it",
+        "caption": "count++ writes the tracked copy, not a copy of it."
+      },
+      {
+        "label": "The screen patches locally",
+        "caption": "Only the place that read it updates, nothing else shakes."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "A counter window, data and screen in step",
+      "url": "app.example.com/counter",
+      "title2": "Counter",
+      "field": {
+        "label": "count",
+        "value": "0"
+      },
+      "head": [
+        "Where",
+        "Shows"
+      ],
+      "rows": [
+        [
+          "state.count",
+          "0"
+        ],
+        [
+          "text next to the button",
+          "0"
+        ],
+        [
+          "after a refresh",
+          "back to 0, unsaved"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "states": [
+        {
+          "hint": "ref(0) is reactive: Vue sees writes to it"
+        },
+        {
+          "hint": "{{ count }} read it once, so that spot depends on it"
+        },
+        {
+          "hint": "+1 tapped: state and button text go from 0 to 1 together"
+        },
+        {
+          "hint": "Still 0 after a refresh: Vue handles display, not storage"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "You change a value on the page. The data really changes but the screen does not, and the console is silent. In Vue, what is most likely going on?",
+    "options": [
+      "the template is missing a v-if directive",
+      "the component style is not marked scoped",
+      "you changed a copy that was destructured or a reactive object that was replaced wholesale"
+    ],
+    "answer": 2,
+    "explain": "That combination is the signature: data changed, screen did not, nothing logged. Destructuring a reactive object copies the value, replacing it wholesale leaves the new object untracked, and every later write goes nowhere. \"the template is missing a v-if directive\" fails because v-if only decides whether a block renders, and omitting it keeps content on screen rather than freezing updates. \"the component style is not marked scoped\" fails because scoping is about which styles leak in, a completely different chain from data updates."
+  },
+  "further": [
+    {
+      "label": "Vue docs · introduction and the progressive approach",
+      "url": "https://vuejs.org/guide/introduction.html"
+    },
+    {
+      "label": "Vue docs · reactivity fundamentals with ref and reactive",
+      "url": "https://vuejs.org/guide/essentials/reactivity-fundamentals.html"
+    }
+  ]
+}

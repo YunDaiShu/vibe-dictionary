@@ -1,0 +1,96 @@
+{
+  "slug": "atomicity",
+  "question": "Two people buy the last item at the same instant. How do I avoid two successful orders?",
+  "definition": "Atomicity means an operation shows the world only two outcomes: all of it happened, or none did.",
+  "example": "One item left. The read-then-write version takes SELECT returning n=1, the application decides there is stock, then UPDATE writes 0. Two requests arrive almost together, both SELECT read 1, both checks pass, and two items are sold, not because the database miscalculated but because the check and the decrement were two steps that could interleave. Compressing them into UPDATE stock SET n = n - 1 WHERE id = 7 AND n > 0 makes the database handle it atomically: one affected row means you won, zero means it is gone, and the handler answers 200 or 409 from that count. The scope is visible here too, since the statement is indivisible inside the database while decrementing stock and notifying a courier span two systems, and a courier failure will not roll the decrement back.",
+  "summary": "Atomicity is all-or-nothing, and it only holds inside its own scope: one statement, one transaction, one batch block. Cross a system boundary and nothing rolls back for you, and atomicity never decides the order either, so the check and the write belong in one indivisible unit.",
+  "prompts": {
+    "vague": "People say concurrency sells too much stock. Is wrapping it in a transaction enough, or do I need a lock? I cannot tell these apart.",
+    "precise": "Goal: put the stock check and the decrement into one indivisible step so exactly one concurrent request can win. Boundaries: this write path only; no schema or response changes; no fixed delays or retries papering over the timing; single service, no cross-system coordination. Acceptance: the statement before and after; 20 concurrent requests against one item showing successful orders equal remaining stock; the zero-affected-row case mapped to 409 with a reason."
+  },
+  "points": [
+    {
+      "title": "All or nothing, with no visible middle",
+      "body": "Atomicity is judged from the outside: another request either cannot tell that anything happened, or sees the whole thing done, and there is no readable state where stock was decremented but the order was never created. The database documentation puts it plainly, a transaction is either fully effective or not effective at all, and the changes an open transaction has made are invisible to others until it commits. That also separates it from isolation: atomicity governs whether the work completes, isolation governs who can see what while several things run at once."
+    },
+    {
+      "title": "Atomicity has a scope and nothing outside it rolls back",
+      "body": "One statement, one transaction, one batch block: each has its own boundary, and none of them crosses a process or a network hop. A stock decrement that succeeds followed by a courier call that times out is half a step across systems, and the database has no idea what happened on the other side, no way to ask, and no way to undo. Those places are closed by other means: make the operation idempotent so a retry does not decrement twice, park the failure in a queue, compensate through business logic. Counting the systems that write their own storage in one piece of logic is the crude test, because more than one means atomicity no longer covers it."
+    },
+    {
+      "title": "Atomic is not the same as ordered correctly",
+      "body": "Making one increment atomic only makes that single add indivisible; the order between two atomic increments is still chosen by the scheduler, so the accumulated number can still be wrong. Business logic that reads and then acts, spread across two atomic units, leaves the same gap open and the same race alive. Atomicity answers whether this step can happen halfway, not whether the sequence is right, and the sequence needs conditional updates, unique constraints or a lock that folds the decision into the same indivisible unit."
+    }
+  ],
+  "flow": {
+    "title": "Stock going 1 to 0 along two timelines",
+    "steps": [
+      {
+        "label": "Two requests land together",
+        "caption": "Milliseconds apart, the same second in the log."
+      },
+      {
+        "label": "Each reads 1 left",
+        "caption": "Both read one snapshot and neither sees the other."
+      },
+      {
+        "label": "Each decides there is stock",
+        "caption": "A gap opens between the check and the decrement."
+      },
+      {
+        "label": "Each writes 0",
+        "caption": "Both writes succeed, stock goes 1 to 0, two items sold."
+      },
+      {
+        "label": "One statement leaves no gap",
+        "caption": "A conditional update folds check and decrement together, and the row count is the answer."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same request written two ways",
+      "panes": [
+        {
+          "title": "Read, then write",
+          "tone": "bad",
+          "lines": [
+            "Read n = 1",
+            "Decide there is stock",
+            "Write back n = 0",
+            "One affected row, two items sold"
+          ]
+        },
+        {
+          "title": "Conditional update",
+          "tone": "good",
+          "lines": [
+            "UPDATE ... WHERE n > 0",
+            "One row affected → 200",
+            "Zero rows affected → 409",
+            "One item sold"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Two requests both read stock 1 and both write 0, so two items got sold. Where is the root?",
+    "options": [
+      "The check and the decrement are two steps that can interleave",
+      "The stock column has the wrong data type",
+      "The write-back suffered from high network latency"
+    ],
+    "answer": 0,
+    "explain": "The problem is a gap between reading, deciding and writing that another request can step into, so both requests decide from the same stale value. \"The stock column has the wrong data type\" is a range and precision issue that shows up as overflow or rounding, not as two successful writes. \"The write-back suffered from high network latency\" only makes a request slower and likelier to time out, which if anything lowers concurrency, and it is not why two orders both succeed."
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · Transactions and atomicity",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+    },
+    {
+      "label": "SQLite · Transaction statements",
+      "url": "https://sqlite.org/lang_transaction.html"
+    }
+  ]
+}

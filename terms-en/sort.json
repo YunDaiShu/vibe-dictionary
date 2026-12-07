@@ -1,0 +1,114 @@
+{
+  "slug": "sort",
+  "question": "When the quote list opens I want the newest on top, and I want to tap the amount column to order by size. How do I say that so it gets built right?",
+  "definition": "Sorting reorders a list by one field without removing a single record.",
+  "example": "The quote list holds 30 rows ordered by creation time, newest on top; tapping the amount header switches to largest-first and shows a downward arrow, tapping again reverses it. The filter box next to it is a different job: it cuts 30 rows to 12, while sorting only repositions those 12 and keeps every one. So the requirement reads \"order by creation time descending, amount column toggles ascending and descending\", which is one turn of work, where \"put the newest on top\" leaves the rest to guesswork. One trap: amounts stored as text put 10 before 9, which looks like a bug but is a character comparison.",
+  "summary": "Sorting changes order, not count: name the field and the direction, add a fallback key for ties, and paging will neither repeat nor drop a record.",
+  "prompts": {
+    "vague": "When this list opens I want the newest on top, and it would be good if the amount column could be tapped to order by size.",
+    "precise": "Goal: the quote list defaults to creation time descending, and the amount header toggles between ascending and descending. Boundaries: only the display order changes, never a record; filtering and sorting stay independent; amounts compare as numbers, not text. Acceptance: name the field and default direction for every sortable column; two taps on a header return to the original direction; rows with identical amounts keep one order across pages."
+  },
+  "points": [
+    {
+      "title": "Sorting keeps the denominator, filtering changes it",
+      "body": "The two actions travel together and point in opposite directions: filtering decides which records survive and shortens the list, so the denominator moves; sorting decides which of those records comes first and changes no count. Blurring them produces nonsense requirements like \"sort by amount, then keep only 10\". They also collide in implementation: filter-then-sort and sort-then-filter return the same number of rows while \"the first ten\" are entirely different sets, so the API needs the two parameters separate and tested separately."
+    },
+    {
+      "title": "Ties need a second measuring stick",
+      "body": "When a group of rows shares the same amount, sorting by amount alone has said nothing about their relative order. With an unstable underlying sort the same data can come back in two different orders, and paging cuts through the middle of the tie group, so one row appears twice and another never appears at all. The fix is a second key, usually creation time or the primary key, written as \"amount descending, creation time descending\". The fallback key also has to be unique, or the tie group still has no defined order."
+    },
+    {
+      "title": "Numbers, dates and names each sort by their own rule",
+      "body": "Text ordering compares characters: \"10\" lands before \"9\", and \"2026-1-9\" lands after \"2026-1-10\". Amounts and quantities must compare as numbers, dates as timestamps, and never as the formatted string meant for display. Names add their own problem: ordering by code point produces a sequence no reader recognises, so pinyin needs Intl.Collator('zh') and stroke order needs different options. Decide empty values too, first, last, or pinned to the bottom marked as missing, and write that choice into acceptance."
+    }
+  ],
+  "flow": {
+    "title": "One tap on a header moves 30 rows, nothing else",
+    "steps": [
+      {
+        "label": "Fix the default order",
+        "caption": "Opens on creation time descending, newest first."
+      },
+      {
+        "label": "Tap a header to change field",
+        "caption": "Order by amount: same list, a different measuring stick."
+      },
+      {
+        "label": "Compare numbers, not text",
+        "caption": "Text puts 10 before 9; numbers do not."
+      },
+      {
+        "label": "Leave a fallback for ties",
+        "caption": "Equal amounts fall back to creation time, so paging is clean."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "One quote list, two measuring sticks",
+      "url": "app.example.com/quotes",
+      "title2": "Quotes",
+      "head": [
+        "Id",
+        "Amount",
+        "Created"
+      ],
+      "rows": [
+        [
+          "Q-1024",
+          "$8,600",
+          "12-01"
+        ],
+        [
+          "Q-1023",
+          "$12,400",
+          "11-30"
+        ],
+        [
+          "Q-1022",
+          "$950",
+          "11-29"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "states": [
+        {
+          "hint": "Default creation time descending: the 12-01 row sits on top"
+        },
+        {
+          "hint": "Tap the amount header: 12,400 climbs to the first row"
+        },
+        {
+          "hint": "Amount compares as a number, so 950 comes last"
+        },
+        {
+          "hint": "Equal amounts fall back to creation time, so paging repeats nothing"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Five quotes in the list share exactly the same amount, and on the second page two of them show up again. What is most likely missing?",
+    "options": [
+      "the amount is not formatted with thousands separators",
+      "a second sort key besides the amount",
+      "the filter is wrong and the data is fetched twice"
+    ],
+    "answer": 1,
+    "explain": "Without a defined order inside a tie group, the database or the in-memory sort may return a different arrangement each time, so the page boundary falls inside the group and one row gets counted on both pages. Adding a unique second key, creation time or id, settles it. \"the amount is not formatted with thousands separators\" fails because formatting affects display only and cannot make a single row appear on two pages. \"the filter is wrong and the data is fetched twice\" fails because that duplicates whole pages rather than individual rows, and the total count would grow, which contradicts the five-way tie."
+  },
+  "further": [
+    {
+      "label": "MDN · Array.prototype.sort and the compare function",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+    },
+    {
+      "label": "PostgreSQL · ORDER BY and how ties are handled",
+      "url": "https://www.postgresql.org/docs/current/queries-order.html"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+{
+  "slug": "layout-animation",
+  "zh": "布局动画",
+  "en": "Layout animation",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "FLIP 动画",
+    "FLIP",
+    "重排动画",
+    "自动补位动画",
+    "Layout Transition"
+  ],
+  "aliasNotes": {
+    "FLIP 动画": "FLIP 是这套做法的四个字母 First / Last / Invert / Play，最常见的叫法",
+    "FLIP": "同上，缩写直接当名词用",
+    "重排动画": "按触发原因命名：重排之后补一段位移",
+    "自动补位动画": "按现象命名，多见于需求评审与设计稿批注",
+    "Layout Transition": "英文文档与设计系统里的写法",
+    "布局过渡": "不是别名：动效馆 fx-layout（20 / 50）演示的是列表与网格切换时卡片高度也跟着补间，改的是 height；本条讲的是元素按坐标差移动、只改 transform，两者验收点不同",
+    "卡片翻转": "不是别名：动效馆 fx-flip（23 / 50）是卡片绕 Y 轴翻面，跟 FLIP 这四个字母没有关系，只是缩写撞了"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "筛选卡片、删掉一条待办，或者把双列切回单列时，剩下的卡片总是瞬间挪到新位置，能不能让它们自己平滑滑过去？",
+  "definition": "布局动画先量旧位置，改完布局再用 transform 把元素从旧位送回新位。",
+  "example": "任务看板里把「设计稿评审」置顶：改 DOM 之前先量到它原来的 top 是 412px，改完之后是 96px；接着写一行 transform: translateY(316px) 并立刻把 transition 关掉，它看起来还停在原处；下一帧再打开 240ms 的过渡并把位移归零，卡片就从第 8 位滑到第 1 位。全程没有一帧去改 height 或 top，右边的列宽不动，卡片里的标题和缩略图按原尺寸整体平移，没有被压扁。",
+  "prerequisites": [
+    "transition",
+    "flexbox",
+    "grid"
+  ],
+  "prompts": {
+    "vague": "列表切成双列以后剩下的卡片是直接跳过去的，能给它们补个滑过去的动画吗？",
+    "precise": "目标：筛选、删除与切换栅格之后，让仍留在页面上的卡片从旧位置平滑移到新位置。边界：只动 transform 与 opacity，不要改 height、top、margin 去触发重排；只处理同页面内的重排，不做跨页面转场；一屏超过 60 项时先分帧再动。验收：起止位置与真实布局一致，误差小于 1px；卡片内文字与图片在移动过程中不变形、不模糊；删掉中间一项时下方各项逐帧补位而不是瞬跳；减少动效偏好下直接落到新位置。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "FLIP 四个字母就是四个动作",
+    "steps": [
+      {
+        "label": "First 量旧位",
+        "caption": "改布局之前，先把每个元素的坐标记下来",
+        "target": "量旧位",
+        "highlight": [
+          "measure"
+        ]
+      },
+      {
+        "label": "Last 改布局",
+        "caption": "换 class 或换 DOM 顺序，让浏览器算出新位置",
+        "target": "改布局",
+        "highlight": [
+          "layout"
+        ]
+      },
+      {
+        "label": "Invert 拉回去",
+        "caption": "按坐标差写一个反向位移，并把过渡先关掉",
+        "target": "拉回去",
+        "highlight": [
+          "invert"
+        ]
+      },
+      {
+        "label": "Play 放着回来",
+        "caption": "下一帧打开过渡，位移归零，它自己滑到新位置",
+        "target": "放着回来",
+        "highlight": [
+          "play"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一张卡片经过的四道工序",
+      "columns": [
+        {
+          "title": "First · 量",
+          "note": "只读不写，不会触发重排",
+          "items": [
+            {
+              "text": "getBoundingClientRect 记下 x / y / 宽 / 高",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Last · 改",
+          "note": "这里会重排一次，越少越好",
+          "items": [
+            {
+              "text": "换 class 或调 DOM 顺序，读回新坐标",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Invert · 拉回",
+          "note": "视觉上回到旧位，布局没变",
+          "items": [
+            {
+              "text": "translate(-dx, -dy)，过渡先置为 none",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Play · 放回",
+          "note": "交给合成层，不碰布局",
+          "items": [
+            {
+              "text": "下一帧打开过渡，位移归零",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先量后改，顺序一颠倒就白做",
+      "body": "很多人是在改完 class 之后才想起来记录位置，这时旧坐标已经没了，只能对着新坐标发呆。正确顺序是读、写、再读：改布局之前把每张卡片的坐标抄一遍，改完再读一遍，两份相减才是要补的位移。中途不要在循环里交替读和写——读一次写一次会让浏览器每轮都强制重排一次，几十张卡片就够掉到 20 帧。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "先全部读",
+          "再统一写",
+          "别读写交替"
+        ]
+      }
+    },
+    {
+      "title": "只碰 transform 和 opacity",
+      "body": "位移交给 transform，浏览器能把它交给合成层，一帧只改一个矩阵。改 height、top 或 margin 则要走完整的布局、绘制、合成三步，还会带着下面的元素一起重排。真要同时缩放，用 scale 而不是宽高，圆角和边框上的代价是缩放时会被一起拉扁，需要另想办法。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "改 transform",
+            "width": "22%",
+            "value": "合成一步"
+          },
+          {
+            "label": "改 height",
+            "width": "100%",
+            "value": "布局 + 绘制 + 合成"
+          }
+        ]
+      }
+    },
+    {
+      "title": "验收看的是内部有没有被拉扁",
+      "body": "把卡片从旧位拉到新位时，如果顺手用 scale 去凑尺寸差，卡片里的标题、头像、圆角会跟着一起缩放，帧中间能看见字被横向压扁又弹回来。判据很简单：随便截一帧，卡片里的文字应该还是正常字重与字宽，只是换了位置。另外位移距离过长时（跨整屏）要缩到 400ms 以内，否则看起来像在拖。",
+      "demo": {
+        "kind": "code",
+        "text": "transform: translate(-dx, -dy) 而不是 scale"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一批卡片重排后要补位，为什么不能直接给 height 和 top 加过渡？",
+    "options": [
+      "因为 transition 不支持这两条属性",
+      "因为改这两条属性会触发布局重排，而且内部内容会随尺寸变化被拉扁",
+      "因为只有 transform 才能配合缓动曲线"
+    ],
+    "answer": 1,
+    "explain": "height 与 top 是布局属性，改一次就要重排一遍，还会把下面的元素一起带着动；更麻烦的是尺寸真的变了，卡片里的文字和图片会按新尺寸重新排，中途就能看见被压扁。选「因为 transition 不支持这两条属性」的人多半没试过——transition 完全支持 height 和 top，问题从来不是支不支持，而是代价。选「因为只有 transform 才能配合缓动曲线」也不成立：缓动对 transform、height 一视同仁，同一个 cubic-bezier 换条属性照样跑，只是那条属性每帧都要重排。"
+  },
+  "further": [
+    {
+      "label": "MDN · Element.animate()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Element/animate"
+    },
+    {
+      "label": "MDN · 使用 Web Animations API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API/Using_the_Web_Animations_API"
+    }
+  ],
+  "summary": "布局动画是把「换布局」和「看得见的移动」拆成两件事：布局只发生一次，位移交给 transform 补出来。顺序是量、改、拉回、放回，验收盯住内部有没有变形。"
+}

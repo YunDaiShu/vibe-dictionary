@@ -1,0 +1,90 @@
+{
+  "slug": "film-grain",
+  "question": "This beige background looks flat, like one solid sheet of plastic. Can we add a very fine paper grain?",
+  "definition": "An ultra-low-opacity grain layer over large colour fields that removes plastic flatness.",
+  "example": "On a warm beige hero: draw a 200 by 200 SVG noise tile with feTurbulence at baseFrequency 0.8 and type fractalNoise, then tile it across the whole hero at 2 by 2 with overlay blending at 0.04 opacity. Up close it reads as a faint sandpaper breathing; two steps back the grain disappears entirely and the beige simply feels a little more expensive than a flat swatch. The value is that the surface gains micro-structure without gaining a colour.",
+  "summary": "Grain is an atmosphere layer: it solves flatness and pays for it with text clarity. Decide which regions hold no text first, then argue about percentage points.",
+  "prompts": {
+    "vague": "The whole page is big colour blocks and it looks too clean, almost fake. How do I add some texture?",
+    "precise": "Goal: add one very low-opacity grain layer to large colour fields so they stop looking spray-flat. Boundaries: grain on atmosphere regions only, never on body copy or form fields; no new dependency beyond one noise image; do not change any text colour or size. Acceptance: the tile size, blend mode and opacity stated; a doubled-opacity comparison with a reason for stopping where you did; a 12px body copy and form label screenshot proving the glyphs are not smeared."
+  },
+  "points": [
+    {
+      "title": "Grain belongs to colour fields, not to content",
+      "body": "Grain only belongs where nothing needs reading: a hero colour field, the footer, a card cover, a dark scrim above an image. Never over body copy, forms or small labels, because noise fights glyph antialiasing and 12px text smears first. The test is to shrink that region to 12px and look again: the moment grain touches the stroke edges, it is in the wrong place. Watch the arithmetic too: grain under a semi-transparent scrim multiplies opacities, so two gentle layers can land on a grey film."
+    },
+    {
+      "title": "Three to five percent, dirty past twelve",
+      "body": "Reusable numbers: a 200 by 200 tile, baseFrequency 0.8, fractalNoise, octaves 2 to 3; opacity 0.03 to 0.05 on light surfaces and from 0.02 on dark ones, where the same value reads much heavier because the grain highlights sit further from the background luminance. Past 0.12 it stops reading as paper and starts reading as dirty glass. The test: double the current value once. If the surface turns muddy immediately, the current value was already at the edge."
+    },
+    {
+      "title": "One tiled image, not ten gradients",
+      "body": "The template trick is dozens of box-shadows plus repeating gradients pretending to be noise, and it costs recomputation on every repaint, which you can feel while scrolling. A single 200 by 200 noise tile is cheaper and it caches. The one line about adding paper grain on a style page is a single ingredient in a recipe; when you actually build it you decide four things: grain size, opacity, blend mode, and which layer it sits on. Those four settle once, and the technique stays the same whether the style is handcraft, vintage print or dark tech."
+    }
+  ],
+  "flow": {
+    "title": "Where the grain actually lands",
+    "steps": [
+      {
+        "label": "Mark the atmosphere regions",
+        "caption": "Places with nothing to read are the only candidates."
+      },
+      {
+        "label": "Generate one noise tile",
+        "caption": "feTurbulence gives a 200 by 200 image, enough to tile."
+      },
+      {
+        "label": "Blend it on",
+        "caption": "overlay or soft-light, opacity between 3 and 5 percent."
+      },
+      {
+        "label": "Re-check small text and repaints",
+        "caption": "Does 12px smear, and does the layer join every frame?"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same beige, with and without",
+      "panes": [
+        {
+          "title": "Flat colour only",
+          "lines": [
+            "Wide gradients band on dark surfaces",
+            "Edges look clean to the point of fake",
+            "Worst in dark mode"
+          ],
+          "note": "The flatness is not the colour, it is the missing micro-structure"
+        },
+        {
+          "title": "With 4% grain",
+          "lines": [
+            "Banding breaks up, transitions soften",
+            "12px labels start to show sand",
+            "The layer is one cacheable image"
+          ],
+          "note": "Grain enlarges glyph edges, so it stays in atmosphere regions"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Once the grain is in, which spot deserves a second look first?",
+    "options": [
+      "Whether the light mode feels warmer overall",
+      "Whether the noise image file went over 200KB",
+      "Whether 12px body copy and form labels got smeared"
+    ],
+    "answer": 2,
+    "explain": "The only place grain can genuinely hurt is small text: noise disturbs the grey transitions at glyph edges, and the smaller the type the more visible it is, so the finest type is what you re-check. The other two options misplace the attention. \"Whether the light mode feels warmer overall\" is a subjective judgement that cannot be accepted or rejected, and doubling the opacity would also feel warmer. \"Whether the noise image file went over 200KB\" aims at the wrong cost: a 200 by 200 monochrome tile compresses to a few kilobytes and has never been what this technique spends."
+  },
+  "further": [
+    {
+      "label": "MDN · feTurbulence",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Element/feTurbulence"
+    },
+    {
+      "label": "MDN · SVG filter effects",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial/Filter_effects"
+    }
+  ]
+}

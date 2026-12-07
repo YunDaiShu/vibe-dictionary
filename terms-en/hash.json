@@ -1,0 +1,95 @@
+{
+  "slug": "hash",
+  "question": "I changed the styles and shipped, but users still see the old page. Where does it break?",
+  "definition": "A hash is a digest of content, used to compare or identify it.",
+  "example": "One CSS line changed, the build produces main.c41d9a.css, and the old main.8f2a1b.css stays behind. The page still shows the old styling because index.html still points at the old filename. A hash is a fingerprint of content: a new name only proves the content changed, and the page has to reference the new file before anyone downloads it. The reverse case, same name with new content, is what lets a browser cache hide a release.",
+  "summary": "A hash is a fingerprint of content: same content gives the same string, any change gives a different one, and there is no way back. Engineering uses it three ways, to name files, to check integrity, and to pin a version.",
+  "prompts": {
+    "vague": "I updated the site, so why are users still getting the old version? Is this a caching problem?",
+    "precise": "Goal: establish whether users receive the new file or the old one, keeping the artifact being updated apart from the page referencing it. Boundaries: read-only checks of the output directory, page source and response headers, no build configuration changes, no clearing of user data. Acceptance: report the filename present in the artifact and the filename referenced by the page; state whether they match; say which address the cache hit; name the break as build, reference or cache."
+  },
+  "points": [
+    {
+      "title": "A digest has no way back, so it is not encryption",
+      "body": "A hash squeezes content of any length into a fixed-length string, the same content always gives the same result, different content almost always gives a different one, and no step reverses it. Encryption is two-way, whoever holds the key restores the original; a hash is only for comparison, and the digest cannot be walked back. That is why passwords are stored hashed, since the system never needs the original, and why downloads are verified by digest, since a single changed byte breaks the match."
+    },
+    {
+      "title": "Collisions exist, so do not use it as an identity",
+      "body": "Two different contents landing on the same digest is a collision, and a good algorithm makes it practically impossible rather than truly impossible. So a hash works as a fingerprint but not as an ID card: judging whether two files are identical is solid ground, promising global uniqueness is not something it ever offered. The common trap is truncating it. Eight hex characters carry only a few billion possibilities, which is plenty until a project has enough files, and the symptom when it happens is two different contents treated as one and a cache serving the wrong one."
+    },
+    {
+      "title": "Three places it earns its keep",
+      "body": "First, filenames: put the content hash in the name and the cache policy can be permanent, because new content arrives at a new address and the two never interfere. Second, integrity: hash what you downloaded and compare it with the published digest, and not even one byte hides. Third, version identity: a git commit id is a hash, and it pins a stretch of code to a string you can cite, so reporting that string beats reporting a branch name, which moves on while the hash does not."
+    }
+  ],
+  "flow": {
+    "title": "Four steps a content change travels",
+    "steps": [
+      {
+        "label": "Compute the digest",
+        "caption": "Run it over the final content and get a fixed-length string."
+      },
+      {
+        "label": "Put it in the name",
+        "caption": "main.c41d9a.js, where the name follows the content."
+      },
+      {
+        "label": "Update the reference",
+        "caption": "The page has to point at the new name; this is the step people skip."
+      },
+      {
+        "label": "Fetch the new file",
+        "caption": "An old cache cannot match the new address, so it goes back to source."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From content to a new filename",
+      "stages": [
+        {
+          "label": "Digest",
+          "detail": "sha256 over the content"
+        },
+        {
+          "label": "Rename",
+          "detail": "main.c41d9a.js"
+        },
+        {
+          "label": "Rewire",
+          "detail": "index.html points at the new name"
+        },
+        {
+          "label": "Fetch",
+          "detail": "the old cache no longer matches"
+        }
+      ],
+      "panelTitle": "Build output",
+      "log": [
+        "content changed: one color declaration added",
+        "digest moved from 8f2a1b to c41d9a",
+        "the page still references main.8f2a1b.css, so the old file keeps winning"
+      ],
+      "result": "Content changes, name changes, reference follows, and only then does the cache expire"
+    }
+  },
+  "quiz": {
+    "question": "Content changed and shipped, users still see the old page. What is that string in the filename doing?",
+    "options": [
+      "It is the encrypted file content, and the browser decrypts it",
+      "It is a digest of the content, so a change renames the file and beats the cache",
+      "It is a random number that labels each build"
+    ],
+    "answer": 1,
+    "explain": "That string is a digest of the file's content, and its whole job is to make the address follow the content: change the content, change the address, and the browser has no cache entry for the new one, so it goes back to source. \"It is the encrypted file content, and the browser decrypts it\" mixes two things up, since a public static file needs no encryption and the browser decrypts nothing, it simply fetches by address. \"It is a random number that labels each build\" fails a simple check: building the same content twice gives the same string, which a random number cannot do, and that repeatability is exactly what makes it a usable change detector."
+  },
+  "further": [
+    {
+      "label": "MDN · Hash",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/Hash"
+    },
+    {
+      "label": "webpack · Caching with content hashes",
+      "url": "https://webpack.js.org/guides/caching/"
+    }
+  ]
+}

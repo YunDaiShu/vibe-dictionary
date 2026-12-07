@@ -1,0 +1,79 @@
+{
+  "slug": "http-methods",
+  "question": "The AI says this should be POST rather than GET. What is the difference?",
+  "definition": "An HTTP method is the verb of a request: what it wants done.",
+  "example": "Two lines sit next to each other in the Network panel: GET /api/articles/7 and POST /api/articles. The first can run ten more times on refresh without changing a single row; the second adds an article every time. The dangerous version is a delete wired to a GET link, which loses a batch of rows the day a prefetcher or crawler sweeps the page, while the log reads like a few ordinary 200s.",
+  "summary": "The method is the verb of a request, and it settles three things at once: what this request intends, which status code a failure should answer with, and whether caches and retries may touch it. Pick wrong and nothing errors, it just quietly does the wrong thing.",
+  "prompts": {
+    "vague": "The API docs are full of GET, POST and DELETE. I copy the patterns and they work, but I do not know when to use which.",
+    "precise": "Goal: go through the existing endpoints and move writes off GET onto the verb that belongs there. Boundaries: methods and their call sites only, no path reshaping, no response format changes, no database work. Acceptance: list each endpoint's current method, whether it changes data, and what it should be; say what replaying a GET does versus replaying a POST; show that the same path with another verb answers 405 instead of quietly succeeding."
+  },
+  "points": [
+    {
+      "title": "Five verbs, one table",
+      "body": "GET reads, POST hands the request to the target to process, PUT replaces with a full representation, PATCH changes some fields, DELETE removes it. The difference is not whether the server could technically do it, it is the contract both sides already assume. POST can be made idempotent and PUT can be made partial, but then the person writing it knows and the caller does not, and the next reader has to derive it again. So the test is what others expect it to do, not whether it runs."
+    },
+    {
+      "title": "The method states intent, the status states outcome",
+      "body": "Two dimensions get flattened into one sentence about the API being broken. When the resource does not support that verb the answer is 405 with an Allow header listing what it does support; a path that does not exist is 404; right verb with wrong parameters is 400 or 422; the server's own failure is 500. Split this way, debugging has a direction, since 405 blames the caller's verb, 400 blames the payload, and only 500 sends you to the server log. Answering everything with 200 and an error field collapses all four roads into one."
+    },
+    {
+      "title": "Verb, cache, prefetch and retry travel together",
+      "body": "Browsers and intermediaries decide whether to cache, whether to retry and whether to prefetch purely on the method. GET responses get cached and may be prefetched when the address appears in a page, while POST stays out of caches by default and cannot be retried safely. Wrapping a place-order action in a GET link is not a risk today, it is a risk on the day somebody pastes that link into a document and a crawler finds it. Going the other way, a pure query sent as POST loses caching and replayability, and nothing appears broken."
+    }
+  ],
+  "flow": {
+    "title": "Four checks before a verb is right",
+    "steps": [
+      {
+        "label": "Read the verb",
+        "caption": "GET reads, POST submits, PUT replaces, PATCH patches, DELETE deletes."
+      },
+      {
+        "label": "Read the path",
+        "caption": "The path names the resource, the verb says what to do with it."
+      },
+      {
+        "label": "Agree on side effects",
+        "caption": "Repeating a GET must not change data. That is a contract, not a style."
+      },
+      {
+        "label": "When it does not line up",
+        "caption": "Usually no error at all, just a wrong result or a cache swallowing it."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One address, two meanings",
+      "method": "GET",
+      "path": "/api/articles/7",
+      "requestHeaders": [
+        "Accept: application/json",
+        "Cache-Control: no-cache"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"id\": 7,\n  \"title\": \"HTTP Methods\"\n}",
+      "note": "The same address with DELETE means something else; the wrong verb errors nowhere and results nowhere"
+    }
+  },
+  "quiz": {
+    "question": "The sentence \"use POST here, not GET\" is really saying what?",
+    "options": [
+      "POST is faster than GET, so it suits submissions",
+      "GET promised to be read-only, so anything that writes needs another verb",
+      "Only POST can carry a body, GET cannot send one at all"
+    ],
+    "answer": 1,
+    "explain": "A method is a promise, and GET has promised that repeating it a hundred times changes nothing, so a request that writes breaks that promise; the point is neither speed nor capability. \"POST is faster than GET, so it suits submissions\" has nothing behind it, since the two differ in meaning and cacheability while the same handler costs the same either way. \"Only POST can carry a body, GET cannot send one at all\" is the usual myth: a GET body is not forbidden by the protocol, implementations simply disagree about it, and the real reason is that a writing request must not look read-only."
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP request methods",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods"
+    },
+    {
+      "label": "RFC 9110 · HTTP semantics (methods)",
+      "url": "https://httpwg.org/specs/rfc9110.html"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "slug": "middleware",
+  "question": "A dozen endpoints all need a login check and request logging. Where do I put that instead of copying it into every file?",
+  "definition": "Middleware is a shared layer that runs in order before or after routes.",
+  "example": "Open the server entry file and two lines sit ahead of every route: session() and logger(). An unauthenticated request is stopped in the first layer with a 401 and business code never runs; logger() adds a line when the response finishes, reading GET /admin/users 200 42ms. Nearly every middleware bug is about scope or order. Put /login inside the auth matcher and the login page redirects to itself until the browser gives up with ERR_TOO_MANY_REDIRECTS. Put logging after auth and every 401 request disappears from the record.",
+  "summary": "Middleware collects the work a whole group of endpoints needs onto one layer of the request chain. Position decides who it covers, order decides whether it remembers what happened.",
+  "prompts": {
+    "vague": "Every endpoint has to check the login and log the request. Should I build a middleware instead of copy-pasting it a dozen times?",
+    "precise": "Goal: gather the login check and request logging scattered across endpoints into one shared layer, so an unauthenticated request is stopped before it reaches business code. Boundaries: mount order and path matching only, no business logic changes, no new framework, no change in behaviour for public pages. Acceptance: list which paths are public and which require a session; state the mount order and why; hit a protected endpoint without a session and confirm a 401 plus one line in the log."
+  },
+  "points": [
+    {
+      "title": "How many endpoints it covers decides where it lives",
+      "body": "A route maps a request onto one specific endpoint and produces the business response. Middleware sits around routes and does the same thing for a whole group of matching requests, so the dividing line is coverage. Logic that holds for one endpoint belongs inside that endpoint, while auth, logging, rate limiting and CORS headers that hold for a set of endpoints belong in middleware. The opposite mistake is just as common: putting a single user's balance lookup into middleware adds a wasted query to every path while the real decision stays in the handler, and neither place reads clearly afterwards."
+    },
+    {
+      "title": "Order is meaning",
+      "body": "Request-side logic runs in registration order, so the session check must come before business code and logging works best on the outside, where it still sees requests that get rejected. The classic incident is logging mounted after auth: every 401 vanishes from the record, and the day something breaks the entries you most need are exactly the ones missing. The response side runs the other way, first registered wraps up last, which is why CORS headers belong at the front, where they still land on error responses."
+    },
+    {
+      "title": "Message middleware is a different animal",
+      "body": "Message queues are often called message middleware, but a queue is a separately deployed service, not a function layer inside the application process. The split is simple: web middleware lives and dies with one request, while a queue hands work to a later time and a different process. Confusing them costs you a search direction, because a wall of 401s in the log has nothing to do with the consumer, and that path never even carries a request."
+    }
+  ],
+  "flow": {
+    "title": "Four doors one request walks through",
+    "steps": [
+      {
+        "label": "The request arrives",
+        "caption": "It reaches the framework, no business function has seen it yet."
+      },
+      {
+        "label": "Session check",
+        "caption": "Without a valid identity it stops here with a 401, and nothing below runs."
+      },
+      {
+        "label": "One log line",
+        "caption": "Method, path, status and duration get written when the response ends."
+      },
+      {
+        "label": "Handed to the route",
+        "caption": "Only after being let through does the specific endpoint run."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "One request seen from four positions",
+      "panes": [
+        {
+          "title": "Browser",
+          "status": "GET /admin/users",
+          "lines": [
+            "Cookie: sid=...",
+            "waiting for the response"
+          ]
+        },
+        {
+          "title": "Session middleware",
+          "status": "passed",
+          "lines": [
+            "sid valid, user u-42",
+            "next() moves on"
+          ]
+        },
+        {
+          "title": "Log middleware",
+          "status": "recorded",
+          "lines": [
+            "GET /admin/users 200 42ms",
+            "written after the response ends"
+          ]
+        },
+        {
+          "title": "Route handler",
+          "status": "200 OK",
+          "lines": [
+            "returns 18 user rows",
+            "only cares about its own business"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What happens when /login ends up inside the auth middleware matcher?",
+    "options": [
+      "The page renders normally, one extra check just runs",
+      "The login page redirects to itself until ERR_TOO_MANY_REDIRECTS",
+      "The server fails to start because the middleware cannot register"
+    ],
+    "answer": 1,
+    "explain": "\"The page renders normally, one extra check just runs\" assumes the check will always pass: the login page is inside the matcher too, so an unauthenticated visit is rejected and redirected back to the login page, which is itself, and the loop closes. Startup is fine, which is why \"The server fails to start because the middleware cannot register\" can name no error text: registration succeeds and the matcher is valid, the fault sits in runtime scope. What you actually see is the address bar jumping until the page dies with ERR_TOO_MANY_REDIRECTS."
+  },
+  "further": [
+    {
+      "label": "MDN · Middleware",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/Middleware"
+    },
+    {
+      "label": "Express docs · Using middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware.html"
+    }
+  ]
+}

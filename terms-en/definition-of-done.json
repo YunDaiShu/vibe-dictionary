@@ -1,0 +1,114 @@
+{
+  "slug": "definition-of-done",
+  "question": "The AI keeps saying it is done, yet the page is still broken on a phone. How do we set a finish line it cannot talk its way past?",
+  "definition": "A definition of done is the shared set of standards every task must meet before it counts as done.",
+  "example": "This site's definition of done can be checked item by item, and anyone can reproduce each one: node tools/build.mjs regenerates every entry page; node tools/check.mjs must exit 0, and it verifies that definitions stay under 40 characters, that each entry has exactly three points, that further links are absolute https, and that updated is not a future date; the slug in terms-en/<slug>.json must exist in terms/, or the English page never gets generated; no native title= attribute may appear in a page; and git status should show only the files this change was supposed to touch. None of those five depends on the feature: they hold for every feature and every fix, which is exactly what separates them from acceptance criteria.",
+  "summary": "A definition of done is not a wish list, it is a set of conditions that give the same verdict no matter who runs them. It answers whether a thing may be called done, not whether the feature is right.",
+  "prompts": {
+    "vague": "The AI says it is finished every time, but the phone layout is broken and nobody ran the checks. How do I stop it from declaring done?",
+    "precise": "Goal: write a definition of done for this repository that everyone, the AI included, must pass before delivering, with every item verifiable by a command or a screenshot. Boundaries: shared pre-delivery conditions only, no feature-specific requirements, no new CI service, and no subjective judgements. Acceptance: list five to eight checkable conditions with the command that verifies each; say which ones can be automated and which need a human; show one change being sent back for failing the definition of done."
+  },
+  "points": [
+    {
+      "title": "The definition of done covers every task, acceptance criteria cover one",
+      "body": "Acceptance criteria say what this feature has to do, and they follow the requirement: saving a trip must survive a refresh. A definition of done says what has to be true before anything may be called done, and it follows the team: the build passes, the checks pass, no horizontal scroll on a phone, no secret committed. The first differs per requirement, the second is identical for every task. Mixing them up has a concrete cost: a requirement gets written in fine detail, review ticks it off line by line, nobody runs the checks, the feature is satisfied and the thing still cannot ship. Kept apart, review asks two different questions."
+    },
+    {
+      "title": "Every line must be checkable by someone else",
+      "body": "Writing feels smooth, code is clean or nothing obviously wrong means nothing was written down: there is no criterion, so whoever is in the room decides. Replace it with something executable: the check script exits 0, a 390px viewport shows no horizontal scrollbar, no native title= appears in a page, the bundle stays under 80 KB. There is one test for a line: hand it to a different person and the verdict must match. Anything that needs taste to judge gets deleted or rewritten as an observable fact, and only once it is observable can automation take it over."
+    },
+    {
+      "title": "The definition of done grows from incidents",
+      "body": "A definition of done that never changes proves nobody uses it. After every production incident ask which line would have caught it, then add that line: a migration was skipped, so the migration must be rehearsed against an empty database; users kept getting the old page, so the cache must be purged and spot-checked; an unfilled placeholder date broke sorting, so updated must not be a future date. Deletion matters as much. A rule that nobody has tripped over for six months has either become habit or never worked, and keeping it only adds friction to every delivery."
+    }
+  ],
+  "flow": {
+    "title": "How a definition of done takes hold",
+    "steps": [
+      {
+        "label": "Write checkable conditions",
+        "caption": "Each one verifiable by a command or a screenshot."
+      },
+      {
+        "label": "Hand the automatic ones to scripts",
+        "caption": "Build, validation, type checks, size budget."
+      },
+      {
+        "label": "Keep a short manual list",
+        "caption": "390px phone, dark mode, whether the copy was updated too."
+      },
+      {
+        "label": "Prove it by sending work back",
+        "caption": "The first change actually rejected is what makes the rule real."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three faces of one delivery",
+      "columns": [
+        {
+          "title": "Automated",
+          "note": "A command has to exit 0",
+          "items": [
+            {
+              "text": "Build regenerates every page",
+              "step": 1
+            },
+            {
+              "text": "Check validates and exits 0",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Manual review",
+          "note": "Five minutes, done in one pass",
+          "items": [
+            {
+              "text": "No horizontal scroll at 390px",
+              "step": 3
+            },
+            {
+              "text": "No dark text on a dark surface",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Evidence",
+          "note": "Someone else can reproduce it",
+          "items": [
+            {
+              "text": "git status shows only intended files",
+              "step": 2
+            },
+            {
+              "text": "Verdict pasted with its output",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which line can go straight into a definition of done?",
+    "options": [
+      "The code is clean, well named, with nothing obviously wrong",
+      "The check script exits 0, and 390px shows no horizontal scroll",
+      "The AI confirms it is finished, with one spot check by a human"
+    ],
+    "answer": 1,
+    "explain": "\"The code is clean, well named, with nothing obviously wrong\" fails because it carries no criterion: three people reading the same file reach three verdicts, while a definition of done demands the same verdict from anyone. \"The AI confirms it is finished, with one spot check by a human\" fails because the confirmer and the confirmed are the same party, which makes the rule always true and therefore unable to stop anything. Only the checkable line holds up: exit 0 is an exit code anyone can read, and a horizontal scrollbar at 390px is visible the moment the page opens, so neither depends on somebody's word."
+  },
+  "further": [
+    {
+      "label": "Agile Alliance · Definition of Done",
+      "url": "https://agilealliance.org/glossary/definition-of-done/"
+    },
+    {
+      "label": "Atlassian · Definition of done in agile",
+      "url": "https://www.atlassian.com/agile/project-management/definition-of-done"
+    }
+  ]
+}

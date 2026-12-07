@@ -1,0 +1,101 @@
+{
+  "slug": "process",
+  "question": "The image worker crashes and the whole site goes down with it. Can I separate the two?",
+  "definition": "A process is the separate memory and resources the operating system hands to one running program.",
+  "example": "In one service the web API runs as PID 4123 and image compression as PID 4188. Someone uploads an 80MB photo, 4188 runs out of memory and the kernel OOM killer takes it out: a Killed process 4188 line lands in the kernel log while 4123 keeps answering on its port and the page still reloads for users. Resident memory shows up as two separate entries in ps, so it is obvious which one is growing. The price is visible at the same moment: for 4188 to work on the image 4123 received it cannot read the other process's memory, so the bytes go through a queue, an object store or shared memory, and every hop between processes has to be serialised.",
+  "summary": "A process is the box the operating system gives a running program: its own memory, its own id, its own crash boundary. Whether to split is a sum about isolation against copying and messaging, worth it for memory-hungry, crash-prone, asynchronous work, not for two reads inside one request.",
+  "prompts": {
+    "vague": "Uploads are heavy and the whole service dies, then a restart fixes it. Do I just need a bigger machine?",
+    "precise": "Goal: move the memory-hungry, crash-prone part of the work out of the main service into its own process so a crash no longer takes the API down. Boundaries: process layout and restart policy only; keep paths and response shapes unchanged; no retries used to hide crashes; same machine or the same orchestration config. Acceptance: the start command and resource limit for each process; a deliberately fatal input proving the API still answers; confirmation that the killed process is brought back automatically."
+  },
+  "points": [
+    {
+      "title": "A process buys isolation and pays in copies and messaging",
+      "body": "Each process carries its own runtime, its own heap, its own table of open files. The benefit is that wrecking memory in one does not poison another, and the costs come in threes: memory multiplies because three services each load a runtime, start-up is slow because creating a process is an order of magnitude more expensive than creating a thread, and data cannot simply be passed because crossing a process means serialising through a queue, a socket or shared memory. So the question is whether isolation is worth paying with copies: image conversion, PDF rendering and calls to external models are, two reads inside one request are not."
+    },
+    {
+      "title": "The crash boundary is the process boundary",
+      "body": "Threads share an address space, so one thread writing past its buffer corrupts the heap that every other thread is reading and they all fall together. Processes carry no such tie, and the one the kernel kills only takes itself out. That is why moving dangerous work out of the way lands on a process or a container rather than on a few more threads inside the same process. The check is direct: feed that worker an input that makes it die, watch whether the main service is still up, and confirm it was started again, since moving a job out without a restart policy just converts a crash into a manual page."
+    },
+    {
+      "title": "A process is not a file, and not a machine",
+      "body": "A program file sitting on disk does not run by itself; a process is the running state it becomes: an id, memory, open files, a working directory, environment variables. The same file can start eight processes, one machine holds dozens each with its own id, and a container holds processes too, usually starting at 1. Whether two jobs are two processes is not answered by a deployment diagram but by whether their ids and memory are separate, because an operations panel showing one process with ten threads looks a lot like ten things at a glance."
+    }
+  ],
+  "flow": {
+    "title": "One process from start-up to being killed alone",
+    "steps": [
+      {
+        "label": "Start a program",
+        "caption": "The command runs and the operating system gives it a fresh address space."
+      },
+      {
+        "label": "Assign an id and memory",
+        "caption": "Its own PID, its own memory accounting, its own file handles."
+      },
+      {
+        "label": "Each keeps its memory private",
+        "caption": "One process cannot read another process's heap."
+      },
+      {
+        "label": "One exits, the other keeps going",
+        "caption": "Crash and restart stay inside their own box."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Two processes, two sets of books",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "Web process 4123",
+          "value": "180MB resident",
+          "style": {
+            "width": "38%"
+          },
+          "note": "Still answering on its port"
+        },
+        {
+          "label": "Image process 4188",
+          "value": "640MB peak",
+          "style": {
+            "width": "100%"
+          },
+          "note": "Killed by the OOM killer, then restarted"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "tips": [
+        "The two processes keep separate memory books",
+        "One is killed by the kernel, the other is unaffected",
+        "The price of isolation is serialised messaging",
+        "Restart policy is configured separately, or a kill is permanent"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Image handling keeps dragging the whole service down. Which is the most direct isolation?",
+    "options": [
+      "Wrap the image code in a try/catch",
+      "Turn the synchronous call into a coroutine",
+      "Move image handling into its own process with a restart policy"
+    ],
+    "answer": 2,
+    "explain": "What is needed is fault isolation, and a catch in the code cannot reach an exhausted memory limit or a process the kernel decides to kill. \"Wrap the image code in a try/catch\" only intercepts a returned exception, so an out-of-memory kill or a segfault still takes the process down. \"Turn the synchronous call into a coroutine\" fixes time spent waiting while holding a thread, and decoding plus resizing is CPU and memory heavy, so as a coroutine it is no lighter and now shares one heap with the API."
+  },
+  "further": [
+    {
+      "label": "Linux man-pages · fork(2)",
+      "url": "https://man7.org/linux/man-pages/man2/fork.2.html"
+    },
+    {
+      "label": "Python · multiprocessing, processes and parallelism",
+      "url": "https://docs.python.org/3/library/multiprocessing.html"
+    }
+  ]
+}

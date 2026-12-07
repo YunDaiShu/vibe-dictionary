@@ -1,0 +1,118 @@
+{
+  "slug": "ai-eval",
+  "question": "I changed the prompt, chatted twice, liked it and shipped. Users now hit more errors than before. How do I stop that loop?",
+  "definition": "An AI eval compares a change against the same sample set, as numbers.",
+  "example": "Ticket routing, 60 samples: 40 single-intent, 12 with two intents in one message, 8 phrased as a question. The old prompt passes 44, the new one 48, which looks like a net gain. Split by class and it changes: single-intent goes 35 to 36, questions 0 to 7, but two-intent cases fall from 9 to 5. The change bought one ability and paid for it with another, and two-intent tickets are not rare in a real queue. Whether to ship depends on the live share of each class, not on 44 against 48.",
+  "summary": "An AI eval turns I think it got better into which classes rose, which fell, and whether the gap clears the noise. Its value is not the score but the loop that keeps pulling production failures back into the sample set.",
+  "prompts": {
+    "vague": "I tune prompts by chatting with them a couple of times and ship when it feels good. How do I know whether it actually got better?",
+    "precise": "Goal: build an eval for this prompt that decides better or worse, and wire it into the pre-release check. Boundaries: one scenario only; fifty-plus samples covering normal and edge cases; grading rules frozen before the run; no product code changes. Acceptance: list where the samples come from and how many per class; state the grading method and how much of it is machine-checkable; compare total and per-class scores before and after; report how much the score moves when the same prompt runs twice."
+  },
+  "points": [
+    {
+      "title": "An eval is a loop, not a score",
+      "body": "Running once and reading 48 is a spot check. The loop has five stages: collect samples, fix the grading, compare the change, wire it into the pre-release check, and feed production failures back into the set. Skip the last one and the set ages, so every run grades an expired exam, the score looks lovely and production still breaks. The symptom is a set nobody has added to in three months, which is worse than having no eval at all, because it hands every change a false green light."
+    },
+    {
+      "title": "Grade by machine where possible, by rubric where not",
+      "body": "The grading method decides whether the whole exercise means anything. Anything a rule can judge should be judged by rule: are the output fields complete, is the category one of the allowed set, are the required points present. Those are quantifiable and can run daily. Only quality in the human sense needs a person, and that needs a written list of dimensions and levels so nobody grades on mood. The failure to avoid is moving the standard mid-run, with the older version graded loosely and the newer strictly, which makes any score difference meaningless."
+    },
+    {
+      "title": "Read the denominator, the classes and the noise floor",
+      "body": "Four samples out of sixty is often inside the wobble. Run the same prompt at the same temperature twice and the difference is that eval's noise floor; anything smaller is not yet a finding. Per-class results come second: a rising total with one class falling usually means the change traded one ability for another, and what decides the outcome is how much of that class production actually holds. Write the denominator down too, since a pass rate of 80 percent is 48 of 60 or 480 of 600, and those numbers do not carry the same confidence."
+    }
+  ],
+  "flow": {
+    "title": "Four steps per change, and stopping at the second is the usual failure",
+    "steps": [
+      {
+        "label": "Collect and classify samples",
+        "caption": "Normal, two-intent, question form; edge classes get more than one."
+      },
+      {
+        "label": "Freeze the grading rules",
+        "caption": "Required points pass, invalid structure fails; no mid-run edits."
+      },
+      {
+        "label": "Compare per class",
+        "caption": "The total says whether it rose; classes say what it cost."
+      },
+      {
+        "label": "Feed production failures back",
+        "caption": "A real user failure becomes the next sample."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same 60 samples, two prompts",
+      "panes": [
+        {
+          "title": "Old prompt 44 / 60",
+          "tone": "bad",
+          "head": [
+            "Class",
+            "Pass / samples"
+          ],
+          "rows": [
+            [
+              "single intent",
+              "35 / 40"
+            ],
+            [
+              "two intents",
+              "9 / 12"
+            ],
+            [
+              "question form",
+              "0 / 8"
+            ]
+          ],
+          "note": "no question-form sample passed; that class needs more than 8"
+        },
+        {
+          "title": "New prompt 48 / 60",
+          "tone": "good",
+          "head": [
+            "Class",
+            "Pass / samples"
+          ],
+          "rows": [
+            [
+              "single intent",
+              "36 / 40"
+            ],
+            [
+              "two intents",
+              "5 / 12"
+            ],
+            [
+              "question form",
+              "7 / 8"
+            ]
+          ],
+          "note": "up 4 overall, down 4 on two-intent cases"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After a prompt change the total on 60 samples goes from 44 to 48. What is the next thing to do?",
+    "options": [
+      "split by class and check whether one class regressed",
+      "ship it, a higher total means it got better",
+      "add 500 more samples to sharpen the number"
+    ],
+    "answer": 0,
+    "explain": "A higher total only shows the net is positive, which is exactly how one class rising while another falls goes unnoticed, and the falling class may be the largest share of live traffic. \"ship it, a higher total means it got better\" fails because four samples of sixty sits comfortably inside run-to-run wobble, so shipping decides on noise. \"add 500 more samples to sharpen the number\" fails because more samples is a good idea that solves nothing structural: you still end up with a single total and no idea which class paid."
+  },
+  "further": [
+    {
+      "label": "Hamel Husain · your AI product needs evals",
+      "url": "https://hamel.dev/blog/posts/evals/"
+    },
+    {
+      "label": "OpenAI · simple-evals, a small readable eval implementation",
+      "url": "https://github.com/openai/simple-evals"
+    }
+  ]
+}

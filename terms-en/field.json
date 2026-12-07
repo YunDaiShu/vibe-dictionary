@@ -1,0 +1,128 @@
+{
+  "slug": "field",
+  "question": "Every quote should record client, amount, date and status. What are those four things called in the table?",
+  "definition": "A field is one piece of information inside a record, such as client name, amount or date.",
+  "example": "One client quote is one row with four fields: client Hongyuan Building Materials, amount 800, status quoted, date 2026-03-03. Writing the I-want-to-record list before sketching any screen pays off: once the list exists, the number of inputs on the form, the number of columns in the list, which items are required and which may stay empty all follow from it. Before adding a fifth field, ask whether it is filled in every single time. Adding is easy; deleting it three months later means someone has to fill the gaps in the 200 historical rows.",
+  "summary": "A field is one piece of information in a record. Turn what you want to record into a named list first, and the form and the list view follow; an input box is only the control that fills a field in.",
+  "prompts": {
+    "vague": "I want to record client name, amount, date and status for each quote, just these four, nothing else for now.",
+    "precise": "Goal: turn what I want to record into a field list, then hand it to the AI to generate the form and the list view. Boundaries: only these four fields for now, no custom fields and no related tables; this step writes the list, not the screens. Acceptance: every field has a name, a type, whether it is required and one sample value; confirm the number of inputs on the form and columns in the list match the list one for one, with nothing extra."
+  },
+  "points": [
+    {
+      "title": "A field is information, an input is only the control",
+      "body": "Mix the two up and the classic failure follows: add a field turns into add an input, the screen grows a box, the text typed into it is never stored, and a refresh wipes it. The test is one question, where does the data live? If it shows up in the export, sorts in the list and survives a page change, a field was added; if it only exists on the current screen, that is a control, nothing more."
+    },
+    {
+      "title": "Once the name is settled, leave it alone",
+      "body": "A field name spreads outward: the API calls it by that name, the export header carries it, reports and formulas reference it. Renaming after launch is a small migration, because old rows keep the old name and filters built on the new name find nothing. So bake the unit and the meaning into the name at the start, tax included or not, order date or ship date; leave those vague and every consumer computes it their own way."
+    },
+    {
+      "title": "Adding a field is cheap, removing one is not",
+      "body": "Adding a field costs a blank on old rows, plus one more question on every form and one more box for everyone to fill. Removing one means handling the historical blanks, the export column, the report references and somebody's habit. So keep the list short rather than complete: four items that truly get filled every time, with the rest in a note. When it must grow, grow it as a group, not one field a day, since each addition spends from the same attention budget on one form."
+    }
+  ],
+  "flow": {
+    "title": "From what to record to one column per field",
+    "steps": [
+      {
+        "label": "List what to record",
+        "caption": "Client, amount, status, date. Stop after four."
+      },
+      {
+        "label": "Give each one a name",
+        "caption": "A name a reader understands, not f1 or f2."
+      },
+      {
+        "label": "Mark type and required",
+        "caption": "Amount is a number, date is a date; which may not be blank."
+      },
+      {
+        "label": "Let the list grow the screens",
+        "caption": "Inputs and column headers come from the list, no more, no less."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "The field list becomes four positions in one row",
+      "url": "quotes.example.com",
+      "title2": "Client quote, new",
+      "field": {
+        "label": "Client (required)",
+        "value": "Hongyuan Building Materials"
+      },
+      "head": [
+        "Amount",
+        "Status",
+        "Date"
+      ],
+      "rows": [
+        [
+          "800",
+          "Quoted",
+          "2026-03-03"
+        ],
+        [
+          "1,200",
+          "Following up",
+          "2026-03-05"
+        ],
+        [
+          "-",
+          "Draft",
+          "2026-03-06"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "actions": [
+        {
+          "label": "Save",
+          "primary": true
+        },
+        {
+          "label": "Cancel"
+        }
+      ],
+      "states": [
+        {
+          "hint": "Four fields, four positions in a row"
+        },
+        {
+          "hint": "Column headers match field names"
+        },
+        {
+          "hint": "Editing a value, not adding a field"
+        },
+        {
+          "hint": "The list draws one column per field, nothing extra"
+        }
+      ],
+      "hint": "Press Save and watch the row land in the table"
+    }
+  },
+  "quiz": {
+    "question": "When someone says add a field to the quote table, which step goes wrong most often?",
+    "options": [
+      "Only an input was added on the front end and nothing is actually stored",
+      "Whether the field name should be Chinese or English",
+      "Whether the input box lines up with the one beside it"
+    ],
+    "answer": 0,
+    "explain": "\"Only an input was added on the front end and nothing is actually stored\" is the recurring failure: the screen grows a box, a refresh wipes it, and the user believes the data was saved. \"Whether the field name should be Chinese or English\" fails because it is a naming convention, both work, and the worst case is readability. \"Whether the input box lines up with the one beside it\" fails because it is a visual detail that takes minutes to fix and never loses data. What decides success is whether the information reaches storage."
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · Creating a table and its columns",
+      "url": "https://www.postgresql.org/docs/current/ddl-basics.html"
+    },
+    {
+      "label": "SQLite · Column definitions in CREATE TABLE",
+      "url": "https://www.sqlite.org/lang_createtable.html"
+    }
+  ]
+}

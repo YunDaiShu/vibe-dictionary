@@ -1,0 +1,121 @@
+{
+  "slug": "enqueue",
+  "question": "Uploads keep the page spinning. Can I hand the transcode to a background worker and get a task id back?",
+  "definition": "Enqueue writes a task into a queue and returns a handle before it runs.",
+  "example": "Upload an 80 MB video and the API answers in two hundred milliseconds with taskId t-7f3a and status queued, while the page shows queued, three ahead of you. The transcoder picks it up and the status walks through processing and then done. That id is the handle: without it the page can only refresh and hope, with it the user can close the tab and come back to the result later.",
+  "summary": "Enqueue moves slow work out of the request: the API only accepts, the task id is the handle, a background worker decides when to do the rest. It buys a fast response and brings two rules along, no guaranteed order and no guaranteed single delivery.",
+  "prompts": {
+    "vague": "Uploading a big file makes the page hang for minutes. Is there a way to return right away and finish the work later?",
+    "precise": "Goal: move the slow transcode out of the request, so the API only accepts and returns a task id that can be polled for progress. Boundaries: this request path only, no storage or auth changes, no new queue deployment. Acceptance: say where the task id comes from and where it is stored; explain how a lost or duplicated task would be spotted; show the API returning in milliseconds and the three states reachable by that id."
+  },
+  "points": [
+    {
+      "title": "A queued task is not a finished task",
+      "body": "When the queue accepts a task it has only recorded it; the transcode, the notification, the report are all still ahead. So the response must carry a status field, telling the caller to wait rather than to look at the result. The test is whether anything in the response can be followed up on. A bare success forces the caller to refresh and guess, while a task id plus a lookup endpoint is what actually hands the work over."
+    },
+    {
+      "title": "No promised order, no promised single delivery",
+      "body": "With several consumers, a later task finishing first is normal, and a network blip or a process restart can deliver the same message twice. Write the business side for both: give each task a business idempotency key and return the previous result when it arrives again, and where order matters for one entity, put a version on the key so the stale handler steps aside. Expecting the queue to sort order and deduplicate for you means betting system behaviour on a promise nobody made."
+    },
+    {
+      "title": "After enqueue, three exits",
+      "body": "Once a task is in the queue it has to answer three questions: where is it now, how long may it wait, and where does it go when it fails for good. Status lookup and a timeout answer the first two; a dead letter destination answers the third. Without one, a task that keeps failing is redelivered forever, the queue grows, and the error log holds the same line repeated. With one, that batch is set aside where a human can see whether the data was bad or the code was."
+    }
+  ],
+  "flow": {
+    "title": "Four steps one upload takes",
+    "steps": [
+      {
+        "label": "Accept it",
+        "caption": "The API checks parameters and does none of the heavy work."
+      },
+      {
+        "label": "Write to the queue",
+        "caption": "The task id comes back here; success means accepted, not done."
+      },
+      {
+        "label": "Return at once",
+        "caption": "The page moves on with the id instead of waiting for a transcode."
+      },
+      {
+        "label": "A worker picks it up",
+        "caption": "It processes at its own pace, unrelated to this request."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "A task id right after upload",
+      "url": "app.example.com/upload",
+      "title2": "Transcode tasks",
+      "field": {
+        "label": "Choose a video",
+        "value": "demo-80mb.mp4"
+      },
+      "head": [
+        "Task",
+        "Status"
+      ],
+      "rows": [
+        [
+          "t-7f3a",
+          "queued, 3 ahead"
+        ],
+        [
+          "t-7f3a",
+          "processing, 42%"
+        ],
+        [
+          "t-7f3a",
+          "done, ready to play"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        1,
+        2
+      ],
+      "actions": [
+        {
+          "label": "Upload and transcode",
+          "primary": true
+        }
+      ],
+      "hint": "Press the button and watch the status move",
+      "states": [
+        {
+          "hint": "The API says one thing: accepted"
+        },
+        {
+          "hint": "The id is in the queue, the page can close"
+        },
+        {
+          "hint": "Look it up by id, do not refresh and hope"
+        },
+        {
+          "hint": "A worker does the transcode, failures get redelivered"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The API returned queued plus a task id, yet the page never leaves queued. What do you check first?",
+    "options": [
+      "Whether a consumer is running at all, or the queue only fills up",
+      "Whether the task id was generated wrong and the queue cannot read it",
+      "Whether the page stopped polling, which would stop the worker"
+    ],
+    "answer": 0,
+    "explain": "Stuck at queued with the queue depth only growing is the shape of an absent consumer: the producer writes, the reading side is not moving, so check whether the worker process is alive. \"Whether the task id was generated wrong and the queue cannot read it\" does not follow, because the id is a label for people and lookups while the queue accounts for messages by its own id, and a wrong label would not stop delivery. \"Whether the page stopped polling, which would stop the worker\" reverses cause and effect: polling only watches, the worker runs without it, and a page frozen on queued is a page seeing the true state."
+  },
+  "further": [
+    {
+      "label": "Cloudflare Queues · Docs",
+      "url": "https://developers.cloudflare.com/queues/"
+    },
+    {
+      "label": "AWS · SQS Developer Guide",
+      "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html"
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "slug": "profile",
+  "zh": "配置档案",
+  "en": "Profile",
+  "tier": "b",
+  "category": "ai",
+  "sub": "connect",
+  "aliases": [
+    "配置预设",
+    "配置组",
+    "环境档案"
+  ],
+  "aliasNotes": {
+    "配置预设": "偏「事先备好的一套值」，强调省事，没强调能整体切换",
+    "配置组": "口语最常见，但听起来像几个配置项分组，而不是一整份可切换的设置",
+    "环境档案": "容易和测试、生产这类环境混起来：环境是请求发往的目标，档案是发请求时带的一整套设置",
+    "Profile": "英文原名，也有人写成 config profile"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "帮我配两个档案：work 走公司的内网地址，personal 用我自己的 key，切换的时候怎么才不混？",
+  "definition": "配置档案是一组按名字保存、能整体切换的设置切片。",
+  "example": "工具配置里存两个键：profiles.work 与 profiles.personal，各自写 provider、baseUrl、密钥变量名、权限档位四项。切到 work 只是把这一组读出来覆盖当前生效值；git 分支、项目文件、对话历史一个都不动，所以「切完档案接着改代码」不会顺手把工作区搬到公司配置里。最常见的错是只改了 baseUrl 没改密钥变量名：请求真的打到了公司网关，带的却还是个人那把钥匙，于是 401，或者更糟——恰好能通，但账单记到了另一个账户上。",
+  "prerequisites": [
+    "config-file",
+    "provider"
+  ],
+  "prompts": {
+    "vague": "我有公司和个人的两套地址跟 key，每次都得手动改配置，烦死了，有没有省事的办法？",
+    "precise": "目标：把公司和个人两套连接设置各存成一个具名档案，一条命令整体切换。边界：只做 provider、baseUrl、密钥变量名、权限档位四项；密钥本身只存变量名，不落进档案文件；不碰 git 配置与项目文件。验收：列出两个档案各自的实际值；演示切换后打一条请求，贴出请求真正去的域名；说明切换不影响工作区与对话历史。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "切一次档案，换的到底是哪几样",
+    "steps": [
+      {
+        "label": "先给一组值起名",
+        "caption": "work 与 personal 各自完整一份，不共用字段",
+        "target": "命名",
+        "highlight": [
+          "named"
+        ]
+      },
+      {
+        "label": "切换只改生效值",
+        "caption": "读档案，覆盖当前的 provider、地址、密钥变量名",
+        "target": "切换",
+        "highlight": [
+          "switch"
+        ]
+      },
+      {
+        "label": "密钥指向变量",
+        "caption": "档案里写变量名，真钥匙放环境或密钥库",
+        "target": "密钥",
+        "highlight": [
+          "secret"
+        ]
+      },
+      {
+        "label": "发一条请求验证",
+        "caption": "看它实际打到哪个域名，别只看文件长得对不对",
+        "target": "验证",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "两个档案，四行不同",
+      "panes": [
+        {
+          "title": "profiles.work",
+          "head": [
+            "键",
+            "值"
+          ],
+          "rows": [
+            [
+              "provider",
+              "corp-gw"
+            ],
+            [
+              "baseUrl",
+              "https://api.corp.example/v1"
+            ],
+            [
+              "apiKeyEnv",
+              "CORP_KEY"
+            ],
+            [
+              "permission",
+              "workspace-write"
+            ]
+          ],
+          "note": "密钥由 CI 注入，值不进档案"
+        },
+        {
+          "title": "profiles.personal",
+          "head": [
+            "键",
+            "值"
+          ],
+          "rows": [
+            [
+              "provider",
+              "corp-gw"
+            ],
+            [
+              "baseUrl",
+              "https://api.example.dev/v1"
+            ],
+            [
+              "apiKeyEnv",
+              "MY_KEY"
+            ],
+            [
+              "permission",
+              "read-only"
+            ]
+          ],
+          "note": "只读档位，防误改本地仓库"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "档案切的是连接，不是工作区",
+      "body": "切换档案改的是「请求发给谁、带哪把钥匙、允许它做什么」，与 git 分支、项目文件、对话历史毫无关系。这三样不动不是设计缺陷，而是边界：想换分支就用分支命令，想换目录就换目录。反过来说，也别指望用档案隔离两套代码——同一个目录切到公司档案，读到的是同一批文件。判断标准很简单：切换前后 git status 应当一字不差。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "git 分支不动",
+          "项目文件不动",
+          "对话历史不动"
+        ]
+      }
+    },
+    {
+      "title": "密钥只存变量名，不存明文",
+      "body": "档案文件会被提交、被截图、被粘进工单里，所以它天生是公共场所。正确写法是存一个变量名，真值放在环境变量或密钥管理器里，由运行时注入。这样一来换钥匙不用改档案、分享档案不用打码、轮换密钥也不会漏在版本历史里。曾经有团队把钥匙直接写进档案并提交，事后清理时只删了当前版本，历史提交里还留着，只能整体轮换。",
+      "demo": {
+        "kind": "code",
+        "text": "\"apiKeyEnv\": \"CORP_KEY\""
+      }
+    },
+    {
+      "title": "切完要验证请求真正去哪",
+      "body": "配置文件长得对不代表请求打得对，有一类故障专门藏在这条缝里：地址换了但钥匙没换，于是能用却算在别人账号上；baseUrl 少写了 /v1，接口 404 看起来像服务挂了；权限档位还停在旧档案，写入被静默拒绝。验证方式只有一个：切完立刻发一条最小请求，把实际命中的域名和账户打出来看一眼。三秒的事，能省掉半天排查。",
+      "demo": {
+        "kind": "quote",
+        "text": "切完先打一条请求，看它落在哪个域名上。"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "两个档案都写好了，切到 work 之后请求能通，但数据不对，最可能是哪里漏了？",
+    "options": [
+      "baseUrl 还是个人的那一份",
+      "provider 的名字拼错了一个字母",
+      "地址换了，密钥变量名还指着个人那把钥匙"
+    ],
+    "answer": 2,
+    "explain": "能通说明链路没断、服务认得这个请求，问题就落在「用谁的身份」。密钥变量名没跟着换时，请求会带着个人钥匙打到公司网关，或者反过来打到个人地址却用公司钥匙——两边都可能返回一份你能读到、但不属于这次任务的数据。至于「baseUrl 还是个人的那一份」：地址错了通常直接连不上或 404，症状是报错而不是串数据；「provider 的名字拼错了一个字母」：provider 是选适配器的键，拼错会当场报未知 provider，连请求都发不出去。"
+  },
+  "further": [
+    {
+      "label": "AWS CLI · 用命名 profile 保存多套凭证与区域",
+      "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html"
+    },
+    {
+      "label": "VS Code · Profiles 把一整套设置与扩展整体切走",
+      "url": "https://code.visualstudio.com/docs/configure/profiles"
+    }
+  ],
+  "summary": "配置档案把「连哪个服务、用哪把钥匙、给多大权限」打成一包并起个名，切换时整套换掉。它换的是连接，不动你的代码、分支和对话。"
+}

@@ -1,0 +1,124 @@
+{
+  "slug": "profile",
+  "question": "Set up two profiles for me: work goes through the company network, personal uses my own key. How do I switch without mixing them up?",
+  "definition": "A profile is a named slice of settings saved together and switched as a whole.",
+  "example": "The tool config holds two keys, profiles.work and profiles.personal, each carrying a provider, a baseUrl, a key variable name and a permission level. Switching to work just reads that group and overrides the currently effective values; the git branch, the project files and the conversation history do not move, so carrying on with the code after switching does not drag your workspace into the company setup. The usual mistake is changing the baseUrl and forgetting the key variable: the request really does reach the company gateway carrying your personal key, so you get a 401, or worse, it happens to work and the bill lands on another account.",
+  "summary": "A profile bundles which service you talk to, which key you use and how much it may do, then swaps the bundle by name. It swaps the connection, never your code, branch or conversation.",
+  "prompts": {
+    "vague": "I have a company setup and a personal setup, different URLs and different keys, and I hand-edit the config every time. Is there a lazier way?",
+    "precise": "Goal: store the company and personal connection settings as two named profiles and switch between them with one command. Boundaries: only provider, baseUrl, key variable name and permission level; the key itself stays a variable name and never lands in the file; no touching git config or project files. Acceptance: list the actual values in each profile; fire one request after switching and show the domain it really hit; state that switching leaves the workspace and conversation history alone."
+  },
+  "points": [
+    {
+      "title": "A profile switches the connection, not the workspace",
+      "body": "Switching changes who receives the request, which key it carries and what it is allowed to do. It has nothing to do with the git branch, the project files or the conversation history. Those three staying put is a boundary, not a gap: change branches with the branch command and change directory by changing directory. The reverse also holds, so do not expect a profile to isolate two sets of code, because switching to the company profile in the same folder still reads the same files. The check is one line: git status must read identically before and after."
+    },
+    {
+      "title": "Store the variable name, never the key",
+      "body": "Profile files get committed, screenshotted and pasted into tickets, so treat them as public. The right shape stores a variable name and keeps the value in the environment or a secret manager, injected at run time. Then rotating a key needs no profile edit, sharing a profile needs no redaction, and no key ends up in version history. Teams have written keys straight into a profile and committed it, then deleted the current copy during cleanup while the historical commit kept it, leaving a full rotation as the only fix."
+    },
+    {
+      "title": "Verify where the request actually lands",
+      "body": "A correct-looking config file does not prove a correct request, and this seam hides a whole family of failures: the URL changed but the key did not, so it works and bills someone else; the baseUrl lost its /v1 and the 404 reads like an outage; the permission level still comes from the old profile and writes fail silently. There is one verification: switch, send the smallest possible request, and read the domain and account it hit. Three seconds against half a day of guessing."
+    }
+  ],
+  "flow": {
+    "title": "What one profile switch really replaces",
+    "steps": [
+      {
+        "label": "Name a group of values",
+        "caption": "work and personal each carry a complete set, no shared fields."
+      },
+      {
+        "label": "Switching overrides live values",
+        "caption": "Read the profile and replace provider, URL and key variable."
+      },
+      {
+        "label": "Point the key at a variable",
+        "caption": "The profile holds a name; the real key sits in the environment."
+      },
+      {
+        "label": "Send one request to verify",
+        "caption": "Watch the domain it hits, not whether the file looks right."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two profiles, four differing lines",
+      "panes": [
+        {
+          "title": "profiles.work",
+          "head": [
+            "Key",
+            "Value"
+          ],
+          "rows": [
+            [
+              "provider",
+              "corp-gw"
+            ],
+            [
+              "baseUrl",
+              "https://api.corp.example/v1"
+            ],
+            [
+              "apiKeyEnv",
+              "CORP_KEY"
+            ],
+            [
+              "permission",
+              "workspace-write"
+            ]
+          ],
+          "note": "the key is injected by CI and never written here"
+        },
+        {
+          "title": "profiles.personal",
+          "head": [
+            "Key",
+            "Value"
+          ],
+          "rows": [
+            [
+              "provider",
+              "corp-gw"
+            ],
+            [
+              "baseUrl",
+              "https://api.example.dev/v1"
+            ],
+            [
+              "apiKeyEnv",
+              "MY_KEY"
+            ],
+            [
+              "permission",
+              "read-only"
+            ]
+          ],
+          "note": "read-only level, so local repos stay safe"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Both profiles are written. After switching to work the request succeeds but returns the wrong data. What was most likely missed?",
+    "options": [
+      "baseUrl still points at the personal value",
+      "the provider name has one letter wrong",
+      "the URL changed while the key variable still points at the personal key"
+    ],
+    "answer": 2,
+    "explain": "Success means the path is intact and a service accepted the request, so the problem is identity: with the key variable unchanged, the request reaches the company gateway carrying the personal key, or the personal URL with the company key, and either can return data you can read but do not want. \"baseUrl still points at the personal value\" fails because a wrong URL usually fails to connect or returns 404, which reads as an error rather than as plausible data. \"the provider name has one letter wrong\" fails because the provider key selects an adapter, so a typo raises an unknown-provider error before any request leaves."
+  },
+  "further": [
+    {
+      "label": "AWS CLI · named profiles for separate credentials and regions",
+      "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html"
+    },
+    {
+      "label": "VS Code · Profiles switch a whole setup and extension set",
+      "url": "https://code.visualstudio.com/docs/configure/profiles"
+    }
+  ]
+}

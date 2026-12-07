@@ -1,0 +1,113 @@
+{
+  "slug": "tonal-layering",
+  "question": "My dashboard has cards inside cards with a border on everything and it feels noisy. Can surface lightness alone separate the layers?",
+  "definition": "Stepped lightness within one hue, used to separate regions and depth.",
+  "example": "A workspace in four layers: in light mode the canvas sits at 96% lightness, the sidebar at 99%, cards at 100%, and a popover at 100% plus a faint outer shadow; dark mode inverts the whole stack to 12%, 15%, 18% and 22%. Delete every border and the front-to-back order is still obvious at a glance, with not a single unnecessary line left on screen.",
+  "summary": "Steps are a surface system: one hue, restrained increments, calibrated twice for light and dark. What they replace is the border on static regions, not the shadow on popovers.",
+  "prompts": {
+    "vague": "My dashboard has borders and shadows everywhere and looks messy. Is fixing the background colour enough?",
+    "precise": "Goal: separate canvas, sidebar, cards and popovers with lightness steps in a single hue, and remove borders from static regions. Boundaries: surface colours and borders only; no layout or type changes; popovers may keep an outer shadow; calibrate a separate set of steps for light and dark. Acceptance: the four colour values and adjacent lightness deltas listed; a greyscale screenshot still showing the layers; body text contrast at or above 4.5:1 confirmed; a statement of which elements keep a shadow and why."
+  },
+  "points": [
+    {
+      "title": "A hue first, then the steps",
+      "body": "The steps have to come from one hue. Pick a base such as hsl(40 12% 12%) and afterwards move only L: 15%, 18%, 22%, with H and S untouched. Let another hue creep in, a bluish sidebar and a yellowish card, and two adjacent surfaces read as two colours rather than two heights, which erases the whole point. The test: convert a screenshot to greyscale and the layers should still separate. If they do not, the hue was quietly doing the work."
+    },
+    {
+      "title": "Three to six percent between neighbours",
+      "body": "Deltas under 2% already disappear on an ordinary laptop panel, and outdoors or in a low-blue-light mode they vanish entirely; deltas over 8% make neighbouring regions feel like separate applications, and they spend the contrast budget, because body copy sits on those cards and the wider the card-to-canvas gap the less room text has left. Dark mode wants the increment one or two points tighter, since the same delta reads stronger on a dark surface. The test: put the two layers side by side and if your first thought is two different products, the step is too wide."
+    },
+    {
+      "title": "Steps describe a plane, not a mood",
+      "body": "Lightness says which plane a container sits on. It cannot say that this plane floats above the content and can be dismissed. Dialogs, menus and toasts need a step and an outer shadow, because the shadow is the hint that they can be closed; static sidebars and cards should carry no shadow at all, or they look ready to fly away. The test: strip every shadow and sweep the screen again. Static regions should not change, and popovers should immediately lose their temporary feel."
+    }
+  ],
+  "flow": {
+    "title": "Steps get laid out one at a time",
+    "steps": [
+      {
+        "label": "Pick one hue",
+        "caption": "All four layers start from the same neutral, only L moves."
+      },
+      {
+        "label": "Lay four or five steps",
+        "caption": "Canvas, sidebar, cards, popovers. That is enough."
+      },
+      {
+        "label": "Hold the increment",
+        "caption": "3% to 6%: smaller blurs, larger looks like two apps."
+      },
+      {
+        "label": "Calibrate light and dark separately",
+        "caption": "The same delta reads stronger on dark surfaces."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Four steps in dark mode",
+      "body": "swatch",
+      "columns": [
+        {
+          "label": "Surface 0 canvas",
+          "style": {
+            "background": "#0E0F12"
+          },
+          "note": "The page base, the deepest layer"
+        },
+        {
+          "label": "Surface 1 sidebar",
+          "style": {
+            "background": "#15171B"
+          },
+          "note": "Plus 4% lightness, the right border is no longer needed"
+        },
+        {
+          "label": "Surface 2 card",
+          "style": {
+            "background": "#1B1E23"
+          },
+          "note": "Another 4%, floating above the sidebar"
+        },
+        {
+          "label": "Surface 3 popover",
+          "style": {
+            "background": "#24282F"
+          },
+          "note": "Another 5%, plus one outer shadow"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "tips": [
+        "One hue is the premise, warm and cool neighbours read as two colours",
+        "Four steps cover most dashboards",
+        "Neighbours 3% to 6% apart, 4% is the most stable in practice",
+        "On dark surfaces the same delta reads stronger, start at 2%"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "In light mode the four steps are in and the popover still blends into the card. What changes first?",
+    "options": [
+      "Lighten the popover another 2% and leave the card alone",
+      "Give the popover an outer shadow and leave the lightness alone",
+      "Switch the steps to two hues, one warm and one cool"
+    ],
+    "answer": 1,
+    "explain": "In light mode the ceiling is pure white, so the card is already at the top of the ramp and there is no step left above it. That layer was never a job for lightness, it is the thing that disappears, so the shadow does the work. \"Lighten the popover another 2% and leave the card alone\" fails because there is no headroom: there is nothing whiter than white, and changing the value returns the same colour. \"Switch the steps to two hues, one warm and one cool\" breaks the premise of stepping, since with different hues a reader parses two colours instead of two heights and the earlier work is wasted."
+  },
+  "further": [
+    {
+      "label": "Material Design 3 · colour roles",
+      "url": "https://m3.material.io/styles/color/roles"
+    },
+    {
+      "label": "W3C · WCAG 2.2 minimum contrast",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "slug": "visual-regression-test",
+  "question": "I only touched font sizes and button spacing, functional tests are green, so why did the pricing button slide off-screen on mobile?",
+  "definition": "A visual regression test diffs rendered screenshots pixel by pixel to catch layout that drifted.",
+  "example": "The radius tokens on this site live in assets/tokens.css, line 39: --r-2: 12px. Change that one value and every page built from the shared components moves with it. The blast radius is countable: grep -l 'class=\"chip\"' t/*.html | wc -l returns 784 today against 817 pages under t/, and the number changes as pages come and go while the command does not. Nobody eyeballs that. So screenshots run at three widths (390, 768, 1440) plus a dark-mode pass at each, and a diff above 0.1% of pixels fails. Keeping shots stable means swapping new Date() for a fixed local updated value, seeding the recommendation slot, and disabling transitions while capturing; otherwise every run is red, people start clicking update baseline without looking, and the suite is effectively gone.",
+  "summary": "A visual regression test looks at the rendered picture, not the DOM. Whether it earns its place depends on two things: baselines a human approved, and screenshots stable enough to trust.",
+  "prompts": {
+    "vague": "I nudged the font size up and everything still works, but on a phone the button now sits off-screen. How do we catch this kind of drift automatically?",
+    "precise": "Goal: add screenshot comparison across desktop and a 390px phone width, in light and dark mode. Boundaries: capture and compare only, no business code changes, and freeze dynamic data such as time and recommendation slots inside the test rather than editing production data. Acceptance: state where baselines live and how they get approved; show that an intentional style change produces a diff report; describe the diff threshold and the exact steps for updating a baseline after a deliberate redesign."
+  },
+  "points": [
+    {
+      "title": "A baseline is an approved picture, not the last run",
+      "body": "The easy mistake is letting the pipeline save every new screenshot as the baseline. That turns the suite into a thing that only says the page differs from last time, and it can never again say whether the difference was intended. A baseline has to pass a human first: confirm the change is deliberate and that 390px and dark mode still look right, then update the baseline images in the same pull request so review sees the image files move. Baselines belong in the repository and follow the branch, which makes a baseline update a visible, reviewable code change instead of a silent overwrite inside CI."
+    },
+    {
+      "title": "Green DOM and correct picture are two different things",
+      "body": "An end-to-end test asserts on the DOM: the button still has its label and clicking it still submits, so it passes. Push that button 12px past the viewport with flex and the DOM is byte for byte identical, so nothing shows up. Visual regression covers exactly that gap, because it compares what got painted rather than what got parsed. It has blind spots of its own: swap one flat colour for another and, with the size unchanged, the pixel delta stays under any useful threshold. That is why one does not replace the other. One asks whether it still works, the other whether it still looks right."
+    },
+    {
+      "title": "Make the shot stable: freeze time, data and motion",
+      "body": "Screenshot suites rarely fail on the comparison logic, they die of instability, and there are three sources: the current time (footer year, countdowns), random content (recommendation slots, A/B splits), and the middle frame of an animation (skeleton, transition). Replace all three inside the test with fixed values: inject a fixed now, generate recommendations from a fixed seed, and capture with animations: 'disabled'. Whatever noise truly cannot be removed, subpixel font rendering for instance, deserves a small maxDiffPixelRatio allowance, never a threshold pushed to 10%, because a loose threshold leaks real defects through the same opening."
+    }
+  ],
+  "flow": {
+    "title": "Four gates one screenshot diff has to pass",
+    "steps": [
+      {
+        "label": "Freeze the input first",
+        "caption": "Time, randomness and motion, or every run is red."
+      },
+      {
+        "label": "Capture the baseline",
+        "caption": "Three widths times two modes, stored only after a human looked."
+      },
+      {
+        "label": "Capture again after the change",
+        "caption": "Same data, same machine, same browser build."
+      },
+      {
+        "label": "Read the diff region, then decide",
+        "caption": "Breakage means fix the code, deliberate redesign means refresh the baseline."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three panes looking at one picture",
+      "panes": [
+        {
+          "title": "Baseline",
+          "status": "approved",
+          "lines": [
+            "1440 dark: 0 pixels differ",
+            "390 light: button sits inside the viewport",
+            "Committed 2026-12-01 only after a human looked"
+          ]
+        },
+        {
+          "title": "New capture",
+          "status": "3 diffs",
+          "lines": [
+            "390: pricing button at x=402, viewport is 390",
+            "dark: card gap 4px tighter",
+            "1440: no difference"
+          ]
+        },
+        {
+          "title": "Verdict",
+          "status": "needs review",
+          "lines": [
+            "Button off-screen: breakage, fix the CSS",
+            "Gap change: intended this time, refresh the baseline",
+            "Both facts belong in the same pull request"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A screenshot diff reports 3% difference. What comes first?",
+    "options": [
+      "Update the baseline right away and get back to green",
+      "Read the diff region and decide between breakage and a deliberate change",
+      "Raise the threshold from 0.1% to 5% so the pipeline can pass"
+    ],
+    "answer": 1,
+    "explain": "\"Update the baseline right away and get back to green\" fails because it stores the real breakage into the baseline, and from that moment the suite can never report this defect again, which is the same as deleting the test. \"Raise the threshold from 0.1% to 5% so the pipeline can pass\" fails because a threshold exists for rendering noise that cannot be removed, and 3% is far past noise, so raising it switches the guard off. Somebody has to look at the region first: a button hanging past the viewport or cards overlapping is breakage and the CSS gets fixed; a deliberate spacing change gets its baseline refreshed after checking 390px and dark mode still look right."
+  },
+  "further": [
+    {
+      "label": "Playwright · Visual comparisons",
+      "url": "https://playwright.dev/docs/test-snapshots"
+    },
+    {
+      "label": "Storybook · Visual testing",
+      "url": "https://storybook.js.org/docs/writing-tests/visual-testing"
+    }
+  ]
+}

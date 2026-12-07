@@ -1,0 +1,110 @@
+{
+  "slug": "heuristic-evaluation",
+  "question": "Before release I want the obviously unusable spots found. Can I check that without recruiting users?",
+  "definition": "A heuristic evaluation walks an interface against a set of usability principles to find where users get stuck.",
+  "example": "An evaluator walks the change-nickname task on the settings page: fill it in, press save, the button does not change, the name updates two seconds later, and nothing is ever said. The record does not say feels bad, it says five things: location (Settings, Profile, Save), steps (type nickname, press save), principle violated (visibility of system status), how a user would go wrong (tap three times, assume nothing happened, edit again), and a recommendation (button becomes saving, then a result line). After the fix the same path is walked again to confirm both the wait and the outcome are visible.",
+  "summary": "A heuristic evaluation uses a set of principles as a checklist and has people who know the domain walk the interface, turning what they find into reproducible records. It is cheap and can run early, but it never replaces usability testing with real users.",
+  "prompts": {
+    "vague": "This settings page feels awkward and I cannot say where. Have a look?",
+    "precise": "Goal: walk the settings page against usability principles and produce a reproducible issue list. Boundaries: this page and its three main paths only, no code changes; record only issues with a clear location and reproduction steps, no subjective impressions. Acceptance: each issue names location, steps, principle violated, user impact and a recommendation; confirm a second person can reproduce it from the steps; after the fix, re-walk the same path and record the result."
+  },
+  "points": [
+    {
+      "title": "It inspects principles, not users",
+      "body": "A heuristic evaluation is run by people who know the domain against a set of principles. It is cheap, fast, and possible before any code exists, and it catches a batch of obvious problems before a release. What it cannot answer is whether a real user will get stuck here, because the evaluator knows what the page is for and a first-time visitor may not. So it and usability testing are two passes, not substitutes. Whether a record is any good shows in one field: how a user would go wrong."
+    },
+    {
+      "title": "One evaluator only catches a slice",
+      "body": "Nielsen's finding is that a single evaluator finds roughly a third of the problems, and merging several independent passes raises coverage clearly, with three to five people a common arrangement. The reason is not mysterious: each person has different blind spots, one notices wording, another notices keyboard use. Shipping after one person's pass means underwriting a whole interface with one person's habits."
+    },
+    {
+      "title": "A record has to be reproducible by someone else",
+      "body": "Feels bad is not a defect; no visible feedback within two seconds of pressing save is. The difference is that the second one can be walked by somebody else and verified again after the fix. So every record needs location, steps and impact, with the principle and the recommendation written for whoever fixes it. An issue nobody can reproduce can neither be fixed nor verified, and the discussion turns into who argues better."
+    }
+  ],
+  "flow": {
+    "title": "Four steps through one heuristic evaluation",
+    "steps": [
+      {
+        "label": "Pick the paths to walk",
+        "caption": "Change nickname, change password, mute notifications."
+      },
+      {
+        "label": "Check against each principle",
+        "caption": "A checklist, not a score sheet, and not a beauty contest."
+      },
+      {
+        "label": "Write records that reproduce",
+        "caption": "Location, steps, principle, impact, recommendation."
+      },
+      {
+        "label": "Re-walk the same path after the fix",
+        "caption": "If the fix cannot be reproduced as fixed, it is not fixed."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One path, before and after",
+      "panes": [
+        {
+          "title": "Before",
+          "tone": "bad",
+          "rows": [
+            [
+              "Press save",
+              "the button does not change"
+            ],
+            [
+              "Wait two seconds",
+              "the name changes, no message"
+            ],
+            [
+              "Press twice more",
+              "three saves fire in a row"
+            ]
+          ],
+          "note": "Neither the saving nor the success is visible"
+        },
+        {
+          "title": "After",
+          "tone": "good",
+          "rows": [
+            [
+              "Press save",
+              "the button reads saving"
+            ],
+            [
+              "Wait two seconds",
+              "saved appears at the top"
+            ],
+            [
+              "Press again",
+              "the button is disabled, no double submit"
+            ]
+          ],
+          "note": "The wait and the outcome are both visible"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After a heuristic evaluation, what best shows the pass was worth doing?",
+    "options": [
+      "More than ten evaluators took part",
+      "A second person can reproduce the issues from the steps",
+      "The colour scheme matches the brand guide"
+    ],
+    "answer": 1,
+    "explain": "Reproducible by someone else means each record landed on a location and a set of actions, so it can be fixed and then verified, which is the direct evidence the pass produced something usable. \"More than ten evaluators took part\" fails because a crowd does not make a record clear, ten people each writing it feels messy still fix nothing. \"The colour scheme matches the brand guide\" fails because it is a visual compliance check, unrelated to finding and reproducing usability problems."
+  },
+  "further": [
+    {
+      "label": "NN/g · Ten usability heuristics",
+      "url": "https://www.nngroup.com/articles/ten-usability-heuristics/"
+    },
+    {
+      "label": "NN/g · How to conduct a heuristic evaluation",
+      "url": "https://www.nngroup.com/articles/how-to-conduct-a-heuristic-evaluation/"
+    }
+  ]
+}

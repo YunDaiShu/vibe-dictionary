@@ -1,0 +1,109 @@
+{
+  "slug": "load-testing",
+  "question": "How many concurrent users should we push before release for the numbers to mean anything?",
+  "definition": "Load testing measures latency, throughput and error rate under realistic concurrent traffic.",
+  "example": "A week before the campaign, a k6 script drives POST /api/orders at 240 QPS for 10 minutes. The 240 is computed, not guessed: monitoring shows a 30-day peak of 120 QPS and the campaign doubles it. Three groups of numbers matter: p95 latency climbing from 180ms to 1.4s, the error rate going from 0.3% to 4.7%, and order writes rising from 900 to 5200 rows per minute. Thresholds go into the script up front (p95 under 800ms, errors under 1%) so the verdict is decided by the numbers, not by mood. Data volume has to match too: an order table with 100 thousand rows and one with 20 million take different index plans, and the same statement jumps from 8ms to 900ms.",
+  "summary": "Load testing is not about crushing the system, it is about asking one computed question: can we hold this on the day. The answer only counts if it comes with percentiles and an environment that matches production.",
+  "prompts": {
+    "vague": "We want to load test before release to see how many people we can take. Can we just fire a few hundred concurrent users for a while?",
+    "precise": "Goal: load test the order endpoint and measure latency, throughput and error rate at the target load. Boundaries: run only in an isolated test environment, never against production, use sanitized or synthetic data, and derive the concurrency from the monitored peak instead of guessing. Acceptance: show how the target QPS was computed; report p50, p95, p99, error rate and throughput; state which threshold this set is judged against and where the first fix goes if it fails."
+  },
+  "points": [
+    {
+      "title": "Target load comes first, then the test",
+      "body": "The usual waste is treating a concurrency number as a measure of courage: fire 1000 concurrent users until the system falls over, then be unable to say what those 1000 users mean in real traffic. Invert the order. Take the peak QPS over the last 30 days from monitoring, multiply by the business expectation (campaign, ad push, organic growth), and that product is the target load to test at. The conclusion can then answer a concrete question, can we hold the campaign day, instead of a vague one about the machine being sturdy. The same run also finds the knee: ramp from 50 to 480 QPS and note where latency stops rising linearly, which is the capacity watermark today."
+    },
+    {
+      "title": "Read the distribution, not the average",
+      "body": "An average hides the tail. Of 200 requests, 195 take 100ms and 5 take 8 seconds, which averages out to 300ms and sounds fine, except those five users already hit a timeout. Report three percentiles at least: p50 for the normal case, p95 for how long one user in twenty waits, p99 for the worst sliver. Read the error rate alongside them, because a high error rate with low latency is usually the load generator throttling itself, while low errors with high latency is the system queueing. Throughput, the requests actually completed per second, is the third number, and it decides how many orders you can really take that day."
+    },
+    {
+      "title": "Wrong environment, storybook numbers",
+      "body": "How much a result can be trusted equals how close the environment is to production, and it comes down to four things: data volume (100 thousand rows and 20 million rows take entirely different index plans), pool and thread counts (defaults can be a third of what production runs), cache state (the first request against a cold cache is always slow), and whether it is a single box (a single-box test never sees the gateway or the load balancer). Miss one and the numbers are a reference, not a verdict. The cheap way to get it right is copy the production config, load sanitized data, and destroy the environment right after, so test data never flows into a report through some sync script."
+    }
+  ],
+  "flow": {
+    "title": "Four gates one load test has to pass",
+    "steps": [
+      {
+        "label": "Compute the target load",
+        "caption": "Start from the monitored peak, multiply by the campaign factor."
+      },
+      {
+        "label": "Align the environment",
+        "caption": "Data volume, indexes, pool size and cache warm-up all as production."
+      },
+      {
+        "label": "Ramp in steps",
+        "caption": "From 5 to 240 QPS, hold each step three minutes before climbing."
+      },
+      {
+        "label": "Watch spread and errors",
+        "caption": "Averages lie, so follow p95, p99 and the error rate."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One endpoint's p95 at four load levels",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "50 QPS",
+          "value": "p95 210ms",
+          "style": {
+            "width": "22%"
+          },
+          "note": "not warmed up"
+        },
+        {
+          "label": "120 QPS (past peak)",
+          "value": "p95 480ms",
+          "style": {
+            "width": "46%"
+          },
+          "note": "still inside the bar"
+        },
+        {
+          "label": "240 QPS (campaign x2)",
+          "value": "p95 1.4s, 4.7% errors",
+          "style": {
+            "width": "96%"
+          },
+          "note": "connection pool saturated"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "tips": [
+        "Run one empty step first to confirm the script and monitoring are both collecting",
+        "Below the knee, latency climbing is linear and expected",
+        "Past the knee latency and errors climb together, so scale before this point",
+        "Read the table against the threshold: p95 above 800ms is a fail"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The report shows a passing p95 and a low error rate, yet production still times out. What was most likely missed?",
+    "options": [
+      "The test data was three orders of magnitude smaller, so the index plan differed",
+      "Concurrency was too low, so the light load is what made it look passing",
+      "The report never listed throughput, so the bottleneck stayed invisible"
+    ],
+    "answer": 0,
+    "explain": "\"Concurrency was too low, so the light load is what made it look passing\" fails because too little pressure shows up as an absurdly low p95 and an error rate near zero, which cannot produce the very contrast of a passing report against timing-out production. \"The report never listed throughput, so the bottleneck stayed invisible\" fails because a missing metric costs you the explanation, not the conclusion: the production timeouts prove the two situations differ, and writing throughput down would not change that difference. The difference usually lives in data volume. At 100 thousand rows the query takes an index, at 20 million the planner picks a different plan, and the same statement goes from 8ms to 900ms on a path the test environment never touched."
+  },
+  "further": [
+    {
+      "label": "Grafana k6 · Load testing websites",
+      "url": "https://grafana.com/docs/k6/latest/testing-guides/load-testing-websites/"
+    },
+    {
+      "label": "Locust · Distributed load testing docs",
+      "url": "https://docs.locust.io/en/stable/"
+    }
+  ]
+}

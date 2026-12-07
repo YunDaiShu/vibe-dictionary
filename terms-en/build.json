@@ -1,0 +1,90 @@
+{
+  "slug": "build",
+  "question": "The code is written. How does it become the pile of files that goes live?",
+  "definition": "A build turns source, dependencies and config into a runnable artifact.",
+  "example": "Type npm run build and a few seconds later a dist/ folder exists: index.html, main.8f2a.js, main.8f2a.css, with the imports, the TypeScript types and the unused CSS all gone. The last line only says built in 1.24s and the site has not changed, because dist/ is still sitting on your disk. Uploading it to a server or a CDN is deployment, and between the two steps usually sit an upload and a cache purge.",
+  "summary": "A build is the step that turns source into a releasable artifact, and deployment is still a separate step after it. Knowing where that line falls keeps you from treating a success line in the terminal as already live, or from editing the artifact by hand.",
+  "prompts": {
+    "vague": "I finished changing the code. How do other people actually see it in a browser? Can I just send the files?",
+    "precise": "Goal: build the current source with the command the project defines into a releasable artifact, and state where it is and which commit it came from. Boundaries: run the build and inspect the output only, no source edits, no deployment configuration, no upload. Acceptance: name the output directory and the entry file, show a commit id or build time traceable inside the artifact, and say which steps still stand between this artifact and something public."
+  },
+  "points": [
+    {
+      "title": "The build produces, the deploy exposes",
+      "body": "A build only turns source into something runnable and releasable; deployment is what puts it into the target environment where users meet it. Mixing the two is expensive in a quiet way. Someone reads the success line, assumes it is live, then cannot find the change in production; someone else edits a file inside the artifact by hand and the next build wipes it. Both questions have honest answers, which commit the artifact came from, and whether that commit was released."
+    },
+    {
+      "title": "An artifact you cannot trace becomes a black box",
+      "body": "A usable artifact answers three questions: which commit produced it, when it was built, and how it differs from last time. The practice is small. Write the commit id and build time into a file or a comment inside the artifact, and the content hash in the filenames answers the third; commit the source, not the output. The failure mode of doing it the other way, committing dist/ and patching it in place, is that months later nobody can say which source is live and incidents turn into file comparisons."
+    },
+    {
+      "title": "Same input, same output, or nobody can trust it",
+      "body": "A build should be deterministic: the same commit and the same configuration produce nearly the same result on two runs, with the exception of things you know will move, like timestamps. Three habits break it. Reading the machine clock or a random value at build time, dependencies left floating, and secrets compiled in from environment variables. The last one deserves care: an environment variable is frozen into the output at build time, so changing the environment does not change the artifact until you rebuild, and locally you will never notice."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from source to artifact",
+    "steps": [
+      {
+        "label": "Find the entry",
+        "caption": "Start at index.html or main.js and follow the imports down."
+      },
+      {
+        "label": "Resolve dependencies",
+        "caption": "Pick the parts of node_modules the manifest actually points at."
+      },
+      {
+        "label": "Transform and merge",
+        "caption": "Compile, minify, split, and rename assets with a content hash."
+      },
+      {
+        "label": "Emit the artifact",
+        "caption": "It lands in dist/ or a versioned image, and it is not live yet."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The source window and the artifact window",
+      "panes": [
+        {
+          "title": "src/",
+          "lines": [
+            "main.js imports 12 modules",
+            "style.css, three copies, overriding",
+            "import.meta.env still unresolved"
+          ],
+          "note": "Readable by people and by browsers, still unfit to ship"
+        },
+        {
+          "title": "dist/",
+          "lines": [
+            "index.html",
+            "main.8f2a.js, merged and minified to 41 KB",
+            "main.8f2a.css, only the rules that won"
+          ],
+          "note": "Index rewritten, size down, content hash carried in the name"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The terminal prints built in 1.24s and production shows no change. Most likely?",
+    "options": [
+      "The artifact was generated but never deployed",
+      "The build actually failed and that line is stale output",
+      "The browser cached everything, clearing it will fix it"
+    ],
+    "answer": 0,
+    "explain": "Build and deploy are separate, the first writes files on your machine or in a pipeline and the second carries them to users, and the missing step is usually that upload and cache purge. \"The build actually failed and that line is stale output\" is hard to believe, since a failed build exits non-zero with an error while the success line carries this run's duration. \"The browser cached everything, clearing it will fix it\" does not explain the symptom either: had the artifact really shipped, the content hash in the filename would change with the reference, and no cache could match the old one."
+  },
+  "further": [
+    {
+      "label": "Vite · Building for production",
+      "url": "https://vite.dev/guide/build"
+    },
+    {
+      "label": "12-Factor · Build, release, run",
+      "url": "https://12factor.net/build-release-run"
+    }
+  ]
+}

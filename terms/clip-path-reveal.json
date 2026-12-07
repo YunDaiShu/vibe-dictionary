@@ -1,0 +1,189 @@
+{
+  "slug": "clip-path-reveal",
+  "zh": "遮罩展开",
+  "en": "Clip-path reveal",
+  "tier": "b",
+  "category": "design",
+  "sub": "motion",
+  "aliases": [
+    "Mask Reveal",
+    "裁切遮罩展开",
+    "幕布展开动效",
+    "Clip-Path 转场",
+    "光圈展开"
+  ],
+  "aliasNotes": {
+    "Mask Reveal": "英文设计稿里的叫法，mask 与 clip-path 常被混着说",
+    "裁切遮罩展开": "把「裁切」点出来的中文写法，最不容易误解",
+    "幕布展开动效": "按视觉联想命名，多指 inset 竖直擦除",
+    "Clip-Path 转场": "多用于页面或主题切换时的圆形扩散",
+    "光圈展开": "专指 circle 径向放大那一种",
+    "淡入淡出": "不是别名：淡入让整块内容一起改变透明度，画面整体从淡变亮；遮罩展开的可见部分始终 100% 清晰，变的是裁切边界往哪儿推",
+    "视图转场": "不是别名：视图转场是浏览器原生的新旧画面快照衔接机制；遮罩展开是一种几何裁切手法，既可以单独给卡片做入场，也常被用来定制视图转场的圆形扩散效果，两者是材料与用法"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "展示产品大图或海报时，能不能像拉开幕布或光圈放大一样把画面裁切展开，比普通淡入更有设计感？",
+  "definition": "遮罩展开只改裁切形状，画面本身不动，边界推进把内容揭开。",
+  "example": "一张 800×600 的产品海报：初始写成 clip-path: inset(0 100% 0 0)，整幅画面被裁得只剩左边一条线；播放时把 inset 的右边值从 100% 过渡到 0，240ms 一过，画面像幕布被从左往右拉开。换成 circle() 就是光圈：clip-path: circle(0% at 50% 50%) 过渡到 circle(75% at 50% 50%)，视觉重心从中心扩散。整个过程里图片的布局尺寸一直是 800×600，周围的文字和卡片一个像素都没动——这就是它比改 width 干净的地方。",
+  "prerequisites": [
+    "transition",
+    "fade"
+  ],
+  "prompts": {
+    "vague": "这大图能不能别只是淡出来，想要像拉开幕布那样一点点露出来的感觉？",
+    "precise": "目标：用 clip-path 给海报与卡片做裁切展开的入场，并提供幕布、光圈、斜切三种形态。边界：只改 clip-path，不动 width、height 与定位；起止形状必须用同一种函数且顶点数一致；不过渡 clip-path 与其它属性混写的简写。验收：展开过程中画面自身不缩放、不位移、不模糊；容器周围的元素布局不跳动；多边形起点与终点顶点数相同、无跳变；减少动效偏好下退化为极短淡入或直接显示；低端设备上帧率不低于 45。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "揭开幕布的四步",
+    "steps": [
+      {
+        "label": "选一种形状",
+        "caption": "幕布用 inset，光圈用 circle，斜切用 polygon",
+        "target": "形状",
+        "highlight": [
+          "shape"
+        ]
+      },
+      {
+        "label": "写未展开态",
+        "caption": "面积收到零，但不能写 display: none",
+        "target": "起点",
+        "highlight": [
+          "from"
+        ]
+      },
+      {
+        "label": "只补间同一个函数",
+        "caption": "起止都是 inset 或都是 circle，别混用",
+        "target": "补间",
+        "highlight": [
+          "tween"
+        ]
+      },
+      {
+        "label": "留好降级",
+        "caption": "减少动效时极短淡入或直接显示",
+        "target": "降级",
+        "highlight": [
+          "fallback"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种裁切形状，同一个 200×120 画框",
+      "body": "box",
+      "columns": [
+        {
+          "label": "inset · 幕布擦除",
+          "style": {
+            "width": "160px",
+            "height": "96px",
+            "borderRadius": "6px",
+            "background": "#2f6fed",
+            "clipPath": "inset(0 40% 0 0)"
+          },
+          "note": "右边被裁掉 40%，像幕布拉开一半"
+        },
+        {
+          "label": "circle · 光圈扩散",
+          "style": {
+            "width": "160px",
+            "height": "96px",
+            "borderRadius": "6px",
+            "background": "#2f6fed",
+            "clipPath": "circle(40% at 50% 50%)"
+          },
+          "note": "以中心为圆心扩散，重心居中"
+        },
+        {
+          "label": "polygon · 斜切揭幕",
+          "style": {
+            "width": "160px",
+            "height": "96px",
+            "borderRadius": "6px",
+            "background": "#2f6fed",
+            "clipPath": "polygon(0 0, 70% 0, 50% 100%, 0 100%)"
+          },
+          "note": "四条边斜着推过去，顶点数必须恒定"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "tips": [
+        "形状决定观感：幕布偏编辑感，光圈偏强调，斜切偏张扬",
+        "未展开态是面积收到零，不是把元素藏起来",
+        "起止必须同一种函数：inset 到 inset、circle 到 circle",
+        "减少动效时给 120ms 淡入，不要保留裁切推进"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "裁的是可见窗口，不是尺寸",
+      "body": "改 width 或 scale 会让图片真的变小再变大，画面里的产品跟着缩放，中途能看见它从中间开始被拉伸；clip-path 只决定哪一块可见，图片始终按 800×600 画，只是露出越来越多。副作用也有：被裁掉的部分依然占位，周围布局一个像素都不动，这正是它比改尺寸干净的地方。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "改 width",
+            "width": "100%",
+            "value": "布局重排 + 内容重绘"
+          },
+          {
+            "label": "改 clip-path",
+            "width": "28%",
+            "value": "只重绘，不重排"
+          }
+        ]
+      }
+    },
+    {
+      "title": "函数与顶点数必须对齐",
+      "body": "从 inset() 过渡到 circle() 不会插值，浏览器只会硬切一下，因为两者不是同一种形状。polygon 更严格：起点 4 个顶点、终点 5 个顶点同样补不了，会直接跳到终点。做法是全程用同一个函数、顶点数恒定，需要复杂形状时把多出来的点用重复坐标补齐，看起来形状没变，插值却能算下去。",
+      "demo": {
+        "kind": "code",
+        "text": "polygon(0 0, 100% 0, 100% 100%, 0 100%) 顶点数与终点一致"
+      }
+    },
+    {
+      "title": "边界硬不硬，看要不要羽化",
+      "body": "clip-path 的边是绝对硬的，锯齿在斜切时尤其明显；想要柔和边缘得叠加 mask-image 做渐变，代价是多一层合成。另一件事是内容：裁切不影响读屏与搜索引擎，被裁掉的部分依然在文档里，所以不要指望用它在视觉上藏起不该出现的信息。减少动效偏好下给 120ms 淡入了事，不要保留幕布推进。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "硬边配 mask 羽化",
+          "被裁内容仍在文档里",
+          "reduce 时只淡入"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "从 inset() 过渡到 polygon() 时画面直接跳变，原因是？",
+    "options": [
+      "过渡时长太短，插值来不及算",
+      "浏览器不支持 clip-path 的过渡",
+      "起止不是同一种形状函数，无法逐点插值"
+    ],
+    "answer": 2,
+    "explain": "clip-path 的补间要求两端形状同构：先按函数类型匹配，再按顶点数量一一对应，类型或点数对不上就只能硬切。选「过渡时长太短，插值来不及算」是把两件事混了，时长再长也补不出一个不存在的中间形状。选「浏览器不支持 clip-path 的过渡」与事实相反，同一种函数之间（inset 到 inset、polygon 到 polygon）过渡得好好的，问题只在形状类型换掉了。"
+  },
+  "further": [
+    {
+      "label": "MDN · clip-path",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/clip-path"
+    },
+    {
+      "label": "MDN · basic-shape",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/basic-shape"
+    }
+  ],
+  "summary": "遮罩展开改的是「哪一块可见」，所以画面不缩放、布局不跳动。三条纪律：起止同一种函数、顶点数恒定、减少动效时退回淡入。"
+}

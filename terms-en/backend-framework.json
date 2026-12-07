@@ -1,0 +1,128 @@
+{
+  "slug": "backend-framework",
+  "question": "Backend work cannot start from an empty file. Is there a ready-made frame to build inside?",
+  "definition": "A backend framework is a ready request frame: routing, validation, middleware and error replies come wired.",
+  "example": "Writing app.post('/posts', handler) in Express registers one endpoint. When a create request arrives the framework first matches method plus path, then runs the middleware you attached: express.json() turns the body into an object, a token check turns away anonymous callers, and only then does the handler run. A thrown error does not need hand-built JSON either, because the error middleware answers 400 with one {code, message} shape and, in production, replaces the stack with a sentence that leaks no paths. FastAPI is the same frame written differently: a decorator registers the route, dependency injection validates, an exception handler closes the loop. What you save is every cross-cutting step that otherwise gets repeated per endpoint, not a rule such as one article title must stay unique.",
+  "summary": "A framework gives you the layer every endpoint would otherwise repeat: routing, parsing, validation, error shape. Business rules stay yours, the choice follows language and deployment shape, and its defaults need one explicit pass before launch.",
+  "prompts": {
+    "vague": "We are building a backend and people say just pick a framework, but I could not tell you what it actually does for me.",
+    "precise": "Goal: give this set of endpoints one consistent route, validation and error-reply chain, built entirely from the framework already in the project. Boundaries: request handling only; no schema changes; no business rules pushed into middleware; no second framework brought in. Acceptance: the method and path of every endpoint; the status code and body shape for anonymous, missing-field and server-error cases; a check that production responses carry no stack trace or file path."
+  },
+  "points": [
+    {
+      "title": "A framework owns the cross-cutting layer, not your rules",
+      "body": "A route table, body parsing, identity checks, rate limiting, the shape of an error reply: these exist in every endpoint with identical wording, and they are what a framework takes over. Business rules are a different matter. That one article title must stay unique is something the framework has no opinion about, since it does not know how you define a duplicate or whether a collision deserves 400 or 409. One question places any piece of code in the right layer: would this rule still hold in a different product? If yes, it belongs to the framework; if not, it belongs in the handler."
+    },
+    {
+      "title": "Pick by language and deployment shape, not by popularity",
+      "body": "Two frameworks living in one project usually end up with two error shapes, two middleware orders and two sets of docs, and anyone debugging has to guess which path the request took. Decide two things first: which language the team writes, and whether the service lives on a server or starts on demand. A long-running service can afford a slow boot, while an on-demand function shows its cold start to a user. The real price of switching is not learning the new API, it is rewriting routing, middleware and error handling, so wrap your own entry point around the framework and keep its calls in one place before swapping anything."
+    },
+    {
+      "title": "Defaults were chosen by someone else, so confirm each one",
+      "body": "A framework turns on a set of defaults to save you work, and a few of them break in production: a body size limit, detailed errors in debug mode, generated API docs that list internal fields, permissive CORS, a trailing-slash redirect that turns POST into GET. None of those are bugs, they are defaults. The acceptance pass is crude on purpose: send a broken request against the production config and look for a stack trace or a file path in the reply; send an oversized body and see whether it is rejected or eats the memory; open the bundled docs page and see what it exposes. A default fixed once stays fixed."
+    }
+  ],
+  "flow": {
+    "title": "Which part of a request is the framework and which is your code",
+    "steps": [
+      {
+        "label": "Match method plus path",
+        "caption": "The framework consults its route table first and only hands over what matches."
+      },
+      {
+        "label": "Walk the middleware",
+        "caption": "Body parsing, identity, rate limiting: the whole chain runs before business code."
+      },
+      {
+        "label": "The handler owns the rules",
+        "caption": "This is the only layer that is yours: decisions, reads and writes."
+      },
+      {
+        "label": "Errors close in one place",
+        "caption": "A thrown error becomes one status code and one body shape."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three of the four layers are not written by you",
+      "columns": [
+        {
+          "title": "Route table",
+          "note": "Method and path match first",
+          "items": [
+            {
+              "text": "POST /posts creates an article",
+              "step": 1
+            },
+            {
+              "text": "GET /posts/:id reads one",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Middleware",
+          "note": "Runs on the way in",
+          "items": [
+            {
+              "text": "Parse the JSON body",
+              "step": 2
+            },
+            {
+              "text": "Check the token",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Handler",
+          "note": "The only layer that is yours",
+          "items": [
+            {
+              "text": "Title must stay unique",
+              "step": 3
+            },
+            {
+              "text": "Write to the database",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Error closure",
+          "note": "Failure returns one shape too",
+          "items": [
+            {
+              "text": "400 {code, message}",
+              "step": 4
+            },
+            {
+              "text": "500 returns a requestId only",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A new endpoint returns 500 now and then, and the body carries a long stack trace with file paths. Where do you look first?",
+    "options": [
+      "Error closure missed it and production still returns the stack",
+      "The database lacks indexes, so queries are slow",
+      "The front end fires duplicate requests and needs debouncing"
+    ],
+    "answer": 0,
+    "explain": "A stack trace and file paths inside a response body are an error-closure and debug-switch problem: the default error page is still on in production, or the middleware serialised the raw error straight out. \"The database lacks indexes, so queries are slow\" shows up as slowness and timeouts, which put a timeout message in the body rather than a call stack. \"The front end fires duplicate requests and needs debouncing\" only means one endpoint gets called a few extra times, each with the same reply shape, and no stack trace appears out of nowhere."
+  },
+  "further": [
+    {
+      "label": "Express · Using middleware",
+      "url": "https://expressjs.com/en/guide/using-middleware.html"
+    },
+    {
+      "label": "Django · Framework overview",
+      "url": "https://docs.djangoproject.com/en/stable/intro/overview/"
+    }
+  ]
+}

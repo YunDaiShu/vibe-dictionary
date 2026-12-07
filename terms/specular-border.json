@@ -1,0 +1,170 @@
+{
+  "slug": "specular-border",
+  "zh": "镜面高光描边",
+  "en": "Specular Border",
+  "tier": "c",
+  "category": "design",
+  "sub": "style",
+  "aliases": [
+    "高光描边",
+    "受光边缘",
+    "1px 渐变描边",
+    "顶光内高光"
+  ],
+  "aliasNotes": {
+    "高光描边": "只说亮的那一条边，把底边的暗也算在同一条描边里",
+    "受光边缘": "从光照角度命名的说法，强调边为什么亮",
+    "1px 渐变描边": "按实现方式叫，指的是描边本身用渐变画的",
+    "顶光内高光": "指 inset 0 1px 0 那一行，是最省事的做法"
+  },
+  "canonical": "shadow",
+  "updated": "2026-12-07",
+  "question": "深色卡片那圈灰边框太生硬，怎么做出顶边泛点光、越往下越暗的边缘？",
+  "definition": "镜面高光描边是用方向性渐变的 1px 描边模拟受光。",
+  "example": "深色工作台里的一排特性卡：顶边是 1px 的 rgba(255,255,255,0.16)，走到两侧 40% 处衰减成透明，底边换成 rgba(0,0,0,0.5) 收暗；卡片本体不透明，整屏没有一条阴影。12 张卡排成网格时，光的方向全都一样，眯眼看过去亮边连成一条同向的线，像同一盏灯从正上方照下来。",
+  "prerequisites": [
+    "shadow",
+    "dark-mode"
+  ],
+  "prompts": {
+    "vague": "深色界面里卡片全是灰边框，看着像表格，能不能让它有点金属感？",
+    "precise": "目标：把深色卡片上均匀的 1px 灰边框换成方向性渐变描边，做出顶部受光、底边沉暗的效果。边界：只改边框与一道不明显的内高光；不动布局、不加发光、不加动效；全站光源方向统一为自上而下。验收：给出渐变停靠点与不透明度；圆角卡片仍保持圆角，并说明为什么不用 border-image；深色与浅色模式各截图一张，确认亮边没有盖过正文对比度。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "一条边怎么做出一盏灯",
+    "steps": [
+      {
+        "label": "先定光在顶上",
+        "caption": "一条边只能有一个受光方向，全站统一",
+        "target": "方向",
+        "highlight": [
+          "light"
+        ]
+      },
+      {
+        "label": "把两种材质分开画",
+        "caption": "亮的是顶边与左上，暗的是底边，中间是过渡",
+        "target": "材质",
+        "highlight": [
+          "material"
+        ]
+      },
+      {
+        "label": "用 1px 渐变落地",
+        "caption": "到 40% 处就衰减掉，别把整圈都点亮",
+        "target": "描边",
+        "highlight": [
+          "stroke"
+        ]
+      },
+      {
+        "label": "补一道内高光",
+        "caption": "inset 0 1px 0 让受光面再往前一步",
+        "target": "高光",
+        "highlight": [
+          "inset"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "三条声明，只有一条真的画出描边",
+      "rules": [
+        {
+          "selector": ".card",
+          "prop": "border",
+          "value": "1px solid #2A2C31",
+          "winner": false
+        },
+        {
+          "selector": ".card",
+          "prop": "border-color",
+          "value": "transparent",
+          "winner": false
+        },
+        {
+          "selector": ".card::before",
+          "prop": "background",
+          "value": "linear-gradient(180deg, #ffffff29, transparent 40%, #00000080)",
+          "winner": true
+        }
+      ],
+      "result": "描边交给伪元素的渐变背景，1px 线宽由 padding 留出，圆角保住",
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "全站只有一个光源",
+      "body": "高光边必须永远落在同一侧，默认是自上而下：卡片、弹窗、按钮、下拉都一致。一旦某张卡顶部亮、另一张左侧亮，读者会把它读成两个不同角度的光源，精致感立刻塌回拼贴感。判据：眯眼看整屏，所有亮边应该连成一条同向的线；反过来，如果某张卡的亮边和隔壁打架，那张卡就是在抄另一套光。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "顶部亮",
+          "两侧衰减",
+          "底边沉暗",
+          "方向全站一致"
+        ]
+      }
+    },
+    {
+      "title": "border-image 会吃掉圆角",
+      "body": "border-image 是唯一能用一条属性画出渐变描边的标准写法，代价是它和 border-radius 不共存：圆角会被切成直角，而且是那种看起来像忘了加圆角的直角。要圆角就走伪元素，::before 铺一层渐变、inset 设 0、padding 留 1px 线宽，内层元素盖住中间；或者只要一道顶光，就用 inset 0 1px 0 叠在普通边框上。判据：把圆角临时改成 0，如果边框忽然变好看了，说明你在用 border-image。",
+      "demo": {
+        "kind": "code",
+        "text": "box-shadow: inset 0 1px 0 rgba(255,255,255,.16);"
+      }
+    },
+    {
+      "title": "高级感来自克制，不是亮度",
+      "body": "高光的不透明度上限大约在 0.18，再往上就从金属倒角变成霓虹灯管。别给它加 blur，也别配 drop-shadow：发光是另一套语言，讲的是能量，1px 受光讲的是材质，混在一起两边都不成立。同一个道理，底边那道暗线也不必很重，0.4 到 0.5 就够把卡片从背景里托起来。判据：把屏幕亮度调到一半再看，亮边应该仍是一条细线，而不是一片光晕。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "0.08",
+            "width": "22%",
+            "value": "几乎看不见"
+          },
+          {
+            "label": "0.16",
+            "width": "48%",
+            "value": "受光刚好"
+          },
+          {
+            "label": "0.34",
+            "width": "96%",
+            "value": "变霓虹"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "换成渐变描边之后，卡片圆角忽然变成直角了，最可能是哪一种情况？",
+    "options": [
+      "用 border-image 画的渐变，它不支持圆角",
+      "圆角写在子元素上，被父级裁掉了",
+      "深色模式下圆角要写得更大才看得见"
+    ],
+    "answer": 0,
+    "explain": "渐变描边只有两条路，其中只有 border-image 这条会和圆角互斥，所以看到渐变好看了、圆角没了，基本可以断定走的是它。「圆角写在子元素上，被父级裁掉了」解释不了现象：真发生裁切时四角会被削平，但描边仍会跟着父级圆角走，而这里是描边自己变成了直角。「深色模式下圆角要写得更大才看得见」把感知问题当成了实现问题：圆角在深色底上确实更不显眼，但它不会消失，一旦消失就是被裁掉了。"
+  },
+  "further": [
+    {
+      "label": "MDN · box-shadow（含 inset 内阴影）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/box-shadow"
+    },
+    {
+      "label": "MDN · linear-gradient 线性渐变",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/gradient/linear-gradient"
+    }
+  ],
+  "summary": "镜面高光描边是在 1px 里讲材质：光从哪来、亮在哪条边、暗在哪条边。它替代的是重阴影，不是边框。"
+}
