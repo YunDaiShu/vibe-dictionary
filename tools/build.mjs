@@ -14,6 +14,7 @@ const ICONS = {
 /* tools/build.mjs — 读 terms/*.json 生成：词条页 / 分类页 / 首页 / sitemap / index.json
    零依赖。用法：node tools/build.mjs */
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { relatedTerms } from './sections.mjs';
 import path from 'node:path';
 
@@ -387,6 +388,7 @@ function emitPage(rel, html) {
   html = html.replace(/<(code|kbd)(?![^>]*\stranslate=)/g, '<$1 translate="no"');
   recordCssUsage(cssUsageGroupOf(abs), html);
   fs.writeFileSync(path.join(ROOT, rel), html);
+  EMITTED_PAGES.push(path.join(ROOT, rel));
   CSS_PAGES.push({
     rel: abs,
     tokens: pageTokensOf(html),
@@ -492,8 +494,55 @@ function cssAnimNames(decls) {
   return names;
 }
 
-/* 生成派生 CSS。保持源文件内的规则先后顺序；混合 @media 按族拆开并各自保留外层包裹。 */
-function writeCssBundles() {
+/* 资源指纹（缓存失效）。GitHub Pages 缓存 HTML 约 10 分钟、静态资源更久，部署后读者最常拿到的
+   是「新 HTML + 旧 JS」这种混搭——页面上冒出一堆说不清的 bug，刷新也不一定好。所以 CSS / JS 的
+   每个引用后面挂 ?v=<内容哈希>：内容变了 URL 就变（缓存必然失效），内容没变 URL 就不变
+   （不白白作废全站缓存，CI 的「产物与工作树完全一致」也不会因为指纹自己抖动而红）。
+   指纹算的是本次构建**即将写出**的那份内容，不是磁盘上上一版；src/main.js 没有任何 import
+   （零依赖单文件），所以一个指纹就覆盖了整个模块图。 */
+const CSS_FILE_TO_KEY = Object.fromEntries(Object.entries(CSS_DERIVED).map(([k, f]) => [f, k]));
+const ASSET_VERSIONS = new Map();
+const fingerprint = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 10);
+function assetVersion(rel) {
+  if (!ASSET_VERSIONS.has(rel)) {
+    const key = CSS_FILE_TO_KEY[rel.replace(/^assets\//, '')];
+    const text = key ? cssBundles().out[CSS_DERIVED[key]] : fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    ASSET_VERSIONS.set(rel, fingerprint(text));
+  }
+  return ASSET_VERSIONS.get(rel);
+}
+/* 页面里的引用先写成占位符：派生 CSS 的内容要等所有页面生成完才定得下来（分包靠页面 class 词表），
+   而指纹必须是那份内容。所以页面照常先落盘，构建末尾由 stampAssetUrls() 统一回填。
+   占位符只是构建中间态：回填后收到一个都不剩，剩下的直接报错，不会有一版半成品被发布。 */
+const ASSET_PLACEHOLDER = '__vd_asset_ver__';
+const ASSET_URL_RE = new RegExp('((?:assets/[\\w.-]+\\.css)|(?:src/main\\.js))\\?v=' + ASSET_PLACEHOLDER, 'g');
+const EMITTED_PAGES = [];
+/* 引用处只走这一个函数：prefix 是页面到站点根的相对前缀（'' / '../' / '/vibe-dictionary/'） */
+const assetUrl = (prefix, rel) => prefix + rel + '?v=' + ASSET_PLACEHOLDER;
+/* 回填指纹：每个文件按出现的资源名各自取自己的哈希，写完复查一遍没有残留 */
+function stampAssetUrls() {
+  let n = 0;
+  for (const file of EMITTED_PAGES) {
+    const src = fs.readFileSync(file, 'utf8');
+    if (!src.includes(ASSET_PLACEHOLDER)) continue;
+    const out = src.replace(ASSET_URL_RE, (m, rel) => rel + '?v=' + assetVersion(rel));
+    if (out.includes(ASSET_PLACEHOLDER)) throw new Error('资源指纹回填不完整：' + file);
+    fs.writeFileSync(file, out);
+    n++;
+  }
+  return n;
+}
+
+/* 生成派生 CSS。保持源文件内的规则先后顺序；混合 @media 按族拆开并各自保留外层包裹。
+   派生只在第一次要内容时算一遍（页面里的 ?v= 指纹要它），写盘留给构建末尾的 writeCssBundles()：
+   覆盖守卫 2 要等所有页面都生成完、CSS_PAGES 齐了才有意义。 */
+let CSS_BUNDLES = null;
+function cssBundles() {
+  if (!CSS_BUNDLES) CSS_BUNDLES = deriveCssBundles();
+  return CSS_BUNDLES;
+}
+
+function deriveCssBundles() {
   const srcPath = path.join(ROOT, 'assets', 'components.css');
   const nodes = parseCssBlocks(fs.readFileSync(srcPath, 'utf8'));
   const keys = Object.keys(CSS_DERIVED);
@@ -645,14 +694,15 @@ function writeCssBundles() {
     if (node.kind === 'rule') recordTokens(node.prelude);
     else if (node.children) for (const child of node.children) if (child.kind === 'rule' && !child.children) recordTokens(child.prelude);
   }
+  const out = {};
   for (const f of keys) {
     const body = parts[f].join('\n');
     const extra = PAGE_CSS[f] ? '\n' + PAGE_CSS[f] : '';
     const header = '/* assets/' + CSS_DERIVED[f] + ' — 由 tools/build.mjs 从 assets/components.css 生成，勿手改。\n'
       + '   要改样式请改源文件 assets/components.css 再 npm run build；本文件不含时间戳，可逐字节复现。'
       + (extra ? '\n   末尾的「页面级补丁」段不是从 components.css 拆出来的，它写在 tools/build.mjs 的 PAGE_CSS 里。' : '') + ' */\n';
-    fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), header + body + extra + '\n');
-    stat[f] = { raw: header.length + body.length + extra.length, rules: parts[f].length };
+    out[CSS_DERIVED[f]] = header + body + extra + '\n';
+    stat[f] = { raw: out[CSS_DERIVED[f]].length, rules: parts[f].length };
   }
   // 守卫 1：每个源块都必须落到派生文件（解析/拆分不丢规则）
   const covered = atstmts.length + entries.filter((e) => !e.parent).length + kfNodes.length
@@ -660,6 +710,13 @@ function writeCssBundles() {
   if (covered !== nodes.length) {
     throw new Error('CSS 分包丢块：源 ' + nodes.length + ' 块，覆盖 ' + covered + ' 块');
   }
+  return { out, stat, tokenFiles };
+}
+
+/* 写派生 CSS：内容来自 cssBundles()（页面里的 ?v= 用的就是这一份），外加守卫 2。 */
+function writeCssBundles() {
+  const { out, stat, tokenFiles } = cssBundles();
+  const keys = Object.keys(CSS_DERIVED);
   // 守卫 2：用到动效/风格预览类名的页面，必须真的 <link> 到承载这些规则的派生文件
   const violations = [];
   for (const page of CSS_PAGES) {
@@ -675,6 +732,7 @@ function writeCssBundles() {
     violations.slice(0, 15).forEach((v) => console.log('  ' + v));
     throw new Error('CSS 覆盖自检失败：派生文件与页面 <link> 不一致');
   }
+  for (const f of keys) fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), out[CSS_DERIVED[f]]);
   return stat;
 }
 
@@ -763,8 +821,8 @@ function cssFilesFor(group, html) {
 function cssHead(opts) {
   const group = pageGroupOf(opts.path);
   return '<style>' + INLINE_TOKENS + '</style>\n'
-    + '<link rel="stylesheet" href="' + opts.base + 'assets/base.css">\n'
-    + cssFilesFor(group, opts.body).map((f) => '<link rel="stylesheet" href="' + opts.base + 'assets/' + CSS_DERIVED[f] + '">\n').join('');
+    + '<link rel="stylesheet" href="' + assetUrl(opts.base, 'assets/base.css') + '">\n'
+    + cssFilesFor(group, opts.body).map((f) => '<link rel="stylesheet" href="' + assetUrl(opts.base, 'assets/' + CSS_DERIVED[f]) + '">\n').join('');
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
@@ -1014,7 +1072,7 @@ function footHtml(base, locale) {
 
 function layoutFoot(opts, locale) {
   return footHtml(opts.base, locale)
-    + '<script type="module" src="' + opts.base + 'src/main.js"></script>\n'
+    + '<script type="module" src="' + assetUrl(opts.base, 'src/main.js') + '"></script>\n'
     + '</body>\n</html>\n';
 }
 
@@ -1540,8 +1598,14 @@ function termScriptsPart2(t, prev, next, base, stepsData) {
     + '+(d.target?\'<span class="fj-now-target"> · \'+esc2(d.target)+\'</span>\':\'\')+\'</p>\';}}'
     + 'if(fjPrev&&fjNext){fjPrev.addEventListener("click",function(){if(at>0){at--;paintStep()}});'
     + 'fjNext.addEventListener("click",function(){if(at<stepsData.length-1){at++;paintStep()}});}'
-    + 'var scene=document.querySelector(".fj-scene");'
-    + 'if(scene){scene.addEventListener("keydown",function(e){if(e.key==="ArrowLeft"&&at>0){at--;paintStep()}if(e.key==="ArrowRight"&&at<stepsData.length-1){at++;paintStep()}})}'
+    // 键盘：左右键切步骤。绑定在 .flow-journey（tabindex="0" 的那个节点）上——焦点落在它身上时
+    // 事件根本不会经过 .fj-scene，只绑 .fj-scene 等于这条 aria-label 永远不兑现。
+    + 'var scene=document.querySelector(".flow-journey")||document.querySelector(".fj-scene");'
+    + 'if(scene){scene.addEventListener("keydown",function(e){'
+    + 'if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;'
+    + 'e.preventDefault();'
+    + 'if(e.key==="ArrowLeft"&&at>0){at--;paintStep()}'
+    + 'if(e.key==="ArrowRight"&&at<stepsData.length-1){at++;paintStep()}})}'
     + 'paintStep();';
 }
 
@@ -1555,7 +1619,9 @@ function termScriptsPart3(t, prev, next, base) {
     + 'var i=Number(label.getAttribute("data-quiz-opt"));'
     + 'document.querySelectorAll("[data-quiz-opt]").forEach(function(l){l.classList.remove("is-right","is-wrong")});'
     + 'label.classList.add(i===answer?"is-right":"is-wrong");'
-    + 'if(i!==answer&&answer>=0){var rightEl=document.querySelector("[data-quiz-opt=\\"+answer+\\"]");if(rightEl)rightEl.classList.add("is-right");}'
+    // 答错时把正确项也标绿：选择器的引号要落在拼接结果里（"[data-quiz-opt="+answer+"]"），
+    // 写成转义引号会把 +answer+ 变成字符串字面量，querySelector 永远匹配不到、正确项永不高亮。
+    + 'if(i!==answer&&answer>=0){var rightEl=document.querySelector("[data-quiz-opt=\\""+answer+"\\"]");if(rightEl)rightEl.classList.add("is-right");}'
     + 'var input=label.querySelector("input");if(input)input.checked=true;'
     + 'if(explainEl){explainEl.hidden=false}'
     + 'if(resetBtn){resetBtn.hidden=false}'
@@ -1571,11 +1637,12 @@ function termScriptsPart4(t, prev, next, base) {
 }
 
 function termScriptsPart5(t, prev, next, base) {
-  // 键盘：←→ 切词条（焦点在 fj-scene 内时让给步进）、Esc 回分类
+  // 键盘：←→ 切词条，Esc 回分类。焦点在流程演示里（.flow-journey 可聚焦，.fj-scene 是它的子节点）
+  // 时一律让给步进——否则读者 Tab 到演示、按一下→，整页跳到下一条词条，看起来像「键盘坏了」。
   return 'var prevHref=' + JSON.stringify(prev ? base + 't/' + prev.slug + '.html' : null) + ';'
     + 'var nextHref=' + JSON.stringify(next ? base + 't/' + next.slug + '.html' : null) + ';'
     + 'var catHref=' + JSON.stringify(base + t.category + '/index.html') + ';'
-    + 'function onKey(e){var tgt=e.target;if(tgt&&(tgt.tagName==="INPUT"||tgt.tagName==="TEXTAREA"))return;var inScene=tgt&&tgt.closest&&tgt.closest(".fj-scene");if(inScene)return;if(e.key==="Escape"){window.location.href=catHref;return}if(e.key==="ArrowLeft"&&prevHref){window.location.href=prevHref}if(e.key==="ArrowRight"&&nextHref){window.location.href=nextHref}}'
+    + 'function onKey(e){var tgt=e.target;if(tgt&&(tgt.tagName==="INPUT"||tgt.tagName==="TEXTAREA"))return;var inFlow=tgt&&tgt.closest&&tgt.closest(".flow-journey,.fj-scene");if(inFlow)return;if(e.key==="Escape"){window.location.href=catHref;return}if(e.key==="ArrowLeft"&&prevHref){window.location.href=prevHref}if(e.key==="ArrowRight"&&nextHref){window.location.href=nextHref}}'
     + 'document.addEventListener("keydown",onKey);'
     + '})();<\/script>';
 ;
@@ -1825,7 +1892,7 @@ function termPagePart2(t, all, base, body, scripts) {
   return '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>'
     + '<main id="main" data-base="' + base + '">\n' + body + '\n</main>\n'
     + footHtml(base)
-    + '<script type="module" src="' + base + 'src/main.js"></script>\n'
+    + '<script type="module" src="' + assetUrl(base, 'src/main.js') + '"></script>\n'
     + scripts
     + '\n</body>\n</html>\n';
 ;
@@ -3412,7 +3479,7 @@ function homeSide(terms, base) {
 function homeShellFoot(scripts) {
   // 首页页脚与内页共用 footHtml（base 为空），只换构建期追加的脚本位
   return footHtml('')
-    + '<script type="module" src="src/main.js"></script>\n'
+    + '<script type="module" src="' + assetUrl('', 'src/main.js') + '"></script>\n'
     + scripts
     + '\n</body>\n</html>\n';
 }
@@ -4609,7 +4676,11 @@ function build() {
   fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
   // 派生 CSS 必须在全部页面产出之后生成：分包判定用的是本次产物里真实出现的 class 词
   const cssStat = writeCssBundles();
+  // 资源指纹回填必须在派生 CSS 写完之后：CSS 的 ?v= 就是刚写下去那份内容的哈希
+  const stamped = stampAssetUrls();
   console.log('CSS 分包：' + Object.keys(CSS_DERIVED).map((k) => k + ' ' + (cssStat[k].raw / 1024).toFixed(1) + 'KB').join(' · '));
+  console.log('资源指纹：' + [...new Set(['src/main.js', 'assets/base.css', ...Object.values(CSS_DERIVED).map((f) => 'assets/' + f)])]
+    .map((rel) => rel.replace('assets/', '') + '@' + assetVersion(rel)).join(' · ') + ' · 回填 ' + stamped + ' 页');
   console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + SITEMAP_COUNT + ' 条');
 }
 

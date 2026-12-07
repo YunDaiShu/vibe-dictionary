@@ -310,7 +310,9 @@ let broken = 0;
 for (const f of pages) {
   const html = fs.readFileSync(path.join(ROOT, 't', f), 'utf8');
   for (const m of html.matchAll(/href="(\.\.\/[^"]+)"/g)) {
-    const target = path.join(ROOT, 't', m[1]);
+    // 查询串是缓存指纹（?v=<内容哈希>），不是路径的一部分：探存在性前先摘掉。
+    // 判定强度不变——文件仍然必须真的在磁盘上。
+    const target = path.join(ROOT, 't', m[1].split(/[?#]/)[0]);
     if (!fs.existsSync(target)) { broken++; if (broken <= 3) problems.push(f + ' 链接失效：' + m[1]); }
   }
 }

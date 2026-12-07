@@ -1977,6 +1977,14 @@ function initCatalogFilter() {
   const knownLetters = new Set(letterValues.length ? letterValues : ['all']);
   const state = { cat: 'all', tier: 'all', letter: 'all', sort: 'intro' };
   const isDefault = () => state.cat === 'all' && state.tier === 'all' && state.letter === 'all' && state.sort === 'intro';
+  /* 全站条数：「命中 N 条」在默认态下要报全站，不是「此刻渲染出来的那几十张」。
+     有哨兵的分类读它声明的总数，一次就铺满的分类数卡片。 */
+  const totalKnown = sections.reduce((n, sec) => {
+    const sent = sec.querySelector('.cat-sentinel');
+    const declared = sent ? Number(sent.dataset.total || 0) : 0;
+    const grid = sec.querySelector('.grid');
+    return n + (declared || (grid ? grid.children.length : 0));
+  }, 0);
 
   function readUrl() {
     const q = urlParams();
@@ -2050,7 +2058,7 @@ function initCatalogFilter() {
     // 分类顺序恒定：不管选哪个排序，章节都按构建时的分类顺序排列，只在章节内部排序。
     // （之前的做法是按「该分类最优卡」重排章节，导致默认排序下首屏跳到后端接口类内容。）
     sections.forEach((s) => { if (s.hidden) wrap.appendChild(s); });
-    if (hitsEl) hitsEl.textContent = L10N.hits(hits);
+    if (hitsEl) hitsEl.textContent = draining ? L10N.loading : L10N.hits(isDefault() ? (totalKnown || hits) : hits);
     syncControls();
     if (anchor && anchor.card.isConnected && !anchor.card.hidden) {
       // 锚点卡还在就把它的位置还回去；它被筛掉了就交给浏览器夹取滚动位置，不硬拖
@@ -2060,8 +2068,25 @@ function initCatalogFilter() {
     fadeIn(fresh);
     return hits;
   }
-  /* 用户改筛选才需要锚点与淡入；逐次追加卡片的内部调用走普通 apply() */
-  const applyUser = () => apply({ anchor: true, fade: true });
+  /* 用户改筛选才需要锚点与淡入；逐次追加卡片的内部调用走普通 apply()。
+     另外先确认「全站都进过 DOM」：只渲染了首屏那几十张时排序与命中数都是错的
+     （实测首页点「A 精讲」报 14 条，真实是 78 条），所以筛选动作先把剩余卡片补齐再排。
+     补齐期间命中数位显示「正在加载更多…」，补完一次性给最终数字。 */
+  let draining = false;
+  const drainThenApply = () => {
+    if (!catMore || draining || !catMore.pending()) return;
+    draining = true;
+    // 只改命中数那一个字面量：整页重排没必要，批次落地时的内部 apply() 会继续显示「加载中」
+    if (hitsEl) hitsEl.textContent = L10N.loading;
+    catMore.pump().then(() => {
+      draining = false;
+      apply();
+    });
+  };
+  const applyUser = () => {
+    apply({ anchor: true, fade: true });
+    drainThenApply();
+  };
 
   if (chips.length) {
     delegate(document, 'click', '[data-filter-cat]', (ch) => {
@@ -2112,6 +2137,10 @@ function initCatalogFilter() {
   readUrl();
   apply();
   panel.open = !isDefault();
+  // 带筛选的深链（?tier=a / ?letter=m）一进来就是筛选态：同样要先把全站补齐，
+  // 否则「命中 14 条」既是错数字，被筛掉的卡片也从来没进过 DOM。
+  // 放到微任务里：initCatMore() 在本函数之后才跑，此刻 catMore 还是 null。
+  if (!isDefault()) Promise.resolve().then(drainThenApply);
   // isFiltered 给延迟排序的追加路径用：筛选生效时不能攒批
   return { apply, scan, isFiltered: () => !isDefault() };
 }
@@ -2170,7 +2199,7 @@ const CAT_BATCH_PER_FRAME = 12;
 
 function initCatMore() {
   const sentinels = Array.from(document.querySelectorAll('.cat-sentinel'));
-  if (!sentinels.length) return;
+  if (!sentinels.length) return { pump: () => Promise.resolve(), pending: () => false };
   const gridMap = (attr) => {
     const map = new Map();
     document.querySelectorAll('[' + attr + ']').forEach((sec) => {
@@ -2307,9 +2336,18 @@ function initCatMore() {
       return { added: 0, left: -1, error: true };
     });
   };
-  // 到底就排空：一帧一批，直到没有哨兵还有剩余
+  // 到底就排空：一帧一批，直到没有哨兵还有剩余。返回 Promise——筛选要靠它「等全部到位再排序」，
+  // 否则「命中 N 条」数的是此刻渲染出来的那几十张，而站上有 912 条。
   let pumping = false;
-  const pump = () => {
+  let pumpWaiters = [];
+  const settlePump = () => {
+    pumping = false;
+    const waiters = pumpWaiters;
+    pumpWaiters = [];
+    waiters.forEach((resolve) => resolve());
+  };
+  const pump = () => new Promise((resolve) => {
+    pumpWaiters.push(resolve);
     if (pumping) return;
     pumping = true;
     let idle = 0;
@@ -2317,14 +2355,14 @@ function initCatMore() {
       const rest = sentinels.filter((sent) => !sent.gone && sent.left !== 0);
       const next = rest.find((sent) => !sent.busy);
       if (!rest.length) {
-        pumping = false;
+        settlePump();
         if (catalogFilter) catalogFilter.apply();
         paintMore();
         return;
       }
       if (!next) {
         // 还有在飞的批次：等它落地再接着补；但不能一直等（网络挂住就不再自动排空）
-        if (++idle > 300) { pumping = false; paintMore(); return; }
+        if (++idle > 300) { settlePump(); paintMore(); return; }
         requestAnimationFrame(step);
         return;
       }
@@ -2332,12 +2370,12 @@ function initCatMore() {
       const job = fill(next, CAT_BATCH);
       if (!job) { requestAnimationFrame(step); return; }
       job.then((res) => {
-        if (res && res.error) { pumping = false; paintMore(); return; }
+        if (res && res.error) { settlePump(); paintMore(); return; }
         requestAnimationFrame(step);
       });
     };
     step();
-  };
+  });
   const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
   const maybeDrain = () => { if (atEnd()) pump(); };
   window.addEventListener('scroll', maybeDrain, { passive: true });
@@ -2353,7 +2391,11 @@ function initCatMore() {
     }, { rootMargin: '800px 0px' })
     : null;
   // 降级：没有 IntersectionObserver 就直接补齐全部，内容不会永远看不到
-  if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); paintMore(); return; }
+  if (!io) {
+    sentinels.forEach((sent) => fill(sent, Infinity));
+    paintMore();
+    return { pump, pending: () => sentinels.some((sent) => !sent.gone && sent.left !== 0) };
+  }
   /* 加载期也不观察哨兵：补齐批次要等读者真的开始用这一页。HTML 里已经有每节首屏那几张，
      剩下的在 data/cards-<cat>.json 里，观察哨兵就等于「现在就把 JSON 拉下来并渲染一批」。
      4x CPU 降速实测（首页，308KB JSON / 45KB gzip）：一进页面就观察 → 加载后立刻拉取+解析+
@@ -2375,6 +2417,10 @@ function initCatMore() {
   setTimeout(arm, 2000);
   if (location.hash) arm();
   window.addEventListener('beforeprint', () => pump());
+  /* 还剩没补的卡片吗？筛选靠它决定「先补齐再排序」——判据是哨兵自己的状态，
+     不依赖 loaded/total（总数含一次铺满的小分类，两者不总是相等）。 */
+  const pending = () => sentinels.some((sent) => !sent.gone && sent.left !== 0);
+  return { pump, pending };
 }
 
 /* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */
@@ -2640,6 +2686,7 @@ function initMotionCards() {
 }
 
 let catalogFilter = null;
+let catMore = null;
 let favGroupFilter = null;
 
 /* ---------- 全站文字提示：替代浏览器原生的 title 灰框 ---------- */
@@ -2732,7 +2779,7 @@ catalogFilter = initCatalogFilter();
 favGroupFilter = initGroupFilter();
 initCardFav();
 initStyleTune();
-initCatMore();
+catMore = initCatMore();
 initSubNav();
 initDemoFocus();
 initAppDemo();
