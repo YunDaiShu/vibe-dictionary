@@ -2163,12 +2163,10 @@ function initGroupFilter() {
    ③ 全局进度「已加载 N / 总数」：到没到底一眼看得出，不再是一个黄金死局。
    IntersectionObserver 不可用时仍一次性补齐全部，不留看不到的内容。 */
 const CAT_BATCH = 12;
-/* 关掉 content-visibility 的页面（<html data-cards="few">：分类页 / 风格库 / 动效页）放弃「每个二级分组
-   各补 12 张」，改成一次总共只补 12 张。原因是这类页面上屏外的卡真的参与布局：后端的片段按二级分组
-   归拢，一批会把 7 个分组各补满 12 张 = 84 张卡在同一个任务里排完，实测一个 116ms 的长任务；
-   按总预算补之后同一段滚动 0 个 >50ms 长任务（代价是多触发几次哨兵，底部就地排空那条路照旧排空）。
-   降级路径（size=Infinity，一次补全）不受预算约束，否则没有 IntersectionObserver 的浏览器会缺卡。 */
-const CAT_BATCH_EAGER = 12;
+/* 全站卡片都不再跳过绘制（content-visibility 已移除），所以每帧总共只补 12 张，而不是「每个二级分组
+   各补 12 张」：后端页有 7 个分组，一批会同时排 84 张卡（实测 116ms 长任务）。降级路径
+   （size=Infinity，一次补全）不受预算约束，否则没有 IntersectionObserver 的浏览器会缺卡。 */
+const CAT_BATCH_PER_FRAME = 12;
 
 function initCatMore() {
   const sentinels = Array.from(document.querySelectorAll('.cat-sentinel'));
@@ -2247,8 +2245,6 @@ function initCatMore() {
     if (moreBtn) moreBtn.hidden = n >= total;
   };
   paintMore();
-  // 本页是否关掉了 content-visibility（见 components.css 第 27 节）：关掉时屏外的卡也真的参与布局
-  const eager = document.documentElement.getAttribute('data-cards') === 'few';
   // 补一批：size 传 Infinity 就是一次性补全（降级路径）。返回 Promise，排空循环靠它串行。
   // 补完还有剩余就重新观察同一个哨兵——新卡片把它推下去，下次进入视口再补下一批。
   const fill = (sent, size) => {
@@ -2263,8 +2259,8 @@ function initCatMore() {
       const fresh = [];
       let added = 0;
       let left = 0;
-      // 预算只在关掉 content-visibility 的页面上生效（见 CAT_BATCH_EAGER）；降级路径（size=Infinity）不受限
-      let budget = eager && size !== Infinity ? CAT_BATCH_EAGER : Infinity;
+      // 每帧总预算：所有页面一致；降级路径（size=Infinity）不受限
+      let budget = size === Infinity ? Infinity : CAT_BATCH_PER_FRAME;
       buckets.forEach(({ grid, cards }) => {
         // 卡片族三选一：词条 .card / 风格 .scard / 动效 .md-card（风格库页也用哨兵补齐）
         const have = grid.querySelectorAll(':scope > :is(.card, .scard, .md-card)').length;
@@ -2358,6 +2354,11 @@ function initCatMore() {
   if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); paintMore(); return; }
   sentinels.forEach((sent) => io.observe(sent));
   requestAnimationFrame(maybeDrain);   // 首屏就不够一屏时，不滚也要补齐
+  // 不等滚动，首屏之后就把剩余卡片按帧补完：整页截图、打印、Ctrl+F、深链在任何时刻都拿得到完整列表。
+  // pump 自带「一帧一批」的节流与互斥，不会一口气插几百个节点。
+  const preload = () => pump();
+  if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 1200 });
+  else setTimeout(preload, 200);
 }
 
 /* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */
@@ -2453,72 +2454,9 @@ function initLogFilter() {
   apply();
 }
 
-/* 长页（all.html / motion/index.html）的方位感：吸顶由 CSS 负责，这里补三件事——
-   滚到哪个分组就把那一枚胶囊标成当前项；点胶囊筛到某一组后，把这一组挪到吸顶栏下面
-   （筛完整页只剩这一段，不滚过去用户还在老位置看着空白）；滚过之后给吸顶栏一条下边线。
-   「已滚过多少」由全站已有的 .scrollbar-progress 细线表示，这里不再造第二条。 */
-const CHIP_TOP_GAP = 8;
-
-/* 胶囊 → 分组 key：目录页的胶囊带 data-filter-*，英文 all 页的胶囊是「跳到分类页」的链接，
-   只有它得从 href 里取末段目录名（en/frontend/index.html → frontend）。 */
-function chipKey(chip) {
-  if (chip.dataset.filterCat) return chip.dataset.filterCat;
-  if (chip.dataset.filterGroup) return chip.dataset.filterGroup;
-  const href = (chip.getAttribute('href') || '').split(/[?#]/)[0].replace(/\/+$/, '');
-  const parts = href.split('/').filter(Boolean);
-  const last = parts[parts.length - 1] === 'index.html' ? parts[parts.length - 2] : parts[parts.length - 1];
-  return last || 'all';
-}
-
-function initLongPage() {
-  if (!document.documentElement.hasAttribute('data-longpage')) return;
-  const bar = document.querySelector('.cat-chips--top');
-  if (!bar) return;
-  // 只认真的对得上 section 的胶囊：分组被隐藏或没这一节时它不参与高亮
-  const pairs = Array.from(bar.querySelectorAll('.catalog-filter-chip'))
-    .map((chip) => ({ chip, section: document.querySelector('[data-cat-section="' + chipKey(chip) + '"]') }))
-    .filter((p) => p.section);
-  if (!pairs.length) return;
-  // aria-current="page" 是「当前页面」的既有标注（英文 all 页的主页胶囊），只增删我们自己的 true
-  const setCurrent = (active) => pairs.forEach((p) => {
-    if (p.chip === active) p.chip.setAttribute('aria-current', 'true');
-    else if (p.chip.getAttribute('aria-current') === 'true') p.chip.removeAttribute('aria-current');
-  });
-  /* 吸顶栏下沿在视口里的位置：滚起来之后它就是「正文从这里开始」的那条线，
-     取实时值而不是写死顶栏高度，胶囊换行变高时同样算得准。 */
-  const foldLine = () => bar.getBoundingClientRect().bottom;
-  // 吸顶后的下边线：拿元素的实时 top 跟它自己的 CSS top 比，顶栏高度变了也算得准
-  const stickLine = () => parseFloat(getComputedStyle(bar).top) || 0;
-  const spy = () => {
-    const line = foldLine() + CHIP_TOP_GAP;
-    let hit = null;
-    pairs.forEach((p) => { if (p.section.getBoundingClientRect().top <= line) hit = p; });
-    setCurrent(hit ? hit.chip : null);
-    bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= stickLine() + 0.5);
-  };
-  let queued = false;
-  const onScroll = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => { queued = false; spy(); });
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  delegate(bar, 'click', '.catalog-filter-chip', (chip) => {
-    // 链接形式的胶囊是换页（英文 all 页跳分类页），交给浏览器，别抢着滚
-    const href = chip.getAttribute('href');
-    if (href && href.charAt(0) !== '#') return;
-    const target = document.querySelector('[data-cat-section="' + chipKey(chip) + '"]');
-    if (!target) return;
-    const stickOffset = foldLine();
-    // 筛选是同一拍换掉的整页内容，等下一次绘制拿到新位置再滚
-    requestAnimationFrame(() => {
-      const top = target.getBoundingClientRect().top + window.scrollY - stickOffset - CHIP_TOP_GAP;
-      window.scrollTo({ top: Math.max(0, top), behavior: prefersReduce() ? 'auto' : 'smooth' });
-    });
-  });
-  spy();
-}
+/* 一级分类栏的吸顶与外观全交给 components.css 第 32 节：它现在是「换页」链接，
+   不再拿滚动位置把链接标成当前分组（aria-current="true" 会和 aria-current="page" 打架），
+   也不再需要 JS 计算栏高、滚到分组；这套旧逻辑同时是 getBoundingClientRect 空引用的来源。 */
 
 /* 方向感知转场（见 assets/base.css 的那组横向关键帧）：按下词条页两侧的「← 上一个 / → 下一个」
    时把方向记进 sessionStorage，落地页第一拍写到 html[data-navdir]。其它入口不写这个键，
@@ -2643,7 +2581,6 @@ initEnQuiz();
 initEnTermCopy();
 initScrollReveal();
 initScrollProgress();
-initLongPage();
 initAccentMenu();
 initSearch();
 initFavoritesPage();

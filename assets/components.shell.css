@@ -64,8 +64,10 @@
 .toast__action:hover{ color: inherit; opacity: .78; }
 
 
-/* 入场：卡片按序浮现，只播一次 */
-[data-stagger] > *{ opacity: 0; transform: translateY(6px); animation: cardIn 320ms var(--ease) forwards; }
+/* 入场：卡片默认就必须可见，动画只负责「从透明淡入」这一下。
+   以前把 opacity:0 写成默认态、靠 forwards 补回可见，整页截图/打印/后台标签页不推进动画时
+   所有卡都停在透明态，只剩空框——用户报告的空白页有一半是这里造成的。 */
+[data-stagger] > *{ animation: cardIn 320ms var(--ease); }
 
 [data-stagger] > *:nth-child(1){ animation-delay: 0ms; }
 
@@ -380,7 +382,7 @@ html.has-cursor-fx .cursor-fx{ will-change: transform; view-transition-name: vh-
 html[lang="en"] .nav-primary-item:hover,
 html[lang="en"] .nav-primary-item.is-current{ background: var(--surface-2); }
 
-.cards > .card, .sgrid > .scard, .styleboxes > li{ animation: cardEnter .28s var(--ease) both; }
+.cards > .card, .sgrid > .scard, .styleboxes > li{ animation: cardEnter .28s var(--ease); }
 
 .card__link:hover, .trow a:hover, .topiccard a:hover{ transform: translateY(-2px); }
 
@@ -1134,25 +1136,23 @@ html[data-page="home"] main#main{ max-width: 1840px; margin: 0 auto; padding: 0;
 /* ㉑ 用户要求铺满：1920 下左右各 40px */
 html[data-page="home"] .catalog-layout{ width: 100%; max-width: 1840px; margin: 0 auto; padding: 22px 40px 96px; display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 28px; align-items: start; }
 
-/* ⑬ chips 对齐参考站规则：默认透明灰字，仅选中项高亮（--accent 橙 #b34700 + accent-soft #fdeade） */
-html[data-page="home"] .catalog-filter-chip{ min-height: 32px; padding: 5px 10px; display: inline-flex; align-items: center; gap: 6px; flex: none; border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 400; line-height: 1.3; white-space: nowrap; transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s ease; }
+/* ⑬ 分类胶囊：不再用 html[data-page="home"] 当造型开关（en/search 曾因此画出第二套界面）。
+   全站只有这一套：胶囊形、浅边框、默认灰字，仅选中/按下态高亮。 */
+.cat-chips .catalog-filter-chip{ min-height: 34px; height: 34px; padding: 5px 12px; display: inline-flex; align-items: center; gap: 6px; flex: none; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 400; line-height: 1.3; text-decoration: none; white-space: nowrap; transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease; }
 
-html[data-page="home"] .catalog-filter-chip span{ color: var(--text-3); font-size: 11px; font-weight: 450; }
+.cat-chips .catalog-filter-chip span{ color: var(--text-3); font-size: 11px; font-weight: 450; }
 
-html[data-page="home"] .catalog-filter-chip:hover{ color: var(--text); background: var(--bg-soft); }
+.cat-chips .catalog-filter-chip:hover{ color: var(--text); background: var(--bg-soft); }
 
-html[data-page="home"] .catalog-filter-chip:active{ transform: translateY(1px); background: var(--bg-hover); }
+.cat-chips .catalog-filter-chip:active{ background: var(--bg-hover); }
 
-html[data-page="home"] .catalog-filter-chip:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+.cat-chips .catalog-filter-chip:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
 
-html[data-page="home"] .catalog-filter-chip[aria-pressed="true"]{ color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+.cat-chips .catalog-filter-chip[aria-pressed="true"],
+.cat-chips .catalog-filter-chip[aria-current="page"]{ color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); font-weight: 650; }
 
-html[data-page="home"] .catalog-filter-chip[aria-pressed="true"] span{ color: inherit; opacity: 0.72; }
-
-/* ⑭ 回归：分类页 chips 为链接，当前分类用 aria-current 高亮（与 pressed 同款） */
-html[data-page="home"] .catalog-filter-chip[aria-current="page"]{ color: var(--accent); background: var(--accent-soft); font-weight: 650; }
-
-html[data-page="home"] .catalog-filter-chip[aria-current="page"] span{ color: inherit; opacity: 0.72; }
+.cat-chips .catalog-filter-chip[aria-pressed="true"] span,
+.cat-chips .catalog-filter-chip[aria-current="page"] span{ color: inherit; opacity: 0.72; }
 
 html[data-page="home"] .catalog-sidebar{ position: sticky; top: 130px; padding-top: 32px; }
 
@@ -1478,16 +1478,16 @@ html[data-page="term"] .nav-primary-item.is-current{ color: var(--brand); }
 .log__month{ scroll-margin-top: 96px; }
 
 
-/* 27. 图标精灵与离屏卡片跳过绘制：只有卡片总数 ≥ 300 的长列表（首页 / all.html，755 张）带
-   <html data-cards="many">。其余页面一行都不开——屏幕外的卡只画占位框，整页截图/打印会拍到空框。
-   关掉之后 210 张的分类页配合 main.js「一批只补 12 张」是 0 个长任务，755 张仍然是 60+ 个。 */
+/* 27. 图标精灵与「不许跳过绘制」：卡片曾经按 data-cards="many" 开 content-visibility:auto，
+   屏幕外的卡只画占位框，整页截图、打印、Ctrl+F、不滚动的渲染路径全拍到空框（用户报告的空白页）。
+   现在一律不跳过绘制；剩余卡片由 main.js 在首屏之后按帧补齐，既保住首屏体积，又保证内容真的画出来。 */
 .i-sprite{ position: absolute; width: 0; height: 0; overflow: hidden; }
 
 .i-star, .i-github{ fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 .favorite-button[aria-pressed="true"] .i-star{ fill: var(--brand); stroke: var(--brand); }
 
-html[data-cards="many"] :is(.card, .scard, .md-card){ content-visibility: auto; contain-intrinsic-size: auto 360px; }
+:is(.card, .scard, .md-card){ content-visibility: visible; }
 
 
 /* 29. 站标与 favicon 同源 */
@@ -1502,39 +1502,44 @@ html[data-page="term"] .vh-logo-mark,
 .vh-logo-mark{ background: none; color: inherit; font-size: 0; }
 
 
-/* 32. 分类胶囊：规格对齐参考站（32px 高 / 12.5px / gap 5） */
-.cat-chips--top{ display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 20px; }
-
-.cat-chips--top .catalog-filter-chip{
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 5px 10px;
-  border: 0; border-radius: var(--r-1); background: transparent; color: var(--text-2);
-  font-size: 12.5px; font-weight: 400; text-decoration: none; transition: background .18s ease, color .18s ease;
+/* 32. 分类栏容器：一级栏与分组栏共用同一套度量。胶囊放不下就换行，
+   既不在栏内横向滚动（右侧会露出半枚胶囊，看起来就是横向溢出），也不把父列撑出视口。 */
+.cat-chips{
+  display: flex; flex-direction: row; flex-wrap: wrap; gap: 5px;
+  width: 100%; max-width: 100%; min-width: 0;
+  overflow-x: clip; white-space: normal;
 }
 
-.cat-chips--top .catalog-filter-chip span{ font-size: 11px; font-weight: 400; opacity: .72; }
+.cat-chips > *{ flex: none; }
 
-.cat-chips--top .catalog-filter-chip:hover{ background: var(--bg-soft); color: var(--text); }
-
-.cat-chips--top .catalog-filter-chip[aria-current="page"],
-.cat-chips--top .catalog-filter-chip[aria-pressed="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
-
-
-/* 32b. 长页（all.html / motion/index.html）的方位感：这一行胶囊本身就是 10 个分类 / 12 个分组，
-   滚起来贴到顶栏下面就地当分区导航用，不再另造一条同样的胶囊。当前所在分组由 main.js 标成
-   aria-current="true"（与「当前页面」的 aria-current="page" 分开，两个标注互不覆盖）。
-   底色必须是不透明的：卡片从它下面过，透出去就是一锅粥。 */
-html[data-longpage] .cat-chips--top{
+/* 一级分类栏：所有目录页都吸顶，行为不再由 data-longpage 决定。底色不透明，卡片从下面过不会糊。 */
+.cat-chips--top{
   position: sticky; top: var(--site-nav-height); z-index: 45;
   margin: 0 0 12px; padding-block: 8px;
   background: var(--bg); box-shadow: inset 0 -1px 0 var(--border-light);
 }
 
-html[data-longpage] .cat-chips--top.is-stuck{ box-shadow: inset 0 -1px 0 var(--border); }
+/* 本页分组筛选：紧跟一级栏，不吸顶、不冒充一级导航；标题把两行作用说清。 */
+.cat-chips--groups{ margin: -4px 0 20px; }
 
-html[data-longpage] .cat-chips--top .catalog-filter-chip[aria-current="true"]{ background: var(--bg-hover); color: var(--text); font-weight: 650; }
+.cat-chips__label{ align-self: center; margin-right: 2px; color: var(--text-3); font-size: 12px; }
 
-/* 锚点落点要让开顶栏 + 吸顶的胶囊行，否则 #cat-x 跳过去正好藏在栏底下 */
-html[data-longpage] [data-cat-section]{ scroll-margin-top: calc(var(--site-nav-height) + 56px); }
+/* 32a. 一级分类栏末尾的「跳转」组：最末 + 一条竖分隔线 + 胶囊内「→」，三重区分。 */
+.cat-chips--top .cat-chips__sep{ align-self: center; width: 1px; height: 16px; margin: 0 4px; background: var(--border); }
+
+.cat-chips--top .cat-chips__jump{ color: var(--text-2); }
+
+.cat-chips--top .cat-chips__jump i{ font-style: normal; font-size: 12px; opacity: .6; transition: transform .18s ease; }
+
+.cat-chips--top .cat-chips__jump:hover{ color: var(--text); }
+
+.cat-chips--top .cat-chips__jump:hover i{ transform: translateX(2px); opacity: 1; }
+
+.cat-chips--top .cat-chips__jump:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+
+/* 锚点落点要让开顶栏 + 吸顶的一级分类栏，否则 #cat-x 跳过去正好藏在栏底下 */
+[data-cat-section]{ scroll-margin-top: calc(var(--site-nav-height) + 56px); }
 
 /* 阅读进度：全站已有的 .scrollbar-progress 细线，长页上从 2px 加到 3px 好看清 */
 html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 白名单：3px 细线（≤3px 指示条），8px 会把进度条加粗成胶囊 */ }
@@ -1620,8 +1625,9 @@ html[data-longpage] .scrollbar-progress{ height: 3px; border-radius: 3px; /* R9 
 .nav-fav-count{ min-width: 16px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-status); font-size: var(--fs-11); font-weight: 700; line-height: 16px; text-align: center; }
 
 
-/* 新增卡片的入场：120ms 淡入，逐张 animation-delay 做 stagger；减少动效时整段关掉 = 直接出现 */
-.card-in{ animation: vdCardIn 120ms var(--ease) both; }
+/* 新增卡片的入场：120ms 淡入，逐张 animation-delay 做 stagger。同样不写 fill-mode：
+   动画没跑起来时默认态就是可见，不会留下透明占位框。 */
+.card-in{ animation: vdCardIn 120ms var(--ease); }
 
 
 /* ── 吸顶导航的安全区：刘海屏横屏时左右让开 env(safe-area-inset-*)。
@@ -1663,6 +1669,10 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 .tip{ position: fixed; z-index: 200; top: 0; left: 0; display: block; max-width: 240px; padding: 5px 9px; border-radius: var(--r-1); background: var(--text); color: var(--bg); font-size: var(--fs-12); font-weight: 500; line-height: 1.45; text-align: center; pointer-events: none; opacity: 0; transform: translateY(2px); transition: opacity 120ms ease, transform 120ms ease; }
 
 .tip.is-on{ opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce){ [data-stagger] > *{ animation: none; }}
+
+@media print{ [data-stagger] > *{ animation: none; }}
 
 
 @media (max-width: 1099px){
@@ -1818,7 +1828,10 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
    ───────────────────────────────────────────────────────────── */
 /* ── 15. squircle 白名单：圆点/胶囊/下拉这类控件改回纯圆（页面级令牌见第 1 节） ── */
 @supports (corner-shape: squircle){
-  html[data-page="home"] :where(.search-box, .nav-circle, .nav-lang, .catalog-filter-chip, .favorite-button){ corner-shape: round !important; }}
+  html[data-page="home"] :where(.search-box, .nav-circle, .nav-lang, .catalog-filter-chip, .favorite-button){ corner-shape: round !important; }
+
+  /* 分类胶囊在任何页面、任何宽度都是胶囊：data-page 不再是造型开关 */
+  .cat-chips .catalog-filter-chip{ corner-shape: round !important; }}
 
 @media (max-width: 960px){
   .catalog-subnav{ flex-direction: row; flex-wrap: wrap; column-gap: 12px; }
@@ -1835,18 +1848,10 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 @media (max-width: 960px){
   html[data-page="home"] .catalog-layout{ grid-template-columns: minmax(0, 1fr); padding-top: 10px; }
 
-  html[data-page="home"] .catalog-sidebar{ position: static; padding-top: 0; }
-
-  html[data-page="home"] .cat-chips{ flex-direction: row; overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; scrollbar-width: none; overscroll-behavior-inline: contain; }
-
-  html[data-page="home"] .cat-chips::-webkit-scrollbar{ display: none; }
-
-  html[data-page="home"] .cat-chips .catalog-filter-chip{ width: auto; min-height: 34px; flex: none; border: 1px solid var(--border); border-radius: 999px; }}
+  html[data-page="home"] .catalog-sidebar{ position: static; padding-top: 0; }}
 
 @media (max-width: 720px){
   html[data-page="home"] .catalog-layout{ padding: 10px 16px 64px; }
-
-  html[data-page="home"] .catalog-filter-chip{ min-height: 31px; padding-inline: 8px; }
 
   html[data-page="home"] .cat-title{ margin: 16px 0 12px; font-size: 19px; }}
 
@@ -1981,6 +1986,13 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 
 @media (prefers-reduced-motion: reduce){ html[data-page="term"]{ scroll-behavior: auto; }}
 
+/* 窄屏换行后这行会变成两三排，吸顶会吃掉半个屏幕；此时让它随正文走。 */
+@media (max-width: 720px){
+  .cat-chips--top{ position: static; }}
+
+@media (prefers-reduced-motion: reduce){ .cat-chips--top .cat-chips__jump i{ transition: none; }
+ .cat-chips--top .cat-chips__jump:hover i{ transform: none; }}
+
 /* 这一页的动效只有悬停描边、链接色与二维码的放大；系统要求减少动效时全关，
    放大是位移型的，直接不放大——但阴影加深留着，还能看出指着哪一张码 */
 @media (prefers-reduced-motion: reduce){
@@ -2004,6 +2016,8 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 
 @media (prefers-reduced-motion: reduce){ .card-in{ animation: none; }}
 
+@media print{ .card-in{ animation: none; }}
+
 @media (max-width: 1023px){
   html[data-page="term"] .nav{ padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 
@@ -2022,7 +2036,7 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 /* 减少动效：不位移、不淡入，直接出现 */
 @media (prefers-reduced-motion: reduce){ .tip{ transition: none; transform: none; }}
 
-@keyframes cardIn{ to { opacity: 1; transform: none; } }
+@keyframes cardIn{ from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* 有星标时把编号左移，避免重叠 */
 
@@ -2065,4 +2079,4 @@ html[data-page="home"] .nav{ padding-left: max(32px, env(safe-area-inset-left));
 
 @keyframes mdbump{ 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
 
-@keyframes vdCardIn{ from { opacity: 0; transform: translateY(6px); } }
+@keyframes vdCardIn{ from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

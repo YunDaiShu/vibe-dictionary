@@ -145,7 +145,7 @@
 
 ## 长列表渲染
 
-755 张卡片**全部留在 DOM**，靠 `content-visibility: auto` 跳过屏幕外渲染，**不做虚拟化**。这是实测后的判定（6 倍 CPU 降速下滚动长任务 0 个），不是「暂时没做」。改之前先读 [`docs/list-virtualization.md`](docs/list-virtualization.md)，里面记着实测数据、为什么虚拟化会破坏 Ctrl+F / 深链 / SEO / 筛选，以及三个「该回来重新评估」的触发阈值。
+755 张卡片**全部留在 DOM，一律参与绘制**：禁止在 `.card/.scard/.md-card` 上用 `content-visibility: auto`。它会让屏幕外的卡只画占位框，整页截图、打印、Ctrl+F、任何不滚动的渲染路径都得到用户报告过的空白页。**不做虚拟化**这条不变；首屏仍只服务端渲染前若干张，其余由 `src/main.js` 在首屏之后按「一帧共 12 张」补齐，所以页面体积和长任务都可控。`check.mjs` 有两条守卫盯着 CSS 里不许再出现 `content-visibility:auto`、产物里不许再出现 `data-cards` 分级。改之前先读 [`docs/list-virtualization.md`](docs/list-virtualization.md)。
 
 ## R11 · 全局规则与降级安全
 

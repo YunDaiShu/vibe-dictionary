@@ -148,6 +148,7 @@ const UI_STRINGS = {
         home: '首页', all: '全部词条', count: '条词条', copy: '收藏', copyMd: '复制为 Markdown',
         // 外壳（导航/搜索/页脚/主题色）的可见文案：全部走这里，页面里不再写死中文
         brandTag: '术语词典', navAria: '站点导航', searchAria: '搜索术语', langSwitch: '语言切换',
+        primaryNavAria: '一级分类导航', groupFilterLabel: '本页分组',
         toTop: '回到顶部',
         accentMenu: '切换主题色', accentGroup: '主题色', accentPrefix: '主题色：', accentCustom: '自定义', accentHue: '自定义主题色：色相',
         footCats: '分类', footMore: '更多', footUpdated: '最后更新：', footRepo: '在 GitHub 上查看本站源码',
@@ -162,6 +163,7 @@ const UI_STRINGS = {
         quiz: 'Check yourself', styles: 'Related styles', related: 'Related terms', nextup: 'Learn next', further: 'Further reading',
         home: 'Home', all: 'All terms', count: 'terms', copy: 'Save', copyMd: 'Copy as Markdown',
         brandTag: 'Dictionary', navAria: 'Site navigation', searchAria: 'Search terms', langSwitch: 'Switch language',
+        primaryNavAria: 'Primary categories', groupFilterLabel: 'On this page',
         toTop: 'Back to top',
         accentMenu: 'Change theme color', accentGroup: 'Theme colors', accentPrefix: 'Theme color: ', accentCustom: 'Custom', accentHue: 'Custom theme color: hue',
         footMore: 'More', footUpdated: 'Last updated: ', footRepo: 'View the source on GitHub',
@@ -670,37 +672,11 @@ function layout(opts) {
   return layoutHead(Object.assign({}, opts, { body: rest }), t, locale, langAttr) + rest;
 }
 
-/* 本页最终会有多少张卡（含滚动补齐的那部分）。只用来给 <html> 打 data-cards，决定要不要开
-   content-visibility——`.card/.scard/.md-card` 上的 content-visibility:auto 会让屏幕外的卡只画占位框，
-   所以在卡片不多的页面上它是白拿的副作用（整页截图、打印、任何不走滚动的渲染路径都拍到空框）。 */
-function cardCountOfPage(rel) {
-  const p = String(rel == null ? '/' : rel);
-  if (p === '/' || p === '/index.html' || p === '/' + ALL_FILE) return TOTAL_COUNT;
-  if (p === '/en/index.html' || p === '/en/' + ALL_FILE) return EN_COUNT;
-  if (p === '/styles/index.html' || p === '/en/styles/index.html') return STYLE_COUNT;
-  if (p === '/motion/index.html' || p === '/en/motion.html') return MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0);
-  const m = /^(\/en)?\/([\w-]+)\/index\.html$/.exec(p);
-  if (m) {
-    const group = m[1]
-      ? EN_CATS.find((c) => c.slug === m[2])
-      : CAT_COUNTS.find((c) => c.slug === m[2]);
-    if (group) return group.list ? group.list.length : group.count;
-  }
-  return 0;
-}
-/* 阈值 300 张：实测（1440×900，一屏 900px 一次 400px 滚到底）关掉 content-visibility 之后，
-   210 张的 frontend 分类页配合「一批只补 12 张」是 0 个长任务，755 张的 all.html / 首页是 60+ 个、
-   最长 678ms。现有产物里 210 与 755 之间没有任何页面（545 张的真空），300 落在正中间，
-   两边各留 90 张余量；将来长到 300 张的页面自动回到跳过绘制那一档。 */
-const CARDS_MANY_MIN = 300;
-
-/* data-page 决定 components.css 第 1 节那套皮肤令牌落到哪些页：中文侧是 term / home 两个值，
-   英文站整站用 en。英文页此前不带这个属性，:is(html[data-page="term"], html[data-page="home"])
-   作用域里的 --brand/--brand-hover/--border 一整套取不到值，按钮、hover、强调色全算成透明。 */
+/* data-page 决定 components.css 第 1 节那套皮肤令牌落到哪些页：目录页一律 home（中英同皮），
+   词条/风格详情是 term，英文散文页沿用 en。目录页曾有一页落到 en 皮肤，分类栏因此画成第二套界面。 */
 function layoutHead(opts, t, locale, langAttr) {
   const page = opts.page || (locale === 'en' ? 'en' : '');
   return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '')
-    + ' data-cards="' + (cardCountOfPage(opts.path) >= CARDS_MANY_MIN ? 'many' : 'few') + '"'
     + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
@@ -760,8 +736,7 @@ function accentMenu(t, locale) {
 }
 
 /* 一级分类栏末尾的两个「跳转」：风格库 / 动效（原来在顶栏，顶栏因此从 6 项减到 4 项）。
-   这一行其余胶囊是「换一片词条看」——在 all.html 上是就地筛选（button + aria-pressed），
-   在首页与分类页上是跳同级分类页（a + aria-current）；这两个则是离开词条列表去另一个板块。
+   这一行其余胶囊一律是「换一片词条看」的链接（a + aria-current）；这两个则是离开词条列表去另一个板块。
    同行动作不同，必须让人看出来，所以三种信号叠着用：
    ① 位置：永远排在整行最末，不插在分类之间（分类先读完再看出口）；
    ② 分隔线：前面一条 1px 竖线把它和 10 个分类隔成两组，窄屏横向滚动时也跟着它一起走；
@@ -776,6 +751,27 @@ function catJumpChips(base, locale) {
   return '<span class="cat-chips__sep" aria-hidden="true"></span>'
     + jump(en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
     + jump(en ? 'en/motion.html' : 'motion/index.html', en ? t.navMotion : '动效', motionCount);
+}
+
+/* 全站顶部一级分类栏的唯一来源。以前有两条渲染路径：all.html 用 button 就地筛，首页/分类页/英文页
+   用 a 跳分类页；分组页（风格库/动效/收藏）还把整行换成另一组 button。于是同一条栏在不同页面
+   有不同外观、不同落点、不同状态。现在所有目录页都调这里：11 个分类链接（全部 + 10 类）+ 分隔线
+   + 2 个跳转，顺序、计数、当前态、吸顶行为全部一致；点任何一枚都是换页，不再有的页面筛、有的页面跳。
+   本页的分组筛选（如果确实需要）另起 .cat-chips--groups 一行，绝不占用这一行。
+   active：'all' 亮全部词条页，分类 slug 亮该分类页，其余页面传 null（不假装站在某个分类里）。 */
+function primaryCatChips(base, locale, active) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
+  const prefix = en ? 'en/' : '';
+  const ordered = CAT_ORDER.map((slug) => (en ? EN_CATS : CAT_COUNTS).find((c) => c.slug === slug)).filter(Boolean);
+  const countOf = (c) => (c.count == null ? c.list.length : c.count);
+  const total = ordered.reduce((n, c) => n + countOf(c), 0);
+  const chip = (href, label, n, on) => '<a class="catalog-filter-chip" href="' + href + '"'
+    + (on ? ' aria-current="page"' : '') + '>' + esc(label) + '<span>' + n + '</span></a>';
+  const allChip = chip(base + prefix + ALL_FILE, t.navAll, total, active === 'all');
+  const catChips = ordered.map((c) => chip(base + prefix + c.slug + '/index.html', c.name || catName(c.slug, en ? 'en' : 'zh'), countOf(c), c.slug === active)).join('');
+  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(en ? t.primaryNavAria : '一级分类导航') + '">'
+    + allChip + catChips + catJumpChips(base, locale) + '</nav>';
 }
 
 /* 主导航：全站唯一来源。只有四类落点留在顶栏——词典本身（首页/全部词条）、收藏、更新日志、支持作者；
@@ -2196,11 +2192,12 @@ function motionPage(groups, base) {
       + '<h2 class="cat-title">' + esc(g.title) + '<span>' + g.items.length + ' 个</span></h2>'
       + '<ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
   }).join('');
-  const body = catalogWrap(groups, base,
+  const body = catalogWrap(base,
     crumbHtml(base, [{ label: '动效' }])
     + '<header class="page-head"><h1>' + MOTION_GROUPS.length + ' 组交互示例 · ' + totalCount + ' 个动效细节</h1><p>每个都能真的操作：鼠标移上去、点一下、拖一下，看它怎么反应</p></header>'
     + groupHtml, {
-    chips: groupChips(dims, totalCount, '动效分组'),
+    locale: 'zh',
+    groupChips: groupChips(dims, totalCount, '动效分组', 'zh'),
     side: groupSubNav(dims, '目录', '动效分组'),
     sideLabel: '动效分组',
   })
@@ -2237,12 +2234,12 @@ function enMotionPage(base) {
       + '<ul class="mdgrid' + (g.fill ? ' mdgrid--fill' : '') + '">' + cards + '</ul></section>';
   }).join('');
   const h1 = fillNumbers(t.motionH1, { groups: MOTION_EN.length, items: totalCount });
-  // chips 由本页给出，catalogWrap 的第一个参数不会被读（与中文 motionPage 同一条路径）
-  const body = catalogWrap([], base,
+  const body = catalogWrap(base,
     crumbHtml(base, [{ label: t.navMotion }], { locale: 'en' })
     + '<header class="page-head"><h1>' + esc(h1) + '</h1><p>' + esc(t.motionLede) + '</p></header>'
     + groupHtml, {
-    chips: groupChips(dims, totalCount, t.motionGroups, 'en'),
+    locale: 'en',
+    groupChips: groupChips(dims, totalCount, t.motionGroups, 'en'),
     side: groupSubNav(dims, t.motionGroups, t.motionGroups),
     sideLabel: t.motionGroups,
   })
@@ -2531,7 +2528,7 @@ function enIndex(terms, enMap, base) {
     + filterPanel(mine, { locale: 'en' }) + enHomeSide(base)
     + '</aside>'
     + '<div class="grid-wrap">'
-    + enChips(base, 'all')
+    + primaryCatChips(base, 'en', null)
     + '<header class="catalog-heading"><h1>' + esc(UI_STRINGS.en.brand) + '</h1></header>'
     + '<p class="catalog-lede">' + EN_COUNT + ' terms in English, each with a one-line summary</p>'
     // 首屏引导胶囊：中文首页 h1 与导语之下就有一枚（.home-start → start.html），英文侧此前直接跳到
@@ -2550,17 +2547,8 @@ function enIndex(terms, enMap, base) {
    前端渲染，仍是 .tlist（它不在这一批里）。
    分类名走 CATEGORY_NAMES_EN，链接一律带 en/ 前缀（base 是站点根相对，/en/<分类>/ 的 base 是 ../../）。 */
 
-/* 顶部分类胶囊：与中文目录页共用 .cat-chips--top / .catalog-filter-chip（这两条是全局规则，
-   不依赖 html[data-page="home"]），链接全部落英文分类页。 */
-function enChips(base, active) {
-  const t = ui('en');
-  const chip = (href, label, n, cur) => '<a class="catalog-filter-chip" href="' + href + '"' + (cur ? ' aria-current="page"' : '') + '>' + esc(label) + '<span>' + n + '</span></a>';
-  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(t.footCats) + '">'
-    + chip(base + 'en/index.html', t.navAll, EN_COUNT, active === 'all')
-    + EN_CATS.map((c) => chip(base + 'en/' + c.slug + '/index.html', c.name, c.list.length, c.slug === active)).join('')
-    + catJumpChips(base, 'en')
-    + '</nav>';
-}
+/* 英文目录页不再有自己的一份胶囊模板：一级分类栏全站只有 primaryCatChips 一个来源。
+   en/ 前缀、英文分类名与计数都由它按 locale 决定，调用处只传本页的 active。 */
 
 function enPageHead(eyebrow, h1, lede) {
   return '<header class="page-head"><p class="page-head__eyebrow">' + esc(eyebrow) + '</p><h1>' + esc(h1) + '</h1>'
@@ -2579,7 +2567,7 @@ function enAllPage(base) {
   const body = '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout no-side">'
     + '<div class="grid-wrap">'
-    + enChips(base, 'all')
+    + primaryCatChips(base, 'en', 'all')
     + crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
     + enPageHead(t.navAll, t.allByCat, total + ' ' + t.allGrouped)
     + EN_CATS.map((c) => enCardSection(c, EN_MAP)).join('')
@@ -2601,7 +2589,7 @@ function enCategoryPage(cat, group, base) {
   const body = '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout no-side">'
     + '<div class="grid-wrap">'
-    + enChips(base, cat)
+    + primaryCatChips(base, 'en', cat)
     + crumbHtml(base, [{ label: name }], { locale: 'en' })
     + enPageHead(t.contentType, name, group.length + ' ' + t.termsInEnglish)
     + '<section class="cat-section" id="cat-' + esc(cat) + '" data-cat-section="' + esc(cat) + '">'
@@ -2619,9 +2607,14 @@ function enSearchPage(base) {
   const t = ui('en');
   const hot = ['cache', 'closure', 'RAG', 'prompt', 'responsive design', 'debounce']
     .map((k) => '<a href="' + base + 'en/search.html?q=' + encodeURIComponent(k) + '">' + esc(k) + '</a>').join('');
-  const body = crumbHtml(base, [{ label: t.searchTitle }], { locale: 'en' })
+  // 与中文搜索页同一副版心：一级分类栏在内容列最上方，面包屑/标题/搜索框依次在其下。
+  // 以前这一页没有 .catalog-layout，又落成 data-page="en"，窄屏胶囊因此画成了第二种界面。
+  const body = '<div class="catalog-page catalog-directory-page">'
+    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="grid-wrap">'
+    + primaryCatChips(base, 'en', null)
+    + crumbHtml(base, [{ label: t.searchTitle }], { locale: 'en' })
     + enPageHead(t.searchTitle, t.searchTitle, EN_COUNT + ' ' + t.termsInEnglish + '. ' + t.searchLocal)
-    + enChips(base, 'all')
     + '<label class="srch"><span class="srch__label">' + esc(t.searchLabel) + '</span>'
     + '<input type="search" id="searchInput" class="srch__input" placeholder="' + esc(t.searchPhShort) + '" autocomplete="off"></label>'
     + '<p class="search-suggest"><span>' + esc(t.searchHot) + '</span>' + hot + '</p>'
@@ -2631,8 +2624,9 @@ function enSearchPage(base) {
     + '<div data-search-empty hidden>'
     + '<p>' + esc(t.searchNoMatch) + ' “<q></q>”</p>'
     + '<ul data-search-sug></ul>'
-    + '<a href="' + base + 'en/all.html">' + esc(t.searchBrowseAll) + ' ' + EN_COUNT + ' ' + esc(t.count) + '</a></div>';
-  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', wide: true, extraAttrs: ' data-search-page' });
+    + '<a href="' + base + 'en/all.html">' + esc(t.searchBrowseAll) + ' ' + EN_COUNT + ' ' + esc(t.count) + '</a></div>'
+    + '</div></div></div>';
+  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', page: 'home', extraAttrs: ' data-search-page' });
 }
 
 /* 英文收藏页：结构照中文收藏页——左侧栏按分类、顶部胶囊筛分类、正文按分类分格。
@@ -2648,10 +2642,11 @@ function enFavoritesPage(base) {
   const ordered = CAT_ORDER.map((slug) => cats.find((c) => c.slug === slug)).filter(Boolean)
     .concat(cats.filter((c) => CAT_ORDER.indexOf(c.slug) < 0));
   const side = groupSubNav(ordered.map((c) => ({ key: c.slug, id: 'fav-cat-' + c.slug, title: c.name, count: 0 })), t.savedNav, t.savedNav, { hidden: true });
-  // 胶囊与中文页同形同序（data-filter-group 由 initGroupFilter 接管），文案走英文键
+  // 本页分组筛选另起一行，一级分类栏仍由 primaryCatChips 独占第一行
   const chip = (key, name) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (key === 'all' ? 'true' : 'false') + '">'
     + esc(name) + '<span data-group-count="' + esc(key) + '">0</span></button>';
-  const chips = '<nav class="cat-chips cat-chips--top" aria-label="' + esc(t.savedNav) + '">'
+  const chips = '<nav class="cat-chips cat-chips--groups" aria-label="' + esc(t.savedNav) + '">'
+    + '<span class="cat-chips__label" aria-hidden="true">' + esc(t.groupFilterLabel) + '</span>'
     + chip('all', t.navAll) + ordered.map((c) => chip(c.slug, c.name)).join('') + '</nav>';
   // 每个分类的格子构建期就渲染好，前端只往格子里放卡片（侧栏锚点、标题、.grid 都不必运行时现造）
   const sections = ordered.map((c) => '<section class="cat-section" id="fav-cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '" hidden>'
@@ -2660,7 +2655,7 @@ function enFavoritesPage(base) {
   const body = '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout">'
     + '<aside class="catalog-sidebar" aria-label="' + esc(t.savedNav) + '">' + side + '</aside>'
-    + '<div class="grid-wrap">' + chips
+    + '<div class="grid-wrap">' + primaryCatChips(base, 'en', null) + chips
     + crumbHtml(base, [{ label: t.savedTitle }], { locale: 'en' })
     + enPageHead(t.savedTitle, t.savedTitle, t.savedLede)
     + '<div class="grid"><div class="fav-empty" id="favEmpty" hidden>'
@@ -2674,7 +2669,7 @@ function enFavoritesPage(base) {
     + '<section class="fav-sec" id="favSecTerm" hidden><div class="cat-title">' + esc(t.savedTerms)
     + ' <span data-fav-count="term">0</span></div><div id="favGrid">' + sections + '</div></section>'
     + '</div></div></div>';
-  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', page: 'home', wide: true });
+  return layout({ title: t.savedTitle + ' — ' + t.brand, desc: 'Terms saved in this browser. Everything stays on this device.', path: '/en/favorites.html', altPath: '/favorites.html', base, body, locale: 'en', page: 'home' });
 }
 
 /* ── 设计风格库：每张卡片内嵌一个该风格的迷你页面 ── */
@@ -2797,29 +2792,16 @@ function favButton(key, label) {
     + '<svg class="i-star" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-star"/></svg></button>';
 }
 
-/* ㉒ styles/motion 页：只侧栏 + 内容列（无 finder），与首页 catalog-layout 同款版心与侧栏。
-   opts.side：侧栏内层 HTML，传了就渲染 .catalog-sidebar（不传仍是 no-side，首页/all/分类页不受影响）；
-   opts.chips：顶部胶囊整段 HTML，传了就换掉默认的一级分类胶囊（三页各有自己的分组维度）。 */
-function catalogWrap(groups, base, innerHtml, opts) {
+/* 分组页（风格库 / 动效 / 英文动效）共用的版心：一行全站统一的一级分类栏 + 可选的第二行本页分组筛选。
+   opts.side 给侧栏目录；opts.groupChips 给第二行筛选；opts.locale / opts.active 只喂给一级分类栏。
+   一级分类栏不再被本页的分组胶囊整段换掉——「换分类页」和「筛本页分组」是两件事，不再混在同一行。 */
+function catalogWrap(base, innerHtml, opts) {
   const o = opts || {};
+  const locale = o.locale === 'en' ? 'en' : 'zh';
   const side = o.side || '';
-  let chipsRow = o.chips;
-  if (!chipsRow) {
-    // 顺序只保留一个来源：CAT_ORDER（见文件顶部），避免这里再写一份
-    const arr = groups instanceof Map
-      ? [...groups.entries()].map(([slug, g]) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: g }))
-      : groups;
-    const sorted = CAT_ORDER.map((slug) => arr.find((c) => c.slug === slug)).filter(Boolean);
-    const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
-    const active = o.active || null;
-    const allChip = '<a class="catalog-filter-chip" href="' + base + 'index.html"' + (active === 'all' ? ' aria-current="page"' : '') + '>全部<span>' + totalCount + '</span></a>';
-    const catChips = sorted.map((c) => '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html">' + esc(c.name) + '<span>' + c.list.length + '</span></a>').join('');
-    // 与首页/分类页同结构：分类胶囊在内容区顶部，不再占左栏
-    chipsRow = '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + allChip + catChips + '</nav>';
-  }
   return '<div class="catalog-layout catalog-directory-layout' + (side ? '' : ' no-side') + '">'
     + (side ? '<aside class="catalog-sidebar" aria-label="' + esc(o.sideLabel || '目录') + '">' + side + '</aside>' : '')
-    + '<div class="grid-wrap">' + chipsRow + innerHtml + '</div></div>';
+    + '<div class="grid-wrap">' + primaryCatChips(base, locale, o.active || null) + (o.groupChips || '') + innerHtml + '</div></div>';
 }
 
 /* 三页（风格库 / 动效 / 收藏）共用的一套「分组 → 侧栏目录 + 顶部胶囊」，全部复用分类页已有的类名。
@@ -2836,12 +2818,16 @@ function groupSubNav(groups, title, label, opts) {
   return '<p class="catalog-subnav__title">' + esc(title) + '</p><nav class="catalog-subnav" aria-label="' + esc(label) + '">' + links.join('') + '</nav>';
 }
 
-/* 顶部胶囊：与分类页同一套 .cat-chips--top / .catalog-filter-chip，但这里是「筛当前页」而不是跳去别的页面，
-   所以是 <button data-filter-group>（由 main.js 的 initGroupFilter 接管），不带 href。 */
+/* 本页分组筛选：单独一行 .cat-chips--groups，绝不再冒充 .cat-chips--top 那一条一级分类导航。
+   <button data-filter-group> 由 main.js 的 initGroupFilter 接管；前面一枚标题把两行的作用分开。 */
 function groupChips(groups, total, label, locale) {
+  const en = locale === 'en';
+  const t = ui(en ? 'en' : 'zh');
   const chip = (key, name, n, on) => '<button type="button" class="catalog-filter-chip" data-filter-group="' + esc(key) + '" aria-pressed="' + (on ? 'true' : 'false') + '">'
     + esc(name) + '<span data-group-count="' + esc(key) + '">' + n + '</span></button>';
-  return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(label) + '">' + chip('all', locale === 'en' ? ui('en').navAll : '全部', total, true)
+  return '<nav class="cat-chips cat-chips--groups" aria-label="' + esc(label) + '">'
+    + '<span class="cat-chips__label" aria-hidden="true">' + esc(t.groupFilterLabel) + '</span>'
+    + chip('all', t.navAll, total, true)
     + groups.map((g) => chip(g.key, g.title, g.count == null ? 0 : g.count, false)).join('') + '</nav>';
 }
 
@@ -2904,8 +2890,9 @@ function stylesIndex(styles, groups, base, locale) {
         + '<p class="block__note">这里收录的是「整体视觉方向」（极简、玻璃拟态、新粗野…）。单条设计术语（对比度、留白、圆角）在 <a href="' + base + 'design/index.html">设计风格分类</a> 下。</p></header>')
     + '<style>' + styleSheet(styles) + '</style>'
     + sections;
-  const body = catalogWrap(groups, base, inner, {
-    chips: groupChips(dims, styles.length, en ? t.styleGroups : '风格分组', locale),
+  const body = catalogWrap(base, inner, {
+    locale: en ? 'en' : 'zh',
+    groupChips: groupChips(dims, styles.length, en ? t.styleGroups : '风格分组', locale),
     side: groupSubNav(dims, en ? t.toc : '目录', en ? t.styleGroups : '风格分组'),
     sideLabel: en ? t.styleGroups : '风格分组',
   });
@@ -3022,7 +3009,7 @@ function categoryPage(cat, terms, group, base, locale) {
   const heading = '<header class="catalog-heading"><h1>' + name + ' VibeCoding 术语</h1></header>';
   const { html, shown } = subSections(cat, group, base);
   const sentinel = shown < group.length ? catSentinel(cat, base, group.length) : '';
-  const body = catalogShell(cats, base, heading, html + sentinel, { links: true, active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
+  const body = catalogShell(cats, base, heading, html + sentinel, { active: cat, subnav: subNav(cat), crumb: [{ label: name }] });
   return layout({ title: name + ' · ' + SITE_NAME, desc: name + ' 分类下的全部技术术语，共 ' + group.length + ' 条。', path: '/' + cat + '/', base, body, ld, wide: false, current: cat, page: 'home' });
 }
 
@@ -3069,7 +3056,7 @@ function allPage(terms, base, locale) {
   // 滚到哪个分类就补哪个分类。全页只挂末尾一个 data-cat="all" 哨兵时，滚到中段只有首屏那 120 张，
   // 要到页面底部才开始补——读者在中段看到「每类 12 张」就会以为全部词条就这些。
   const sections = cats.map((c) => catalogSection(c, base, undefined, perCat)).join('');
-  const body = catalogShell(cats, base, heading, sections, { active: 'all', crumb: [{ label: '全部词条' }] });
+  const body = catalogShell(cats, base, heading, sections, { active: 'all', filterPanel: true, crumb: [{ label: '全部词条' }] });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home', extraAttrs: ' data-longpage' });
 }
 
@@ -3200,57 +3187,38 @@ function crumbHtml(base, items, opts) {
   return '<nav class="crumb" aria-label="' + (locale === 'en' ? 'Breadcrumb' : '面包屑') + '">' + root + (rest ? '<span class="breadcrumb-separator">›</span>' + rest : '') + '</nav>';
 }
 
+/* 中文目录页（首页之外的 all / 分类 / 搜索 / 收藏）共用版心。
+   顶部第一行永远是全站统一的一级分类链接；本页分组筛选另占第二行（opts.groupChips）。
+   opts.subnav 给分类页/收藏页的侧栏目录，opts.filterPanel 给 all.html 的筛选面板；两者都不给就是 no-side。 */
 function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
-  const links = opts && opts.links;
-  // ⑬ chips 顺序按参考站：frontend → backend → product → testing → tooling → ai → git → design，最后收藏；⑲ 最左加「全部」
-  // 顺序统一用 CAT_ORDER
-  const sorted = CAT_ORDER.map((slug) => groups.find((c) => c.slug === slug)).filter(Boolean);
-  const totalCount = sorted.reduce((sum, c) => sum + c.list.length, 0);
-  const active = (opts && 'active' in opts) ? opts.active : 'all';
-  const allChip = links
-    ? '<a class="catalog-filter-chip" href="' + base + 'index.html" aria-current="' + (active === 'all' ? 'page' : 'false') + '">全部<span>' + totalCount + '</span></a>'
-    : '<button type="button" class="catalog-filter-chip" data-filter-cat="all" aria-pressed="' + (active === 'all' ? 'true' : 'false') + '">全部<span>' + totalCount + '</span></button>';
-  const chip = (c) => (links
-    ? '<a class="catalog-filter-chip" href="' + base + c.slug + '/index.html"' + (c.slug === active ? ' aria-current="page"' : '') + '>' + esc(c.name) + '<span>' + c.list.length + '</span></a>'
-    : '<button type="button" class="catalog-filter-chip" data-filter-cat="' + c.slug + '" aria-pressed="' + (c.slug === active ? 'true' : 'false') + '">' + esc(c.name) + '<span>' + c.list.length + '</span></button>');
-  // 分类入口回到内容区顶部（与参考站同结构：顶部一行胶囊，侧栏只留筛选面板）
-  // opts.chips：整段换掉（收藏页用自己的分组胶囊），不传仍按一级分类生成
-  const chipsRow = (opts && opts.chips) || ('<nav class="cat-chips cat-chips--top" aria-label="分类导航">'
-    + allChip + sorted.map(chip).join('') + catJumpChips(base, 'zh') + '</nav>');
-  // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
-  // 首版筛选面板只在按钮模式的目录页（index/all）出现；分类页的侧栏放当前一级的二级目录
-  const panel = links ? '' : filterPanel(groups.reduce((all, c) => all.concat(c.list), []));
-  const nav = (opts && opts.subnav) || '';
-  const aside = panel || nav;
-  const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + esc((opts && opts.sideLabel) || (panel ? '筛选' : '二级分类')) + '">' + aside + '</aside>' : '';
-  const crumb = crumbHtml(base, (opts && opts.crumb) || []);
+  const o = opts || {};
+  const active = ('active' in o) ? o.active : null;
+  const chipsRow = primaryCatChips(base, 'zh', active);
+  const groupRow = o.groupChips || '';
+  const nav = o.subnav || '';
+  const panel = o.filterPanel ? filterPanel(groups.reduce((all, c) => all.concat(c.list), [])) : '';
+  const aside = nav || panel;
+  const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + esc(o.sideLabel || (panel ? '筛选' : '二级分类')) + '">' + aside + '</aside>' : '';
+  const crumb = crumbHtml(base, o.crumb || []);
   return '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout' + (aside ? '' : ' no-side') + '">'
     + sidebar
-    + '<div class="grid-wrap">' + chipsRow + crumb + headingHtml + sectionsHtml + '</div></div></div>';
+    + '<div class="grid-wrap">' + chipsRow + groupRow + crumb + headingHtml + sectionsHtml + '</div></div></div>';
 }
 function homePage(terms, groups, base) {
-  const d = homePageChips(groups, base);
+  const catNames = homePageChips(groups);
   const card = (t) => homePageCard(t, base);
-  const sections = homePageSections(d.catNames, base, card);
+  const sections = homePageSections(catNames, base, card);
   const ld = homePageLd(terms);
   // 侧栏分类点击与筛选/排序统一由 src/main.js initCatalogFilter 接管（原内联脚本已移除）
   return homeShellHead(terms, groups, ld)
-    + homeShellMain(base, d.sideChips, sections, terms)
+    + homeShellMain(base, sections, terms)
     + homeShellFoot('');
 }
 
-function homePageChips(groups, base) {
-  // 顺序统一用 CAT_ORDER
-  const catNames = CAT_ORDER.map((slug) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: groups.get(slug) || [] })).filter((c) => c.list.length);
-  const totalCount = catNames.reduce((sum, c) => sum + c.list.length, 0);
-  // 分类入口是导航，不是就地筛选：点分类跳到该分类页，顶栏「全部词条」会显示当前分类
-  const chip = (label, count, href, current) => '<a class="catalog-filter-chip" href="' + href + '"' + (current ? ' aria-current="page"' : '') + '>'
-    + esc(label) + '<span>' + count + '</span></a>';
-  const allChip = chip('全部', totalCount, base + 'index.html', true);
-  // 顶部 chips 行已按用户决策删除，分类入口只保留左侧 .catalog-sidebar
-  const sideChips = allChip + catNames.map((c) => chip(c.name, c.list.length, base + c.slug + '/index.html', false)).join('') + catJumpChips(base, 'zh');
-  return { catNames, sideChips };
+/* 首页分节只取分类顺序；顶部胶囊交给全站唯一的 primaryCatChips，不再在这里拼第二份。 */
+function homePageChips(groups) {
+  return CAT_ORDER.map((slug) => ({ slug, name: CATEGORY_NAMES[slug] || slug, list: groups.get(slug) || [] })).filter((c) => c.list.length);
 }
 
 /* 首页卡片与服务端/JSON 片段同一函数，避免两份模板漂移 */
@@ -3316,13 +3284,13 @@ function homeShellHead(terms, groups, ld) {
     + '<button type="button" class="totop" data-to-top aria-label="回到顶部" hidden>' + ICONS.top + '</button>';
 }
 
-function homeShellMain(base, sideChips, sections, terms) {
+function homeShellMain(base, sections, terms) {
   return '<main id="main" data-base="' + base + '">'
     + '<div class="catalog-page catalog-directory-page">'
     + '<div class="catalog-layout catalog-directory-layout">'
     + '<aside class="catalog-sidebar" aria-label="筛选与快捷入口">' + filterPanel(terms) + homeSide(terms, base) + '</aside>'
     + '<div class="grid-wrap">'
-    + '<nav class="cat-chips cat-chips--top" aria-label="分类导航">' + sideChips + '</nav>'
+    + primaryCatChips(base, 'zh', null)
     + '<header class="catalog-heading"><h1>术语词典</h1></header>'
     + '<p class="catalog-lede">' + terms.length + ' 条 AI 与开发术语，每条都有人话解释、可以直接抄给 AI 的提示词、一个能点开看的示例和一道选择题。数据只存在你本机。</p>'
     + '<p class="home-start"><a class="home-start__link" href="' + base + 'start.html"><b>从这里开始</b>：第一次来不用挑词，按三条路线走一遍</a></p>'
@@ -3379,7 +3347,7 @@ function searchPage(terms, base, locale) {
     + '<ul data-search-sug></ul>'
     + '<a href="all.html">浏览全部 ' + terms.length + ' 条</a></div>';
   const body = catalogShell(cats, base, heading, '<div class="srch-list" id="searchResults"></div>' + empty,
-    { links: true, crumb: [{ label: '搜索' }] });
+    { crumb: [{ label: '搜索' }] });
   return layout({ title: '搜索 · ' + SITE_NAME, desc: '在 ' + terms.length + ' 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。', path: '/search.html', base, body, wide: false, page: 'home', extraAttrs: ' data-search-page' });
 }
 
@@ -3494,10 +3462,9 @@ function favoritesPage(terms, base, locale) {
     + '<div class="cat-title" id="readTitle">最近读过<span>最多显示 20 条</span></div>'
     + '<ul class="read-list" id="readList"></ul>';
   const body = catalogShell(cats, base, heading, '', {
-    links: true,
     active: null,
     crumb: [{ label: '收藏' }],
-    chips: groupChips(cats.map((c) => ({ key: c.slug, title: c.name, count: 0 })), 0, '收藏分类'),
+    groupChips: groupChips(cats.map((c) => ({ key: c.slug, title: c.name, count: 0 })), 0, '收藏分类', 'zh'),
     sideLabel: '按分类查看收藏',
     subnav: groupSubNav(sideGroups, '收藏目录', '按分类查看收藏', { hidden: true }),
   });

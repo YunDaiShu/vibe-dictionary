@@ -638,34 +638,68 @@ for (const rel of navPages) {
 }
 say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· ' + NAV_ITEM_COUNT + ' 项 · 含 changelog.html、不含 start.html' : navBad + ' 处不一致');
 
-// 一级分类栏跳转守卫：风格库 / 动效从顶栏挪进 `.cat-chips--top` 之后，这一行成了它们的主入口，
-// 顶栏（上面那条）已经不再兜底。两个链接必须出现在每一页带分类栏的页面上——首页、all.html、
-// 10 个分类页、搜索页，中英各一套。少了就是「某些页面只能从页脚进」，而页脚远在最后。
-// 风格库/动效自己那两页不带这一行（它们的分组胶囊是就地筛选），不在本守卫范围。
+// 一级分类栏一致性守卫：这条栏现在由 build.mjs 的 primaryCatChips 唯一生成，所有目录页都要有同一行：
+// 11 个分类链接（全部 + 10 类）+ 分隔线 + 风格库/动效 2 个跳转；不得再出现 button 就地筛选、
+// 不得用分组胶囊整段替换、不得落回 en 皮肤（那会画出第二套界面）。
+// 旧守卫只扫 10 页；分组页与英文搜索/收藏页漏在外面，正是两种渲染界面能同时存在的原因。
 const CATBAR_JUMP = { zh: ['styles/index.html', 'motion/index.html'], en: ['en/styles/index.html', 'en/motion.html'] };
+const CATS = ['frontend', 'backend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'git', 'testing'];
+const catBarPages = [
+  'index.html', 'all.html', 'search.html', 'favorites.html', 'styles/index.html', 'motion/index.html',
+  ...CATS.map((c) => c + '/index.html'),
+  ...(fs.existsSync(path.join(ROOT, 'en'))
+    ? ['en/index.html', 'en/all.html', 'en/search.html', 'en/favorites.html', 'en/styles/index.html', 'en/motion.html',
+      ...CATS.map((c) => 'en/' + c + '/index.html')]
+    : []),
+];
 let jumpBad = 0, jumpPages = 0;
-const catBarPages = ['index.html', 'all.html', 'search.html', 'frontend/index.html', 'backend/index.html',
-  ...(fs.existsSync(path.join(ROOT, 'en')) ? ['en/index.html', 'en/all.html', 'en/search.html', 'en/frontend/index.html', 'en/backend/index.html'] : [])];
 for (const rel of catBarPages) {
   const file = path.join(ROOT, rel);
   if (!fs.existsSync(file)) { jumpBad++; problems.push('一级分类栏：找不到 ' + rel); continue; }
   const html = fs.readFileSync(file, 'utf8');
+  if (!/<html[^>]*data-page="home"/.test(html)) { jumpBad++; problems.push('一级分类栏：' + rel + ' 没用 home 皮肤（会画出第二套界面）'); }
+  const bars = (html.match(/<nav class="cat-chips cat-chips--top"/g) || []).length;
+  if (bars !== 1) { jumpBad++; problems.push('一级分类栏：' + rel + ' 应有 1 条 .cat-chips--top，实为 ' + bars); continue; }
   const at = html.indexOf('<nav class="cat-chips cat-chips--top"');
-  const end = at < 0 ? -1 : html.indexOf('</nav>', at);
-  if (end < 0) { jumpBad++; problems.push('一级分类栏：' + rel + ' 找不到 .cat-chips--top'); continue; }
-  jumpPages++;
+  const end = html.indexOf('</nav>', at);
   const bar = html.slice(at, end);
+  jumpPages++;
+  const links = (bar.match(/<a class="catalog-filter-chip/g) || []).length;
+  const buttons = (bar.match(/<button[^>]*catalog-filter-chip/g) || []).length;
+  if (links !== 13 || buttons !== 0) { jumpBad++; problems.push('一级分类栏：' + rel + ' 应为 13 个链接 / 0 个按钮，实为 ' + links + ' / ' + buttons); }
+  if (/data-filter-(?:cat|group)|aria-pressed/.test(bar)) { jumpBad++; problems.push('一级分类栏：' + rel + ' 混进了就地筛选按钮'); }
+  if (!/href="[^"]*all.html"/.test(bar)) { jumpBad++; problems.push('一级分类栏：' + rel + ' 的「全部」没指向全部词条页'); }
+  const currents = (bar.match(/aria-current="page"/g) || []).length;
+  if (currents > 1) { jumpBad++; problems.push('一级分类栏：' + rel + ' 有多枚胶囊同时标成当前页'); }
   const sepAt = bar.indexOf('cat-chips__sep');
   if (sepAt < 0) { jumpBad++; problems.push('一级分类栏缺分隔线 cat-chips__sep：' + rel); continue; }
-  const tail = bar.slice(sepAt);   // 分隔线之后就是跳转组，别的一律不许有
+  const tail = bar.slice(sepAt);
   for (const href of CATBAR_JUMP[rel.startsWith('en/') ? 'en' : 'zh']) {
-    // base 前缀随页面深度变（分类页是 ../、en 分类页是 ../../），只比路径尾部
     if (tail.indexOf(href + '"') < 0) { jumpBad++; problems.push('一级分类栏缺跳转 ' + href + '：' + rel); }
   }
   const tailChips = (tail.match(/catalog-filter-chip/g) || []).length;
   if (tailChips !== 2) { jumpBad++; problems.push('一级分类栏：分隔线之后应只有 2 个跳转胶囊，实为 ' + tailChips + '：' + rel); }
+  // 本页分组筛选若存在，只能另占 .cat-chips--groups 一行；上面的 bar 里不许出现 data-filter-group
+  if (html.includes('cat-chips--groups') && !/<nav class="cat-chips cat-chips--groups"/.test(html)) {
+    jumpBad++; problems.push('一级分类栏：' + rel + ' 的分组筛选没有用 .cat-chips--groups 容器');
+  }
 }
-say('一级分类栏跳转', jumpBad === 0 ? jumpPages + ' 页都含风格库 / 动效两个跳转，且排在分隔线之后的整行最末' : jumpBad + ' 处问题');
+say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接 / 2 跳转 / home 皮肤 / 无就地筛选' : jumpBad + ' 处问题');
+
+// 空白页回归守卫：content-visibility:auto 让屏幕外的卡只画占位框，整页截图/打印就得到用户报告的空白页。
+// 卡片必须始终参与绘制；data-cards 分级也随之删除，不许再加回来。
+const cssSource = fs.readFileSync(path.join(ROOT, 'assets', 'components.css'), 'utf8');
+const cssDerived = ['components.shell.css', 'components.catalog.css', 'components.term.css', 'components.motion.css', 'components.styles.css']
+  .filter((f) => fs.existsSync(path.join(ROOT, 'assets', f)))
+  .map((f) => fs.readFileSync(path.join(ROOT, 'assets', f), 'utf8')).join('\n');
+// 只查声明，不查注释：文档里解释这段历史时会提到 content-visibility:auto
+const cssDeclarations = (cssSource + cssDerived).replace(/\/\*[\s\S]*?\*\//g, '');
+if (/content-visibility\s*:\s*auto/.test(cssDeclarations)) problems.push('空白页回归：卡片 CSS 又出现了 content-visibility:auto');
+// 第二个空白页来源：把 opacity:0 写成默认态，靠入场动画补回可见；截图/打印不推进动画就只剩空框
+if (/\[data-stagger\][^{]*\{[^}]*opacity\s*:\s*0/.test(cssDeclarations)) problems.push('空白页回归：[data-stagger] 又把卡片默认藏成透明');
+const sampleCards = catBarPages.slice(0, 8).map((rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')).join('');
+if (/data-cards=/.test(sampleCards)) problems.push('空白页回归：产物里又出现了 data-cards 分级');
+say('空白页回归', problems.some((p) => p.startsWith('空白页回归')) ? '见上方问题' : '卡片始终绘制 · 无 data-cards 分级');
 
 // 全站可达性守卫：风格库 / 动效从顶栏挪走后，没有一级分类栏的那些页面（词条页、风格详情页、
 // 更新日志、散文页、404）只剩页脚一条路。每类抽一页，(footer 内) 必须同时含这两个入口。
