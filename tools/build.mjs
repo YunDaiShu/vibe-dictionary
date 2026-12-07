@@ -786,14 +786,14 @@ function accentMenu(t, locale) {
    以前靠「位置排最末 + 1px 竖分隔线 + 胶囊内『→』」三重信号把它们挑出来，现在整套去掉：
    动作的差别由 href 落点说明（离开词条列表去另一个板块），视觉上就是并排的一排胶囊。
    顺序仍留在最末——分类先读完再看出口，这点不花钱且有用。 */
-function catJumpChips(base, locale) {
+function catJumpChips(base, locale, active) {
   const en = locale === 'en';
   const t = ui(en ? 'en' : 'zh');
-  const jump = (href, label, n) => '<a class="catalog-filter-chip" href="' + base + href + '">'
-    + esc(label) + '<span>' + n + '</span></a>';
+  const jump = (key, href, label, n) => '<a class="catalog-filter-chip" href="' + base + href + '"'
+    + (active === key ? ' aria-current="page"' : '') + '>' + esc(label) + '<span>' + n + '</span></a>';
   const motionCount = MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0);
-  return jump(en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
-    + jump(en ? 'en/motion.html' : 'motion/index.html', en ? t.navMotion : '动效', motionCount);
+  return jump('styles', en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
+    + jump('motion', en ? 'en/motion.html' : 'motion/index.html', en ? t.navMotion : '动效', motionCount);
 }
 
 /* 全站顶部一级分类栏的唯一来源。以前有两条渲染路径：all.html 用 button 就地筛，首页/分类页/英文页
@@ -801,7 +801,8 @@ function catJumpChips(base, locale) {
    有不同外观、不同落点、不同状态。现在所有目录页都调这里：13 枚一模一样的胶囊（全部 + 10 类
    + 风格库/动效 2 个跳转），顺序、计数、当前态、吸顶行为全部一致；点任何一枚都是换页，不再有的页面筛、有的页面跳。
    本页的分组筛选（如果确实需要）另起 .cat-chips--groups 一行，绝不占用这一行。
-   active：'all' 亮全部词条页，分类 slug 亮该分类页，其余页面传 null（不假装站在某个分类里）。 */
+   active：'all' 亮全部词条页，分类 slug 亮该分类页，'styles' / 'motion' 亮末尾那两枚跳转，
+   其余页面传 null（不假装站在某个分类里）。 */
 function primaryCatChips(base, locale, active) {
   const en = locale === 'en';
   const t = ui(en ? 'en' : 'zh');
@@ -814,7 +815,7 @@ function primaryCatChips(base, locale, active) {
   const allChip = chip(base + prefix + ALL_FILE, t.navAll, total, active === 'all');
   const catChips = ordered.map((c) => chip(base + prefix + c.slug + '/index.html', c.name || catName(c.slug, en ? 'en' : 'zh'), countOf(c), c.slug === active)).join('');
   return '<nav class="cat-chips cat-chips--top" aria-label="' + esc(en ? t.primaryNavAria : '一级分类导航') + '">'
-    + allChip + catChips + catJumpChips(base, locale) + '</nav>';
+    + allChip + catChips + catJumpChips(base, locale, active) + '</nav>';
 }
 
 /* 主导航：全站唯一来源。只有四类落点留在顶栏——词典本身（首页/全部词条）、收藏、更新日志、支持作者；
@@ -2006,77 +2007,67 @@ function catSide(current, base) {
   return links.join('');
 }
 
-/* ── 动效示范页：50 个可真实交互的微动效，按语义分组 ──
-   每组卡片数按 4 列网格排布（50 % 4 = 2，故 11 组各 4 张，末组 6 张：
-   第 2 行 2 张卡片各跨 2 列铺满，不留空洞）。 */
+/* ── 动效示范页：50 个可真实交互的微动效，按语义分 6 组 ──
+   组名是 2 字短标签（指针 / 反馈 / 浮层 / 切换 / 加载 / 过渡），侧栏、胶囊、
+   section 标题共用同一个词，不再有「手感 · 内容」的两段式，也就不需要截短。
+   每组卡片数按 4 列网格排布：前 5 组各 8 张＝两整行；末组 10 张带 fill，
+   从第 2 行起两张一组各跨 2 列，同样铺满不留空洞。 */
 const MOTION_GROUPS = [
-  { key: 'hover', title: '鼠标一碰 · 悬停与抬起', items: [
+  { key: 'pointer', title: '指针', items: [
     { id: 'hover', name: '悬停', note: '鼠标移上去，元素抬起 2px 并加深边框，表示它可点。' },
     { id: 'magnetic', name: '磁吸按钮', note: '指针靠近时按钮朝光标方向偏移几个像素，离开后弹回。' },
     { id: 'tilt', name: '跟随鼠标转动', note: '指针在卡片内移动时按位置计算倾斜角度，产生立体感。' },
     { id: 'hover-lift', name: '悬停浮起', note: '卡片悬停时上浮并加深阴影，示意可点击。' },
-  ]},
-  { key: 'cursor', title: '指针 · 自定义光标与聚光灯', items: [
     { id: 'cursor', name: '自定义光标', note: '全站已启用：系统光标隐藏，由圆形元素跟随；悬停链接变圆环，输入框变竖线。' },
     { id: 'pointer-bg', name: '指针响应背景', note: '一层径向渐变跟着指针移动，形成局部提亮。' },
     { id: 'trail', name: '光标拖尾', note: '移动时留下几个逐渐缩小、淡出的圆点，形成拖影。' },
     { id: 'spotlight', name: '光标聚光灯', note: '遮罩层中间挖一个洞跟着指针走，只照亮局部。' },
   ]},
-  { key: 'pop', title: '点开之前 · 下拉、气泡与悬停显现', items: [
-    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起；展开时淡入并轻微下移。' },
-    { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
-    { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
-    { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
-  ]},
-  { key: 'switch', title: '切换 · 标签、转场与形变', items: [
-    { id: 'tabs', name: '标签切换', note: '点标签换内容，面板淡入，当前标签高亮。' },
-    { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
-    { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
-    { id: 'morph', name: '图标形变', note: '汉堡图标的三条线旋转并合并成叉号，一个元素完成形变。' },
-  ]},
-  { key: 'detail', title: '看详情 · 轮播、抽屉与布局过渡', items: [
-    { id: 'carousel', name: '轮播', note: '左右按钮、方向键或按住拖动切换幻灯片，位移只用 transform，不触发重排。' },
-    { id: 'drawer', name: '抽屉', note: '从右侧滑出面板，背景变暗，Esc 或点遮罩关闭。' },
-    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点按钮抽屉从右侧滑入；按住面板向右拖可关，Esc 与遮罩也能关。' },
-    { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，卡片高度跟着过渡。' },
-  ]},
-  { key: 'fold', title: '折叠与翻转 · 面板、卡片与开关', items: [
-    { id: 'accordion', name: '折叠展开', note: '点标题展开内容，内容淡入，箭头同步旋转。' },
-    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，键盘与读屏天然可用。' },
-    { id: 'flip', name: '卡片翻转', note: '悬停时卡片绕 Y 轴翻到背面，展示更多信息。' },
-    { id: 'toggle-switch', name: '开关拨动', note: '点击开关，滑块与轨道颜色一起过渡，状态即点即生效。' },
-  ]},
-  { key: 'click', title: '点击反馈 · 波纹、成功与脉冲', items: [
+  { key: 'feedback', title: '反馈', items: [
     { id: 'ripple', name: '点击涟漪', note: '点击位置扩散出一个圆，告诉用户「点到这里了」。' },
     { id: 'ripple2', name: '按钮波纹', note: '点击按钮时从指针位置荡开一圈波纹，松开后淡出。' },
     { id: 'success', name: '成功反馈', note: '按钮变成对勾并短暂变绿，再恢复，避免重复提交。' },
     { id: 'pulse', name: '脉冲按钮', note: '主按钮外圈周期性扩散，提示这是当前焦点动作。' },
-  ]},
-  { key: 'input', title: '输入与焦点 · 光晕、焦点环与校验', items: [
     { id: 'focus-glow', name: '输入框焦点光晕', note: '聚焦时外圈亮起柔和光晕，键盘与鼠标焦点一致。' },
     { id: 'focus-ring', name: '焦点环', note: 'Tab 聚焦时出现双层焦点环，键盘导航永远有路标。' },
     { id: 'error', name: '错误反馈', note: '输入框抖动一下并变红，同时给出具体原因。' },
     { id: 'shake', name: '抖动输入', note: '校验失败时输入框左右抖动，错误原因同步显示。' },
   ]},
-  { key: 'progress', title: '进度与数字 · 进度环与计数', items: [
-    { id: 'ring', name: '进度环', note: '圆形进度用描边环绕一圈，百分比实时可读。' },
-    { id: 'count-up', name: '数字滚动', note: '数字从零滚到目标值，缓动越接近越慢。' },
-    { id: 'dots', name: '加载三点', note: '三个圆点依次弹跳，最常见的等待动画。' },
-    { id: 'spring-bar', name: '弹簧进度', note: '进度条到达目标时轻微过冲回弹，像真有弹性。' },
-  ]},
-  { key: 'loading', title: '加载与占位 · 骨架、呼吸与打字机', items: [
-    { id: 'skeleton', name: '骨架屏', note: '先铺灰色占位块并做流光，内容到达后替换，减少空白焦虑。' },
-    { id: 'breath', name: '骨架呼吸', note: '占位块以呼吸节奏明暗交替，表达仍在加载。' },
-    { id: 'typewriter', name: '打字机', note: '文字一个字符一个字符出现，光标闪烁等待。' },
-    { id: 'counter', name: '数字滚动', note: '数字从 0 递增到目标值，变化过程可见，比直接跳到结果更有反馈。' },
-  ]},
-  { key: 'overlay', title: '浮层与提示 · 弹窗、轻提示与徽标', items: [
+  { key: 'overlay', title: '浮层', items: [
+    { id: 'dropdown', name: '下拉菜单', note: '点一下展开，点外面或按 Esc 收起；展开时淡入并轻微下移。' },
+    { id: 'tooltip', name: '提示气泡', note: '悬停或键盘聚焦时在元素上方弹出气泡，说明它是什么。' },
+    { id: 'reveal', name: '悬停显现', note: '操作按钮平时隐藏，悬停时淡入，减少视觉噪音。' },
+    { id: 'card-tilt', name: '倾斜卡片', note: '卡片固定带一点透视倾斜，鼠标移入时回正，强调「可以点」。' },
     { id: 'modal', name: '弹窗', note: '居中浮层加半透明遮罩，Esc 关闭，焦点进入弹窗。' },
     { id: 'toast', name: '轻提示', note: '底部弹出一条短提示，两秒后自动消失，不打断操作。' },
     { id: 'toast-stack', name: '轻提示堆叠', note: '连续触发时提示从上往下依次排队，旧的不被顶掉。' },
     { id: 'bounce-badge', name: '弹跳徽标', note: '新消息到达时徽标弹跳一下，只跳一次不扰人。' },
   ]},
-  { key: 'scroll', title: '滚动与手势 · 视差、放大与滑出', fill: true, items: [
+  { key: 'switch', title: '切换', items: [
+    { id: 'tabs', name: '标签切换', note: '点标签换内容，面板淡入，当前标签高亮。' },
+    { id: 'tab-slider', name: '标签滑块指示', note: '切换标签时指示滑块平滑移动到新位置。' },
+    { id: 'shared', name: '共享元素转场', note: '同一个元素在两个位置之间移动时，用 view-transition 保持连续。' },
+    { id: 'morph', name: '图标形变', note: '汉堡图标的三条线旋转并合并成叉号，一个元素完成形变。' },
+    { id: 'accordion', name: '折叠展开', note: '点标题展开内容，内容淡入，箭头同步旋转。' },
+    { id: 'accordion2', name: '折叠面板', note: '原生 details 的展开收起，键盘与读屏天然可用。' },
+    { id: 'flip', name: '卡片翻转', note: '悬停时卡片绕 Y 轴翻到背面，展示更多信息。' },
+    { id: 'toggle-switch', name: '开关拨动', note: '点击开关，滑块与轨道颜色一起过渡，状态即点即生效。' },
+  ]},
+  { key: 'loading', title: '加载', items: [
+    { id: 'ring', name: '进度环', note: '圆形进度用描边环绕一圈，百分比实时可读。' },
+    { id: 'count-up', name: '数字滚动', note: '数字从零滚到目标值，缓动越接近越慢。' },
+    { id: 'dots', name: '加载三点', note: '三个圆点依次弹跳，最常见的等待动画。' },
+    { id: 'spring-bar', name: '弹簧进度', note: '进度条到达目标时轻微过冲回弹，像真有弹性。' },
+    { id: 'skeleton', name: '骨架屏', note: '先铺灰色占位块并做流光，内容到达后替换，减少空白焦虑。' },
+    { id: 'breath', name: '骨架呼吸', note: '占位块以呼吸节奏明暗交替，表达仍在加载。' },
+    { id: 'typewriter', name: '打字机', note: '文字一个字符一个字符出现，光标闪烁等待。' },
+    { id: 'counter', name: '数字滚动', note: '数字从 0 递增到目标值，变化过程可见，比直接跳到结果更有反馈。' },
+  ]},
+  { key: 'transition', title: '过渡', fill: true, items: [
+    { id: 'carousel', name: '轮播', note: '左右按钮、方向键或按住拖动切换幻灯片，位移只用 transform，不触发重排。' },
+    { id: 'drawer', name: '抽屉', note: '从右侧滑出面板，背景变暗，Esc 或点遮罩关闭。' },
+    { id: 'drawer-swipe', name: '侧滑抽屉', note: '点按钮抽屉从右侧滑入；按住面板向右拖可关，Esc 与遮罩也能关。' },
+    { id: 'layout', name: '布局过渡', note: '同一批卡片在列表与网格之间切换，卡片高度跟着过渡。' },
     { id: 'parallax', name: '视差卡片', note: '滚动时卡片背景与前景以不同速度移动，产生深度。' },
     { id: 'loupe', name: '图片放大镜', note: '指针移到图上，局部放大跟随移动，细节一目了然。' },
     { id: 'page', name: '页面转场', note: '同站跳转时旧页淡出、新页带着 9px 位移淡入，全站已启用。' },
@@ -2243,21 +2234,34 @@ function motionBlock(t) {
     + '<p class="block__note"><a href="' + (t.motion.base || '../') + 'motion/index.html">看全部 26 个动效 →</a></p></section>';
 }
 
-/* 侧栏/胶囊上的短名：动效分组标题是「手感 · 内容」两段式（如「鼠标一碰 · 悬停与抬起」），
-   156px 的侧栏列放不下整句，取后半段——后半段本身就是这一组的名字。section 标题仍用整句。 */
-function motionShortTitle(g) {
-  const parts = String(g.title).split(' · ');
-  return parts[parts.length - 1];
+/* 动效页的放大面板：全页只有一个，50 张卡共用（id 与卡片上的 aria-controls 对齐）。
+   里面刻意不放第二份演示 DOM——src/main.js 把那张卡里活的 .md-demo 整个搬进来，关掉再搬回原位，
+   所以演示的状态和事件监听都还在。克隆一份会得到一屏没有监听的死按钮：磁吸、拖尾、轮播
+   这些演示都是初始化时直接绑在节点上的，克隆体拿不到。
+   默认态交给 CSS（.md-fxmodal 没有 .is-open 时不可见），所以没有 JS 也不会露出一个空遮罩。 */
+function fxPanel(locale) {
+  const en = locale === 'en';
+  return '<div class="md-fxmodal" data-fxmodal>'
+    + '<div class="md-fxmodal__scrim" data-fxmodal-close></div>'
+    + '<div class="md-fxmodal__panel" id="fx-panel" role="dialog" aria-modal="true" aria-label="' + (en ? 'Enlarged demo' : '放大演示') + '">'
+    + '<div class="md-fxmodal__head"><h2 class="md-fxmodal__title"></h2><em class="md-fxmodal__num"></em>'
+    + '<button type="button" class="md-btn md-btn--sm" data-fxmodal-close>' + (en ? 'Close' : '关闭') + '</button></div>'
+    + '<p class="md-fxmodal__note"></p>'
+    + '<div class="md-fxmodal__stage"></div>'
+    + '</div></div>';
 }
 
 function motionPage(groups, base) {
   const flat = MOTION_GROUPS.flatMap((x) => x.items);
   const totalCount = flat.length;
   // 侧栏与顶部胶囊共用同一份分组（动效的分组维度就是 MOTION_GROUPS，计数取 items.length）
-  const dims = MOTION_GROUPS.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: motionShortTitle(g), count: g.items.length }));
+  const dims = MOTION_GROUPS.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: g.title, count: g.items.length }));
   const groupHtml = MOTION_GROUPS.map((g) => {
-    const cards = g.items.map((it, i) => '<li class="md-card" id="fx-' + it.id + '">'
-      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
+    // 名字与序号包成一个真按钮：整张卡的键盘入口（Tab 到位、Enter/Space 打开），
+    // 收藏星必须留在按钮外面——按钮里再套按钮是非法结构，读屏也分不开两个动作。
+    const cards = g.items.map((it) => '<li class="md-card" id="fx-' + esc(it.id) + '">'
+      + '<div class="md-card__head"><button type="button" class="md-card__open" data-fx-open="' + esc(it.id) + '" aria-expanded="false" aria-controls="fx-panel">'
+      + '<b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em></button>'
       + favButton('fx:' + it.id, '收藏动效 ' + it.name) + '</div>'
       + '<p class="md-card__note">' + esc(it.note) + '</p>'
       + '<div class="md-demo">' + motionDemo(it.id) + '</div></li>').join('');
@@ -2272,18 +2276,19 @@ function motionPage(groups, base) {
     + '<header class="page-head"><h1>' + MOTION_GROUPS.length + ' 组交互示例 · ' + totalCount + ' 个动效细节</h1><p>每个都能真的操作：鼠标移上去、点一下、拖一下，看它怎么反应</p></header>'
     + groupHtml, {
     locale: 'zh',
-    groupChips: groupChips(dims, totalCount, '动效分组', 'zh'),
+    active: 'motion',
     side: groupSubNav(dims, '目录', '动效分组'),
     sideLabel: '动效分组',
   })
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>筛选</h2><p>从右侧滑出的面板，常用于筛选或详情。</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>关闭</button></div></div>'
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="确认"><h2>确认删除？</h2><p>这个动作不可撤销。</p><button type="button" class="md-btn md-btn--sm" data-modal-close>取消</button></div></div>'
-    + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
+    + '<div class="md-toaster" data-toaster aria-live="polite"></div>'
+    + fxPanel('zh');
   return layout({ title: '动效演示 · ' + totalCount + ' 个 · ' + SITE_NAME, desc: totalCount + ' 个可直接操作的网页微动效：悬停、磁吸、拖尾、轮播、抽屉、骨架屏等。', path: '/motion/index.html', base, body, wide: false, page: 'home', extraAttrs: ' data-longpage' });
 }
 
 /* ── 英文动效页（en/motion.html）────────────────────────────────────────
-   内容源是 data/motion-en.json：从 MOTION_GROUPS 逐条抽字面量翻译来的，12 组 50 条。
+   内容源是 data/motion-en.json：从 MOTION_GROUPS 逐条抽字面量翻译来的，6 组 50 条。
    key / id 是锚点（fxg-<key>、fx-<id>）与 CSS 选择器，与中文侧逐条同源，不能改。
    动效演示本体（motionDemo）是共用的：CSS 动画与交互逻辑只有一份，英文页只换卡片的
    name / note 与外层文案，绝不复制第二套样式——分包靠 pageGroupOf / cssUsageGroupOf
@@ -2297,10 +2302,12 @@ function enMotionPage(base) {
   const flat = MOTION_EN.flatMap((g) => g.items);
   const totalCount = flat.length;
   // 侧栏与顶部胶囊共用同一份分组（计数取 items.length），与中文页同一套 groupSubNav / groupChips
-  const dims = MOTION_EN.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: motionShortTitle(g), count: g.items.length }));
+  const dims = MOTION_EN.map((g) => ({ key: g.key, id: 'fxg-' + g.key, title: g.title, count: g.items.length }));
   const groupHtml = MOTION_EN.map((g) => {
-    const cards = g.items.map((it) => '<li class="md-card" id="fx-' + it.id + '">'
-      + '<div class="md-card__head"><b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em>'
+    // 与中文页同一套结构：名字+序号是真按钮（keyboard 入口），收藏星在按钮外
+    const cards = g.items.map((it) => '<li class="md-card" id="fx-' + esc(it.id) + '">'
+      + '<div class="md-card__head"><button type="button" class="md-card__open" data-fx-open="' + esc(it.id) + '" aria-expanded="false" aria-controls="fx-panel">'
+      + '<b>' + esc(it.name) + '</b><em>' + String(flat.findIndex((x) => x.id === it.id) + 1) + ' / ' + totalCount + '</em></button>'
       + favButton('fx:' + it.id, t.favMotion + ' ' + it.name) + '</div>'
       + '<p class="md-card__note">' + esc(it.note) + '</p>'
       + '<div class="md-demo">' + motionDemo(it.id, 'en') + '</div></li>').join('');
@@ -2314,7 +2321,7 @@ function enMotionPage(base) {
     + '<header class="page-head"><h1>' + esc(h1) + '</h1><p>' + esc(t.motionLede) + '</p></header>'
     + groupHtml, {
     locale: 'en',
-    groupChips: groupChips(dims, totalCount, t.motionGroups, 'en'),
+    active: 'motion',
     side: groupSubNav(dims, t.motionGroups, t.motionGroups),
     sideLabel: t.motionGroups,
   })
@@ -2323,7 +2330,8 @@ function enMotionPage(base) {
     // aria-label 由读屏读出来），中文页那句仍写在 motionPage 里，一个字都没动。
     + '<div class="md-drawer" data-drawer hidden><div class="md-drawer__panel"><h2>' + esc(t.drawerTitle) + '</h2><p>' + esc(t.drawerText) + '</p><button type="button" class="md-btn md-btn--sm" data-drawer-close>' + esc(t.drawerClose) + '</button></div></div>'
     + '<div class="md-modal" data-modal hidden><div class="md-modal__box" role="dialog" aria-modal="true" aria-label="' + esc(t.modalLabel) + '"><h2>' + esc(t.modalTitle) + '</h2><p>' + esc(t.modalText) + '</p><button type="button" class="md-btn md-btn--sm" data-modal-close>' + esc(t.modalCancel) + '</button></div></div>'
-    + '<div class="md-toaster" data-toaster aria-live="polite"></div>';
+    + '<div class="md-toaster" data-toaster aria-live="polite"></div>'
+    + fxPanel('en');
   return layout({ title: t.navMotion + ' · ' + totalCount + ' ' + t.motionItems + ' · ' + t.brand, desc: h1 + '. ' + t.motionLede,
     path: '/en/motion.html', altPath: '/motion/index.html', base, body, locale: 'en', wide: false, page: 'home', extraAttrs: ' data-longpage' });
 }
@@ -2869,7 +2877,11 @@ function favButton(key, label) {
 
 /* 分组页（风格库 / 动效 / 英文动效）共用的版心：一行全站统一的一级分类栏 + 可选的第二行本页分组筛选。
    opts.side 给侧栏目录；opts.groupChips 给第二行筛选；opts.locale / opts.active 只喂给一级分类栏。
-   一级分类栏不再被本页的分组胶囊整段换掉——「换分类页」和「筛本页分组」是两件事，不再混在同一行。 */
+   一级分类栏不再被本页的分组胶囊整段换掉——「换分类页」和「筛本页分组」是两件事，不再混在同一行。
+   2026-12：风格库与动效连第二行也不再画了。这两页的分组目录本来就挂在左栏 .catalog-subnav 上
+   （小字号行 + 计数 + 滚动高亮，视觉上是另一个层级），再铺一排同款胶囊只是把同一份分组说两遍，
+   还和一级分类栏长得一模一样，读者看到的是「两套筛选叠在一起」。opts.groupChips 现在只服务收藏页
+   （那里的「收藏分类」是本机数据的筛选器，左栏是收藏目录，两者不是同一份内容）。 */
 function catalogWrap(base, innerHtml, opts) {
   const o = opts || {};
   const locale = o.locale === 'en' ? 'en' : 'zh';
@@ -2967,7 +2979,7 @@ function stylesIndex(styles, groups, base, locale) {
     + sections;
   const body = catalogWrap(base, inner, {
     locale: en ? 'en' : 'zh',
-    groupChips: groupChips(dims, styles.length, en ? t.styleGroups : '风格分组', locale),
+    active: 'styles',
     side: groupSubNav(dims, en ? t.toc : '目录', en ? t.styleGroups : '风格分组'),
     sideLabel: en ? t.styleGroups : '风格分组',
   });

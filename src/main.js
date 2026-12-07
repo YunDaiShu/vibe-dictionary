@@ -2274,6 +2274,17 @@ function initCatMore() {
         added += rest.length;
       });
       touched.forEach((grid) => bindCardFav(grid));
+      /* 分节标题里的「已显示 N」跟着补齐走：服务端只写了首屏那 12 张，滚两屏之后
+         那里还挂着旧数字，读起来像「只有 12 条」。总数与量词沿用标题原文，只重算尾段。 */
+      touched.forEach((grid) => {
+        const sec = grid.closest('[data-cat-section]');
+        const label = sec && sec.querySelector('.cat-title span');
+        if (!label || sec.querySelector('.grid') !== grid) return;
+        if (!label.dataset.baseText) label.dataset.baseText = label.textContent.split(' · ')[0];
+        const n = grid.querySelectorAll(':scope > :is(.card, .scard, .md-card)').length;
+        const total = Number(sent.dataset.total || 0);
+        label.textContent = total && n < total ? label.dataset.baseText + ' · 已显示 ' + n : label.dataset.baseText;
+      });
       if (touched.length && catalogFilter) {
         touched.forEach((grid) => catalogFilter.scan(grid));
         // 默认态下排空期间先不重排（一次排空要过几十批），排完再一次性 apply()；
@@ -2348,17 +2359,19 @@ function initCatMore() {
         io.unobserve(entry.target);   // 先退订，补齐后再决定要不要观察回来
         fill(entry.target, CAT_BATCH);
       });
-    }, { rootMargin: '120px 0px' })
+    }, { rootMargin: '800px 0px' })
     : null;
   // 降级：没有 IntersectionObserver 就直接补齐全部，内容不会永远看不到
   if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); paintMore(); return; }
   sentinels.forEach((sent) => io.observe(sent));
   requestAnimationFrame(maybeDrain);   // 首屏就不够一屏时，不滚也要补齐
-  // 不等滚动，首屏之后就把剩余卡片按帧补完：整页截图、打印、Ctrl+F、深链在任何时刻都拿得到完整列表。
-  // pump 自带「一帧一批」的节流与互斥，不会一口气插几百个节点。
-  const preload = () => pump();
-  if ('requestIdleCallback' in window) requestIdleCallback(preload, { timeout: 1200 });
-  else setTimeout(preload, 200);
+  /* 加载期不再无条件排空。以前这里在 requestIdleCallback 里直接 pump()，理由是「整页截图、打印、
+     Ctrl+F、深链在任何时刻都拿得到完整列表」；实测代价是首页 3 秒内把 912 张卡全铺进 DOM
+     （24.5k 节点 / 99k 像素高 / 1.13MB JSON），一帧一批的长任务连成一片（1x 最坏 1380ms、
+     4x 每条 460-570ms），滚动与点击全程跟它抢主线程，渐进渲染等于没做。
+     要完整列表的入口都还在：滚动到哪儿补哪儿、到底自动排空、右下「加载剩余全部」按钮、
+     以及下面的打印钩子。 */
+  window.addEventListener('beforeprint', () => pump());
 }
 
 /* 分类页左侧二级目录：滚动到哪一段就把 aria-current 挪到那一项（无 JS 时留在第一项） */
@@ -2478,6 +2491,151 @@ function initDirNav() {
   });
 }
 
+/* 共享元素展开（样式与原理见 assets/base.css 的 morph 那段）：卡片 → 词条详情 → 返回时收回。
+   本站是静态多页，跳详情是一次真正的导航，所以用的是跨文档过渡：出发页给被点的那张卡片写
+   view-transition-name: morph，落地页给 .detail-hero 写同一个名字，浏览器把两边当成同一个元素
+   自己插值位置与尺寸——和参考站同一个名字、同一套缓动，区别只在于它换的是 SPA 内的视图。
+   为什么借 sessionStorage 传话：落地页只知道自己是谁，不知道上一页点的是哪张卡；回退时列表页
+   也不知道是从哪个词条回来的。出发页写一次、落地页读一次，两个方向就都通了。
+   减少动效时不写这个属性，浏览器不做插值，等于直接跳转。 */
+const KEY_MORPH = 'vd:morph';
+// 两个来源都要认：location.pathname 是 /t/html.html，而卡片 href 可能是 t/html.html
+// （根目录页）、../t/html.html（分类页）——少了「或开头」这一支，从首页点卡片就永远匹配不上。
+const TERM_HREF = /(?:^|\/)t\/([a-z0-9-]+)\.html$/;
+
+function slugFromUrl(url) {
+  const m = String(url || '').match(TERM_HREF);
+  return m ? m[1] : '';
+}
+
+function initSharedMorph() {
+  // 没有跨文档过渡的浏览器（或 pageswap 尚未实现）没必要配合：写了名字也只是普通跳转
+  if (!('onpageswap' in window)) return;
+  const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 名字在同一个文档里必须唯一：留在上一张卡上的 morph 会让这次过渡直接作废，
+  // 所以每次写新名字前先把上次那个摘掉（bfcache 恢复回来的旧页面尤其会遇到）。
+  let named = null;
+  const nameMorph = (el) => {
+    if (!el || reduce()) return;
+    if (named && named !== el) named.style.viewTransitionName = '';
+    named = el;
+    el.style.viewTransitionName = 'morph';
+  };
+  const writeKey = (slug) => {
+    try { sessionStorage.setItem(KEY_MORPH, slug); } catch (e) { /* 隐私模式：这次不做展开 */ }
+  };
+  // 卡片上的链接形态在三个渲染器里不同（.card__link / .card-title-link），统一从 href 反查
+  const cardFor = (slug) => {
+    const link = document.querySelector('a[href$="t/' + slug + '.html"]');
+    return link ? link.closest('.card') : null;
+  };
+
+  const self = slugFromUrl(location.pathname);
+  // 落地：上一页留下的 morph 指向谁，就把这一页对应的那一端写成交入的那端
+  let pending = '';
+  try { pending = sessionStorage.getItem(KEY_MORPH) || ''; sessionStorage.removeItem(KEY_MORPH); } catch (e) { /* 同上 */ }
+  if (pending && !reduce()) {
+    if (self) { if (self === pending) nameMorph(document.getElementById('detail-hero')); }
+    else nameMorph(cardFor(pending));
+  }
+
+  if (self) {
+    // 从详情页往外走：返回按钮、面包屑、浏览器后退都算，统一在 pageswap 里把大标题交出去
+    window.addEventListener('pageswap', (e) => {
+      // 词条页之间互相跳不是「收回去」：别让大标题在半空里飘一下
+      if (slugFromUrl(e.activation && e.activation.entry && e.activation.entry.url)) return;
+      if (reduce()) return;
+      writeKey(self);
+      nameMorph(document.getElementById('detail-hero'));
+    });
+    return;
+  }
+
+  // 从列表页出发：名字要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
+  delegate(document, 'click', 'a[href]', (link, event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const slug = slugFromUrl(link.getAttribute('href'));
+    if (!slug || reduce()) return;
+    const card = cardFor(slug);
+    if (!card) return;            // 不是从卡片点进去的（搜索结果、收藏条）：没有可展开的起点
+    writeKey(slug);
+    nameMorph(card);
+  });
+}
+
+/* 动效卡片点开成大面板（样式见 assets/components.css 的 .md-fxmodal 那一组）。
+   面板里放的不是复制品，而是那张卡里活的 .md-demo：搬进去、关掉再搬回原位，
+   演示内部的状态和事件监听因此都还在——克隆一份只会得到一屏没有监听的死按钮，
+   磁吸、拖尾、轮播这些演示都是初始化时直接绑在节点上的。原位置先留一个空 .md-demo 占高，
+   否则卡片会当场塌陷、整页网格跟着跳一下。
+   键盘：卡片标题本身就是 <button>（Tab 到位、Enter/Space 打开），Esc 关闭并把焦点还回去。 */
+function initMotionCards() {
+  const panel = document.querySelector('[data-fxmodal]');
+  if (!panel) return;
+  const box = panel.querySelector('.md-fxmodal__panel');
+  const stage = panel.querySelector('.md-fxmodal__stage');
+  const titleEl = panel.querySelector('.md-fxmodal__title');
+  const numEl = panel.querySelector('.md-fxmodal__num');
+  const noteEl = panel.querySelector('.md-fxmodal__note');
+  let opener = null;   // 打开它的那张卡：关掉后焦点要还回去
+  let demo = null;     // 被搬进面板的演示节点
+  let ghost = null;    // 原位置的占高空壳
+
+  const tabbable = () => [].slice.call(panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+    .filter((el) => el.getClientRects().length > 0);
+
+  function close() {
+    if (!panel.classList.contains('is-open')) return;
+    panel.classList.remove('is-open');
+    if (demo && ghost) ghost.replaceWith(demo);
+    demo = null; ghost = null;
+    if (opener) {
+      const btn = opener.querySelector('[data-fx-open]');
+      if (btn) { btn.setAttribute('aria-expanded', 'false'); btn.focus(); }
+    }
+    opener = null;
+  }
+
+  function open(card, trigger) {
+    const source = card && card.querySelector('.md-demo');
+    if (!source) return;
+    close();
+    opener = card; demo = source;
+    ghost = document.createElement('div');
+    ghost.className = 'md-demo';
+    source.replaceWith(ghost);
+    stage.appendChild(source);
+    const head = card.querySelector('.md-card__open');
+    titleEl.textContent = head ? head.querySelector('b').textContent : '';
+    numEl.textContent = head ? head.querySelector('em').textContent : '';
+    noteEl.textContent = card.querySelector('.md-card__note').textContent;
+    box.setAttribute('aria-label', titleEl.textContent);
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+    panel.classList.add('is-open');
+    // 关闭按钮在面板头条里；幕布同样带 data-fxmodal-close，但它不可聚焦，所以要限定 button
+    const first = panel.querySelector('button[data-fxmodal-close]');
+    if (first) first.focus();
+  }
+
+  // 卡片的标题按钮与「卡片其余空白处」都能打开；演示本体和卡片里别的控件有自己的事要做
+  delegate(document, 'click', '[data-fx-open]', (btn) => open(btn.closest('.md-card'), btn));
+  delegate(document, 'click', '.md-card', (card, event) => {
+    if (event.target.closest('.md-demo, button, a, input, select, textarea, summary')) return;
+    open(card, card.querySelector('[data-fx-open]'));
+  });
+  delegate(document, 'click', '[data-fxmodal-close]', (el, event) => { event.preventDefault(); close(); });
+  onEsc(close);
+  // 面板里的 Tab 不往外跑：键盘用户不会掉进背后那张 50 卡的网格
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab') return;
+    const list = tabbable();
+    if (!list.length) return;
+    const first = list[0], last = list[list.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  });
+}
+
 let catalogFilter = null;
 let favGroupFilter = null;
 
@@ -2559,6 +2717,8 @@ function initTips() {
 }
 
 initDirNav();
+initSharedMorph();
+initMotionCards();
 initTips();
 initSpeak();
 initCursorRing();

@@ -85,6 +85,12 @@ html[data-page="home"] .filter-panel__summary:focus-visible{ outline: 2px solid 
 
 html[data-page="home"] .filter-panel__body{ display: grid; gap: 10px; padding: 0 10px 10px; }
 
+/* 收起时必须真的不参与布局。只靠 <details> 默认的 content-visibility 不够：面板收起后
+   body 仍留着 154x332 的盒子压在侧栏「浏览 / 最新更新」上面（看不见，但吃掉那一片的命中区），
+   点「风格库」那一带会被上层的链接接走 —— 实测关闭态点难度/排序会直接跳到 /styles/index.html。
+   顺手也把 26 个不可见的单选从 tab 序与 a11y 树里摘掉。 */
+html[data-page="home"] .filter-panel:not([open]) .filter-panel__body{ display: none; }
+
 html[data-page="home"] .filter-group{ margin: 0; padding: 0; border: 0; min-width: 0; }
 
 html[data-page="home"] .filter-group legend{ padding: 0; margin-bottom: 5px; color: var(--text-3); font-size: 12px; }
@@ -501,6 +507,11 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 
 /* 30. 顶栏当前分类徽标 */
 .nav-cat{ font-style: normal; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
+
+/* 本页分组筛选：紧跟一级栏，不吸顶、不冒充一级导航；标题把两行作用说清。 */
+.cat-chips--groups{ margin: -4px 0 20px; }
+
+.cat-chips__label{ align-self: center; margin-right: 2px; color: var(--text-3); font-size: 12px; }
 
 html[data-page="home"] .catalog-layout.no-side,
 html[data-page="term"] .catalog-layout.no-side,

@@ -640,6 +640,9 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 
 /* ── 动效示范页 26 个微交互 ── */
 .md-card__head { display: flex; align-items: baseline; gap: var(--sp-2); }
+/* 卡片标题是整张卡的键盘入口：按钮的默认外观全部去掉，视觉上与原来的 <b>+<em> 一模一样 */
+.md-card__open { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--sp-2); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.md-card__open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--r-1); }
 .md-card__head b { font-weight: 600; }
 .md-card__head em { margin-left: auto; font-style: normal; font-family: var(--font-mono); font-size: 10px; color: var(--text-3); }
 .md-card__note { margin: 0; color: var(--text-2); }
@@ -724,6 +727,23 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 .md-drawer__panel h2 { margin: 0 0 6px; font-size: var(--fs-16); }
 .md-drawer__panel p { margin: 0 0 var(--sp-3); font-size: var(--fs-13); color: var(--text-2); }
 @keyframes mdSlideIn { from { transform: translateX(24px); opacity: .6; } }
+/* 动效卡片的放大面板：全页一个，50 张卡共用（src/main.js 把那张卡里活的 .md-demo 搬进来渲染）。
+   默认态写在这里而不是靠 [hidden]，所以没有 JS 时也只会是一个不可见、不可聚焦的空壳。
+   开与合都走同一条 transition，省掉「等动画播完再摘 hidden」那种计时器。
+   z-index 280：盖住吸顶导航（100），但必须低于 .md-modal/.md-drawer（300）——
+   面板里演示的正是「弹窗/抽屉」那两张卡，它们得能浮在放大面板上面。 */
+.md-fxmodal { position: fixed; inset: 0; z-index: 280; display: grid; place-items: center; padding: var(--sp-4); visibility: hidden; opacity: 0; transition: opacity var(--dur-2) var(--ease), visibility 0s linear var(--dur-2); }
+.md-fxmodal.is-open { visibility: visible; opacity: 1; transition: opacity var(--dur-2) var(--ease), visibility 0s; }
+.md-fxmodal__scrim { position: absolute; inset: 0; background: rgba(15,17,22,.45); }
+.md-fxmodal__panel { position: relative; width: min(760px, 100%); max-height: 88vh; overflow: auto; display: grid; gap: var(--sp-3); padding: var(--sp-5); border-radius: var(--r-3); background: var(--surface); box-shadow: 0 20px 60px rgba(15,17,22,.3); opacity: 0; transform: translateY(14px) scale(.97); transition: opacity var(--dur-2) var(--ease), transform var(--dur-2) var(--ease); }
+.md-fxmodal.is-open .md-fxmodal__panel { opacity: 1; transform: none; }
+.md-fxmodal__head { display: flex; align-items: baseline; gap: var(--sp-2); }
+.md-fxmodal__title { margin: 0; font-size: var(--fs-18); }
+.md-fxmodal__num { font-style: normal; font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+.md-fxmodal__note { margin: 0; font-size: var(--fs-13); color: var(--text-2); }
+.md-fxmodal__head .md-btn { margin-left: auto; }
+/* 同一份演示在面板里拿到更大的舞台：卡里是 92px 的小样，这里才是能真正操作的大小 */
+.md-fxmodal__stage .md-demo { min-height: 220px; padding: var(--sp-4); }
 .md-toaster { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); display: grid; gap: 8px; z-index: 320; }
 .md-toast { padding: 9px 16px; border-radius: 999px; background: #14171c; color: #f1f4f9; font-size: var(--fs-12); box-shadow: 0 10px 26px rgba(15,17,22,.3); animation: mdToast .2s var(--ease) both; }
 @keyframes mdToast { from { opacity: 0; transform: translateY(8px); } }
@@ -1714,6 +1734,11 @@ html[data-page="home"] .filter-panel[open] .filter-panel__summary:after { transf
 html[data-page="home"] .filter-panel__summary:hover { background: var(--bg-soft); }
 html[data-page="home"] .filter-panel__summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html[data-page="home"] .filter-panel__body { display: grid; gap: 10px; padding: 0 10px 10px; }
+/* 收起时必须真的不参与布局。只靠 <details> 默认的 content-visibility 不够：面板收起后
+   body 仍留着 154x332 的盒子压在侧栏「浏览 / 最新更新」上面（看不见，但吃掉那一片的命中区），
+   点「风格库」那一带会被上层的链接接走 —— 实测关闭态点难度/排序会直接跳到 /styles/index.html。
+   顺手也把 26 个不可见的单选从 tab 序与 a11y 树里摘掉。 */
+html[data-page="home"] .filter-panel:not([open]) .filter-panel__body { display: none; }
 html[data-page="home"] .filter-group { margin: 0; padding: 0; border: 0; min-width: 0; }
 html[data-page="home"] .filter-group legend { padding: 0; margin-bottom: 5px; color: var(--text-3); font-size: 12px; }
 html[data-page="home"] .filter-options { display: flex; flex-wrap: wrap; gap: 4px; }

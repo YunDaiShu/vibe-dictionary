@@ -143,6 +143,20 @@ main.wide { max-width: 1580px; }
 @keyframes vtOut { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vtIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
 
+/* ── 共享元素展开：卡片 → 详情页，返回时再收回去 ──
+   本站是静态多页，所以用「跨文档过渡」而不是 SPA 里那句 startViewTransition：出发页给被点的
+   卡片写 view-transition-name: morph，落地页给 .detail-hero 写同一个名字，浏览器认为那是同一个
+   元素，自己把位置和尺寸插值过去——看起来就是卡片长成了详情页。返回时两边名字反过来写。
+   谁写名字、写哪个元素，全在 src/main.js 的 initSharedMorph 里；这里只管节奏。
+   下面这两条不属于方向感知那套（它们只换 root 的关键帧），morph 是独立的组，互不影响。
+   pointer-events 是必须的：过渡层盖住页面期间 Chromium 把点击算给 <html>，
+   少了这一条，动画还没结束就点卡片会点空。 */
+::view-transition { pointer-events: none; }
+::view-transition-group(morph) {
+  animation-duration: .45s;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+
 /* 词条页的「← 上一个 / → 下一个」有推进方向：从 ← 进来新页自左侧滑入、旧页向右退出，
    从 → 进来反过来。方向由 src/main.js 在按下链接时记进 sessionStorage（跨页面），
    落地页第一拍把它写到 html[data-navdir]，这里据此只换关键帧、不动其它属性。
@@ -168,4 +182,6 @@ main, .shell { animation: pageIn .24s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   main, .shell { animation: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  /* initSharedMorph 在减少动效下根本不写 morph 这个名字；这条是兜底：残留的旧名字也直接跳变 */
+  ::view-transition-group(morph) { animation: none; }
 }

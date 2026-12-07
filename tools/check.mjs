@@ -642,8 +642,32 @@ say('导航首项文案', navBad === 0 ? '全站统一「' + NAV_TERMS + '」· 
 // 11 个分类链接（全部 + 10 类）+ 分隔线 + 风格库/动效 2 个跳转；不得再出现 button 就地筛选、
 // 不得用分组胶囊整段替换、不得落回 en 皮肤（那会画出第二套界面）。
 // 旧守卫只扫 10 页；分组页与英文搜索/收藏页漏在外面，正是两种渲染界面能同时存在的原因。
+// 2026-12 补两条（用户报告「风格库/动效多出一排我红线框的东西」就是这两条的缺口）：
+// ① 一层栏就是一层栏：分组筛选只准留在收藏页，风格库/动效（中英四页）全页只许有一条胶囊行，
+//    分组目录归左栏 .catalog-subnav（小字行 + 计数 + 滚动高亮，另一个视觉层级）；
+// ② 当前页高亮：目录页恰好亮自己那一枚且落点对得上。风格库/动效曾两页一枚都不亮。
 const CATBAR_JUMP = { zh: ['styles/index.html', 'motion/index.html'], en: ['en/styles/index.html', 'en/motion.html'] };
 const CATS = ['frontend', 'backend', 'miniprogram', 'design', 'ai', 'game', 'product', 'tooling', 'git', 'testing'];
+// 「只许一条胶囊行」的四页：中英风格库 + 中英动效
+const CHIPS_ONE_ROW = ['styles/index.html', 'motion/index.html', 'en/styles/index.html', 'en/motion.html'];
+// 该页应当亮哪一枚：首页 / 搜索 / 收藏不站在任何一级分类里，返回 null（不亮）
+const catBarCurrentKey = (rel) => {
+  const p = rel.startsWith('en/') ? rel.slice(3) : rel;
+  if (p === 'all.html') return 'all';
+  if (p === 'styles/index.html') return 'styles';
+  if (p === 'motion/index.html' || p === 'motion.html') return 'motion';
+  const m = /^([a-z]+)\/index\.html$/.exec(p);
+  return m && CATS.includes(m[1]) ? m[1] : null;
+};
+// 那一枚胶囊的 href 尾巴：英文页把语言前缀写在 href 里（en/motion.html 而不是 motion/index.html），
+// 所以期望值也按语言分开，否则英文动效页会被判成「亮错了胶囊」。
+const catBarTail = (k, en) => {
+  const zh = k === 'all' ? 'all.html'
+    : k === 'styles' ? 'styles/index.html'
+      : k === 'motion' ? 'motion/index.html' : k + '/index.html';
+  if (!en) return zh;
+  return 'en/' + (k === 'motion' ? 'motion.html' : zh);
+};
 const catBarPages = [
   'index.html', 'all.html', 'search.html', 'favorites.html', 'styles/index.html', 'motion/index.html',
   ...CATS.map((c) => c + '/index.html'),
@@ -671,6 +695,37 @@ for (const rel of catBarPages) {
   if (!/href="[^"]*all.html"/.test(bar)) { jumpBad++; problems.push('一级分类栏：' + rel + ' 的「全部」没指向全部词条页'); }
   const currents = (bar.match(/aria-current="page"/g) || []).length;
   if (currents > 1) { jumpBad++; problems.push('一级分类栏：' + rel + ' 有多枚胶囊同时标成当前页'); }
+  // 当前页高亮：恰好一枚，且 href 落点就是这一页。风格库与动效两页曾一枚都不亮，
+  // 读者看不出自己站在哪一格，也看不出末尾那两枚（风格库/动效）其实是可以点的分类。
+  const curHrefs = bar.split('<a ').slice(1)
+    .filter((a) => a.includes('aria-current="page"'))
+    .map((a) => (/href="([^"]+)"/.exec(a) || [, ''])[1]);
+  const wantKey = catBarCurrentKey(rel);
+  const wantTail = wantKey ? catBarTail(wantKey, rel.startsWith('en/')) : '';
+  if (wantKey) {
+    if (curHrefs.length !== 1) {
+      jumpBad++; problems.push('一级分类栏：' + rel + ' 应恰好亮 1 枚当前页，实为 ' + curHrefs.length + ' 枚');
+    } else if (!curHrefs[0].endsWith(wantTail)) {
+      jumpBad++; problems.push('一级分类栏：' + rel + ' 亮错了胶囊（' + curHrefs[0] + '，应指向 ' + wantTail + '）');
+    }
+  } else if (curHrefs.length) {
+    jumpBad++; problems.push('一级分类栏：' + rel + ' 不站在任何一级分类里，却亮了 ' + curHrefs.join('、'));
+  }
+  // 一排胶囊：本页分组筛选只准留在收藏页（那里筛的是本机收藏，左栏是收藏目录，两者不是同一份内容）。
+  // 风格库/动效曾把左栏已经有的分组再铺一排同款 .catalog-filter-chip，读者看到的就是「两套筛选挤在一起」。
+  const groupBtns = (html.match(/data-filter-group="/g) || []).length;
+  if (groupBtns && !/(^|\/)favorites\.html$/.test(rel)) {
+    jumpBad++; problems.push('一级分类栏：' + rel + ' 又出现了第二排分组胶囊（' + groupBtns + ' 枚）——分组目录归左栏 .catalog-subnav');
+  }
+  if (CHIPS_ONE_ROW.includes(rel)) {
+    const rows = (html.match(/class="cat-chips /g) || []).length;
+    if (rows !== 1) { jumpBad++; problems.push('一级分类栏：' + rel + ' 只许有 1 条胶囊行，实为 ' + rows); }
+    const toc = (/<nav class="catalog-subnav"[^>]*>([\s\S]*?)<\/nav>/.exec(html) || [, ''])[1];
+    const tocLinks = (toc.match(/href="#/g) || []).length;
+    const secs = (html.match(/data-cat-section="/g) || []).length;
+    if (!tocLinks) { jumpBad++; problems.push('一级分类栏：' + rel + ' 没有左栏分组目录（.catalog-subnav），分组就无处可去'); }
+    else if (tocLinks !== secs) { jumpBad++; problems.push('一级分类栏：' + rel + ' 左栏目录 ' + tocLinks + ' 行 ≠ 本页 ' + secs + ' 个分组'); }
+  }
   // 分隔线与胶囊内「→」已退休：风格库/动效按一级分类胶囊统一渲染，动作差别只由 href 落点表达。
   // 所以不再切「分隔线之后的尾巴」，改为两条：① 分类栏必须含 styles 与 motion 两个链接；
   // ② 那两样区别物不许回来（否则视觉上又把一排胶囊劈成两组）。
@@ -685,7 +740,7 @@ for (const rel of catBarPages) {
     jumpBad++; problems.push('一级分类栏：' + rel + ' 的分组筛选没有用 .cat-chips--groups 容器');
   }
 }
-say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接（含风格库/动效）/ 无分隔线与箭头 / home 皮肤 / 无就地筛选' : jumpBad + ' 处问题');
+say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接（含风格库/动效）/ 无分隔线与箭头 / home 皮肤 / 无就地筛选 / 当前页恰好亮一枚 / 风格库与动效只有一条胶囊行' : jumpBad + ' 处问题');
 
 // 空白页回归守卫：content-visibility:auto 让屏幕外的卡只画占位框，整页截图/打印就得到用户报告的空白页。
 // 卡片必须始终参与绘制；data-cards 分级也随之删除，不许再加回来。
