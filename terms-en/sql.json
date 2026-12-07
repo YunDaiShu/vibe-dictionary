@@ -1,0 +1,123 @@
+{
+  "slug": "sql",
+  "question": "I want every user who ordered in the last seven days. What form does that sentence have to take before the database accepts it?",
+  "definition": "SQL is the language used to query, filter and change relational data.",
+  "example": "One row of orders is one order, one row of users is one user. Getting the users who ordered in the last seven days means writing the two together: SELECT id, email FROM users, joined to orders where created_at falls inside the last week. Once it runs, take one step back and pass the date as a parameter instead of pasting the value the user typed into the string. There is exactly one test: wherever a value is built by string concatenation, that line has opened the door to SQL injection.",
+  "summary": "SQL is how you say which rows and which columns you want in a form the database can execute. Three concrete traps: move the query out of the loop, pass values as parameters, and read the execution plan before buying a bigger machine.",
+  "prompts": {
+    "vague": "I want the users who ordered in the last seven days. The AI handed me a long string starting with select, I cannot read it and I do not know whether it is safe to run.",
+    "precise": "Goal: turn the last-seven-days question into one read-only SQL statement and get a result on the test database. Boundaries: SELECT only, no schema change, no updates or deletes; every user-supplied value goes through a parameter, never into the string; stay within the users and orders tables. Acceptance: the statement plus its execution plan; the number of rows it returns; then the same date passed as a parameter returning an identical result."
+  },
+  "flow": {
+    "title": "From plain words to rows: four segments",
+    "steps": [
+      {
+        "label": "Name the columns you want",
+        "caption": "What follows SELECT is a column list, not the whole table; ask for what you need instead of star."
+      },
+      {
+        "label": "Join the tables and set conditions",
+        "caption": "FROM names the table, JOIN connects users to orders, WHERE decides which rows count."
+      },
+      {
+        "label": "Move the value into a parameter",
+        "caption": "WHERE email = $1 with the value supplied separately; concatenating it opens the injection door."
+      },
+      {
+        "label": "Read the plan when it slows down",
+        "caption": "Full scan or index lookup in the plan decides how many rows it has to touch."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "What the database does with one statement",
+      "stages": [
+        {
+          "label": "Parse",
+          "detail": "Grammar and table names"
+        },
+        {
+          "label": "Plan",
+          "detail": "Pick an access path"
+        },
+        {
+          "label": "Execute",
+          "detail": "Fetch rows by the plan"
+        },
+        {
+          "label": "Return",
+          "detail": "Hand back the result set"
+        }
+      ],
+      "panelTitle": "Execution log",
+      "log": [
+        "parse: SELECT id, email FROM users u JOIN orders o ON o.user_id = u.id",
+        "plan: SEARCH o USING INDEX idx_orders_user (user_id=?)",
+        "rows: 7",
+        "time: 0.31 ms"
+      ],
+      "result": "Seven rows were touched, not the whole users table"
+    }
+  },
+  "points": [
+    {
+      "title": "It states what you want, not how to find it",
+      "body": "SQL is declarative: you describe which columns of which rows, and the database decides which table to scan first, whether an index helps and whether a sort is needed. The difference shows up in code. Attaching each user's latest order takes one join with a condition; doing it in the application means fetching the user list and then sending one query per user, so a hundred users cost a hundred and one round trips for the same answer at two orders of magnitude more time. See a query inside a loop and the first instinct should be to move it out, as a join or a single IN list.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "One join",
+            "width": "4%",
+            "value": "1 round trip"
+          },
+          {
+            "label": "Query per row",
+            "width": "100%",
+            "value": "101 round trips"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Values travel as parameters, never inside the statement",
+      "body": "Concatenate user input into a statement and the database cannot tell which part is code and which part is data, so a quote or a semicolon in the input becomes part of the statement. That is SQL injection, which has its own entry here. The correct form differs per driver, PostgreSQL using $1 and SQLite or MySQL using a question mark, but the shape is always the same: compile the statement first, fill the value in afterwards. There is no exempt case, not an internal admin tool and not a private network address. The cheap audit is a search across the repository for concatenated statements, and every hit gets fixed.",
+      "demo": {
+        "kind": "code",
+        "text": "WHERE email = $1   -- value as a parameter; '...' + email + '...' is the way in"
+      }
+    },
+    {
+      "title": "Read the plan before blaming the machine",
+      "body": "The same statement starts crawling as a table grows from thousands of rows to hundreds of thousands, and usually the server did not get weaker, the access path changed from an index lookup on a few rows into a full scan. The evidence is two columns of the execution plan: whether it scans or uses an index, and how many rows it expects to touch. The query-plan entry here measures the same data at 7 rows against 16667 rows, 0.01 ms against 11.62 ms, and the gap in time matches the gap in rows touched. So the order of work is fixed: read the plan, then change the statement or add an index, and only after that consider more hardware.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Read the plan first",
+          "Then rewrite or index",
+          "More hardware last"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "A colleague concatenates the keyword a user typed into a query and says it does not matter because the query only reads. What is wrong with that?",
+    "options": [
+      "Read-only is still at risk: a pasted value can rewrite the condition and reach other tables",
+      "Nothing is wrong, a read-only query changes no data, so concatenating is safe",
+      "Only performance suffers, because concatenation forces a recompile every time"
+    ],
+    "answer": 0,
+    "explain": "Parameterisation exists to keep code and data apart, not to protect writes: once a value can rewrite the condition, a statement meant to return your own orders can be bent into returning the whole table, or reach another table through UNION, and a read is enough to leak it. \"Nothing is wrong, a read-only query changes no data, so concatenating is safe\" mistakes no writes for no risk, when disclosure is the risk itself; \"Only performance suffers, because concatenation forces a recompile every time\" is a real but minor side effect, and statement-cache misses do not compare with letting the input rewrite the condition."
+  },
+  "further": [
+    {
+      "label": "SQLite · SQL syntax reference",
+      "url": "https://sqlite.org/lang.html"
+    },
+    {
+      "label": "PostgreSQL · Queries and joins",
+      "url": "https://www.postgresql.org/docs/current/queries.html"
+    }
+  ]
+}

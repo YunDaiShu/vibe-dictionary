@@ -1,0 +1,136 @@
+{
+  "slug": "database-write",
+  "question": "The endpoint says saved, but the nickname reverts on refresh. Did that write reach the database at all?",
+  "definition": "A database write turns a change into a row and commits it so later reads can see it.",
+  "example": "A user edits a nickname, clicks save, the endpoint answers 200 and the page says saved. The real question is not whether the message is right but whether a fresh read finds the new value. That read is one statement: fetch the row by primary key and look at nickname. An old value means the change sat in memory or inside an uncommitted transaction, or the request reached a database that is not the one being read. A new value means it landed, and the check has to happen independently of the page, because the saved message may be nothing more than text the front end wrote itself.",
+  "summary": "A database write is judged at commit: a 200 response and a statement that ran are not the same as a change sitting in the table. One acceptance action, read the row back by primary key, plus two boundaries, a write creates no backup and it does not refresh a stale replica or cache.",
+  "prompts": {
+    "vague": "A user says the nickname reverts after refresh, yet the endpoint returned success. Where do I look to find out whether the change was written?",
+    "precise": "Goal: confirm that one nickname change is genuinely committed and readable after refresh. Boundaries: touch only this write endpoint and the update statement behind it, no schema change, no front-end copy changes; do not verify by hand-editing data in production. Acceptance: the update statement and its transaction boundary; the result of reading the row back by primary key after commit; then a page refresh keeping the new value."
+  },
+  "flow": {
+    "title": "Four stops between saved and actually stored",
+    "steps": [
+      {
+        "label": "The endpoint receives the change",
+        "caption": "Validate the fields and the permission first; who may edit which row is decided before any write."
+      },
+      {
+        "label": "The update statement runs",
+        "caption": "The statement runs inside a transaction and the matched row count must be visible; zero matches still executed, but nothing was written."
+      },
+      {
+        "label": "Commit is the line that counts",
+        "caption": "Uncommitted changes are invisible to others and roll back if the process dies."
+      },
+      {
+        "label": "Read the row back by primary key",
+        "caption": "After refresh the new value should be there; a replica or cache may still hold the old one."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Four roles one change passes through",
+      "panes": [
+        {
+          "title": "Page",
+          "status": "says saved",
+          "lines": [
+            "Button clicked",
+            "Message written locally"
+          ]
+        },
+        {
+          "title": "Endpoint",
+          "status": "200",
+          "lines": [
+            "Validation passed",
+            "Returns affected rows"
+          ]
+        },
+        {
+          "title": "Database",
+          "status": "committed",
+          "lines": [
+            "UPDATE matched 1 row",
+            "Visible after COMMIT"
+          ]
+        },
+        {
+          "title": "Read replica",
+          "status": "lags behind",
+          "lines": [
+            "Replication is delayed",
+            "May serve the old value"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "A success response only means the call finished",
+      "body": "A 200 means the request did not throw. It does not prove the UPDATE committed, and it certainly does not prove the row you meant was the row changed. Three usual ways it goes sideways look identical from outside: the condition is wrong, zero rows match, and the endpoint still answers success; the transaction is opened elsewhere, the error is swallowed upstream, the change rolls back after the response was already sent; the request is served by a read replica or another environment, so no write ever happened. That leaves one acceptance action: after commit, read the row back by primary key and check both the matched row count and the new value. Without that step, saved describes a symptom, not a result.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Check matched rows",
+          "Check the commit",
+          "Read back by key"
+        ]
+      }
+    },
+    {
+      "title": "Commit is the line, nothing before it counts",
+      "body": "An UPDATE that has run and an UPDATE that has been committed are two different states. A run but uncommitted change is visible only inside its transaction, no other connection can read it, and a dead process takes it away. That is why the transaction entry here is separate: a write asks whether this persistence finished, a transaction asks whether several related writes all land or all vanish, and the two questions do not overlap. An explicit transaction can hold a dozen writes, and a single write can run without one. The boundary most often missed is a commit inside a loop, one per row, where an error partway leaves the early rows applied and the later ones rolled back.",
+      "demo": {
+        "kind": "code",
+        "text": "UPDATE users SET nickname = $1 WHERE id = $2;  -- matched rows must be 1"
+      }
+    },
+    {
+      "title": "Stored is not backed up, and not visible everywhere at once",
+      "body": "Two boundaries survive a successful commit. The first is the backup: rows in the database and the export file are two different things, a write does not produce a backup along the way, and only a scheduled export plus a drilled restore counts. The second is visibility: with a read replica, the primary commits and the replica catches up a moment later; with a cache in front, the stale copy does not disappear because a write happened, someone has to clear it or wait for expiry. So the complaint of still seeing the old value has two very different causes, replication lag or a cache that was never invalidated, and telling them apart before touching anything beats suspecting the write itself.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "Primary read",
+            "width": "100%",
+            "value": "Right after commit"
+          },
+          {
+            "label": "Read replica",
+            "width": "55%",
+            "value": "After catch-up"
+          },
+          {
+            "label": "Cached copy",
+            "width": "30%",
+            "value": "After expiry"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "A user edits a nickname, the endpoint returns 200, the page says saved, and a refresh still shows the old value. What comes first?",
+    "options": [
+      "Read that row by primary key: new value or old, and how many rows the update matched",
+      "Change the saved message to saving so users do not refresh so quickly",
+      "Move the update into an async queue so the endpoint can return success sooner"
+    ],
+    "answer": 0,
+    "explain": "The symptom is a wrong read, so the first move separates whether the write landed from which layer the read hit, and one read by primary key answers both: a new value means the write worked and the fault is a cache or a replica, an old value means it never landed and the fault is the statement, the transaction, or a connection to the wrong database. \"Change the saved message to saving so users do not refresh so quickly\" only edits copy and hides the symptom while the data still goes missing; \"Move the update into an async queue so the endpoint can return success sooner\" returns success earlier than commit, which makes a stale read on refresh more likely, not less."
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · Transactions and commit",
+      "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+    },
+    {
+      "label": "SQLite · Transaction syntax",
+      "url": "https://sqlite.org/lang_transaction.html"
+    }
+  ]
+}

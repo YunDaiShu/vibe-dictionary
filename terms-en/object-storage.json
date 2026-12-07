@@ -1,0 +1,111 @@
+{
+  "slug": "object-storage",
+  "question": "Where does a user's uploaded avatar actually end up on the server?",
+  "definition": "Object storage holds whole files under an object key and reads them back by address, not by query.",
+  "example": "A post is written and its cover image uploads successfully. The division of labour is concrete: the image bytes go into object storage, which returns a key such as cover-8f2a.jpg, while the post row in the database keeps the title, the author and that key. Rendering reads the post row by id, then turns the key into an address and fetches the image. So where the image lives has two answers, the bytes in object storage and the location in the database, and losing either half makes it unreachable. That also explains a common failure: the post row is fine but images render broken, which usually means the object was deleted or the key changed, not that the post was lost.",
+  "summary": "Object storage holds the file itself while the database holds whose file it is and what the key is. An address that opens is not the same as permission, signed links expire, filtering by content belongs in the database, and whole-file access is what this layer is for.",
+  "prompts": {
+    "vague": "Users can upload avatars now, but I am not sure where the image actually goes. Someone says keep it in the database, someone says buy object storage. Which one?",
+    "precise": "Goal: put uploaded avatar files into object storage, keep only the key that retrieves them in the database, and make avatars appear on any device or browser. Boundaries: add one upload and read path only, no change to the existing post table, no touching of other images on the page; do not store file bytes in a database column. Acceptance: the bucket name, the key naming rule and the access method; which step writes and which step reads; a demonstration that a fresh sign-in on a second device still shows the avatar."
+  },
+  "flow": {
+    "title": "One avatar, from upload to someone else's screen",
+    "steps": [
+      {
+        "label": "The browser hands the file over",
+        "caption": "Choosing an image sends one upload request carrying the file body; do not push the whole file through your own endpoint first."
+      },
+      {
+        "label": "Object storage keeps it and returns a key",
+        "caption": "The service stores bytes and answers with a key, and the key is the only handle this layer offers."
+      },
+      {
+        "label": "The database records the key and the owner",
+        "caption": "Which row points at which key goes in the user table; the file body never enters a table."
+      },
+      {
+        "label": "Rendering fetches it by address",
+        "caption": "The address is either public or time-limited, and a time-limited one has to be reissued after it expires."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One cover upload, request and receipt",
+      "method": "PUT",
+      "path": "/bucket/uploads/cover-8f2a.jpg",
+      "requestHeaders": [
+        "Content-Type: image/jpeg",
+        "x-amz-acl: private"
+      ],
+      "status": "200 OK",
+      "response": "{\n  \"key\": \"uploads/cover-8f2a.jpg\",\n  \"bytes\": 184320,\n  \"url\": \"https://cdn.example.com/uploads/cover-8f2a.jpg?exp=1735000000\"\n}",
+      "note": "The url in this receipt is signed and must be reissued after it expires, so it is not a permanent link to paste into a post body"
+    }
+  },
+  "points": [
+    {
+      "title": "Split them: bytes in object storage, location in the database",
+      "body": "One upload produces two artefacts, the file itself and the row that points at it. The file is measured in megabytes, the row in tens of bytes. Put each in the right place and everything downstream follows: backup policies can differ, images can go through a CDN, post rows are queried as usual. Put them together and a table of tens of thousands of rows grows into gigabytes of image data, so every full scan drags those bytes along. One statement tells you whether the split is right: query a post record and the fields that come back should be a key or an address, never a blob.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "File bytes: object storage",
+          "Key and owner: one row",
+          "Retrieval: GET by address"
+        ]
+      }
+    },
+    {
+      "title": "An address is not a permission",
+      "body": "Objects are private by default, so producing a working address means signing a link with an expiry or proxying the bytes through your own server. That has two consequences: paste a signed address into a published post and it starts returning 403 within hours; make the bucket publicly readable and the address works forever, but so does anyone who copies it, including people who should not see it. The workable pattern signs a short-lived address at render time and stores the key. One boundary is easy to forget: keys are guessable, so a sequential id or the original filename lets someone step to a neighbour's file, and a random prefix is the cheapest defence.",
+      "demo": {
+        "kind": "code",
+        "text": "https://cdn.example.com/uploads/cover-8f2a.jpg?exp=1735000000&sig=...  -- dead on expiry"
+      }
+    },
+    {
+      "title": "What does not belong here, and what does not belong in a table",
+      "body": "Object storage suits things read as a whole: images, video, attachments, export bundles. It is not a query surface, since you cannot filter objects by content the way you filter rows, so anything you need to filter on belongs beside the key in the database. The reverse boundary is just as real: dropping small files straight into a database column is convenient on a toy project, but backup size, migration time and memory all grow with it, and a few tens of megabytes of attachments make the routine export unpleasant. One more layer gets confused with this one: localStorage and Cache Storage in the browser also hold files, but only on that device and only until the cache is cleared, which is nothing like a server-side single copy.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "Object storage: whole files",
+            "width": "100%",
+            "value": "Read by address"
+          },
+          {
+            "label": "Database column: small files",
+            "width": "35%",
+            "value": "Works, gets heavy"
+          },
+          {
+            "label": "Browser storage",
+            "width": "15%",
+            "value": "Gone off-device"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "Post covers use signed object-storage addresses. Two days after launch users report every image is broken while the pages themselves are fine. What do you suspect first?",
+    "options": [
+      "The post rows in the database were deleted, so a backup restore is needed",
+      "The browser cached the old images, so clearing the cache will bring them back",
+      "The signed addresses expired, so rendering must issue a fresh one instead of storing them"
+    ],
+    "answer": 2,
+    "explain": "Pages fine and images broken means the post rows are still there and the fetch step failed, which is exactly the shape of an expiring link: a URL signed two days ago reached its expiry and the request is now refused. \"The post rows in the database were deleted, so a backup restore is needed\" cannot explain pages that render, since missing rows would 404 whole posts, not their images; \"The browser cached the old images, so clearing the cache will bring them back\" has the direction backwards, because what the cache still holds is the working copy from two days ago and clearing it breaks the images immediately."
+  },
+  "further": [
+    {
+      "label": "Amazon S3 · User guide",
+      "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+    },
+    {
+      "label": "MinIO · Object storage docs",
+      "url": "https://min.io/docs/minio/linux/index.html"
+    }
+  ]
+}

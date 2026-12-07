@@ -1,0 +1,112 @@
+{
+  "slug": "push",
+  "question": "My local changes are ready, how do I send them to GitHub so everyone else can see them?",
+  "definition": "A push uploads local commits to a remote repository so others can fetch them.",
+  "example": "Push without committing and nothing changes remotely, because a push moves commits and knows nothing about your working files. The other common outcome is rejection, usually because a teammate pushed first and your history does not contain their commit. Pull to join the two lines, then push and it goes through. Force the push instead and their commit disappears from the shared repository while their local copy still has it, and the two histories never line up again.",
+  "summary": "A push sends commits, not files, so uncommitted edits cannot travel. It also checks nothing about what others did, and a remote that has newer commits rejects you as a protection rather than a fault. Pushing a new branch the first time means naming it explicitly.",
+  "prompts": {
+    "vague": "Upload the code for me so my teammate can see it.",
+    "precise": "Goal: push the local commits to the matching branch in the shared repository. Boundary: confirm which branch goes to which remote first; uncommitted edits do not participate, so commit them if they belong; on rejection only fetch and merge, never force; keep build output and secrets out. Acceptance: the remote branch points at the same commit as the local one; a teammate pulling afterwards sees these changes; no existing commit of anyone else's is lost when a push is rejected."
+  },
+  "points": [
+    {
+      "title": "It sends commits, not files",
+      "body": "A push reads history, so uncommitted edits in the working tree are invisible to it. That makes 'I changed it but production did not update' almost always the same cause: nothing was committed. Committing but failing to push is a different story, and that one fails loudly instead of quietly.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "commit first",
+          "then push",
+          "working tree stays home"
+        ]
+      }
+    },
+    {
+      "title": "Rejection protects the shared history",
+      "body": "When the remote sees that your history lacks its newest commit it refuses, because accepting would erase someone else's work from the shared copy. The only direction that works is to fetch their commit into your history and push again. Forcing makes the command succeed at the price of that work.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "fetch, then push",
+            "width": "30%",
+            "value": "one extra command"
+          },
+          {
+            "label": "force push",
+            "width": "100%",
+            "value": "their commit is gone"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A new branch must be named the first time",
+      "body": "A branch created locally does not exist remotely, so the push has to say which branch, otherwise the default policy guesses and the guess can put it somewhere else. Once pushed, the branch is shared, and rewriting it means assuming someone has not built on top of it yet.",
+      "demo": {
+        "kind": "code",
+        "text": "git push -u origin feature/coupon\n-u links the local branch to the remote one, plain git push works after that"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "sequence",
+    "title": "From a local commit to something others can use",
+    "steps": [
+      {
+        "label": "have a commit first",
+        "caption": "A push moves commits, so uncommitted edits have nothing to travel on",
+        "target": "local commits"
+      },
+      {
+        "label": "name the branch",
+        "caption": "Remote and branch both need naming, the defaults are often not what you assume",
+        "target": "branch"
+      },
+      {
+        "label": "send it to the remote",
+        "caption": "Only now can anyone else see it, everything before this lived on your machine",
+        "target": "remote"
+      },
+      {
+        "label": "rejected means fetch and join",
+        "caption": "Someone pushed first, so history is missing theirs and the refusal says so",
+        "target": "remote-tracking branch"
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One push, round trip",
+      "method": "POST",
+      "path": "/git/push  refs/heads/feature/coupon",
+      "requestHeaders": [
+        "Remote: origin  github.com/acme/shop",
+        "Branch: feature/coupon to feature/coupon",
+        "commits to send: 3"
+      ],
+      "status": "422 rejected",
+      "response": "{\n  \"error\": \"non-fast-forward\",\n  \"hint\": \"the remote has commits you do not\",\n  \"fix\": \"git pull first, then push again\"\n}",
+      "note": "A rejection is not a network problem, it means the remote has a commit you have never seen"
+    }
+  },
+  "quiz": {
+    "question": "A push is rejected with a message that the remote has commits you do not. What is the right move?",
+    "options": [
+      "Force the push with an extra flag so the remote matches your local copy",
+      "Push under a different branch name to get around the rejection",
+      "Fetch the remote commits into your local branch, then push again"
+    ],
+    "answer": 2,
+    "explain": "The rejection says history is missing one commit, so bringing it in makes the push go through and leaves everyone else's work intact. \"Force the push with an extra flag so the remote matches your local copy\" succeeds by deleting commits a teammate already pushed; \"Push under a different branch name to get around the rejection\" only moves the conflict to another branch while the original stays incomplete."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-push",
+      "url": "https://git-scm.com/docs/git-push"
+    },
+    {
+      "label": "Pro Git · Working with remotes",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes"
+    }
+  ]
+}

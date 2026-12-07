@@ -1,0 +1,128 @@
+{
+  "slug": "repository",
+  "question": "The assistant keeps saying check the current repo. How is a repo different from the project folder on my desktop?",
+  "definition": "A project folder together with its full history, which lives in the .git directory.",
+  "example": "Running git init inside a project directory creates a hidden .git, and from then on every commit's version, author and time are stored there, which for an 874-file project often means tens of megabytes. Going the other way, a ZIP downloaded from GitHub unpacks into one folder with zero .git inside, and git log there fails with fatal: not a git repository (or any of the parent directories): .git.",
+  "summary": "The working files plus the full history inside .git make one repository. A local copy and a remote copy stay in step through pushes and pulls, and a downloaded ZIP is files only, not a repository.",
+  "prompts": {
+    "vague": "The assistant keeps saying repo, repository and project folder. Are those the same thing, and what is the page I see on GitHub?",
+    "precise": "Goal: tell a plain project folder, a local repository and a remote repository apart, and decide whether the directory in hand can run Git commands. Boundaries: judgement plus a git init when it is genuinely needed, no changes to existing code, and a downloaded archive is not a repository. Acceptance: state whether .git exists; git log runs and names the latest commit; explain what keeps the local copy and the remote copy in sync."
+  },
+  "points": [
+    {
+      "title": "A repository is the working tree plus .git",
+      "body": "The files you see and edit are the working tree, while .git holds the snapshot of every commit alongside branch pointers and configuration, and the two together are the repository. That is why deleting a file and committing still leaves it findable in the history: whether a file is on disk and whether it is in the history are separate questions with separate answers."
+    },
+    {
+      "title": "One copy local, one copy remote",
+      "body": "A clone gives you a complete local repository that carries the entire history, so commits, branch switching and reading old versions all work with the network down. The remote is a copy of that same history kept elsewhere, exchanging commits through push and pull, and git remote -v lists every remote the repository knows about. The two being out of step is ordinary, not a fault."
+    },
+    {
+      "title": "A ZIP and a plain folder are not repositories",
+      "body": "An archive downloaded from a hosting platform contains the current files and no .git, so git log and git checkout fail with not a git repository rather than showing anything. Continuing version control from there means git init and starting fresh, or better, git clone, whose history arrives complete instead of beginning at the first new commit."
+    }
+  ],
+  "flow": {
+    "title": "The same directory, with and without a .git",
+    "steps": [
+      {
+        "label": "Check for .git",
+        "caption": "Without it this is a plain folder and every Git command fails."
+      },
+      {
+        "label": "init turns it into one",
+        "caption": "git init creates .git, and commits and branches follow."
+      },
+      {
+        "label": "A clone brings history",
+        "caption": "git clone takes the files and the whole .git together."
+      },
+      {
+        "label": "A ZIP is files only",
+        "caption": "The archive has no .git, so the history is empty."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Four look-alikes and how much history each one holds (illustrative)",
+      "columns": [
+        {
+          "title": "Plain folder",
+          "note": "no .git",
+          "items": [
+            {
+              "text": "the current files and nothing else",
+              "step": 1
+            },
+            {
+              "text": "git status reports not a repository",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Local repository",
+          "note": ".git present",
+          "items": [
+            {
+              "text": "the files plus the full history",
+              "step": 2
+            },
+            {
+              "text": "commit, branch and return to any version",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Remote repository",
+          "note": "hosted on a platform",
+          "items": [
+            {
+              "text": "another copy of the same history",
+              "step": 3
+            },
+            {
+              "text": "kept in step by push and pull",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "ZIP archive",
+          "note": "downloaded",
+          "items": [
+            {
+              "text": "files only, no .git",
+              "step": 4
+            },
+            {
+              "text": "looks identical, history empty",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A colleague clicks Download ZIP on GitHub, unpacks it and runs git log in that folder. What do they see?",
+    "options": [
+      "not a git repository, since the archive has no .git",
+      "The complete history, because the code came from a repository",
+      "The latest commit, with older ones fetched over the network"
+    ],
+    "answer": 0,
+    "explain": "Expecting the complete history conflates where the files came from with what the folder contains: the ZIP packs only the current working files, .git is not among them, and there is no local history to read. Expecting the latest commit with older ones fetched over the network does not hold either, because git log is a purely local operation reading .git, so with .git missing there is nothing to read and no network path to fill the gap. Getting the history means running git clone, which brings .git along."
+  },
+  "further": [
+    {
+      "label": "git-scm · git-init reference",
+      "url": "https://git-scm.com/docs/git-init"
+    },
+    {
+      "label": "Pro Git · Getting a Git repository",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Getting-a-Git-Repository"
+    }
+  ]
+}

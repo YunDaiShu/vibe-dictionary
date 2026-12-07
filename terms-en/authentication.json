@@ -1,0 +1,127 @@
+{
+  "slug": "authentication",
+  "question": "How do I prove that someone is who they claim to be? I want to add sign-in to my site, where does it start?",
+  "definition": "Authentication establishes who sent a request and issues a credential they can present afterwards.",
+  "example": "The common mistake is a password column holding the raw string, so support can read it back to the user. Store a one-way hash instead: run bcrypt or argon2 at signup, run the same algorithm on the submitted password at login, and never keep the original. A correct password is not the end of it either, because the real product of authentication is the credential every later request can present: a session id, a signed token, or a single-use code. Three checks cover most of it: does the stored value start with $2b$ or $argon2id$, does the account lock after ten wrong passwords, and is the reset link single-use and dead within twenty minutes.",
+  "summary": "Authentication answers who you are: prove identity with a password, a code, or a trusted provider, then hand back a credential every later request can present. Passwords only ever live as slow hashes, and the failed-login path needs limits too.",
+  "prompts": {
+    "vague": "I need to add login. Someone told me never to store the password in the database, so what do I store? And what should the browser get once the login succeeds?",
+    "precise": "Goal: cover the three parts of authentication, verifying the credential, issuing something the client can present later, and limiting repeated attempts. Boundaries: password only, no third-party sign-in and no role model; do not add an auth service. Acceptance: state what the password column holds; explain what the browser receives and how the next request carries it; list two throttle or lockout measures against credential stuffing."
+  },
+  "points": [
+    {
+      "title": "The output is a credential, not a yes",
+      "body": "A matching password is a one-moment judgement, and every later request has to answer who is asking all over again. That is why the real product of authentication is a credential that can be presented repeatedly: a session id, a signed token, or a single-use code. It is also why a loggedIn = true flag in front-end state does nothing, since a refresh wipes it and the server never knew you were signed in. Treat the credential as an opaque string and keep profile data out of it."
+    },
+    {
+      "title": "Hashes, not plaintext and not reversible encryption",
+      "body": "The point of hashing is not that nobody can read the column, it is that a stolen dump cannot be turned back into passwords. bcrypt and argon2 are deliberately slow and salted, so the same password hashes differently for different users and a rainbow table stops working. MD5 and SHA-256 are far too fast, and a single GPU tries hundreds of millions a second. Reversible encryption is worse, because the leak includes the key. You can tell at a glance: values starting with $2b$ or $argon2id$ mean a slow hash was used."
+    },
+    {
+      "title": "The failure path needs limits as much as the success path",
+      "body": "Credential stuffing replays leaked pairs in bulk, and one hit is enough. Rate limits belong on the login endpoint, not only on signup and SMS codes: lock an account briefly after repeated failures, raise friction when one IP fails unusually often, and make reset links single-use with a short expiry. The other easy mistake is a specific error message, since telling the caller the account does not exist hands over a list of registered users for free. Both fixes are ordering and wording changes, no new service required."
+    }
+  ],
+  "flow": {
+    "title": "One login, from submitting a password to carrying a credential",
+    "steps": [
+      {
+        "label": "Submit the credential",
+        "caption": "Phone and password go to the login endpoint over HTTPS, never in the URL."
+      },
+      {
+        "label": "Compare the hash",
+        "caption": "The server loads that row and re-runs the algorithm before comparing."
+      },
+      {
+        "label": "Issue something to present",
+        "caption": "A session id or signed token is what the browser holds afterwards."
+      },
+      {
+        "label": "Every later request carries it",
+        "caption": "The server resolves it back to a user, so the password is never asked again."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "Login page and user table",
+      "url": "app.example.com/login",
+      "title2": "Sign in",
+      "field": {
+        "label": "Phone",
+        "value": "13800000000"
+      },
+      "head": [
+        "Phone",
+        "Password hash",
+        "Failed attempts"
+      ],
+      "rows": [
+        [
+          "13800000000",
+          "$2b$12$Kx9...",
+          "0"
+        ],
+        [
+          "13900000001",
+          "$2b$12$Qm2...",
+          "5 - locked 10 min"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "actions": [
+        {
+          "label": "Sign in",
+          "primary": true
+        },
+        {
+          "label": "Forgot password"
+        }
+      ],
+      "states": [
+        {
+          "hint": "Fill it in and press sign in; the request goes to /api/login"
+        },
+        {
+          "hint": "The server loads this row and re-runs the same algorithm"
+        },
+        {
+          "hint": "Five failures lock the row, so stuffing stops at this column"
+        },
+        {
+          "hint": "On success a sid is issued and later requests carry it"
+        }
+      ],
+      "hint": "Press sign in to see the states"
+    }
+  },
+  "quiz": {
+    "question": "How should a password be stored in the database?",
+    "options": [
+      "As a salted hash from bcrypt or argon2, recomputed at comparison time",
+      "As plaintext, because support needs to read it back to the user",
+      "As MD5, since it is fast and will not slow down login"
+    ],
+    "answer": 0,
+    "explain": "Reading it back for support costs everything at once: one stolen dump leaks every password, and because people reuse passwords elsewhere the incident leaves your site immediately, while a reset flow solves the support case anyway. MD5 fails precisely because it is fast, since a single GPU tries hundreds of millions per second and a leaked hash becomes plaintext the same day. A slow hash pushes one verification into the hundreds of milliseconds, so bulk guessing costs an attacker the same multiple."
+  },
+  "further": [
+    {
+      "label": "OWASP - Authentication Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html"
+    },
+    {
+      "label": "NIST SP 800-63B - Digital Identity Guidelines",
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html"
+    },
+    {
+      "label": "RFC 7519 - JSON Web Token",
+      "url": "https://www.rfc-editor.org/rfc/rfc7519"
+    }
+  ]
+}

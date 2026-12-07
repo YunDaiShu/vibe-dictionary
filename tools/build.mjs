@@ -249,6 +249,50 @@ const catName = (slug, locale) => (locale === 'en' ? CATEGORY_NAMES_EN[slug] : C
    模板改动自带样式时用它，而不是往 components.css 里塞页内特例，也不内联 <style>（那会让
    742×2 个词条页各背一份同样的字节）。追加在派生文件末尾 = 与源规则同一层叠顺序、同一份缓存条目，
    不新增请求；要改这里等于改 components.css 的末尾，改完 npm run build。 */
+/* 专属演示外壳：demo 的 CSS 是逐词提取的、内联进页面的，外壳跟着 term 包走（只在词条页用）。
+   放在 PAGE_CSS.term 而不是 components.css：`*` 选择器会被拆包逻辑判给 shell 包，
+   让全站每页都多背一段只有词条页用得到的 CSS。 */
+const VD_DEMO_SHELL = [
+  '/* ============ 专属演示（参考站逐词 demo 的移植外壳） ============',
+  '   data/demos/<词条>.css 里是提取出来的、只作用于该 demo 自身类名的规则；',
+  '   下面这一段是承载它的站点外壳，不计入逐词提取结果：',
+  '   ① 基底 reset——参考站的 `*{margin:0;padding:0;box-sizing:border-box}`，demo 的尺寸全按它算；',
+  '   ② 排版基线——demo 是照着参考站 body 的 font-size/line-height/letter-spacing/color 排的；',
+  '   ③ 圆角曲率拉回参考站值 superellipse(1)：本站全局 `*{corner-shape:squircle}`（=superellipse(2)）',
+  '      是站点自己的设计决定，而 demo 是被复刻的对象，圆弧形状得跟参考站一致；',
+  '   ④ prefers-reduced-motion 下停掉 demo 里的动画。 */',
+  '.vd-demo {',
+  '  margin: var(--sp-4) 0 0;',
+  '  padding: var(--sp-4);',
+  '  border: 1px solid var(--line);',
+  '  border-radius: var(--r-2);',
+  '  background: #fff;',
+  '  overflow-x: auto;',
+  '  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;',
+  '  font-size: 15px;',
+  '  line-height: 1.7;',
+  '  letter-spacing: .1px;',
+  '  color: #18181b;',
+  '  text-align: left;',
+  '}',
+  '.vd-demo *, .vd-demo *::before, .vd-demo *::after {',
+  '  margin: 0; padding: 0; box-sizing: border-box;',
+  '  corner-shape: superellipse(1);',
+  '}',
+  '/* 参考站只有一条表单控件基底：button{font-family:inherit}。不补这一条，demo 里的 <button>',
+  '   会落到 UA 的 Arial 上，整块字宽都不一样。 */',
+  '.vd-demo :is(button, input, select, textarea) { font-family: inherit; cursor: default; }',
+  '@media (prefers-reduced-motion: reduce) {',
+  '  .vd-demo *, .vd-demo *::before, .vd-demo *::after {',
+  '    animation-duration: .001ms !important;',
+  '    animation-iteration-count: 1 !important;',
+  '    transition-duration: .001ms !important;',
+  '  }',
+  '}',
+  '.vd-demo-section { margin-top: var(--sp-6); }',
+  '',
+].join('\n');
+
 const PAGE_CSS = {
   // shell（每页都加载的派生文件）已无页面级补丁：英文顶栏那条 1024–1100 的两行折行补丁曾经在这里，
   // 风格库/动效挪进一级分类栏后英文侧只剩 5 项，实测 1024 顶栏 60px 单行、导航 354px，
@@ -268,6 +312,7 @@ const PAGE_CSS = {
   ].join('\n'),
   term: [
     ':is(html[data-page="term"],html[data-page="en"]) .float-nav[aria-disabled="true"] { opacity: 0.38; pointer-events: none; }',
+    VD_DEMO_SHELL,
   ].join('\n'),
 };
 const CSS_DERIVED = {

@@ -1,0 +1,168 @@
+{
+  "slug": "gitignore",
+  "zh": "忽略文件",
+  "en": ".gitignore",
+  "tier": "b",
+  "category": "git",
+  "sub": "repo",
+  "aliases": [
+    "忽略规则",
+    "git 忽略",
+    "排除规则"
+  ],
+  "aliasNotes": {
+    "忽略规则": "说的是这份文件里的那些模式行本身",
+    "git 忽略": "口语里把动作和文件名说在一起",
+    "排除规则": "强调它的作用是挡在版本记录之外"
+  },
+  "canonical": "repository",
+  "updated": "2026-12-07",
+  "question": "密钥和依赖包这些本机文件，我不想让 Git 管，怎么排除掉呢？",
+  "definition": "忽略文件用一份规则清单，把本机专属和可再生成的文件挡在版本记录之外。",
+  "example": "node_modules/ 里躺着 41,203 个文件，.env 里放着一把 API key，两个都不该进版本记录。把这两行写进 .gitignore 之后 git status 确实干净了，可 .env 在三个月前被提交过一次——规则对它无效，还得 git rm --cached .env 把它从跟踪清单里摘出来，再补一份 .env.example 说明该填哪些键。",
+  "prerequisites": [
+    "git",
+    "env-var"
+  ],
+  "prompts": {
+    "vague": "仓库里老是冒出一堆依赖包和本机配置，提交的时候混进去就很烦，能让 Git 别管这些文件吗？",
+    "precise": "做什么：给仓库加一份忽略规则，把依赖目录、构建产物和本机密钥挡在版本记录之外。边界：只动 .gitignore 和必要的 git rm --cached，不改代码；已经被跟踪的文件要单独摘出跟踪，不能指望规则对它生效。验收：git status 里不再出现这些文件；git check-ignore -v 能报出命中哪一份文件的哪一行；已经推送过的密钥列入更换待办。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条规则从写进文件到真正生效",
+    "steps": [
+      {
+        "label": "写规则",
+        "caption": "一行一个模式，node_modules/ 与 .env 各起一行",
+        "target": "规则",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "查命中",
+        "caption": "git check-ignore -v 报出命中哪份文件的哪一行",
+        "target": "命中",
+        "highlight": [
+          "check"
+        ]
+      },
+      {
+        "label": "摘掉旧跟踪",
+        "caption": "已经提交过的文件不会自己消失，要 git rm --cached",
+        "target": "已跟踪",
+        "highlight": [
+          "untrack"
+        ]
+      },
+      {
+        "label": "验证干净",
+        "caption": "git status 里只剩真正要提交的那些改动",
+        "target": "验证",
+        "highlight": [
+          "status"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一条规则，落在两种文件上结果完全不同（示意）",
+      "panes": [
+        {
+          "title": "还没被跟踪",
+          "tone": "good",
+          "lines": [
+            "node_modules/ 不进清单",
+            "dist/*.map 不进清单",
+            "git status 里看不见"
+          ],
+          "note": "规则对它们生效"
+        },
+        {
+          "title": "已经被提交过",
+          "tone": "bad",
+          "lines": [
+            ".env 仍在清单里",
+            "改一下照样显示为改动",
+            "规则对它无效"
+          ],
+          "note": "要先 git rm --cached"
+        },
+        {
+          "title": "推上去之后",
+          "tone": "bad",
+          "lines": [
+            "历史里永久留着一份",
+            "删文件不等于删历史",
+            "唯一补救是换密钥"
+          ],
+          "note": "规则管不到已经发生的事"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "只对还没进版本记录的文件生效",
+      "body": "规则是一条筛选线，拦的是「即将进入清单」的文件；已经被提交过的文件站在线里面，规则管不到它。想让 .env 消失，得先 git rm --cached .env 把它从跟踪清单里摘出来，文件本身还留在磁盘上，只是 Git 不再看它。摘完提交一次，规则从此才对它生效。",
+      "demo": {
+        "kind": "code",
+        "text": "git rm --cached .env  →  git commit -m \"停止跟踪 .env\""
+      }
+    },
+    {
+      "title": "模式写的是路径，不是文件名",
+      "body": "node_modules/ 结尾那道斜杠表示只匹配目录；*.log 匹配任何层级里同后缀的文件；/build 开头的斜杠把它钉在仓库根目录，写成 build 则连 src/build 一起忽略。拿不准时用 git check-ignore -v 加路径问一句，它会把命中的文件和行号报出来，比反复猜快得多。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "node_modules/",
+          "*.log",
+          "/build",
+          "!keep.log"
+        ]
+      }
+    },
+    {
+      "title": "忽略挡不住已经泄露的密钥",
+      "body": "文件一旦被推送，那把密钥就进了别人的克隆和平台的缓存，再写进 .gitignore 只是让它以后不再出现。删掉文件、补上规则、甚至改写历史，都撤不回「已经被人看过」这件事。唯一有效的动作是立刻作废这把密钥、换一把新的，再清理仓库里的旧值。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "立刻换密钥",
+            "width": "20%",
+            "value": "有效"
+          },
+          {
+            "label": "只加 .gitignore",
+            "width": "100%",
+            "value": "仍然泄露"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "生产密钥在 .env 里，五个月前就提交并推送过。现在把 .env 写进 .gitignore，这件事就算处理完了吗？",
+    "options": [
+      ".env 已经推送过，历史里还留着，得先换密钥",
+      "算完了，写进 .gitignore 之后新提交就不会带上它",
+      "算完了，再在本地把 .env 删掉，仓库里就查不到了"
+    ],
+    "answer": 0,
+    "explain": "写进 .gitignore 只影响还没进清单的文件，五个月前那次提交仍在历史里，任何人克隆下来都能翻出那把值，平台的提交页也还挂着。选「算完了，写进 .gitignore 之后新提交就不会带上它」漏掉的正是历史这一段：新提交干净不等于旧提交干净。选「算完了，再在本地把 .env 删掉，仓库里就查不到了」只处理了工作区的副本，删文件本身也是一次新提交，旧提交里的内容原样还在。第一件该做的事是作废那把密钥，换一把新的。"
+  },
+  "further": [
+    {
+      "label": "git-scm · gitignore 文档",
+      "url": "https://git-scm.com/docs/gitignore"
+    },
+    {
+      "label": "Pro Git · 记录每次更新到仓库",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+    }
+  ],
+  "summary": "一份规则清单，把依赖目录、构建产物和本机密钥挡在版本记录之外；它只管还没进清单的文件，已经泄露的密钥只能换掉。"
+}

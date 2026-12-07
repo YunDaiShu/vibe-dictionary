@@ -1,0 +1,141 @@
+{
+  "slug": "swiss-index",
+  "question": "I want the portfolio archive to read like a minimal catalogue: monospaced number first, title and category in the middle, year flush right, split by 1px hairlines. How do I keep it from looking crooked?",
+  "definition": "A directory list built from monospaced index numbers, shared column tracks and 1px hairlines, made for vertical scanning.",
+  "example": "A studio archive puts an index number, title, category and right-aligned year on every row, keeps the same four column tracks across all rows, separates them with 1px hairlines, and reveals a preview when the arrow at the end of a row is clicked. It still scans at forty records; once every entry needs a large image, switch to a card grid.",
+  "summary": "Lay the archive out on four shared column tracks with monospaced numbers and 1px rules, so it stays scannable past ten entries.",
+  "prompts": {
+    "vague": "Our portfolio list feels messy. Can it become one of those very clean, one-row-per-item catalogue lists?",
+    "precise": "Goal: turn the archive page into a catalogue-style single-row list with number, title, category and year. Boundaries: the archive list only, detail pages and homepage cards untouched; the same four tracks on every row, year flush right and set in tabular figures; dividers are a uniform 1px with no zebra striping and no card shadows; on phones keep three columns, number, title, year. Acceptance: the track definitions, plus a check that all four columns line up on every row across 12 or more records and that no year digit drifts; at 375 wide confirm no horizontal scroll and that the secondary column is hidden."
+  },
+  "points": [
+    {
+      "title": "Tabular figures are what make the column align",
+      "body": "In proportional figures a 1 is much narrower than an 8, so a right-aligned year still looks ragged: only the outer edge lines up and the digits themselves do not. Setting font-variant-numeric: tabular-nums on that column gives every digit the same width, and the last digit falls into a straight line. The number column wants the same treatment, so 01 through 12 do not shift left and right as the characters change width."
+    },
+    {
+      "title": "Shared tracks are what make it scan",
+      "body": "A catalogue list works because the eye slides down a fixed path: one column of numbers, one of titles, one of years, never moving sideways. Defining the tracks once with Grid and reusing the same template on every row beats setting widths cell by cell. Because changing a track changes the reading path, the ratio is worth writing into the design spec instead of re-deciding per page."
+    },
+    {
+      "title": "Worth it only when there are many records to scan",
+      "body": "Past ten structured records a thin-row list is far faster than a card grid, fitting eight or nine rows on one screen. The reverse holds too: if every entry must show a large image or a long summary, cards win, because the list either crushes the image into a square or gets stretched to half a screen per row. The real test is whether a reader is hunting for one record or browsing the whole set."
+    }
+  ],
+  "flow": {
+    "title": "A one-row-per-entry catalogue, squared up in four moves (figures illustrative)",
+    "steps": [
+      {
+        "label": "Define four tracks",
+        "caption": "Number 3.5rem, title 1fr, category 7rem, year 4rem, shared across the site."
+      },
+      {
+        "label": "Switch to tabular figures",
+        "caption": "tabular-nums gives 01 and 12 the same width, so the years line up."
+      },
+      {
+        "label": "Let hairlines set the rhythm",
+        "caption": "A 1px rule between rows instead of zebra striping or card shadows."
+      },
+      {
+        "label": "Open a preview in place",
+        "caption": "The arrow expands one preview under the row, so images never inflate the list."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "What a catalogue index looks like: four tracks, monospaced numbers, years flush right",
+      "url": "studio.example.com/archive",
+      "title2": "Archive 2019 to 2026",
+      "field": {
+        "label": "Filter",
+        "value": "All / Branding"
+      },
+      "head": [
+        "No.",
+        "Title",
+        "Category",
+        "Year"
+      ],
+      "rows": [
+        [
+          "01",
+          "Northwind rebrand",
+          "Branding",
+          "2026"
+        ],
+        [
+          "02",
+          "Harbor booking system",
+          "Product",
+          "2025"
+        ],
+        [
+          "03",
+          "Field Notes annual report",
+          "Editorial",
+          "2025"
+        ],
+        [
+          "04",
+          "Lumen design system",
+          "System",
+          "2024"
+        ],
+        [
+          "05",
+          "Tide storefront rebuild",
+          "Commerce",
+          "2023"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "label": "Open preview",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "All four tracks line up on every row; start with the number"
+        },
+        {
+          "hint": "The title column takes the remaining width and wraps at most twice"
+        },
+        {
+          "hint": "The category column is fixed, so short tags do not widen the row"
+        },
+        {
+          "hint": "Years sit flush right in tabular figures, last digits in one line"
+        }
+      ],
+      "hint": "Click the arrow at the end of a row to expand a preview"
+    }
+  },
+  "quiz": {
+    "question": "A catalogue list right-aligns its year column with text-align: right and still looks uneven. Where is the problem?",
+    "options": [
+      "Switch the whole row to a monospaced face, other text included",
+      "The right alignment never took effect on that column",
+      "The digits are proportional, so the column needs tabular-nums"
+    ],
+    "answer": 2,
+    "explain": "Right alignment only guarantees the outer edge, and digits of different widths still stagger, while tabular-nums gives every digit the same advance so the last digit becomes a straight line. \"Switch the whole row to a monospaced face, other text included\" drags Chinese and titles into a monospaced face, widening the text and slowing reading, when tabular figures are all that was needed. \"The right alignment never took effect on that column\" looks in the wrong place, since alignment is already set and the fault is digit width rather than the edge."
+  },
+  "further": [
+    {
+      "label": "MDN · font-variant-numeric",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-variant-numeric"
+    },
+    {
+      "label": "A List Apart · Web typography for tables",
+      "url": "https://alistapart.com/article/web-typography-tables/"
+    }
+  ]
+}

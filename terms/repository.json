@@ -1,0 +1,194 @@
+{
+  "slug": "repository",
+  "zh": "代码仓库",
+  "en": "Repository",
+  "tier": "a",
+  "category": "git",
+  "sub": "repo",
+  "aliases": [
+    "repo",
+    "仓库",
+    "Git 仓库",
+    "本地仓库"
+  ],
+  "aliasNotes": {
+    "repo": "英文缩写，口语里最常说的就是它",
+    "仓库": "省掉了「代码」两个字",
+    "Git 仓库": "强调它归 Git 管，与别的版本工具区分",
+    "本地仓库": "相对远程仓库而言，指本机这一份"
+  },
+  "canonical": "git",
+  "updated": "2026-12-07",
+  "question": "AI 老说「检查当前 repo」，repo 跟我桌面上那个项目文件夹到底差在哪呢？",
+  "definition": "仓库是项目文件夹加上完整的版本历史，历史存在 .git 里。",
+  "example": "在一个项目目录里跑 git init，目录里会多出一个隐藏的 .git，从此每次提交的版本、作者和时间都存在里面，874 个文件的项目它的 .git 常常几十 MB。反过来，从 GitHub 点 Download ZIP 解压得到的是 1 个文件夹、0 个 .git，在里面跑 git log 会直接报 fatal: not a git repository (or any of the parent directories): .git。",
+  "prerequisites": [
+    "git"
+  ],
+  "prompts": {
+    "vague": "AI 一直在说 repo、仓库、项目目录，这几个是一回事吗？我在 GitHub 上看到的那个页面又是什么？",
+    "precise": "做什么：分清项目文件夹、本地仓库、远程仓库三种东西，并判断手上这个目录能不能跑 Git 命令。边界：只做判断和必要的 git init，不动已有代码；不要把下载来的压缩包当成仓库。验收：能指出 .git 在不在；git log 能跑通并说出最新一次提交是什么；说清本地这份与远程那份靠什么同步。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个目录，有没有 .git 是两回事",
+    "steps": [
+      {
+        "label": "先看有没有 .git",
+        "caption": "没有它就是一个普通文件夹，Git 命令一律报错",
+        "target": ".git",
+        "highlight": [
+          "dotgit"
+        ]
+      },
+      {
+        "label": "init 之后才成仓库",
+        "caption": "git init 建出 .git，从此能提交、能切分支",
+        "target": "init",
+        "highlight": [
+          "init"
+        ]
+      },
+      {
+        "label": "克隆下来自带历史",
+        "caption": "git clone 把文件和整个 .git 一起拿下来",
+        "target": "克隆",
+        "highlight": [
+          "clone"
+        ]
+      },
+      {
+        "label": "ZIP 只有文件",
+        "caption": "压缩包里没有 .git，历史一条都没有",
+        "target": "ZIP",
+        "highlight": [
+          "zip"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "四个长得很像的东西，各自有多少历史（示意）",
+      "columns": [
+        {
+          "title": "普通文件夹",
+          "note": "没有 .git",
+          "items": [
+            {
+              "text": "只有当前这些文件",
+              "step": 1
+            },
+            {
+              "text": "git status 会报 not a repository",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "本地仓库",
+          "note": "有 .git",
+          "items": [
+            {
+              "text": "文件加上完整历史",
+              "step": 2
+            },
+            {
+              "text": "能提交、切分支、回到任意版本",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "远程仓库",
+          "note": "托管在平台上",
+          "items": [
+            {
+              "text": "同一份历史的另一个副本",
+              "step": 3
+            },
+            {
+              "text": "靠 push 与 pull 同步",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "ZIP 压缩包",
+          "note": "下载来的",
+          "items": [
+            {
+              "text": "只有文件，没有 .git",
+              "step": 4
+            },
+            {
+              "text": "看着一样，历史是空的",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "仓库是工作区加上 .git",
+      "body": "打开项目看到的那堆文件叫工作区，是你直接改的部分；.git 目录里存着每一次提交的快照、分支指针和配置，两部分合起来才是仓库。所以删掉一个文件再提交，历史里照样能找到它——文件在不在，和它在不在历史里，是两件不同的事。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "工作区：能改的文件",
+          ".git：全部历史",
+          "两个合起来才是仓库"
+        ]
+      }
+    },
+    {
+      "title": "本地一份，远程一份",
+      "body": "克隆之后你手上就是一个完整的本地仓库，它自带全部历史，断网也能提交、切分支、翻旧版本。远程那份是同一份历史放在另一处的副本，靠 push 与 pull 交换提交，git remote -v 会列出这个仓库认识的所有远程。两边不一致是常态，不是故障。",
+      "demo": {
+        "kind": "code",
+        "text": "git remote -v  →  origin  git@github.com:me/site.git"
+      }
+    },
+    {
+      "title": "ZIP 和普通文件夹都不是仓库",
+      "body": "从平台下载的压缩包里只有当前这些文件，没有 .git，所以 git log、git checkout 这些命令一条都跑不了，报的是 not a git repository。想在它上面接着做版本管理，得 git init 重新开始，或者干脆 git clone 一份，克隆下来的历史才是完整的。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "git clone",
+            "width": "100%",
+            "value": "带全部历史"
+          },
+          {
+            "label": "Download ZIP",
+            "width": "10%",
+            "value": "只有文件"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同事从 GitHub 点了 Download ZIP，解压后在那个目录里跑 git log，会看到什么？",
+    "options": [
+      "报 not a git repository，压缩包里没有 .git",
+      "能查到完整历史，代码本来就是从仓库下的",
+      "能查到最近一次提交，更早的可以联网取"
+    ],
+    "answer": 0,
+    "explain": "选「能查到完整历史，代码本来就是从仓库下的」把「文件来自哪里」和「目录里有什么」混成了一件事：ZIP 只打包了当前工作区的文件，.git 不在里面，本地没有任何历史可查。选「能查到最近一次提交，更早的可以联网取」也不成立，git log 是纯本地操作，它读的就是 .git，缺了 .git 一条都读不到，不存在联网补上这回事。要历史就用 git clone，克隆会把 .git 一起拿下来。"
+  },
+  "further": [
+    {
+      "label": "git-scm · git-init 文档",
+      "url": "https://git-scm.com/docs/git-init"
+    },
+    {
+      "label": "Pro Git · 取得 Git 仓库",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Getting-a-Git-Repository"
+    }
+  ],
+  "summary": "仓库是工作区加上 .git 里的完整历史；本地一份、远程一份靠推送与拉取同步，下载回来的 ZIP 只有文件，不算仓库。"
+}

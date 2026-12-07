@@ -1,0 +1,164 @@
+{
+  "slug": "sticky-split",
+  "zh": "吸顶分栏滚动",
+  "en": "Sticky Split",
+  "tier": "b",
+  "category": "design",
+  "sub": "layout",
+  "aliases": [
+    "粘性分栏",
+    "固定侧栏滚动",
+    "左侧固定右侧滚动",
+    "Sticky Two-Column",
+    "Sticky Split Layout"
+  ],
+  "aliasNotes": {
+    "粘性分栏": "直译 sticky，强调它是定位机制而不是写死不动",
+    "固定侧栏滚动": "口语里最常说的叫法，重点在一侧固定一侧滚",
+    "左侧固定右侧滚动": "按最常见的左右分工描述",
+    "Sticky Two-Column": "英文里按双栏结构命名",
+    "Sticky Split Layout": "英文里按布局骨架命名"
+  },
+  "canonical": null,
+  "question": "想让左边的产品摘要和目录在滚动时稳稳钉在屏幕上，右边那几个功能章节一路往下滑着看，该怎么搭？",
+  "definition": "一侧用粘性定位钉住参考信息，另一侧连续下滚展开多段详情的双栏结构。",
+  "example": "SaaS 功能介绍页左侧写 position: sticky; top: 24px，钉住产品名、价格和购买按钮；右侧依次滚过功能演示、参数对比、客户评价、常见问题四段，每段进入视口时左侧目录高亮对应项。右栏读完，吸顶随之解除。",
+  "prerequisites": [
+    "sticky",
+    "split-screen-layout"
+  ],
+  "prompts": {
+    "vague": "产品页右边的功能说明太长了，左边那个价格和按钮能不能一直挂在屏幕上别跑掉？",
+    "precise": "目标：做成一侧吸顶、一侧长滚动的双栏详情页，左栏常驻价格与购买按钮。边界：只改这一页的正文区块，页头和页脚不动；左侧吸顶栏高度必须小于一屏，距离顶部 24px；不要用 JavaScript 监听滚动改 position，纯 CSS 实现；任何祖先元素都不许写 overflow: hidden 或 auto。验收：在 1440 和 1024 两个宽度下滚到底再滚回顶部，确认左栏始终完整可见、右栏四段依次经过、页面不出现横向滚动；375 宽下自动改为上下堆叠。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一侧钉住、一侧下滚：吸顶分栏的四个动作（数值为示意）",
+    "steps": [
+      {
+        "label": "定哪一侧吸顶",
+        "caption": "把读者反复要回看的信息（价格、按钮、目录）放在钉住的那侧",
+        "target": "分工",
+        "highlight": [
+          "side"
+        ]
+      },
+      {
+        "label": "设距顶偏移",
+        "caption": "top: 24px 让吸顶栏和页头之间留一条缝，不贴死",
+        "target": "偏移",
+        "highlight": [
+          "offset"
+        ]
+      },
+      {
+        "label": "右侧章节联动",
+        "caption": "哪一段进入视口，左侧目录就高亮哪一条",
+        "target": "联动",
+        "highlight": [
+          "sync"
+        ]
+      },
+      {
+        "label": "手机端降级",
+        "caption": "375 宽下改成上下堆叠，吸顶栏变成可折叠的摘要条",
+        "target": "降级",
+        "highlight": [
+          "mobile"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "同一个区块的两种状态：左栏不动，右栏一直在走",
+      "leftLabel": "左侧吸顶栏（滚动中不动）",
+      "rightLabel": "右侧内容（一路往下滚）",
+      "left": [
+        "产品名与价格",
+        "三个卖点",
+        "购买按钮"
+      ],
+      "right": [
+        "第 1 段 功能演示",
+        "第 2 段 参数对比",
+        "第 3 段 客户评价",
+        "第 4 段 常见问题"
+      ],
+      "notes": [
+        "吸顶栏钉在 top: 24px，右栏滚到第 1 段它还在原位",
+        "读者翻到第 2 段，价格与按钮依然在视野里",
+        "右栏到第 3 段，左侧目录同步高亮",
+        "右栏读完第 4 段，父区块结束，吸顶自动解除"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "钉住的应该是读者会反复回看的那一侧",
+      "body": "价格、购买按钮、章节目录这类信息，读者每翻到新一段都想确认一次，钉住它们才有价值。反过来把长图文钉住、把摘要滚走，读者一路看下来反而丢了全局。判断标准很朴素：滚到页面底部时，哪一块是希望读者仍然看得见的，就钉哪一块。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "价格",
+          "购买按钮",
+          "目录"
+        ]
+      }
+    },
+    {
+      "title": "吸顶栏高度必须小于一屏",
+      "body": "吸顶栏自身比视口还高时，底部那截永远滚不到，因为 sticky 只对「元素在父容器里还能移动」这句话负责，一旦元素比屏幕高，滚动时它的下半部分就停在屏幕外。稳妥做法是让吸顶栏内容保持精简，并给栅格项写 align-self: start，否则默认的 stretch 会把它拉成和右栏一样高，吸顶就整段失效。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "视口高度",
+            "width": "100%",
+            "value": "844px"
+          },
+          {
+            "label": "吸顶栏高度",
+            "width": "42%",
+            "value": "356px 以内"
+          }
+        ]
+      }
+    },
+    {
+      "title": "祖先写了 overflow: hidden，吸顶会静默失效",
+      "body": "sticky 找的是最近的滚动祖先。中途任何一层写了 overflow: hidden、auto 或 scroll，滚动就发生在那一层，吸顶数值对它不起作用，而页面看起来毫无异常，只是左栏跟着一起滚走了。排查时从吸顶元素一路往上，逐个删掉 overflow 声明试；确实需要裁切就把裁切和滚动拆到不同元素上。",
+      "demo": {
+        "kind": "code",
+        "text": ".detail__rail { position: sticky; top: 24px; align-self: start }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "左侧目录写了 position: sticky; top: 24px，实际滚动时它却完全不停、跟着页面一起滚走。最可能的原因是什么？",
+    "options": [
+      "sticky 必须配合 JavaScript 监听滚动才会生效",
+      "左边那一栏比右边内容还高，导致吸顶失效",
+      "某个祖先元素写了 overflow: hidden，把滚动的参照换掉了"
+    ],
+    "answer": 2,
+    "explain": "sticky 认的是最近的滚动祖先，中途有祖先写了 overflow: hidden 或 auto，滚动就落在那一层，吸顶数值对它没有意义，现象正是「看起来什么都没发生」。「sticky 必须配合 JavaScript 监听滚动才会生效」是常见误会，sticky 是纯 CSS 定位，脚本只在要做目录联动高亮时才需要；「左边那一栏比右边内容还高，导致吸顶失效」说反了方向，栏比视口高会表现为底部滚不到，而不是整段跟着走。"
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Sidebar",
+      "url": "https://every-layout.dev/layouts/sidebar/"
+    },
+    {
+      "label": "CSS-Tricks · Position sticky 实战",
+      "url": "https://css-tricks.com/position-sticky-2/"
+    }
+  ],
+  "updated": "2026-12-07",
+  "summary": "把读者反复回看的价格、按钮或目录粘在左侧，右侧长内容一路下滚，前提是吸顶栏比一屏矮、祖先没有 overflow: hidden。"
+}

@@ -1,0 +1,128 @@
+{
+  "slug": "commit",
+  "question": "I am worried the code will get messy and I will lose this version, can you save the changes I have now?",
+  "definition": "A commit records the changes you selected, plus a message, in the project's history.",
+  "example": "You fix a misaligned button on mobile and also adjust the home page heading on the way past. Squash both into one commit and the day you want to undo only the heading, the button fix has to come out too and go back in by hand. Split into two commits and undoing either is one command. Six months later someone asks why that padding is 15, and the commit whose message says the in-app browser collapses 16 into 15 is the answer. The message does not describe what changed, because the diff already shows that, it explains why.",
+  "summary": "A commit is a save point in history holding what changed, who changed it, when, and why. Decide which lines belong to this one before you save. It lives only on your machine until you push it.",
+  "prompts": {
+    "vague": "Commit these changes for me, the message can be whatever.",
+    "precise": "Goal: split the current changes into several commits, each doing one thing, with a message that explains why. Boundary: local commits only, no remotes and no branches; build output, logs and secret files stay out of this commit and the ignore list gets fixed first; incidental formatting goes into its own commit. Acceptance: reverting any single commit leaves the others intact; each message fits in one sentence; no secret appears anywhere in history."
+  },
+  "points": [
+    {
+      "title": "One commit holds one thing",
+      "body": "The test is blunt: can the message be one sentence. If it cannot, two things are in there and the commit should split. The benefit is invisible on a normal day and obvious on a bad one, because reverting, reviewing and tracing all become picking one entry instead of lifting a whole pot.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "one sentence",
+          "reverts alone",
+          "cites alone"
+        ]
+      }
+    },
+    {
+      "title": "The message explains why, not what",
+      "body": "A message like 'update styles' says nothing the diff does not already say. What rescues a future reader is the context that never made it into the code: why this way, what was tried and failed, who asked for it. Six months on, that one line is all they have and nobody remembers the meeting.",
+      "demo": {
+        "kind": "code",
+        "text": "good: cart: offer a substitute when stock runs out, so it fails before checkout\nthen: update styles"
+      }
+    },
+    {
+      "title": "A commit exists only on your machine",
+      "body": "Nobody else sees a commit until it is pushed. That boundary matters: unpushed commits can be edited, squashed and reordered freely, while a pushed commit may already be the base of someone else's work, so the fix becomes a new reverse commit instead of a rewrite.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "unpushed: rewrite",
+            "width": "15%",
+            "value": "edit freely"
+          },
+          {
+            "label": "pushed: undo",
+            "width": "85%",
+            "value": "add a reverse commit"
+          }
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "kind": "mini-browser",
+    "title": "How one change travels into history",
+    "steps": [
+      {
+        "label": "read the diff first",
+        "caption": "Reading what changed beats saving it in a hurry",
+        "target": "working tree"
+      },
+      {
+        "label": "pick this commit's part",
+        "caption": "Leave unrelated edits for the next commit, one thing at a time",
+        "target": "staging area"
+      },
+      {
+        "label": "say why it changed",
+        "caption": "Code shows what changed and cannot show why, that sentence needs a person",
+        "target": "commit message"
+      },
+      {
+        "label": "history gains an entry",
+        "caption": "Each entry is a full snapshot that reverts and cites on its own",
+        "target": "history"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "A change moving from working tree to history",
+      "stages": [
+        {
+          "label": "working tree",
+          "detail": "9 files touched"
+        },
+        {
+          "label": "staging area",
+          "detail": "3 selected"
+        },
+        {
+          "label": "commit",
+          "detail": "reason written"
+        },
+        {
+          "label": "history",
+          "detail": "one revertible entry"
+        }
+      ],
+      "panelTitle": "commit output",
+      "log": [
+        "git add --patch src/cart.js",
+        "git commit",
+        "[main 3c81aa] cart: offer a substitute when stock runs out",
+        "1 file changed, 12 insertions(+), 3 deletions(-)"
+      ],
+      "result": "History holds one entry that reverts and cites on its own"
+    }
+  },
+  "quiz": {
+    "question": "You finished two unrelated edits and are about to commit. Which way is cheapest in the long run?",
+    "options": [
+      "Commit both together and mention both in the message",
+      "Commit both together now and split them later if a problem shows up",
+      "Make two commits, each message covering one change"
+    ],
+    "answer": 2,
+    "explain": "Two commits let you revert either one without touching the other, which is the cheapest starting point. \"Commit both together and mention both in the message\" looks cheaper but reverting takes the whole commit, including the change you already verified; \"Commit both together now and split them later if a problem shows up\" pushes the work to the worst possible moment, when you are firefighting and now also rewriting history."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-commit",
+      "url": "https://git-scm.com/docs/git-commit"
+    },
+    {
+      "label": "Pro Git · Recording changes to the repository",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+    }
+  ]
+}

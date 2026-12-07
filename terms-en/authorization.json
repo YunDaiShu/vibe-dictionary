@@ -1,0 +1,84 @@
+{
+  "slug": "authorization",
+  "question": "Sign-in works, but admins still need to delete members while regular users only edit themselves. Where does that check go, front end or back end?",
+  "definition": "Authorization decides, after identity is known, whether this user may do this thing to this resource.",
+  "example": "An order endpoint at /api/orders/1042. User 7 has a valid token, but the order belongs to user 9. Write the rule into the query itself, id = ? AND owner_id = ?, and return 403 when it finds nothing. Loading the row by id first and comparing the owner in an if statement also works, but once you add a support console and a bulk export, every new branch is another chance to forget the check. Test it with two accounts requesting each other's resources: only a refusal counts as fixed. Also confirm three things separately: 401 appears only when no credential was sent, 403 only when a valid credential lacks the right, and the two are counted apart in logs.",
+  "summary": "Authorization answers what you may do: after identity is known, each request is checked against the action and the resource row. The check belongs on the server with the data, because hiding buttons is only interface comfort.",
+  "prompts": {
+    "vague": "I still need admins to be able to delete members while everyone else only edits their own profile. How do I add that layer, and does it go in the front end or the back end?",
+    "precise": "Goal: add authorization to a set of endpoints and separate role rules from ownership rules. Boundaries: server-side checks and status codes only; do not touch the login flow and do not add a policy engine. Acceptance: list the condition each endpoint needs; say when 401 and when 403 is correct; show two accounts requesting each other's resource with the refusal that came back."
+  },
+  "points": [
+    {
+      "title": "401 and 403 are different sentences",
+      "body": "401 means the server does not know who you are, 403 means it knows and you still may not. Mixing them is expensive in practice: a front end that redirects on 401 kicks a perfectly signed-in user out to the login page, and support receives a report that sessions keep expiring. Returning 401 for a permission failure is worse in the other direction, because real over-reach attempts get disguised as failed logins and vanish into a log full of the same error. When the resource must not be revealed, 404 is a reasonable answer instead, as long as one endpoint does not switch between 403 and 404."
+    },
+    {
+      "title": "Roles cover a kind of action, ownership covers this row",
+      "body": "An editor may edit articles holds regardless of which row is involved. An editor may edit only their own article depends on the row, so it has to be part of every query. A system that implements only the first half lets any signed-in user change one number and edit someone else's draft, which is the broken access control at the top of the OWASP list. Prefer the version where the rule lives in the query, since rows that do not match simply do not exist and there is no branch to forget. Hiding entries in the interface still helps people, but it is comfort, not a barrier."
+    },
+    {
+      "title": "Enforce on the server, hide in the browser",
+      "body": "Hidden buttons spare mistakes, yet the endpoint is visible in the network panel and a hand-edited request goes straight past the interface. So the deciding code lives on the server, and the client layer only saves people from clicking something that will fail. That split has a practical side effect: enforce first and forget to hide, and users meet a row of buttons that error out. Do both, but the server always ships first, because it is the only place that actually stops anything. Write the acceptance test as a raw request with a regular token being refused, not as an admin not seeing a button."
+    }
+  ],
+  "flow": {
+    "title": "One endpoint, two identities, two outcomes",
+    "steps": [
+      {
+        "label": "Resolve who is asking",
+        "caption": "The token verifies and yields user_id 7; this part is authentication."
+      },
+      {
+        "label": "Put ownership in the query",
+        "caption": "id = 1042 AND owner_id = 7 lets the database decide the question."
+      },
+      {
+        "label": "No row means no right",
+        "caption": "Answer 403 without saying whether that order exists at all."
+      },
+      {
+        "label": "Leave an audit line",
+        "caption": "Who asked, when, and for what; attempts to reach other rows become visible."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "User 7 requests the order of user 9",
+      "method": "PATCH",
+      "path": "/api/orders/1042",
+      "requestHeaders": [
+        "Authorization: Bearer eyJhbGciOi... (belongs to user 7)",
+        "Content-Type: application/json",
+        "(order 1042 has owner_id 9)"
+      ],
+      "status": "403 Forbidden",
+      "response": "{\n  \"error\": \"forbidden\",\n  \"reason\": \"order 1042 does not belong to this user\"\n}",
+      "note": "The token is valid, so it is not a 401. The row belongs to someone else, so it is a 403. Returning 404 to hide existence is also defensible, but do not let one endpoint answer both"
+    }
+  },
+  "quiz": {
+    "question": "User 7 is signed in and requests the order of user 9, and the row is found. What is the correct response?",
+    "options": [
+      "401, so the client sends them to the login page and they come back with access",
+      "403 plus an audit entry: identity is valid, the row is not theirs",
+      "200 with the order, since signed-in users need no further distinction"
+    ],
+    "answer": 1,
+    "explain": "A 401 starts an endless loop, because the session is completely fine and the problem is ownership, so signing in again a hundred times changes nothing while the client keeps bouncing to the login page. Returning the order drops the ownership check entirely, and anyone who guesses an order id reads another person's address and phone, which is the classic broken access control. A 403 says the server knows who you are and that this row is not yours, and the audit entry is what lets you reconstruct who was scanning ids afterwards."
+  },
+  "further": [
+    {
+      "label": "OWASP - Authorization Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+    },
+    {
+      "label": "OWASP Top 10 - A01 Broken Access Control",
+      "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    },
+    {
+      "label": "OWASP - Access Control Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Access_Control_Cheat_Sheet.html"
+    }
+  ]
+}

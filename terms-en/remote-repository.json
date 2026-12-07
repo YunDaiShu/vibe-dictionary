@@ -1,0 +1,97 @@
+{
+  "slug": "remote-repository",
+  "question": "My commits only exist on my own machine. How do other people get to see them?",
+  "definition": "A copy of the repository kept elsewhere that exchanges commits with the local one.",
+  "example": "Local main is two commits ahead while origin/main still sits at yesterday, and git status says Your branch is ahead of 'origin/main' by 2 commits. A push sends those two up; if a teammate pushed three first, the push is refused with ! [rejected] main -> main (fetch first), and the local two have to be placed on top of the remote three before they can go out.",
+  "summary": "The same history kept in a second place: commits stay local until a push sends them, a remote that is ahead makes the push wait, and pushing to a repository is not the same as deploying a site.",
+  "prompts": {
+    "vague": "I committed everything here, but my teammate says they cannot see it. How do I get the changes onto their side?",
+    "precise": "Goal: sync local commits to the shared remote repository so teammates can pick them up. Boundaries: only push plus the sync steps that are genuinely required, no branch-policy changes and no overwriting other people's commits; when a push is refused, read what the remote has first. Acceptance: git status agrees with origin; git log origin/main shows these commits; a teammate who pulls reproduces the same result."
+  },
+  "points": [
+    {
+      "title": "Commits are local, pushes cross machines",
+      "body": "git commit writes into the local .git directory and not one byte of the remote changes, so anyone who clones still sees the old history. The division of labour is plain: commit moves the local history, push sends the extra commits to the remote, and pull brings the remote's extra commits back. git status is the direct way to ask, since it reports ahead of 'origin/main' by 2 commits in plain words."
+    },
+    {
+      "title": "When the remote is ahead, integrate before sending",
+      "body": "If the remote holds commits the local copy does not have, the push is refused with fetch first, and that is protection rather than failure, because overwriting would erase those commits for everyone. The order that works is git pull --rebase, or fetch and merge yourself, so the local two land on top of the newest remote commit, and only then push. Adding --force turns the refusal into a success at the cost of other people's commits disappearing from the remote."
+    },
+    {
+      "title": "origin is a name, and a push is not a deploy",
+      "body": "origin is simply the default name a clone gives its remote; it can be renamed to upstream, and a second remote can sit alongside it, with git remote -v listing all of them. The other thing commonly blended into this: a push only means the code reached the hosting platform, and whether a site updates depends on a deployment pipeline, so a static site often publishes on push while many projects wait for a build afterwards."
+    }
+  ],
+  "flow": {
+    "title": "What happens locally and remotely during one sync (figures illustrative)",
+    "steps": [
+      {
+        "label": "Commit locally",
+        "caption": "The commit lands in the local .git and the remote cannot see it."
+      },
+      {
+        "label": "Push it up",
+        "caption": "push sends those commits and their content to the remote."
+      },
+      {
+        "label": "Catch up when refused",
+        "caption": "A remote holding three extra commits blocks a direct push."
+      },
+      {
+        "label": "Send it after integrating",
+        "caption": "Fetch first, then decide between merge and rebase."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From a local commit to a teammate pulling it (illustrative)",
+      "stages": [
+        {
+          "label": "Commit",
+          "detail": "2 commits"
+        },
+        {
+          "label": "fetch",
+          "detail": "3 fetched"
+        },
+        {
+          "label": "Integrate",
+          "detail": "rebase"
+        },
+        {
+          "label": "push",
+          "detail": "accepted"
+        }
+      ],
+      "panelTitle": "git output",
+      "log": [
+        "git status → ahead of 'origin/main' by 2 commits",
+        "git push → ! [rejected] main -> main (fetch first)",
+        "remote main holds three commits from a teammate",
+        "git pull --rebase: the local two land on the newest",
+        "git push → main -> main"
+      ],
+      "result": "It is up, and one git pull brings all five to a teammate"
+    }
+  },
+  "quiz": {
+    "question": "A push comes back with ! [rejected] main -> main (fetch first). What is the safest next step?",
+    "options": [
+      "Push with --force, since the local copy is the correct one",
+      "Delete the remote branch and recreate it to skip the refusal",
+      "Fetch first to see which commits the remote holds, then integrate"
+    ],
+    "answer": 2,
+    "explain": "Pushing with --force erases the commits a teammate already put on the remote, and everyone else loses that stretch of history the next time they sync, so the cost lands on them. Deleting the remote branch and recreating it is worse in scope: the whole branch comes down with every commit on it, and pull requests, CI records and protection rules all have to be rebuilt. A fetch only copies the remote's new commits into the local origin/main without touching the working tree, so there is still time to choose rebase or merge afterwards."
+  },
+  "further": [
+    {
+      "label": "git-scm · git-remote reference",
+      "url": "https://git-scm.com/docs/git-remote"
+    },
+    {
+      "label": "Pro Git · Working with remotes",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "slug": "reset-revert",
+  "zh": "重置与回退提交",
+  "en": "Reset & Revert",
+  "tier": "b",
+  "category": "git",
+  "sub": "history",
+  "aliases": [
+    "重置",
+    "回退提交",
+    "git reset"
+  ],
+  "aliasNotes": {
+    "重置": "reset 的中文叫法，说的是把分支指针挪回去这件事",
+    "回退提交": "revert 的常见中文说法，强调追加一条反向提交",
+    "git reset": "命令层面的叫法，只指前者，不含 revert"
+  },
+  "canonical": "revert-commit",
+  "updated": "2026-12-07",
+  "question": "提交推到共享分支了才发现有问题，想撤掉它又不影响别人，怎么弄呢？",
+  "definition": "重置挪动分支指针，回退不动历史、追加一条反向提交。",
+  "example": "main 上是 A → B → C，C 是误加的调试入口。C 还只在本地：git reset --soft HEAD~1 把分支退回 B，C 的改动原样留在暂存区；--mixed 退回工作区；--hard 连工作区一起清掉，退错了还能用 git reflog 找到 HEAD@{1} 再挪回去。C 已经推上去了：git revert C 生成一条新提交把改动抵掉，历史继续往前，别人的克隆不用重来。",
+  "prerequisites": [
+    "commit-granularity",
+    "git-branch"
+  ],
+  "prompts": {
+    "vague": "刚才那条提交加错了东西，我想把它撤掉，可是后面还有别的提交，删了会不会把后面的也弄没？",
+    "precise": "做什么：撤掉一条有问题的提交，同时保住它之后的所有改动。边界：先确认这条提交推没推、别人是否可能基于它工作；只撤指定的那一条，不动其他提交；共享分支上不许改写历史。验收：git log 里后续提交仍在；git show 能看到抵消或回退的结果；撤完跑一遍检查确认功能没受影响。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "先问一个问题，再决定走哪条路",
+    "steps": [
+      {
+        "label": "问一句推没推",
+        "caption": "只在本地，和已经在共享分支上，处理方式完全不同",
+        "target": "判断",
+        "highlight": [
+          "ask"
+        ]
+      },
+      {
+        "label": "本地就挪指针",
+        "caption": "reset 把分支指回你想停下的那条提交",
+        "target": "挪",
+        "highlight": [
+          "move"
+        ]
+      },
+      {
+        "label": "选保住多少改动",
+        "caption": "soft 进暂存区，mixed 留工作区，hard 一起丢",
+        "target": "模式",
+        "highlight": [
+          "mode"
+        ]
+      },
+      {
+        "label": "已推送就追加抵消",
+        "caption": "revert 生成反向提交，历史本身不动",
+        "target": "抵消",
+        "highlight": [
+          "offset"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "同一个 reset，三种模式留下的东西不一样（示意）",
+      "panes": [
+        {
+          "title": "--soft",
+          "status": "改动进暂存区",
+          "lines": [
+            "指针退回 B",
+            "C 的改动已选入清单",
+            "接着 commit 就能重做"
+          ]
+        },
+        {
+          "title": "--mixed（默认）",
+          "status": "改动留在工作区",
+          "lines": [
+            "指针退回 B",
+            "改动变回未选入状态",
+            "要重新 git add 一遍"
+          ]
+        },
+        {
+          "title": "--hard",
+          "status": "工作区一起清掉",
+          "lines": [
+            "指针退回 B",
+            "C 的改动从工作区消失",
+            "只能靠 reflog 找回"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "reset 挪的是指针，不是内容",
+      "body": "reset 的作用点是分支指针：把它从 C 挪回 B，C 就从这条分支的路径上离开了，但那些内容还躺在 .git 里没被删掉。三种模式的差别只在挪完之后怎么处理工作区和暂存区——soft 把 C 的改动留在暂存区，mixed 留在工作区，hard 两边一起清。选哪个取决于你接下来打算做什么，而不是哪个听起来更彻底。",
+      "demo": {
+        "kind": "code",
+        "text": "git reset --soft|--mixed|--hard HEAD~1"
+      }
+    },
+    {
+      "title": "已经推出去就别挪指针",
+      "body": "共享分支上 reset 之后必须强推才能推上去，而强推会让所有拉过这条分支的人下次同步直接分叉；他们没同步就继续提交时，被删掉的那条还会被推回来。分界只有一条：提交还在本地、没人见过，reset 随便用；已经推上去、可能有人基于它工作，改用 revert 追加一条抵消提交，历史继续往前，代价只是多出一行。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "revert",
+            "width": "20%",
+            "value": "别人无感"
+          },
+          {
+            "label": "reset 后强推",
+            "width": "100%",
+            "value": "全员重新同步"
+          }
+        ]
+      }
+    },
+    {
+      "title": "--hard 之后先别急着重克隆",
+      "body": "hard 清掉的东西并没有立刻消失，reflog 里还留着每次指针移动的记录。git reflog 里 HEAD@{1} 就是挪之前的位置，git reset --hard HEAD@{1} 直接退回去；刚 reset 完的那一刻，ORIG_HEAD 也指着同一个地方。重新克隆是最糟的补救方式：本地那些还没提交的改动会跟着一起没掉。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "git reflog",
+          "HEAD@{1}",
+          "ORIG_HEAD",
+          "别急着重克隆"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "那条问题提交已经在共享的 main 上，你本地又基于它改了两处，现在只想撤掉它、保住自己那两处改动。该用哪个？",
+    "options": [
+      "git reset --hard 退到它之前，再重新提交我那两处",
+      "git revert 那条提交，让后续改动留在原地",
+      "git push --force 把 main 退回它之前，远程一起消失"
+    ],
+    "answer": 1,
+    "explain": "选「git reset --hard 退到它之前，再重新提交我那两处」只把你这一份收拾干净了：这条提交别人也需要，从共享历史里摘掉之后，别人的克隆和分支还是旧的，下次同步得靠强推解决。选「git push --force 把 main 退回它之前，远程一起消失」更糟，远程历史被单方面改写，同事本地那些提交变成孤儿，推回来的时候被撤掉的东西又会出现。revert 只往历史末尾追加一条抵消提交，别人的工作不用重来，你那两处改动也不用重新敲一遍。"
+  },
+  "further": [
+    {
+      "label": "git-scm · git-reset 文档",
+      "url": "https://git-scm.com/docs/git-reset"
+    },
+    {
+      "label": "Pro Git · 重置揭密（reset 与 revert 并讲）",
+      "url": "https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified"
+    }
+  ],
+  "summary": "重置把分支指针往回挪，三种模式决定改动留在哪；已经共享的提交改用回退，追加一条反向提交，历史不动，别人也不用重来。"
+}

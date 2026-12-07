@@ -1,0 +1,112 @@
+{
+  "slug": "react-pattern",
+  "question": "Can the AI check the result after each step before deciding what to do next?",
+  "definition": "ReAct alternates a written reason with an action: call a tool, read the real result, decide again.",
+  "example": "A user says the login button does nothing. Without ReAct the agent changes three things in a row, the button style, the click handler and finally the whole form, each change looking more correct while the bug stays. With ReAct there is one line of work: read the button file and find that the click handler is already attached. That observation kills the missing-handler hypothesis, so the next action becomes inspecting the request the click sends, and the 401 puts the problem on the credential. Every step rested on a file's contents or a real response body, which is why step four can point at the 401 instead of guessing again.",
+  "summary": "ReAct alternates reasoning with acting: say what each step will verify, take one real observation, then rewrite the plan from it. It exists to stop blind consecutive edits, not to make the loop spin faster.",
+  "prompts": {
+    "vague": "The AI keeps changing five things and telling me it is fixed, and nothing is fixed when I look. Can it pause after each change, look at the result, and only then decide the next step?",
+    "precise": "Goal: structure a debugging task as reason, act, observe, decide, with an explicit stop condition. Boundaries: one real call per round, never reuse earlier text as an observation, and no new tools. Acceptance: show the call and the returned content for each round; name the observation that killed the original hypothesis; explain what happens after several rounds that add no new information."
+  },
+  "points": [
+    {
+      "title": "An observation has to be a real tool return",
+      "body": "Every round needs one actual call and one actual return before it counts. A model writing I checked and the API returned 401 with no call in the record is not observing, it is continuing a story from earlier context. The test is crude but reliable: look for that request in the round's call log and read what came back. If it is missing, treat the sentence as absent and make the call for real. Once that line is relaxed, every later step rests on a guess and the failure is untraceable."
+    },
+    {
+      "title": "Write the reason first, so failures have a location",
+      "body": "Stating why the next step inspects the network request, before doing it, is what makes a review possible: either the reason was wrong and the styling should have been checked, or the reason was right and the call itself hit the wrong endpoint. An agent that only acts leaves retry as its only recovery, because even it does not know why it chose that path. The written reason lets a human cut in early too, since a stated hypothesis about a missing handler is something you can reject before three files are rewritten."
+    },
+    {
+      "title": "When the result disagrees, change the hypothesis",
+      "body": "The observation step exists to break momentum: the handler is already attached, so that hypothesis is dead, and the next step is another lead rather than another edit to the button. The same action failing three times means the missing ingredient is information, not attempts, so the move is to narrow the question, add one log line, inspect a single request, or stop and ask. An agent that treats retry as a strategy looks busy while every round deepens the same wrong assumption."
+    }
+  ],
+  "flow": {
+    "title": "Debugging a dead button the ReAct way",
+    "steps": [
+      {
+        "label": "Write the reason for this step",
+        "caption": "The click handler may be missing, so look at that file first."
+      },
+      {
+        "label": "Make exactly one call",
+        "caption": "Read a file, run one command, send one request; one thing at a time."
+      },
+      {
+        "label": "Read what actually came back",
+        "caption": "The handler is attached, so the hypothesis dies and the lead changes."
+      },
+      {
+        "label": "Rewrite the next step from the result",
+        "caption": "Now a 401 appears, and the scope narrows from layout to credentials."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Four windows, one cell of progress per round",
+      "panes": [
+        {
+          "title": "Model",
+          "status": "Reasoning",
+          "lines": [
+            "Hypothesis: no click handler",
+            "Decide: read LoginButton.tsx",
+            "Wait for the result first"
+          ]
+        },
+        {
+          "title": "Tool",
+          "status": "One call",
+          "lines": [
+            "read LoginButton.tsx",
+            "42 lines returned",
+            "onClick is already wired"
+          ]
+        },
+        {
+          "title": "Real system",
+          "status": "Returns 401",
+          "lines": [
+            "POST /api/login gave 401",
+            "Body: unauthorized",
+            "No credential in headers"
+          ]
+        },
+        {
+          "title": "Decision",
+          "status": "New lead",
+          "lines": [
+            "Handler hypothesis rejected",
+            "Problem is the credential",
+            "Change only that next"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The AI reports that order 1042 is shipped, but the round contains no tool call at all. What went wrong?",
+    "options": [
+      "It treated earlier context or its own guess as an observation, so nothing was checked",
+      "The order really was fetched, only the call log failed to record it",
+      "Tool calls need no record, since a model stating a result completes the observation"
+    ],
+    "answer": 0,
+    "explain": "Blaming the log does not hold, because the round's tool list is empty: no call means no response, and no response means no observation, so this is not a recording gap but a step that never happened. Accepting a spoken result as an observation is exactly how this failure spreads, since earlier inferences then become unreviewable and everything after builds on a sentence nobody can check. A real observation has one call and one returned body behind it, and a step missing either one has not been taken."
+  },
+  "further": [
+    {
+      "label": "arXiv - ReAct: synergizing reasoning and acting",
+      "url": "https://arxiv.org/abs/2210.03629"
+    },
+    {
+      "label": "Anthropic - Building effective agents",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+      "label": "LangGraph - Agentic concepts",
+      "url": "https://langchain-ai.github.io/langgraph/concepts/agentic_concepts/"
+    }
+  ]
+}

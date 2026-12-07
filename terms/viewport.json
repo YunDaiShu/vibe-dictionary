@@ -1,0 +1,177 @@
+{
+  "slug": "viewport",
+  "zh": "视口",
+  "en": "Viewport",
+  "tier": "a",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "可视区",
+    "动态视口",
+    "100vh",
+    "100dvh",
+    "dvh",
+    "svh",
+    "lvh",
+    "Viewport Meta"
+  ],
+  "aliasNotes": {
+    "可视区": "口语里最常说的叫法，指眼睛现在能看到的那一块",
+    "动态视口": "特指会随地址栏收起和展开变高的那一版视口",
+    "100vh": "把视口高度当长度用的写法，手机上是静态值",
+    "100dvh": "动态视口单位，跟着当前可见高度实时变",
+    "dvh": "dynamic viewport height 的缩写",
+    "svh": "small viewport height，按地址栏展开时最矮的那一版算",
+    "lvh": "large viewport height，按地址栏收起时最高的那一版算",
+    "Viewport Meta": "HTML 里声明 viewport 缩放的 meta 标签"
+  },
+  "canonical": null,
+  "question": "手机打开满屏页面时，最底下那个按钮被浏览器地址栏挡住，往下滑一点才露出来，这是怎么回事？",
+  "definition": "浏览器当前用来显示网页的那块可见区域，手机地址栏收起和展开时它会跟着变。",
+  "example": "结算页写 height: 100vh，地址栏展开时可见高度只剩 748px，底部「提交订单」被压在地址栏后面；改成 100dvh 后高度跟着实时可见区域走，按钮在地址栏展开和收起两种状态下都露在屏幕里。",
+  "prerequisites": [
+    "responsive-web-design",
+    "breakpoints"
+  ],
+  "prompts": {
+    "vague": "我们那个结算页在手机上底部按钮老是被挡住，能不能让它一直露出来？",
+    "precise": "目标：让手机结算页的主按钮在地址栏展开和收起两种状态下都完整可见。边界：只改整页高度这一处，不把按钮改成 position: fixed，也不给 body 补固定 padding；高度用动态视口单位。验收：在 390x844 的手机模拟里，地址栏展开与收起各截一次图，确认按钮完整在可见区内，且页面没有多余的内滚动条。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一个满屏页面，地址栏展开与收起各量一次（数值为示意）",
+    "steps": [
+      {
+        "label": "按 100vh 写",
+        "caption": "布局高度取地址栏收起时的 844px，看着正好满屏",
+        "target": "单位",
+        "highlight": [
+          "unit"
+        ]
+      },
+      {
+        "label": "手机上验一次",
+        "caption": "地址栏展开，可见高度只剩 748px，底部少掉一块",
+        "target": "实测",
+        "highlight": [
+          "measure"
+        ]
+      },
+      {
+        "label": "换成 dvh",
+        "caption": "100dvh 跟着当前可见高度算，展开和收起都贴合",
+        "target": "改法",
+        "highlight": [
+          "dvh"
+        ]
+      },
+      {
+        "label": "两种状态都收",
+        "caption": "展开一次、收起一次，各截一张图才算验完",
+        "target": "验收",
+        "highlight": [
+          "again"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "100vh 与 100dvh 在地址栏两种状态下的实际高度",
+      "panes": [
+        {
+          "title": "100vh（地址栏展开）",
+          "tone": "bad",
+          "lines": [
+            "布局高度 844px",
+            "可见高度 748px",
+            "底部按钮被压住 96px"
+          ],
+          "note": "参照的是地址栏收起时的静态视口"
+        },
+        {
+          "title": "100dvh（地址栏展开）",
+          "tone": "good",
+          "lines": [
+            "布局高度 748px",
+            "可见高度 748px",
+            "底部按钮贴着底边"
+          ],
+          "note": "dvh 按当前可见高度实时算"
+        },
+        {
+          "title": "100dvh（地址栏收起）",
+          "tone": "good",
+          "lines": [
+            "布局高度 844px",
+            "可见高度 844px",
+            "首屏仍然满屏"
+          ],
+          "note": "同一个单位，两种状态都对"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "视口不是文档高度，也不是屏幕分辨率",
+      "body": "文档高度是整张网页有多长，会随着内容增加一直涨；屏幕分辨率是手机硬件报出来的 844x390，跟浏览器露出来多少没有关系。视口是这三样里唯一会随用户操作变的那一个：地址栏一收，它高一点；软键盘一弹，它能矮掉一半。判断一个满屏页面写对没写对，量的必须是它。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "视口会变",
+          "文档高度会长",
+          "分辨率不动"
+        ]
+      }
+    },
+    {
+      "title": "100vh 是静态值，100dvh 才跟地址栏联动",
+      "body": "vh 按「地址栏收起时」的最大可见高度算，写死之后地址栏展开也不改，多出来的那一截就把底部内容推到视野外。dvh 每次可见高度变化都重新算，代价是滚动时可能触发重排；想避开抖动可以用 svh（按最矮的那版算），或者把关键操作放在安全区以内，而不是指望某个单位一次解决所有情况。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "100vh 展开时",
+            "width": "100%",
+            "value": "超出 96px"
+          },
+          {
+            "label": "100dvh 展开时",
+            "width": "89%",
+            "value": "刚好贴合"
+          }
+        ]
+      }
+    },
+    {
+      "title": "验收要在地址栏两种状态下各看一次",
+      "body": "只在地址栏收起时截图，100vh 和 100dvh 长得一模一样，缺陷藏在另一种状态里。反过来也一样：只在展开时看，dvh 的收益看不出来。所以要滑一下再滑回来，各截一张，同时确认没有因为单位切换而多出内滚动条。软件键盘弹出算第三种状态，表单页值得一起量。",
+      "demo": {
+        "kind": "code",
+        "text": "height: 100vh;  /* 静态 */\nheight: 100dvh; /* 跟着可见区域 */"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "满屏结算页写 height: 100vh，手机地址栏展开时底部按钮被挡住。最该先改的是哪一处？",
+    "options": [
+      "把按钮改成 position: fixed 钉在屏幕底部",
+      "把 100vh 换成 100dvh，让高度跟着可见视口走",
+      "给 body 加 padding-bottom 留出地址栏那一截"
+    ],
+    "answer": 1,
+    "explain": "问题的根在高度参照的是地址栏收起时的静态视口，换成 100dvh 之后布局高度和可见区域一起变，底部自然回到屏幕里。「把按钮改成 position: fixed 钉在屏幕底部」看着能救按钮，可正文仍然按 100vh 排版，按钮会盖住最后那几百像素的内容；「给 body 加 padding-bottom 留出地址栏那一截」把地址栏当成固定值，地址栏一收起底部又空出一条，两种状态只能对上一种。"
+  },
+  "further": [
+    {
+      "label": "MDN · Viewport concepts",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Viewport_concepts"
+    },
+    {
+      "label": "MDN · Viewport meta tag",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag"
+    }
+  ],
+  "updated": "2026-12-07",
+  "summary": "视口是浏览器此刻露出来的那块可见区域，手机地址栏一动它就变；满屏高度写 100vh 会被挡住，100dvh 才跟着走。"
+}

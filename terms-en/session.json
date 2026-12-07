@@ -1,0 +1,96 @@
+{
+  "slug": "session",
+  "question": "I stay signed in after a page refresh. How does the server actually remember me?",
+  "definition": "A session is the server-side record that you are signed in; the browser holds only an identifier.",
+  "example": "On a successful login the server inserts a row: a random sid, user_id 42, expires_at two weeks out, and it deletes that user's previous rows. The response carries the sid in an HttpOnly cookie, so the browser attaches it automatically from then on. On refresh the server looks the sid up, finds the row and knows you; when the row is gone it asks you to sign in again. So staying signed in is not browser memory, it is one row still existing. Two checks are worth running: sign in on a second device and see whether the first is kicked out or both stay valid, and sign out and replay the old sid by hand, since a site that only clears the cookie still lets that request through.",
+  "summary": "A session is the server's record that you are signed in, looked up by an opaque id the browser carries. Expiry and revocation are two separate gates, and several instances must read the same store.",
+  "prompts": {
+    "vague": "I stay logged in after refreshing, but sometimes closing and reopening the browser logs me out. What is actually keeping me signed in, and where does it live?",
+    "precise": "Goal: explain where the session record lives, how its identifier travels, and when it stops working. Boundaries: server-side sessions on one site; no third-party sign-in and no switch to header tokens. Acceptance: name the fields stored per session; say what expiry and revocation each handle; give two checks that reproduce on the spot, one for a second device and one for replaying an old id after logout."
+  },
+  "points": [
+    {
+      "title": "The session id is not the session",
+      "body": "The string in the browser says nothing about who you are; it is a door number, and user 42 lives in the server's table. Stuffing profile data into the cookie is a different act, one that moves the content onto the client, where it rides along on every request and widens the leak surface. The line is easy to draw: anything the server can look up stays on the server, and the client keeps only an index it can present. It is also the practical difference from a token, where the state travels inside the credential itself."
+    },
+    {
+      "title": "Expiry and revocation solve different problems",
+      "body": "An expiry timestamp handles the device you forgot to sign out of, and deleting the row handles the account whose password just leaked and must be cut off now. With expiry only, a password change leaves the old session valid for another two weeks. With revocation only, the table fills with rows that never die, so a single dump becomes a permanent credential. You need both, and changing a password, changing a phone number or changing roles should each trigger a revocation. The check is direct: copy the sid, sign out, send one request with it, and see whether it still gets in."
+    },
+    {
+      "title": "Instances that cannot read the same store each trust their own",
+      "body": "Sessions kept in one process's memory are invisible to the second instance, so a user hopping between them is asked to sign in again, which shows up as a flaky session that is hard to reproduce. Either put sessions where every instance can read them, or verify a signed token on each request instead. The test is equally plain: send the same sid to both instances and see whether both resolve it to the same person. Which way you go is tied to how you scale, and no single config value papers over the difference."
+    }
+  ],
+  "flow": {
+    "title": "Why a refresh still knows who you are",
+    "steps": [
+      {
+        "label": "Login writes one row",
+        "caption": "sid, user_id and an expiry; one record equals one signed-in device."
+      },
+      {
+        "label": "The browser keeps only the id",
+        "caption": "It arrives in an HttpOnly cookie, so page scripts cannot read it."
+      },
+      {
+        "label": "The next request matches it",
+        "caption": "The server looks the sid up and resolves it to a user."
+      },
+      {
+        "label": "Expired or revoked means no match",
+        "caption": "The row is gone, the same sid is now worthless, and the page asks again."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "An identifier in the browser, the state on the server",
+      "panes": [
+        {
+          "title": "Browser",
+          "tone": "warn",
+          "lines": [
+            "Cookie: sid=9f3c...; HttpOnly",
+            "No idea who you are, locally",
+            "Another device means another sid"
+          ],
+          "note": "Lose the sid and you lose the sign-in"
+        },
+        {
+          "title": "sessions table",
+          "tone": "ok",
+          "lines": [
+            "9f3c... resolves to user_id 42",
+            "expires_at 2026-12-21 09:00",
+            "Logout deletes this row"
+          ],
+          "note": "Delete the row and the sid is dead"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What actually keeps a user signed in after a page refresh?",
+    "options": [
+      "The browser stores an encrypted password locally and replays it on every refresh",
+      "The page served a cached copy of the HTML, so it looks signed in",
+      "The server-side session row still exists, and the id the browser carries resolves to it"
+    ],
+    "answer": 2,
+    "explain": "Replaying a stored password keeps something replayable on the client for good, so any script that reads it owns the account, and it still does not let the server recognise other requests. A cached HTML copy only looks right: caching never attaches a credential, so the first data call that exists after login comes back 401 and the illusion ends. What survives a refresh is one record that has not expired or been revoked, and the sid is nothing more than the key that finds it."
+  },
+  "further": [
+    {
+      "label": "OWASP - Session Management Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+    },
+    {
+      "label": "MDN - HTTP sessions",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Session"
+    },
+    {
+      "label": "RFC 6265 - HTTP State Management Mechanism",
+      "url": "https://www.rfc-editor.org/rfc/rfc6265"
+    }
+  ]
+}

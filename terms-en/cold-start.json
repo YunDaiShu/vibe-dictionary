@@ -1,0 +1,109 @@
+{
+  "slug": "cold-start",
+  "question": "When nobody has used the site for a while, the first click takes three seconds. Is my code broken?",
+  "definition": "A cold start is the extra time a request pays when it lands on no warm instance and the platform has to bring the runtime up first.",
+  "example": "At 08:12 on 3 November the ops channel said the site was slow on first click. The metrics showed no requests in the previous twelve hours, and the 08:12:07 request took 3.4 seconds, of which 2.9 happened before the first line of code ran: pulling the image, starting the runtime, loading dependencies, opening a database connection. The next request in that same minute took 96 ms. November looks like this everywhere, quiet all night and cold at eight. The fix is not in the code: either the minimum instance count goes from 0 to 1, or the platform is told to reserve concurrency ahead of the morning.",
+  "summary": "The first request after a quiet stretch waits while the platform wakes an instance from nothing. The second one is fast, and that shape is the whole diagnosis.",
+  "prompts": {
+    "vague": "Nobody visits my site for a while, then the next click spins for three seconds. Did I break something?",
+    "precise": "Goal: find out where the extra time on the first request goes, then choose between warming and changing the architecture. Boundaries: measurement only in this round, no business logic touched; no cache added to hide the symptom; do not raise the function instance count to the maximum for one page. Acceptance: a three-part timing for a cold call and a warm call covering platform init, code execution and downstream calls; one measurement at 08:00 on three consecutive days; the conclusion in one sentence saying how much of those three seconds is removable and what it costs."
+  },
+  "points": [
+    {
+      "title": "The instance is cold, not the code",
+      "body": "Nothing in your code runs during those 2.9 seconds. The platform is starting the runtime, unpacking dependencies and your connection is being built. Optimise how fast it starts, not how fast it runs: shrink the dependency set, initialise outside the handler, and stop reading remote config at startup. Each of those three lands directly in the 2.9."
+    },
+    {
+      "title": "If every request is slow, it is not this",
+      "body": "A cold start has a fixed shape: slow first, fast second, slow again after a quiet stretch. Ten slow calls in a row point somewhere else, at a slow query, a connection pool that is too small, or retries against a timing-out dependency. Adding machines for that pattern raises the bill without giving back a millisecond."
+    },
+    {
+      "title": "There are three prices for removing it",
+      "body": "Raise the minimum instance count to one and pay around the clock for a permanently warm instance. Reserve concurrency and pay in proportion to the reservation, effective only in the hours you name. Buy neither, and make startup thin and move anything that does not belong in a function out of it. The third is cheapest and the easiest to skip, because the first two are one number in a console."
+    }
+  ],
+  "flow": {
+    "title": "Where the three seconds actually go",
+    "steps": [
+      {
+        "label": "Prove it is cold at all",
+        "caption": "Slow first, fast second is the shape. Anything else is another problem."
+      },
+      {
+        "label": "Split the timing in three",
+        "caption": "Platform init, your code, the downstream call. Each gets its own number."
+      },
+      {
+        "label": "See what the platform offers",
+        "caption": "Minimum instances and reserved concurrency are both monthly charges."
+      },
+      {
+        "label": "Then choose code or placement",
+        "caption": "Work that must always answer should not live where instances are allowed to sleep."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "First-call time for one endpoint, three arrangements",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "First call after 12 idle hours",
+          "value": "3.4 s",
+          "note": "2.9 of it before any code runs",
+          "style": {
+            "width": "100%"
+          }
+        },
+        {
+          "label": "The very next call",
+          "value": "96 ms",
+          "note": "instance warm, only code executing",
+          "style": {
+            "width": "3%"
+          }
+        },
+        {
+          "label": "With one minimum instance",
+          "value": "310 ms",
+          "note": "always warm, billed every month",
+          "style": {
+            "width": "9%"
+          }
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ],
+      "tips": [
+        "first check the shape",
+        "this part is the platform's work",
+        "money for time, so read the number",
+        "resident or on demand depends on request density"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "First request at the morning peak takes 3.4 seconds, the second 96 ms. What comes first?",
+    "options": [
+      "Find out how much of the 3.4 s is platform init",
+      "Refactor the slow queries in the business code",
+      "Add a cache layer so even the first call is covered"
+    ],
+    "answer": 0,
+    "explain": "Refactor the slow queries in the business code, is a guess until the timing is split: if 2.9 seconds belong to the platform starting up, rewriting queries touches the part that costs 0.1 and two weeks go nowhere. Add a cache layer so even the first call is covered, is weaker still at this request density, because a cache needs someone to fill it, the single cold request walks straight through an empty one, and you now maintain another moving part. Split the 3.4 seconds into three numbers, see who owns them, then decide whether to spend money or change code."
+  },
+  "further": [
+    {
+      "label": "AWS Lambda · Provisioned concurrency",
+      "url": "https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"
+    },
+    {
+      "label": "Azure Functions · Scaling and cold start",
+      "url": "https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale"
+    }
+  ]
+}

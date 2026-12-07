@@ -1,0 +1,146 @@
+{
+  "slug": "oauth",
+  "question": "I want a Sign in with WeChat button on my page. How does that path actually work end to end?",
+  "definition": "OAuth lets a third-party app obtain the access you grant, without ever receiving your password.",
+  "example": "Only one moment needs the user: the jump to the authorization server, the consent screen listing which data is requested, and a click. Everything after that happens between servers. Two things are commonly written wrong. Putting client_secret in front-end code publishes the proof that the app is the app. Putting the code or the access_token in the redirect URL leaks it into browser history, the Referer header and every log in between. The safe shape is a code that is exchanged once on the server, an access_token that never leaves the server, and a first-party session id for the browser. To check redirect handling, replay the authorization request with any other domain as the redirect target; a refusal is what proves the allowlist is enforced.",
+  "summary": "OAuth grants partial access to a third party without handing over the password: the user consents once and the app receives a time-limited access token. Proving who the user is belongs to an identity layer such as OpenID Connect.",
+  "prompts": {
+    "vague": "I want to add a Sign in with WeChat button. Do I just call an endpoint, get a token, and treat that as logged in? And where should the token live?",
+    "precise": "Goal: write out the five steps of an authorization-code flow and mark which step is front end and which must be back end. Boundaries: one provider, no account merging across providers, no mobile SDK. Acceptance: say where the code and the access token each appear and whether either may reach the browser; show how redirect_uri and state are verified; point out the step that separates having a token from knowing who the user is."
+  },
+  "points": [
+    {
+      "title": "You receive access, not an identity",
+      "body": "An access token proves that some user agreed to give this app a set of scopes. It does not assert a general identity, so the question of who that user is needs OpenID Connect and an id_token, or the provider's userinfo endpoint returning something like openid, mapped onto your own account. Treating a token as a completed login leaves an unanswerable question: whose token is this? It gets worse with account unlinking, provider changes and device switches, and that ambiguity is baked into the account model from day one."
+    },
+    {
+      "title": "Exchange the code on the server and pin the redirect URI",
+      "body": "The authorization code is a single-use password for the back end, and a front end that receives it also hands over the ability to trade it for a token. redirect_uri has to match the registered value exactly; one wildcard is enough to let an attacker receive the code on their own domain. state prevents a callback from being attributed to the wrong session, and PKCE prevents a captured code from being replayed, and both are a few dozen lines. None of them is optional, and none of them reports anything when it is missing."
+    },
+    {
+      "title": "Keep scopes minimal and long-lived credentials off the browser",
+      "body": "Whatever the scope list says is what the app can read. An app that only needs a nickname asking for the whole friend list is a request users cannot evaluate at the consent screen, and the exposure is only obvious afterwards. A refresh token especially must not live in the browser, because it is long-lived and mints new access tokens, so reading it once is close to permanent access. Keep it server-side, scope it per device, and delete it when the user revokes access, together with any cache you built from the granted data."
+    }
+  ],
+  "flow": {
+    "title": "An authorization-code flow, step by step",
+    "steps": [
+      {
+        "label": "Click, redirect, and ask",
+        "caption": "client_id, scope and redirect_uri go in the URL; no password does."
+      },
+      {
+        "label": "The user approves scopes",
+        "caption": "The consent screen lists the data being requested, and this step is for a human."
+      },
+      {
+        "label": "Callback with a single-use code",
+        "caption": "The code expires in minutes and is not access by itself."
+      },
+      {
+        "label": "The back end trades it for a token",
+        "caption": "client_secret is used here and the browser never sees this call."
+      },
+      {
+        "label": "Call the API with the token",
+        "caption": "Knowing who the user is takes one more call to an identity endpoint."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Who does what in the code flow",
+      "columns": [
+        {
+          "title": "Browser",
+          "note": "redirects and rendering only",
+          "items": [
+            {
+              "text": "Click Sign in with WeChat",
+              "step": 1
+            },
+            {
+              "text": "Approve on the provider page",
+              "step": 2
+            },
+            {
+              "text": "Come back carrying a code",
+              "step": 3
+            },
+            {
+              "text": "Receive your own session instead",
+              "step": 5
+            }
+          ]
+        },
+        {
+          "title": "Your back end",
+          "note": "the only place the secret appears",
+          "items": [
+            {
+              "text": "Create state and verify the callback",
+              "step": 3
+            },
+            {
+              "text": "Trade code plus client_secret for a token",
+              "step": 4
+            },
+            {
+              "text": "Call userinfo for openid",
+              "step": 5
+            },
+            {
+              "text": "Map openid onto a local account",
+              "step": 5
+            }
+          ]
+        },
+        {
+          "title": "Authorization server",
+          "note": "issues and validates credentials",
+          "items": [
+            {
+              "text": "Validate client_id and redirect_uri",
+              "step": 1
+            },
+            {
+              "text": "Show the requested scopes",
+              "step": 2
+            },
+            {
+              "text": "Issue a single-use code",
+              "step": 3
+            },
+            {
+              "text": "Validate the code, return a token",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After a successful authorization, the front end stores the access token in localStorage. What is the real concern?",
+    "options": [
+      "localStorage is small, so the token will soon be evicted by other data",
+      "The browser appends it to the Cookie header automatically, duplicating it",
+      "Any script injected into the page can read it and call the API during its lifetime"
+    ],
+    "answer": 2,
+    "explain": "Worrying about eviction points at the wrong risk: a token is a few hundred bytes, orders of magnitude below the quota, and if it ever were evicted the user simply signs in again. The Cookie header claim is not how storage works either, since localStorage and cookies are separate stores and nothing gets copied between them; a request carries the token only when code adds the header. The actual exposure is readability: one cross-site scripting hit copies the token, and for as long as it stays valid the attacker calls the API as the user."
+  },
+  "further": [
+    {
+      "label": "RFC 6749 - The OAuth 2.0 Authorization Framework",
+      "url": "https://www.rfc-editor.org/rfc/rfc6749"
+    },
+    {
+      "label": "RFC 9700 - OAuth 2.0 Security Best Current Practice",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700"
+    },
+    {
+      "label": "OpenID Connect Core 1.0",
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html"
+    }
+  ]
+}

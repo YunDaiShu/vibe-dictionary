@@ -1,0 +1,126 @@
+{
+  "slug": "staging",
+  "question": "It all passes on my laptop. Why does the candidate have to go through staging first?",
+  "definition": "Staging is an isolated pre-production environment built to look enough like production to catch what a laptop cannot.",
+  "example": "On 26 November the coupon work for 3.7.0 was green in unit tests. At three in the afternoon it went to staging, which has its own subdomain, its own database and the payment sandbox, and the team walked the whole path with 200 de-identified orders exported from support: claim a coupon, place the order, refund it. Order four returned a 500. The log showed the coupon service pointing at a Redis on localhost that only exists on a developer machine, a difference no local test can ever show. Fixed, re-walked, and production waited until the next morning.",
+  "summary": "The last room before production: same services, same config shape, de-identified data, no real users inside. It exists to catch the class of bug where the code is right and the environment is not.",
+  "prompts": {
+    "vague": "Everything passes on my machine. Do I really have to put it somewhere else before shipping?",
+    "precise": "Goal: get 3.7.0 into staging and walk the order and refund paths with de-identified data before production is touched. Boundaries: staging config and staging data only, no application code changes; no real customer records in the staging database; no edits to production domains or certificates on the side. Acceptance: the staging URL is reachable on its own and the footer reads 3.7.0; one order and one refund complete with their ids written down; every works-locally-breaks-in-staging difference found is listed and marked as config or as a code bug."
+  },
+  "points": [
+    {
+      "title": "It is a place, not an action",
+      "body": "Deploying is putting a build into an environment; staging is one of the environments a build can land in. The same 3.7.0 can be deployed to staging on Monday and to production on Tuesday: two deploys, one environment. Mixing the two words costs a status update, because someone writes that staging is done and the reader hears half a release while production has not moved at all."
+    },
+    {
+      "title": "Its whole value is how close it gets",
+      "body": "Config is generated from the same template as production, payments go through the sandbox but sign requests the same way, and the host is a subdomain rather than localhost:3000. Whatever stays different has to be written down. One host means queue backpressure and cache stampedes stay invisible, and scheduled jobs are usually switched off to save money, so anything that depends on them needs covering elsewhere."
+    },
+    {
+      "title": "Real customer data does not belong there",
+      "body": "Staging orders come from a real schema with names and phone numbers stripped, or they are invented. Dumping production into staging is the convenient move and the one that gets reported: staging hosts usually have looser access rules, a weaker backup policy and wider network exposure than production, so the same customer table is more exposed there than it is in production. In a retrospective that sentence is harder to explain than the outage itself."
+    }
+  ],
+  "flow": {
+    "title": "Four things staging has to get right",
+    "steps": [
+      {
+        "label": "Put a production-shaped room up",
+        "caption": "Its own services, its own config, its own data. Nothing reaches straight into production."
+      },
+      {
+        "label": "Load data that is safe to lose",
+        "caption": "Real schema, invented or stripped rows. Two hundred orders is enough to walk a flow."
+      },
+      {
+        "label": "Deploy the candidate",
+        "caption": "Version string on the page, so nobody confuses this box with production."
+      },
+      {
+        "label": "Walk the flow before letting go",
+        "caption": "Order, refund, payment callback. Anything that does not complete is not a pass."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One build, two places it can run",
+      "panes": [
+        {
+          "title": "Staging · 3.7.0",
+          "tone": "good",
+          "head": [
+            "Item",
+            "Value"
+          ],
+          "rows": [
+            [
+              "URL",
+              "staging.example.com"
+            ],
+            [
+              "Database",
+              "own copy · 200 stripped orders"
+            ],
+            [
+              "Payments",
+              "sandbox"
+            ],
+            [
+              "Who gets in",
+              "the team only"
+            ]
+          ],
+          "note": "differences surface here first"
+        },
+        {
+          "title": "Production · 3.6.9",
+          "tone": "bad",
+          "head": [
+            "Item",
+            "Value"
+          ],
+          "rows": [
+            [
+              "URL",
+              "example.com"
+            ],
+            [
+              "Database",
+              "real orders"
+            ],
+            [
+              "Payments",
+              "live provider"
+            ],
+            [
+              "Who gets in",
+              "everyone"
+            ]
+          ],
+          "note": "skip this step and here is where the bug first runs"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Staging passed end to end. Does that mean the build is safe to ship?",
+    "options": [
+      "No, it only shows the flow completes under this configuration",
+      "Yes, staging matches production, so passing here means passing there",
+      "Yes, staging holds the same data as production, which makes it convincing"
+    ],
+    "answer": 0,
+    "explain": "Yes, staging matches production, so passing here means passing there, mistakes close for identical: staging is usually one host with no real traffic, and scheduled jobs and provider callbacks are often switched off, which is exactly where production breaks. Yes, staging holds the same data as production, which makes it convincing, would mean the environment is already wrong, because customer records do not belong on a box with looser access rules and testing against them is itself an incident to report. The one question staging answers is whether this change completes under this configuration. Capacity, concurrency and real traffic behaviour it cannot answer."
+  },
+  "further": [
+    {
+      "label": "12factor · Dev/prod parity",
+      "url": "https://12factor.net/dev-prod-parity"
+    },
+    {
+      "label": "AWS · Deployment options whitepaper",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/welcome.html"
+    }
+  ]
+}

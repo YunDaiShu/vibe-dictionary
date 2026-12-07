@@ -1,0 +1,207 @@
+{
+  "slug": "oauth",
+  "zh": "OAuth 授权",
+  "en": "OAuth",
+  "tier": "b",
+  "category": "backend",
+  "sub": "auth",
+  "aliases": [
+    "OAuth 2.0",
+    "授权框架",
+    "三方授权"
+  ],
+  "aliasNotes": {
+    "OAuth 2.0": "现在通行的版本号，OAuth 1.0 已基本不再新用；说 OAuth 时默认指 2.0",
+    "授权框架": "官方口径：OAuth 只是一个「怎么把访问权授予别人」的框架，它不规定怎么登录",
+    "三方授权": "口语说法，强调授权方、被授权方与用户是三方关系",
+    "第三方登录": "不是别名：用微信或 Google 登录通常是 OAuth 换访问权，再走 OpenID Connect 或平台的用户信息接口确认身份，两步合一才叫登录",
+    "OpenID Connect": "不是别名：它是建在 OAuth 之上的身份层，补的正是「这个人是谁」（见 authentication）",
+    "单点登录": "不是别名：SSO 解决的是多个内部系统共用一次登录，OAuth 解决的是把权限授予第三方应用，方向不同"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "页面上要放个「用微信登录」的按钮，这条路到底是怎么走通的呢？",
+  "definition": "OAuth 让第三方应用不拿密码，就拿到你授权的那部分访问权。",
+  "example": "整条路只有一个瞬间需要用户参与：跳到授权服务器、看见「某应用请求获取你的头像与昵称」、点同意，之后全是服务端之间的事。最容易写错的两处：把 client_secret 写进前端代码，那等于把「我是这个应用」的证明公开；把 code 或 access_token 拼在地址栏回跳，它会进浏览器历史、进 Referer、进各级日志。稳妥的做法是 code 只在后端用一次，换来的 access_token 也只存在服务端，浏览器只拿到一个本站自己的会话标识。自查：把回跳地址改成任意别的域名重放一次授权请求，被授权服务器拒绝，才算 redirect_uri 校验住了。",
+  "prerequisites": [
+    "authentication",
+    "api"
+  ],
+  "prompts": {
+    "vague": "我想在登录页加个「用微信登录」。是不是调个接口拿到 token 就算登录成功了？token 存哪比较合适？",
+    "precise": "目标：把一次授权码流程的五个步骤写清，标出哪一步在前端、哪一步必须在后端。边界：只接一个平台，不做多平台合并账号，不讨论移动端 SDK。验收：说明 code 与 access_token 各自在哪里出现、能不能进浏览器；给出 redirect_uri 与 state 的校验方式；指出「拿到 token」与「知道用户是谁」差哪一步。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一次授权码流程：谁在哪一步做什么",
+    "steps": [
+      {
+        "label": "点按钮，跳去授权服务器",
+        "caption": "带上 client_id、scope 与 redirect_uri，地址栏里没有密码",
+        "target": "跳转",
+        "highlight": [
+          "redirect"
+        ]
+      },
+      {
+        "label": "用户确认交出哪些范围",
+        "caption": "同意页列出要读的资料，这一步是给人看的",
+        "target": "同意",
+        "highlight": [
+          "consent"
+        ]
+      },
+      {
+        "label": "回跳，带一次性 code",
+        "caption": "code 只能用一次、几分钟内有效，它还不是访问权",
+        "target": "回调",
+        "highlight": [
+          "callback"
+        ]
+      },
+      {
+        "label": "后端用 code 换 token",
+        "caption": "带上 client_secret，前端永远看不到这一步",
+        "target": "换票",
+        "highlight": [
+          "exchange"
+        ]
+      },
+      {
+        "label": "用 token 取资料",
+        "caption": "要知道「这个人是谁」，还得走身份接口拿 openid 之类标识",
+        "target": "调用",
+        "highlight": [
+          "call"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "授权码流程里的三方分工",
+      "columns": [
+        {
+          "title": "浏览器",
+          "note": "只负责跳转与展示",
+          "items": [
+            {
+              "text": "点「用微信登录」",
+              "step": 1
+            },
+            {
+              "text": "在微信页面上点同意",
+              "step": 2
+            },
+            {
+              "text": "带着 code 回跳到本站",
+              "step": 3
+            },
+            {
+              "text": "拿到的是本站自己的会话",
+              "step": 5
+            }
+          ]
+        },
+        {
+          "title": "你的后端",
+          "note": "secret 只在这里出现",
+          "items": [
+            {
+              "text": "生成 state 并核对回跳",
+              "step": 3
+            },
+            {
+              "text": "code + client_secret 换 access_token",
+              "step": 4
+            },
+            {
+              "text": "调 userinfo 取 openid",
+              "step": 5
+            },
+            {
+              "text": "openid 映射到本站账号",
+              "step": 5
+            }
+          ]
+        },
+        {
+          "title": "微信授权服务器",
+          "note": "发放与校验凭据",
+          "items": [
+            {
+              "text": "校验 client_id 与 redirect_uri",
+              "step": 1
+            },
+            {
+              "text": "展示授权范围",
+              "step": 2
+            },
+            {
+              "text": "发放一次性 code",
+              "step": 3
+            },
+            {
+              "text": "校验 code 后发 token",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "拿到的是访问权，不是「这个人是谁」",
+      "body": "access_token 证明的是「某个用户同意把这几项权限给这个应用」，它不承诺一个通用的身份。要知道是谁，得走 OpenID Connect 的 id_token，或者平台的用户信息接口拿到 openid、unionid 这类标识，再映射到本站账号。把「有 token」直接当成「登录成功」，会留下一个说不清的问题：这个 token 到底属于谁？换设备、换平台、账号被解绑时，答案就开始飘。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "access_token：能读什么",
+          "id_token 或 userinfo：是谁",
+          "openid 映射到本站账号"
+        ]
+      }
+    },
+    {
+      "title": "code 只能在后端换，回跳地址要写死",
+      "body": "授权码是给后端的一次性口令，前端拿到它等于把「换 token 的资格」也交了出去。redirect_uri 必须与注册时登记的一字不差，多一个通配符，就等于给了攻击者把 code 送到自己域名的机会。state 防的是回跳对不上号，PKCE 防的是 code 被截获后重放，两者加起来不过几十行代码。这三条都不是可选项，出问题时它们不会有任何提示，只会安静地漏。",
+      "demo": {
+        "kind": "code",
+        "text": "redirect_uri=https://app.example.com/oauth/callback  // 与登记值完全一致"
+      }
+    },
+    {
+      "title": "范围要最小，长期凭据不进浏览器",
+      "body": "scope 写了多少，应用就能读多少。一个只想读昵称的应用去要「全部好友列表」，用户点同意时也看不出问题，出事时才发现面太大。refresh_token 尤其不能落到浏览器：它有效期长、能反复换新 access_token，被读到几乎等于永久授权。放在服务端、按设备隔离、用户撤权时一并删掉，才算把这条线收住。顺带说一句，用户撤权之后你的缓存也得跟着失效，否则授权撤销了数据还在用。",
+      "demo": {
+        "kind": "quote",
+        "text": "scope 写了多少，应用就能读多少。"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "授权成功后，前端把 access_token 存进了 localStorage，最该担心的是什么？",
+    "options": [
+      "localStorage 容量有限，token 很快会被其他数据挤掉",
+      "浏览器会自动把它拼进每个请求的 Cookie 头，造成重复发送",
+      "任何注入页面的脚本都能读走它，并凭它在有效期内冒充调用接口"
+    ],
+    "answer": 2,
+    "explain": "「localStorage 容量有限，token 很快会被其他数据挤掉」把注意力引到了容量上：几百字节的字符串离上限差着几个数量级，就算真被挤掉，用户重登一次也就过去了，不是安全问题。「浏览器会自动把它拼进每个请求的 Cookie 头，造成重复发送」也不会发生：localStorage 与 Cookie 是两套存储，浏览器不会互相搬运，请求要带 token 必须由代码显式加头。真正的风险是脚本可读：一次 XSS 就足以把 token 复制走，在有效期内冒名调用，而它往往有效期很长。"
+  },
+  "further": [
+    {
+      "label": "RFC 6749 · OAuth 2.0 授权框架",
+      "url": "https://www.rfc-editor.org/rfc/rfc6749"
+    },
+    {
+      "label": "RFC 9700 · OAuth 2.0 安全最佳实践",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700"
+    },
+    {
+      "label": "OpenID Connect Core 1.0",
+      "url": "https://openid.net/specs/openid-connect-core-1_0.html"
+    }
+  ],
+  "summary": "OAuth 解决的是「把部分访问权授予第三方，而不交出密码」：用户点一次同意，应用拿到有时效的 access_token。它不负责证明用户是谁，登录那一步要靠 OpenID Connect 之类的身份层补上。"
+}

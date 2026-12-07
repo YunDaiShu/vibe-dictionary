@@ -1,0 +1,97 @@
+{
+  "slug": "bleed-type",
+  "question": "I want the brand wordmark in the hero and the footer to hit both edges, maybe even crop a sliver, without the page growing a horizontal scrollbar. How should it be written?",
+  "definition": "Oversized display type pushed to or slightly past its container edge, trading readability for poster-scale impact.",
+  "example": "A brand hero sets NORTHFIELD at clamp(4.5rem, 11vw, 13rem), pulls letter-spacing to -0.04em, and adds -0.6rem of margin on each side so the first and last letters brush the frame, with overflow: clip on the section. At 1440px wide that computes to 158px; at 375px it falls back to 72px with the letters still intact.",
+  "summary": "Push a short wordmark to the frame with clamp(), let the edges crop a little, and back it with overflow: clip. Reserve it for one to three display words.",
+  "prompts": {
+    "vague": "The brand name on our hero looks ordinary. Can it fill the screen edge to edge like a poster and feel more aggressive?",
+    "precise": "Goal: make the hero wordmark span the full width with the outer letters bleeding slightly and getting cropped. Boundaries: only this one-word display heading changes; body copy, buttons and footer stay as they are; size via clamp() with both a floor and a ceiling, letter-spacing no tighter than -0.05em; the section uses overflow: clip and the page must not gain a horizontal scrollbar. Acceptance: the computed size at 1440, 768 and 375 wide, plus a check at each width that no letter is cut through; at 375 confirm document.documentElement.scrollWidth equals clientWidth."
+  },
+  "points": [
+    {
+      "title": "One to three display words only",
+      "body": "A brand name, an event title, a footer signature: one or two words that should be remembered at a glance, where scale is the whole point. Push body copy to the frame and each line drops to a dozen characters, so the eye jumps at every wrap and three paragraphs is enough to tire a reader out. Buttons are worse, since a cropped letter makes the label unreadable. The technique assumes the content is short enough that losing some legibility buys something."
+    },
+    {
+      "title": "Give clamp() a floor and a ceiling",
+      "body": "clamp(4.5rem, 11vw, 13rem) reads as: 4.5rem keeps small screens legible, 11vw grows with the viewport, 13rem stops a line from owning the whole page on an ultrawide monitor. A bare font-size: 11vw has guardrails at neither end, shrinking to a smudge at 375 wide and filling the screen with a single glyph at 2560. Writing all three values once means the next redesign does not have to recompute anything."
+    },
+    {
+      "title": "Pair the bleed with overflow: clip, not hidden",
+      "body": "Once negative margins push glyphs past the frame, the overflow is real, and leaving it alone puts a horizontal scrollbar at the bottom of the page and lets phones drag sideways into blank space. Both clip and hidden cut it off, and the difference is the side effect: hidden creates a new scroll container, which kills any position: sticky inside it, while clip does not. Adding overflow-clip-margin buys a few extra pixels past the frame so the crop lands more calmly."
+    }
+  ],
+  "flow": {
+    "title": "From 4.5rem to a full line: four moves behind bleed type (figures illustrative)",
+    "steps": [
+      {
+        "label": "Set the size range",
+        "caption": "clamp() takes three values: a 4.5rem floor, 11vw growth, and a 13rem ceiling."
+      },
+      {
+        "label": "Tighten the tracking",
+        "caption": "-0.04em pulls the outer letters in half a step and leaves room for the bleed."
+      },
+      {
+        "label": "Pull with negative margins",
+        "caption": "-0.6rem on each side pushes the glyphs past the frame, as if the print drifted."
+      },
+      {
+        "label": "Clip the spill",
+        "caption": "overflow: clip on the section cuts only this block and adds no scrollbar."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "Three declarations stacked, and the one that survives on the page",
+      "rules": [
+        {
+          "selector": "h1 { font-size: clamp(4.5rem, 11vw, 13rem) }",
+          "prop": "size",
+          "value": "grows with the viewport, capped at 158px",
+          "winner": true
+        },
+        {
+          "selector": "h1 { letter-spacing: -0.04em }",
+          "prop": "tracking",
+          "value": "outer letters pull in 2.5px each",
+          "winner": true
+        },
+        {
+          "selector": ".hero { overflow: visible }",
+          "prop": "overflow",
+          "value": "the page gains a horizontal scrollbar",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "result": "capped at 13rem, bleed held by overflow: clip"
+    }
+  },
+  "quiz": {
+    "question": "The hero wordmark scaled with clamp() now reaches both edges, and the page has grown a horizontal scrollbar. What is the most direct fix?",
+    "options": [
+      "Lower the clamp() ceiling until the type stops overflowing",
+      "Put overflow-x: hidden on html to cover the scrollbar",
+      "Switch the section to overflow: clip so the bleed gets cut"
+    ],
+    "answer": 2,
+    "explain": "Bleeding type is supposed to let the outer letters cross the frame, so the overflow itself is what should be cut, and the container is where that belongs. \"Lower the clamp() ceiling until the type stops overflowing\" does remove the scrollbar, but the wordmark no longer touches the edges and the poster-scale tension is gone, which is the technique given up rather than repaired. \"Put overflow-x: hidden on html to cover the scrollbar\" only hides the bar; the extra width is still there for keyboard scrolling and screen readers, so it conceals the fault instead of fixing it."
+  },
+  "further": [
+    {
+      "label": "MDN · clamp()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/clamp"
+    },
+    {
+      "label": "MDN · letter-spacing",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/letter-spacing"
+    }
+  ]
+}

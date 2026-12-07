@@ -1,0 +1,99 @@
+{
+  "slug": "reset-revert",
+  "question": "A commit made it onto a shared branch before anyone noticed the problem. How do I undo it without disrupting everyone else?",
+  "definition": "Reset moves the branch pointer; revert leaves history alone and appends an offsetting commit.",
+  "example": "main reads A then B then C, where C is a debug entry added by mistake. While C is still local, git reset --soft HEAD~1 puts the branch back on B and leaves C's changes staged, --mixed leaves them in the working tree, and --hard clears both, with git reflog still holding the old HEAD@{1} if the choice turns out wrong. Once C has been pushed, git revert C appends a commit that cancels it, history keeps moving forward, and nobody else has to resync.",
+  "summary": "Reset moves the branch pointer back and its three modes decide where the changes land. A commit that is already shared calls for revert instead: one offsetting commit on the end, history untouched, nobody forced to resync.",
+  "prompts": {
+    "vague": "That last commit added the wrong thing. Can I remove it without losing everything committed after it?",
+    "precise": "Goal: undo one bad commit while keeping every change that came after it. Boundaries: establish first whether it was pushed and whether anyone may have built on it; touch only the commit named, not the others; no history rewriting on a shared branch. Acceptance: later commits still appear in git log; git show makes the offsetting or reverted result visible; checks pass afterwards."
+  },
+  "points": [
+    {
+      "title": "Reset moves a pointer, not content",
+      "body": "What reset acts on is the branch pointer: moving it from C back to B takes C off this branch's path, while the content itself still sits in .git unreachable rather than deleted. The three modes differ only in how the working tree and the staging area are treated afterwards, with soft keeping C's changes staged, mixed leaving them in the working tree, and hard clearing both. Which one to pick depends on what you intend to do next, not on which sounds most thorough."
+    },
+    {
+      "title": "Once it is pushed, stop moving the pointer",
+      "body": "A reset on a shared branch only reaches the remote through a force push, and that force push makes everyone who pulled the branch diverge on their next sync; anyone who commits before syncing pushes the removed commit straight back. The boundary is a single question: while the commit is local and unseen, reset freely, and once it is pushed and possibly built on, revert appends an offsetting commit instead, at the price of one extra line of history."
+    },
+    {
+      "title": "After a hard reset, do not re-clone",
+      "body": "What --hard cleared is not gone immediately, because the reflog keeps a record of every pointer move. git reflog shows HEAD@{1} as the position before the reset and git reset --hard HEAD@{1} goes back to it, and right after the reset ORIG_HEAD points at the same place. Re-cloning is the worst recovery available, since the work that was never committed disappears along with it."
+    }
+  ],
+  "flow": {
+    "title": "One question first, then the route picks itself",
+    "steps": [
+      {
+        "label": "Ask if it was pushed",
+        "caption": "Local-only and already-shared need completely different handling."
+      },
+      {
+        "label": "Move the pointer if local",
+        "caption": "reset puts the branch back on the commit you want to stop at."
+      },
+      {
+        "label": "Choose what survives",
+        "caption": "soft stages the changes, mixed keeps them, hard drops both."
+      },
+      {
+        "label": "Append an offset if shared",
+        "caption": "revert writes a reversing commit and leaves history intact."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "One reset, three modes, three different leftovers (illustrative)",
+      "panes": [
+        {
+          "title": "--soft",
+          "status": "changes staged",
+          "lines": [
+            "pointer back on B",
+            "C's changes are staged",
+            "one commit redos them"
+          ]
+        },
+        {
+          "title": "--mixed (default)",
+          "status": "changes kept in working tree",
+          "lines": [
+            "pointer back on B",
+            "changes return to unstaged",
+            "git add them again"
+          ]
+        },
+        {
+          "title": "--hard",
+          "status": "working tree cleared too",
+          "lines": [
+            "pointer back on B",
+            "C's changes leave the tree",
+            "only reflog gets them back"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The bad commit is already on shared main, and two local edits sit on top of it. You want the commit gone and those two edits kept. Which one?",
+    "options": [
+      "Hard reset to just before it, then commit those two edits again",
+      "Revert that commit, so the later edits stay where they are",
+      "Force push main back past it, so the remote loses it too"
+    ],
+    "answer": 1,
+    "explain": "A hard reset followed by re-committing the two edits only tidies your own copy: teammates need that commit as well, and pulling it out of shared history leaves their clones and branches on the old shape, so the next sync has to be forced. A force push that moves main back is worse, because the remote history is rewritten unilaterally, the commits teammates hold locally become orphans, and anything they push afterwards brings the removed work back. Revert appends a single offsetting commit, so nobody redoes their work and your two edits never have to be retyped."
+  },
+  "further": [
+    {
+      "label": "git-scm · git-reset reference",
+      "url": "https://git-scm.com/docs/git-reset"
+    },
+    {
+      "label": "Pro Git · Reset demystified, reset and revert together",
+      "url": "https://git-scm.com/book/en/v2/Git-Tools-Reset-Demystified"
+    }
+  ]
+}

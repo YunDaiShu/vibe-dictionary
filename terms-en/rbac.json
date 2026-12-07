@@ -1,0 +1,100 @@
+{
+  "slug": "rbac",
+  "question": "My team dashboard needs admins, editors and read-only viewers. How should I split the permissions so it does not turn into a mess?",
+  "definition": "RBAC bundles permissions into roles, assigns roles to people, and changes rights by changing a role.",
+  "example": "Fifty people need a dashboard where some publish, some delete members and most only read. Per-user checkboxes get out of hand quickly. Three tables fix it: permissions holds action names, roles maps roles to those actions, and user_roles joins people to roles. Moving someone to another team is one row in user_roles and the rights follow in a batch. What roles cannot answer also needs writing down: an editor may only edit their own drafts is about who owns the row, so every query still needs an owner_id condition. The real signal is the code: search for role names, and more than three hits means the decision lives in the wrong place.",
+  "summary": "RBAC organises rights as user to role to permission: moving someone is one row, and the rights follow. It covers which kind of action is allowed; whether this particular row is theirs needs a separate ownership check.",
+  "prompts": {
+    "vague": "My dashboard has three kinds of users: admin does everything, editor only publishes, viewer only reads. Should I just add a pile of boolean flags to each user? Will adding more roles later be painful?",
+    "precise": "Goal: model permissions as user, role and permission, and decide which function performs the check. Boundaries: roles and permission points only, no attribute policy engine, no changes to the login flow, and exactly one extension point for ownership. Acceptance: list the action names and the three tables; say how many places change when a new role appears; show one endpoint's check and whether it needs editing when role names change."
+  },
+  "points": [
+    {
+      "title": "Check a permission, not a role name",
+      "body": "One comparison against admin is fine; twenty of them are debt, because adding an operations role means editing twenty sites, and missing one produces inconsistent behaviour. Checking a permission point instead moves the role-to-permission mapping into a single table, so the decision sites stay untouched. A crude but effective test: count how often role names appear in the codebase, and anything past three needs collecting. There is a bonus on the client too, since the interface can ask the same question to decide which controls to show instead of keeping its own copy of the role list."
+    },
+    {
+      "title": "Roles describe actions, ownership describes rows",
+      "body": "An editor may edit articles holds no matter which row is involved. An editor may edit only their own does not, because it is about who owns that row. A dashboard with role checks only lets any editor change an id and edit someone else's draft. So each endpoint needs both gates: action permission from the role mapping, and ownership through owner_id or team_id in the query. The leak usually shows up in bulk operations and exports, since those rarely come from a detail page and are easy to add later without the same care."
+    },
+    {
+      "title": "Roles multiply, so stop creating them for combinations",
+      "body": "Three roles are enough at first, then comes an operations person who also reads finance and a reviewer limited to one channel, and the table fills with overlapping drawers nobody can summarise. Use this test: when a new need merely combines existing roles, do not create a role, grant the permission points to that person directly or grant them per project. Keep roles for stable jobs that fit in one sentence. Do this early, because once names like editor_v2_tmp appear, the migration costs twice as much."
+    }
+  ],
+  "flow": {
+    "title": "How one request gets decided by roles and permissions",
+    "steps": [
+      {
+        "label": "Resolve the caller",
+        "caption": "Authentication yields user_id; nothing about rights has happened yet."
+      },
+      {
+        "label": "Load their roles",
+        "caption": "user_roles is many-to-many, so one person can be editor and reviewer."
+      },
+      {
+        "label": "Expand roles into permissions",
+        "caption": "Action names such as doc:create, never role names."
+      },
+      {
+        "label": "Decide on the action name",
+        "caption": "Allow only when can(user, 'doc:delete') is true."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From request to decision",
+      "panelTitle": "Decision log",
+      "stages": [
+        {
+          "label": "Identity",
+          "detail": "user_id 42"
+        },
+        {
+          "label": "Roles",
+          "detail": "editor, reviewer"
+        },
+        {
+          "label": "Permissions",
+          "detail": "7 actions"
+        },
+        {
+          "label": "Decision",
+          "detail": "doc:delete denied"
+        }
+      ],
+      "log": [
+        "Request: DELETE /api/docs/88 from user 42",
+        "Roles found: editor and reviewer",
+        "Expanded permissions include doc:create and doc:update but not doc:delete",
+        "doc:delete is not granted, so the answer is 403; the role table was the only place consulted"
+      ],
+      "result": "Adding an operations role means editing one mapping, and no endpoint code changes"
+    }
+  },
+  "quiz": {
+    "question": "The codebase contains twenty separate checks against the admin role name. What should change first?",
+    "options": [
+      "Normalise the spelling to uppercase so case mismatches stop slipping through",
+      "Decide on permission points instead, keeping the role mapping in one place",
+      "Add a boolean column per role on the user row and read that instead"
+    ],
+    "answer": 1,
+    "explain": "Normalising spelling fixes a symptom while twenty sites still follow the role name, so one new role means editing twenty places again. A boolean column per role bakes roles into the schema, where every new role is a migration and combination jobs make the flags contradict each other, leaving a cleanup job that costs more than the current one. Deciding on permission points removes role knowledge from the call sites, so a new role touches one mapping and the endpoints stay as they are."
+  },
+  "further": [
+    {
+      "label": "NIST - Role Based Access Control",
+      "url": "https://csrc.nist.gov/projects/role-based-access-control"
+    },
+    {
+      "label": "OWASP - Access Control Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Access_Control_Cheat_Sheet.html"
+    },
+    {
+      "label": "OWASP - Authorization Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+    }
+  ]
+}

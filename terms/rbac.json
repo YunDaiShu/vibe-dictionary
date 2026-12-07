@@ -1,0 +1,167 @@
+{
+  "slug": "rbac",
+  "zh": "基于角色的权限控制",
+  "en": "RBAC",
+  "tier": "b",
+  "category": "backend",
+  "sub": "auth",
+  "aliases": [
+    "角色权限",
+    "Role-Based Access Control"
+  ],
+  "aliasNotes": {
+    "角色权限": "口语说法，正式名是「基于角色的权限控制」",
+    "Role-Based Access Control": "英文全称，论文与合规文档里常用；RFC 与 NIST 都有各自的正式定义",
+    "权限模型": "不是别名：权限模型是通用说法，讲的是判定放在哪、怎么判（见 permission-model）；RBAC 是其中一种具体的拆法",
+    "访问控制": "不是别名：这是这一整类问题的名字，RBAC、ABAC 都只是其中一种",
+    "RBAC": "英文缩写就是这一条。站内「权限模型」目前还把它挂在自己的别名上（见 permission-model），正式名归本条后那条别名应当摘掉，否则搜 RBAC 会出来两个入口",
+    "授权": "不是别名：授权是「能不能做这件事」的判定动作，RBAC 是组织这些判定的结构（见 authorization）"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "团队后台要分管理员、编辑和只读访客，这权限该怎么拆才不至于写乱呢？",
+  "definition": "RBAC 把权限打包成角色，再按人分配角色，改角色即批量改权限。",
+  "example": "50 人的团队后台，逐个勾选「谁能发文章、谁能删成员」会很快失控。改成三张表：permissions 里是动作清单（doc:create、doc:delete、member:remove），roles 里是角色到权限点的多对多，user_roles 里是人和角色的对应。成员调岗时只改一行 user_roles，权限批量跟着换。它管不到的部分也要写清楚：「编辑只能改自己的稿子」不属于角色，那条说的是数据属于谁，得在每次查询上补 owner_id 条件。真正的信号是代码里搜角色名——同一串角色名出现超过三处，就说明判定写错了地方。",
+  "prerequisites": [
+    "authentication",
+    "authorization"
+  ],
+  "prompts": {
+    "vague": "后台三种人：管理员什么都能干，编辑只能发文章，访客只能看。我是不是给每个人加一堆布尔字段就行？以后加角色会不会很麻烦？",
+    "precise": "目标：把权限拆成「用户 → 角色 → 权限点」三层，并定下判定写在哪个函数里。边界：只做角色与权限点，不引入属性策略引擎；不改动登录流程；资源归属只留一个扩展位。验收：列出动作清单与三张表的关系；说明新增一个角色要改几处代码；给出一个接口的判定写法，以及它在角色名变化后是否要改。"
+  },
+  "flow": {
+    "kind": "table",
+    "title": "一次请求怎么被角色和权限点判掉",
+    "steps": [
+      {
+        "label": "请求进来，先认出是谁",
+        "caption": "认证给出 user_id，这一步不涉及权限",
+        "target": "识别",
+        "highlight": [
+          "identify"
+        ]
+      },
+      {
+        "label": "查他有哪些角色",
+        "caption": "user_roles 一对多，一个人可以既是编辑又是审核",
+        "target": "角色",
+        "highlight": [
+          "roles"
+        ]
+      },
+      {
+        "label": "角色展开成权限点",
+        "caption": "doc:create、member:remove 这类动作名，不再出现角色名",
+        "target": "权限点",
+        "highlight": [
+          "perms"
+        ]
+      },
+      {
+        "label": "用动作名判定",
+        "caption": "can(user, 'doc:delete') 为真才放行，判的是权限点",
+        "target": "判定",
+        "highlight": [
+          "check"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "从请求到判定结果",
+      "panelTitle": "判定日志",
+      "stages": [
+        {
+          "label": "身份",
+          "detail": "user_id = 42"
+        },
+        {
+          "label": "角色",
+          "detail": "editor, reviewer"
+        },
+        {
+          "label": "权限点",
+          "detail": "7 个动作"
+        },
+        {
+          "label": "判定",
+          "detail": "doc:delete → 否"
+        }
+      ],
+      "log": [
+        "请求：DELETE /api/docs/88（用户 42）",
+        "查到角色：editor、reviewer",
+        "展开权限点：doc:create、doc:update、doc:review…（不含 doc:delete）",
+        "判定 doc:delete 未授予，回 403；这一条动作名在角色表里没出现过"
+      ],
+      "result": "加了「运营」角色只需改一处映射，接口里的判定代码一行不动"
+    }
+  },
+  "points": [
+    {
+      "title": "判权限点，别判角色名",
+      "body": "if (user.role === 'admin') 写一次没问题，写二十次就是债：将来加一个「运营」角色，二十处都得改成数组判断，漏一处就是功能不一致。改成 if (can(user, 'doc:delete'))，角色怎么变都收敛在一张映射表里，判定处不用动。判据很土但有效：在仓库里搜一遍角色名出现的次数，超过三处就该收。顺带一个副作用，改成权限点之后，前端要显示哪些按钮也能问同一句话，不用再抄一份角色清单。",
+      "demo": {
+        "kind": "code",
+        "text": "can(user, 'doc:delete')  // 角色到权限点的映射只在一处"
+      }
+    },
+    {
+      "title": "角色只说明哪类操作，归属还得单独判",
+      "body": "「编辑可以改文章」是角色给的，与服务端无关地成立；「编辑只能改自己写的」角色管不到，它说的是这一条数据属于谁。只做角色判定的后台，任何编辑改一个 id 就能改别人的稿子。所以每条接口要有两道关：动作许可（角色展开来的权限点）与数据归属（查询里带上 owner_id 或 team_id），两道都过才放行。这条边界最容易漏在「批量操作」和「导出」上，因为它们通常不是从详情页点进来的。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "角色：能做哪类操作",
+          "归属：这条数据是不是他的",
+          "两道都过才放行"
+        ]
+      }
+    },
+    {
+      "title": "角色会越加越多，组合岗位别再造角色",
+      "body": "一开始三个角色够用，接着出现「能发文章又能看财报的运营」「只管某个频道的审核员」，角色变成几十个互相重叠的抽屉，谁也说不清谁有什么。判断标准：当新需求只是「把已有几个角色拼起来」，就别新建角色，直接给这个人授权限点，或者按项目授权。角色只留给真正稳定、一句话能说清的岗位。这一步要早做，等到角色表里出现「editor_v2_tmp」这种名字时，改造成本已经翻倍。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "三个固定岗位",
+            "width": "25%",
+            "value": "一句话说得清"
+          },
+          {
+            "label": "按组合造角色",
+            "width": "100%",
+            "value": "很快失控"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "后台代码里散落着二十处 if (user.role === 'admin')，最该先改的是什么？",
+    "options": [
+      "把 admin 统一改成大写，避免大小写不一致导致的漏判",
+      "改成按权限点判定，角色到权限点的映射只保留一处",
+      "给每个角色在用户表上建一个布尔字段，判定时读字段"
+    ],
+    "answer": 1,
+    "explain": "「把 admin 统一改成大写，避免大小写不一致导致的漏判」只处理了拼写，二十处判断照旧跟着角色名走，加一个新角色还是要改二十处。「给每个角色在用户表上建一个布尔字段，判定时读字段」把角色硬编码进了表结构：每加一个角色就是一次加列与迁移，组合岗位还会让一堆布尔位互相冲突，改回去的成本比现在更高。按权限点判定的价值在于判断处不再知道角色的存在，新增角色只改一处映射。"
+  },
+  "further": [
+    {
+      "label": "NIST · 基于角色的访问控制项目",
+      "url": "https://csrc.nist.gov/projects/role-based-access-control"
+    },
+    {
+      "label": "OWASP · 访问控制速查表",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Access_Control_Cheat_Sheet.html"
+    },
+    {
+      "label": "OWASP · 授权速查表",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html"
+    }
+  ],
+  "summary": "RBAC 用「用户 → 角色 → 权限点」三层组织权限：调岗改一行角色，权限批量跟着换。它只回答某类操作能不能做，具体到这条数据属不属于他，还得另加一道归属校验。"
+}

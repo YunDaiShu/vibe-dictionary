@@ -1,0 +1,126 @@
+{
+  "slug": "shadcn-ui",
+  "question": "Is there a set of good-looking components I can copy into my project and change?",
+  "definition": "A set of component source files you copy into your project and then own outright.",
+  "example": "You add the button set and the next day the product owner wants a red outline. With a packaged component library you hunt through theme variables and exposed hooks, and when nothing fits you write an override rule. With shadcn/ui the project already contains a button file, so the red outline is one class change in that file. The same day upstream fixes the button focus ring and your project never hears about it, so you go read the changelog and move the lines over by hand. Convenience and cost are two sides of one thing: every minute saved on customization is partly repaid at upgrade time.",
+  "summary": "It is not a dependency that starts working once installed; it copies component source into your project. The copied code is yours to change freely, and the price is that upstream fixes no longer arrive on their own.",
+  "prompts": {
+    "vague": "Add a good-looking component library to my project, buttons, dialogs and forms, as fast as possible.",
+    "precise": "Goal: replace the buttons, dropdown and date picker in the existing order-filter panel with shadcn/ui equivalents, keeping the current color palette. Boundary: replace only those three components, leave layout and request logic alone; do not introduce a second theming layer, put colors on the project's own style variables; before adding any component, check which dependencies it pulls in. Acceptance: all three component sources live in the components directory and are directly editable; the keyboard can open and close them and focus returns to the trigger; deleting any one component file does not break the build of other pages."
+  },
+  "points": [
+    {
+      "title": "It is source code, not a dependency",
+      "body": "The button you added is an ordinary file in the project: one class name changes it to a red outline, and deleting the whole file leaves nothing half-installed behind. A packaged library only lets you change what its author thought to expose. The cost is just as direct, because the file lives in the project and so do its bugs.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "editable",
+          "deletable",
+          "bugs are yours"
+        ]
+      }
+    },
+    {
+      "title": "Customization time is partly repaid at upgrade time",
+      "body": "When upstream fixes a focus-ring defect, a project on the published package updates in one command. A project that copied the source reads the changelog and moves the patch into its own file. One customization really does save half an hour, but every upgrade turns from a command into a manual diff. That only becomes a real cost on a project you maintain for months.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "published package upgrade",
+            "width": "6%",
+            "value": "one command"
+          },
+          {
+            "label": "copied source upgrade",
+            "width": "100%",
+            "value": "one manual diff"
+          }
+        ]
+      }
+    },
+    {
+      "title": "It sits on headless primitives",
+      "body": "Escape to dismiss, focus return to the trigger, the role a screen reader announces: none of that is written here. It delegates behaviour to headless primitives and only wraps a default style layer around them. A component that looks plain but behaves correctly is the division of labour working as designed.",
+      "demo": {
+        "kind": "code",
+        "text": "npx shadcn@latest add button\n-> components/ui/button.tsx (depends on a headless primitive)"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "tree-diff",
+    "title": "From a docs example to one file in your project",
+    "steps": [
+      {
+        "label": "pick a component",
+        "caption": "The docs button is a usage example, not a hosted service you consume",
+        "target": "component list"
+      },
+      {
+        "label": "run one add command",
+        "caption": "It downloads that component's source and installs the headless primitive it needs",
+        "target": "terminal"
+      },
+      {
+        "label": "source lands in the project",
+        "caption": "From now on it is an ordinary file, no different from the rest",
+        "target": "components/ui"
+      },
+      {
+        "label": "edit it directly",
+        "caption": "Colors, spacing and copy change in this file, not around someone else's theme",
+        "target": "styles"
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "Who maintains this code",
+      "leftLabel": "installed as a dependency",
+      "rightLabel": "copied into the project",
+      "left": [
+        "upgrades follow the package manager",
+        "styling only through overrides",
+        "upstream fixes arrive by themselves"
+      ],
+      "right": [
+        "upgrades need a manual diff",
+        "styles edited in the source",
+        "upstream fixes you must notice"
+      ],
+      "notes": [
+        "this step only picks, ownership is still undecided",
+        "installing the primitive is the last automatic wiring",
+        "from here the project owns this code",
+        "the more you edited it, the more it will not update itself"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Your project holds a copied button component and upstream just fixed its focus style. Which approach matches how this actually works?",
+    "options": [
+      "Read what changed upstream and move those lines into the project's button file",
+      "Run a package manager update and the fix arrives with the new version number",
+      "Do nothing, the next build will apply the upstream fix to that file automatically"
+    ],
+    "answer": 0,
+    "explain": "There is no upgrade channel between copied source and upstream, so reading the change and moving it is the only reliable route. \"Run a package manager update and the fix arrives with the new version number\" fails because the file left the dependency tree and the package manager does not know it exists; \"Do nothing, the next build will apply the upstream fix to that file automatically\" fails because a build reads that one local file and never fetches upstream."
+  },
+  "further": [
+    {
+      "label": "shadcn/ui docs · installation and adding components",
+      "url": "https://ui.shadcn.com/docs/installation"
+    },
+    {
+      "label": "shadcn/ui docs · Button component",
+      "url": "https://ui.shadcn.com/docs/components/button"
+    }
+  ]
+}

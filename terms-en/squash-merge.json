@@ -1,0 +1,128 @@
+{
+  "slug": "squash-merge",
+  "question": "Iterating with the assistant left seven trial commits on a branch. Can the merge collapse them into one?",
+  "definition": "All commits from a source branch collapsed into one new commit on the target branch.",
+  "example": "feat/search collected four commits while fixing typos, passing lint and adding tests, and choosing Squash and merge on the pull request leaves main with a single new commit, Add article search (#42), touching three files at +128/-12, while those four trial commits never enter main's history. One git show answers what the feature changed, and one revert undoes the whole thing, so the branch itself is worth deleting once the merge lands.",
+  "summary": "Scattered trial commits from a branch become one net commit on the target: the code is identical, the history holds a single line, and the old branch gets deleted afterwards rather than reused.",
+  "prompts": {
+    "vague": "This feature branch has seven messy commits on it. Can the merge leave just one clean commit behind?",
+    "precise": "Goal: merge a feature branch into main and leave one commit that describes the feature. Boundaries: only this one pull request's merge style, no changes to anyone else's branch, and the branch's individual commits are not preserved, so the source branch gets deleted. Acceptance: main's git log holds exactly one commit for this feature; git show matches the net change the pull request described; the whole feature can be rolled back with a single revert."
+  },
+  "points": [
+    {
+      "title": "The process is dropped, the net change is not",
+      "body": "Squashing happens at the moment of writing into the target branch, when Git works out the net difference between the merge base and the source branch and lands that difference as one new commit. What disappears is the trail of typo fixes, lint passes and test additions, and the code ends up exactly where it would have without squashing. Checking is straightforward: git show on the new commit should match the change the pull request described."
+    },
+    {
+      "title": "Where it parts ways with a plain merge and with rebase",
+      "body": "A plain merge carries every commit from the source branch into main and leaves a node where the two histories join; rebase replays each commit onto the new base and keeps the count; squash merge keeps one. All three produce the same code, and the whole difference is in how readable the history is afterwards, so squash when the process has no value to a future reader and keep the individual commits when each one stands on its own."
+    },
+    {
+      "title": "Delete the old branch after merging",
+      "body": "The commit a squash merge produces has no parentage linking it to the commits on the source branch, so Git does not consider them merged. Leaving the branch in place and merging it again brings those old commits back alongside whatever is new, which normally turns into conflicts on the spot. Deleting the source branch the moment the pull request lands is part of using squash merges, not an optional tidy-up."
+    }
+  ],
+  "flow": {
+    "title": "Four steps: the process stays on the branch, main takes one line",
+    "steps": [
+      {
+        "label": "The branch piles up",
+        "caption": "Typos, lint and tests each got their own commit."
+      },
+      {
+        "label": "Choose squash merge",
+        "caption": "Squash and merge is one option in the pull request button."
+      },
+      {
+        "label": "Main gains one commit",
+        "caption": "The net change becomes one commit carrying the number."
+      },
+      {
+        "label": "Delete the old branch",
+        "caption": "Squash leaves no merged record, so leaving it invites repeats."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "What main sees before and after the merge (illustrative)",
+      "panes": [
+        {
+          "title": "Before · feat/search",
+          "tone": "bad",
+          "head": [
+            "Commit",
+            "Content"
+          ],
+          "rows": [
+            [
+              "a1c9",
+              "add the search box"
+            ],
+            [
+              "7f2e",
+              "fix a typo"
+            ],
+            [
+              "d4b1",
+              "pass lint"
+            ],
+            [
+              "9e63",
+              "add a test"
+            ]
+          ],
+          "note": "four steps of process, one deliverable"
+        },
+        {
+          "title": "After · main",
+          "tone": "good",
+          "head": [
+            "Commit",
+            "Content"
+          ],
+          "rows": [
+            [
+              "5d80",
+              "Add article search (#42)"
+            ],
+            [
+              "-",
+              "3 files +128/-12"
+            ]
+          ],
+          "note": "one line explains the feature and one revert undoes it"
+        },
+        {
+          "title": "Branch kept alive",
+          "tone": "bad",
+          "lines": [
+            "two more edits on it",
+            "the four old commits come back",
+            "conflicts almost immediately"
+          ],
+          "note": "squash left no merged record"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The feature branch was squash-merged into main. You then changed two lines on that same old branch and want to merge again. What happens?",
+    "options": [
+      "Git knows they were merged and carries only the two new lines",
+      "The platform refuses the merge and says the branch is already merged",
+      "The four old commits reappear along with the new lines, likely conflicting"
+    ],
+    "answer": 2,
+    "explain": "Assuming Git knows and carries only the two new lines rests on a false premise: the commit a squash merge creates has no parentage tying it to the commits on the old branch, so there is no merged record for Git to consult. Assuming the platform refuses the merge does not hold either, since nothing blocks it, the pull request opens as usual, and the diff is full of those old commits. What actually works is deleting the source branch once merged and cutting a fresh one from main for further work."
+  },
+  "further": [
+    {
+      "label": "git-scm · git-merge reference (--squash)",
+      "url": "https://git-scm.com/docs/git-merge"
+    },
+    {
+      "label": "GitHub Docs · About pull request merges",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges"
+    }
+  ]
+}

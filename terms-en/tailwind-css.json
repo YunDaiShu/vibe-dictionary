@@ -1,0 +1,111 @@
+{
+  "slug": "tailwind-css",
+  "question": "Do I really have to switch files just to change a margin? Can I adjust styles where I write the markup?",
+  "definition": "Tailwind styles elements with small preset class names and generates the matching CSS at build time.",
+  "example": "A card written as class=\"rounded-xl border p-6 text-sm\" has four separate jobs covered: corner radius, border, padding and type size. Want 32px of padding? Swap p-6 for p-8. No class to invent, no file to open, no other element affected. The trap sits in the build step: Tailwind scans source files for class name strings and generates rules for what it finds, so text-${tone}-500 produces a string with a variable in it, the scanner cannot know the final value, and the rule is never generated. The dev server often hides this, and a few buttons lose their colour after deploy. There are two fixes: map to complete class names, or move the changing part into a CSS variable.",
+  "summary": "Tailwind writes styles as small preset classes, and the build scans source files to generate the CSS that backs them. Read a class list by grouping padding, type, border and layout; never build class names by string concatenation.",
+  "prompts": {
+    "vague": "A colleague says we should use Tailwind here so we never write a CSS file. But I cannot read that long class list, and I do not understand where the styles actually live.",
+    "precise": "Goal: read a class list and explain how the build turns class names into CSS. Boundaries: built-in utilities only, no plugins or custom theme, no structural changes, and no framework comparison. Acceptance: group one class list into padding, type, border and layout; say why a concatenated class name fails; give two checks for one element, its computed style and whether the rule exists in the generated CSS."
+  },
+  "points": [
+    {
+      "title": "The build scans source files, so concatenated names are invisible",
+      "body": "Tailwind does not parse class names at runtime; it scans source text for strings at build time and generates rules for what it sees. A template literal such as text-${tone}-500 only ever shows the scanner a string with a variable, so nothing is generated for it. The dev server usually conceals this, because its scan is broader and stale output lingers, and the loss only shows up in the deployed bundle. Two fixes exist: map to complete class names, or move the varying values into CSS variables. To audit a project, search the class attributes for template interpolation."
+    },
+    {
+      "title": "A long class list is fine, a repeated combination is not",
+      "body": "Twenty classes on one element looks alarming, yet it keeps styling next to structure, so a change needs no trip to another file and cannot leak elsewhere. The thing worth fixing is the fifth appearance of the same combination: extract it into a component, or wrap it in one @apply class, and the next change happens once. The test is whether that combination will still change. If it will, leaving it inline is cheaper; if it repeats and never changes, collect it. Extracting every div into a component too early costs readers five jumps to learn what a card looks like."
+    },
+    {
+      "title": "The output is still plain CSS, so layout rules do not bend",
+      "body": "Using Tailwind does not excuse anyone from the box model, flexbox or the cascade: flex-1 still grows, absolute still needs a positioned ancestor, adjacent margins still collapse. It removes the step of naming an element and hopping to a stylesheet to write three lines; it does not remove the need to understand layout. Debugging is unchanged as well, since the element panel still shows the computed width and box model that explain the crowding. Treating it as a shortcut around CSS keeps the same problems and makes them harder to locate."
+    }
+  ],
+  "flow": {
+    "title": "One card, and what each class changes",
+    "steps": [
+      {
+        "label": "Start with padding",
+        "caption": "When content hugs the edge, p-6 means padding: 1.5rem, so 24px."
+      },
+      {
+        "label": "Then the corners",
+        "caption": "rounded-xl is a 12px radius, a separate job from padding."
+      },
+      {
+        "label": "Add the border",
+        "caption": "border draws 1px in the current text colour by default."
+      },
+      {
+        "label": "Together they are the card",
+        "caption": "Four classes, four jobs; changing one leaves the others alone."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "The same content with and without those classes",
+      "body": "text",
+      "text": [
+        "128 orders today",
+        "Up 12% from yesterday"
+      ],
+      "columns": [
+        {
+          "label": "No classes at all",
+          "note": "Text sits on the edge",
+          "style": {
+            "padding": "0",
+            "borderRadius": "0",
+            "border": "0"
+          }
+        },
+        {
+          "label": "p-6 rounded-xl border",
+          "note": "One class per job",
+          "style": {
+            "padding": "24px",
+            "borderRadius": "12px",
+            "border": "1px solid currentColor"
+          }
+        }
+      ],
+      "tips": [
+        "The left pane is a default block box: no padding, content right against the edge",
+        "p-6 is padding: 1.5rem, which is 24px on all four sides",
+        "rounded-xl is border-radius: 0.75rem, which is 12px",
+        "border adds 1px, and none of the three touches the others"
+      ],
+      "currentByStep": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Button colours work in development but a few are missing after deploy. What is the most likely cause?",
+    "options": [
+      "Production browsers do not support this class syntax, so a polyfill is needed",
+      "Those class names were built by string concatenation, were never scanned, and no CSS exists for them",
+      "The CSS file was too large, so the server truncated the later rules"
+    ],
+    "answer": 1,
+    "explain": "Browsers see class names as ordinary selectors, and what Tailwind emits is standard CSS, so no compatibility layer is involved. Truncation cannot produce a few missing buttons either, because it cuts from the end and takes out a whole swathe of rules, while a minified build is usually tens of kilobytes. The symptom that fits is the second: works locally, a handful of elements missing in production, and the missing ones are exactly the interpolated class names the scanner never saw."
+  },
+  "further": [
+    {
+      "label": "Tailwind - Styling with utility classes",
+      "url": "https://tailwindcss.com/docs/styling-with-utility-classes"
+    },
+    {
+      "label": "Tailwind - Detecting classes in source files",
+      "url": "https://tailwindcss.com/docs/detecting-classes-in-source-files"
+    },
+    {
+      "label": "Tailwind - Adding custom styles",
+      "url": "https://tailwindcss.com/docs/adding-custom-styles"
+    }
+  ]
+}

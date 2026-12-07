@@ -1,0 +1,146 @@
+{
+  "slug": "worktree",
+  "question": "A feature is half done and an urgent bug just landed, and I do not want to tidy the current mess, what do I do?",
+  "definition": "A worktree lets one repository have several working directories, each on a different branch.",
+  "example": "Six files are mid-change when production breaks. Stashing and switching branches means undoing and redoing the whole thing, and the middle of that is where mistakes happen. A second worktree skips the trip: create another directory on main, fix, commit and push there, while those six files in the original directory never move. Both share one history, so a commit made over there is visible from here.",
+  "summary": "One repository can hold more than one working directory, each checked out on a different branch and sharing a single history. That keeps a half-finished workspace exactly where it is while another directory deals with something else. Removing one takes a command, since deleting the folder leaves a dangling record.",
+  "prompts": {
+    "vague": "I need a quick bugfix without touching the half-finished stuff I have open.",
+    "precise": "Goal: create a worktree in a directory outside the current checkout, on the main branch, and fix the urgent issue there while the original stays untouched. Boundary: work only in that extra worktree and leave the unfinished edits where they are; never check out the same branch in two directories; after committing and pushing, remove the extra worktree with a command instead of deleting the folder. Acceptance: the half-finished files stay byte-identical for the whole fix; commits made in the extra directory are visible from the original one; after removal the worktree list holds only the main directory."
+  },
+  "points": [
+    {
+      "title": "Shared history, separate working areas",
+      "body": "Edits in the extra worktree leave the main directory's files alone, yet a commit made there shows up in the main directory's history immediately, because both point at the same repository. That is why adding a second directory never risks duplicating or diverging the history.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "separate files",
+          "one shared history",
+          "commits visible at once"
+        ]
+      }
+    },
+    {
+      "title": "One branch, one directory at a time",
+      "body": "Two directories on the same branch means two places editing the same line at once, and the commits will collide. So a new worktree takes either a fresh branch or one that is not currently checked out. The refusal saying the branch is already checked out is the tool preventing that collision, not a broken repository.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "different branches per directory",
+            "width": "20%",
+            "value": "works as designed"
+          },
+          {
+            "label": "one branch in two directories",
+            "width": "100%",
+            "value": "refused"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Remove with the command, not the file manager",
+      "body": "The repository keeps a path for every worktree. Delete the folder directly and the record survives, so the listing shows a directory that no longer exists and some commands trip over it. The remove command clears the record and the directory together and leaves the others intact.",
+      "demo": {
+        "kind": "code",
+        "text": "git worktree add ../shop-hotfix main\ngit worktree remove ../shop-hotfix   do not just delete the folder"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "timeline",
+    "title": "One repository, two workspaces",
+    "steps": [
+      {
+        "label": "list the existing worktrees",
+        "caption": "Know how many directories exist and which branch each one has",
+        "target": "worktree list"
+      },
+      {
+        "label": "create another directory",
+        "caption": "The new directory holds its own files while history stays shared",
+        "target": "new directory"
+      },
+      {
+        "label": "fix and commit over there",
+        "caption": "The commit lands in the same repository, visible from the original",
+        "target": "commits"
+      },
+      {
+        "label": "remove it when done",
+        "caption": "Removal takes a command, a deleted folder leaves a dangling record",
+        "target": "cleanup"
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "The worktree list inside the repository",
+      "url": "terminal · shop repository",
+      "title2": "registered worktrees",
+      "head": [
+        "path",
+        "branch",
+        "state"
+      ],
+      "rows": [
+        [
+          "shop/",
+          "feature/coupon",
+          "uncommitted edits, left as they were"
+        ],
+        [
+          "shop-hotfix/",
+          "main",
+          "new, made for the urgent fix"
+        ],
+        [
+          "../shop-old/",
+          "release/1.2",
+          "folder deleted, record still listed"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "field": {
+        "label": "new worktree path",
+        "value": "../shop-hotfix"
+      },
+      "actions": [
+        {
+          "label": "add worktree",
+          "primary": true
+        },
+        {
+          "label": "remove worktree"
+        }
+      ],
+      "hint": "Removal needs the command, deleting the folder leaves the dangling record in row three"
+    }
+  },
+  "quiz": {
+    "question": "You used a worktree to fix an urgent issue in a second directory and no longer need it. Which way is correct?",
+    "options": [
+      "Delete the directory in the file manager, that is the cleanest",
+      "Use the repository's remove command so the record and the directory both go",
+      "Delete both directories and clone the repository again, simplest of all"
+    ],
+    "answer": 1,
+    "explain": "The worktree left a record in the repository, and the remove command clears that record and the directory together while the other directories keep working. \"Delete the directory in the file manager, that is the cleanest\" leaves the record behind, so the listing later shows a path pointing at nothing; \"Delete both directories and clone the repository again, simplest of all\" throws away unfinished work that a fresh clone cannot recover."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-worktree",
+      "url": "https://git-scm.com/docs/git-worktree"
+    },
+    {
+      "label": "Pro Git · Branch management",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Branch-Management"
+    }
+  ]
+}

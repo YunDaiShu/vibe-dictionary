@@ -1,0 +1,166 @@
+{
+  "slug": "bleed-type",
+  "zh": "出血大字排版",
+  "en": "Bleed Type",
+  "tier": "b",
+  "category": "design",
+  "sub": "typography",
+  "aliases": [
+    "出血字",
+    "满幅出血大字",
+    "裁边大字",
+    "Edge-to-Edge Display Type",
+    "Full-Bleed Typography"
+  ],
+  "aliasNotes": {
+    "出血字": "从印刷的出血位借来的叫法，指出画框被裁掉的那一点",
+    "满幅出血大字": "强调左右两侧同时顶满，而不是只贴一边",
+    "裁边大字": "按「字母被画框裁掉」的效果反过来命名",
+    "Edge-to-Edge Display Type": "英文里按「顶到两边」描述的写法",
+    "Full-Bleed Typography": "英文里按印刷出血位描述的写法"
+  },
+  "canonical": null,
+  "question": "想把首屏和页脚的品牌大字顶满左右边缘、甚至微微裁掉一点，又不想撑出横向滚动条，该怎么写？",
+  "definition": "让超大的展示字顶到容器边缘甚至略有裁切，用海报级尺度和负空间换冲击力。",
+  "example": "品牌首页首屏把 NORTHFIELD 写成 clamp(4.5rem, 11vw, 13rem)，字距收到 -0.04em，左右各留 -0.6rem 负边距让首尾字母擦着画框，外层 section 写 overflow: clip。1440 宽时算出来 158px，375 宽时退到 72px，首尾字母仍然完整。",
+  "prerequisites": [
+    "typography",
+    "overflow"
+  ],
+  "prompts": {
+    "vague": "我们首屏那个品牌名太普通了，能不能让它像海报一样顶满屏幕两边，看着更凶一点？",
+    "precise": "目标：让首屏品牌名顶满左右边缘，首尾字母轻微出血被裁。边界：只改这一个 1 个词的展示标题，正文、按钮、页脚都不动；字号用 clamp() 同时给上下限，字距不小于 -0.05em；外层容器写 overflow: clip，页面不许出现横向滚动条。验收：给出 1440 / 768 / 375 三个宽度下的实际字号，逐个确认首尾字母没被裁断；在 375 宽下核对 document.documentElement.scrollWidth 等于 clientWidth。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从 4.5rem 到贴满一行：出血大字的四步（数值为示意）",
+    "steps": [
+      {
+        "label": "定字号区间",
+        "caption": "clamp() 三个值：最小 4.5rem、按 11vw 增长、13rem 封顶",
+        "target": "字号",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "收紧字距",
+        "caption": "-0.04em 让首尾字母往里靠半步，替出血留出余量",
+        "target": "字距",
+        "highlight": [
+          "tracking"
+        ]
+      },
+      {
+        "label": "负边距贴边",
+        "caption": "左右 -0.6rem 把字形推过画框，看着像印偏了一点",
+        "target": "出血",
+        "highlight": [
+          "bleed"
+        ]
+      },
+      {
+        "label": "裁切兜底",
+        "caption": "外层 overflow: clip 只裁这一块，不新增横向滚动条",
+        "target": "兜底",
+        "highlight": [
+          "clip"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "三条声明叠起来，页面上真正生效的那一个",
+      "rules": [
+        {
+          "selector": "h1 { font-size: clamp(4.5rem, 11vw, 13rem) }",
+          "prop": "字号",
+          "value": "随视口增长，158px 封顶",
+          "winner": true
+        },
+        {
+          "selector": "h1 { letter-spacing: -0.04em }",
+          "prop": "字距",
+          "value": "首尾字母各收进 2.5px",
+          "winner": true
+        },
+        {
+          "selector": ".hero { overflow: visible }",
+          "prop": "溢出",
+          "value": "整页多出一条横向滚动条",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        0
+      ],
+      "result": "13rem 封顶，出血由 overflow: clip 兜住"
+    }
+  },
+  "points": [
+    {
+      "title": "只给 1 到 3 个词的展示字用",
+      "body": "品牌名、活动标题、页脚署名这类一两个词的展示字，看一眼就该记住，尺度放大才有意义。正文段落一旦放大到贴边，每行字数会掉到十来个，眼睛来回跳着换行，读三段就累；按钮更不行，字被裁掉一点就直接看不懂。所以这条手法的前提是内容短到可以牺牲一部分可读性来换冲击力。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "品牌名",
+          "1 到 3 个词",
+          "只此一处"
+        ]
+      }
+    },
+    {
+      "title": "用 clamp() 给上下限，别只写一个 vw",
+      "body": "clamp(4.5rem, 11vw, 13rem) 念起来是：最小 4.5rem 保住小屏可读，中间按 11vw 跟着视口长，13rem 封住上限，免得超宽屏上一行字占满整页。只写 font-size: 11vw 的问题是两头都没有护栏，375 宽时糊成一小团，2560 宽时一个字顶满屏。三个值一次写清，往后改版都不用回来重算。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "375 宽",
+            "width": "38%",
+            "value": "72px"
+          },
+          {
+            "label": "1440 宽",
+            "width": "100%",
+            "value": "158px"
+          }
+        ]
+      }
+    },
+    {
+      "title": "出血要配 overflow: clip，不是 hidden",
+      "body": "负边距把字形推出画框之后，溢出是真实存在的，不处理就会在页面底部多一条横向滚动条，手机上还能左右拖动露出空白。clip 和 hidden 都能裁掉它，差别在副作用：hidden 会新建一个滚动容器，里面的 position: sticky 当场失效，clip 不会。顺手加一句 overflow-clip-margin 还能把裁切线往外放几像素，字母切得更从容。",
+      "demo": {
+        "kind": "code",
+        "text": "section { overflow: clip; overflow-clip-margin: 4px }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "首屏品牌大字按 clamp() 放大后顶到了两边，页面底部多出一条横向滚动条。最直接该做的是哪个？",
+    "options": [
+      "把 clamp() 的上限调小，字号缩到不越界为止",
+      "给 html 加 overflow-x: hidden 盖住滚动条",
+      "把 section 的 overflow 改成 clip，让出血那部分被裁掉"
+    ],
+    "answer": 2,
+    "explain": "出血大字的意图就是让首尾字母越过一点画框，要裁的是溢出本身，所以先给容器上 overflow: clip。「把 clamp() 的上限调小，字号缩到不越界为止」能消掉滚动条，但字不再贴边，海报级的张力也没了，等于放弃了这个手法；「给 html 加 overflow-x: hidden 盖住滚动条」只是把滚动条藏起来，超出的部分仍在，键盘横向滚动和读屏还能走到那里，是掩盖不是修好。"
+  },
+  "further": [
+    {
+      "label": "MDN · clamp()",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/clamp"
+    },
+    {
+      "label": "MDN · letter-spacing",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/letter-spacing"
+    }
+  ],
+  "updated": "2026-12-07",
+  "summary": "把品牌名用 clamp() 顶到画框边缘、留一点裁切感，外面配 overflow: clip 兜住出血，只在 1 到 3 个词的展示字上用。"
+}

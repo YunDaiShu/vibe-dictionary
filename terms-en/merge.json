@@ -1,0 +1,158 @@
+{
+  "slug": "merge",
+  "question": "The feature I built on another branch works, how do I bring it back into the main version?",
+  "definition": "A merge brings the commits from another branch into the current one.",
+  "example": "The feature branch touched six files while main moved for three days. Merge them and the parts that do not overlap are stitched automatically, while the parts that do stop and leave markers asking whose version stays. The stitched parts are no guarantee: suppose nobody edited the same line but one side renamed an API while the other still calls the old name. The text merges cleanly and the app throws on boot. So a merge is finished after the tests pass, not when the command exits zero.",
+  "summary": "A merge has one direction: whichever branch you stand on is the one that receives. It moves commits, not the uncommitted edits in your working tree. Only overlapping edits conflict, and a clean text merge still proves nothing about running code.",
+  "prompts": {
+    "vague": "Merge this branch into main already.",
+    "precise": "Goal: merge the feature branch back into main and keep a traceable merge record. Boundary: merge only this branch, leave other branches and existing history alone; when resolving conflicts take behaviour from the feature branch and signatures from main, and stop and ask when the two disagree; do not slip new features into the merge commit. Acceptance: main installs, builds and passes the test suite afterwards; no conflict markers remain; the merge message names the source branch and the verification result."
+  },
+  "points": [
+    {
+      "title": "A merge has a direction",
+      "body": "Merging the feature branch while standing on main is not the same as the reverse. The reverse brings main's work into the feature branch and leaves main untouched, which is why the classic symptom is 'I merged it, so why is production unchanged'.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "check your branch",
+          "then pick what comes in",
+          "only the current branch moves"
+        ]
+      }
+    },
+    {
+      "title": "Conflicts are textual, breakage is behavioural",
+      "body": "History stops and asks only where two sides edited the same lines. It compares text and has no idea whether anything still calls a renamed function, so the most expensive merge accidents arrive with no conflict at all: clean text, and a test run reveals a call to an endpoint that no longer exists.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "merge with conflicts",
+            "width": "90%",
+            "value": "gets stopped"
+          },
+          {
+            "label": "clean text, broken runtime",
+            "width": "20%",
+            "value": "nothing stops it"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A merge leaves a joint in history",
+      "body": "The resulting commit has two parents, so the graph shows a fork closing. The good part is that where the code came from is explicit, the awkward part is that history is no longer a straight line and has to be read as a graph. Replaying commits onto a new base produces a straight line instead, which is a different trade-off rather than a better merge.",
+      "demo": {
+        "kind": "code",
+        "text": "git switch main\ngit merge feature/coupon\n-> history gains a commit with two incoming edges"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "tree-diff",
+    "title": "Two lines meet at one point",
+    "steps": [
+      {
+        "label": "stand on the receiving side",
+        "caption": "A merge has a direction, so confirm which branch you are on",
+        "target": "current branch"
+      },
+      {
+        "label": "pull the other one in",
+        "caption": "What moves is what they committed, your uncommitted edits stay put",
+        "target": "commits"
+      },
+      {
+        "label": "only overlapping edits conflict",
+        "caption": "History asks whose version stays, not which side is wrong",
+        "target": "conflicts"
+      },
+      {
+        "label": "stitched is not working",
+        "caption": "Clean text proves nothing about the app, running it does",
+        "target": "tests"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "What each side does during one merge",
+      "columns": [
+        {
+          "title": "main",
+          "note": "4 commits arrived in three days",
+          "items": [
+            {
+              "text": "orders page: shows the order time",
+              "step": 1
+            },
+            {
+              "text": "backend renames the API to createOrder",
+              "step": 2
+            },
+            {
+              "text": "the merge commit lands here",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "feature branch",
+          "note": "six days of work, 6 files",
+          "items": [
+            {
+              "text": "checkout page: coupons added",
+              "step": 1
+            },
+            {
+              "text": "still calling the old API name",
+              "step": 2
+            },
+            {
+              "text": "call sites have to follow the rename",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "merge result",
+          "note": "clean text is only half the job",
+          "items": [
+            {
+              "text": "coupon code is in",
+              "step": 2
+            },
+            {
+              "text": "same lines edited twice: conflict",
+              "step": 3
+            },
+            {
+              "text": "tests reveal the stale API name",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "You merge the feature branch into main and the command succeeds with no conflicts. What should happen next?",
+    "options": [
+      "Run the test suite, since merging two lines can still break the app",
+      "Push straight away, no conflicts means the merge is correct",
+      "Delete the feature branch, the code is in main now anyway"
+    ],
+    "answer": 0,
+    "explain": "No conflicts only means the two sides never edited the same lines, which says nothing about whether APIs and call sites still agree, and running the tests is the only way to know. \"Push straight away, no conflicts means the merge is correct\" mistakes a text check for a behaviour check, which is how the expensive accidents start; \"Delete the feature branch, the code is in main now anyway\" deletes the one reference that still holds the original work when something does go wrong."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-merge",
+      "url": "https://git-scm.com/docs/git-merge"
+    },
+    {
+      "label": "Pro Git · Basic branching and merging",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Basic-Branching-and-Merging"
+    }
+  ]
+}

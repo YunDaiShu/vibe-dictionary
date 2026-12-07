@@ -798,13 +798,13 @@ html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 
 
 @keyframes pipeLine{ to { opacity: 1; } }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav[aria-disabled="true"] { opacity: 0.38; pointer-events: none; }
-
 /* ============ 专属演示（参考站逐词 demo 的移植外壳） ============
    data/demos/<词条>.css 里是提取出来的、只作用于该 demo 自身类名的规则；
    下面这一段是承载它的站点外壳，不计入逐词提取结果：
    ① 基底 reset——参考站的 `*{margin:0;padding:0;box-sizing:border-box}`，demo 的尺寸全按它算；
-   ② body 排版基线——demo 是照着参考站 body 的 font-size/line-height/letter-spacing 排的；
-   ③ 圆角只规定外框（站点令牌），demo 内部的圆角保留参考站原值，那是被演示对象的属性；
+   ② 排版基线——demo 是照着参考站 body 的 font-size/line-height/letter-spacing/color 排的；
+   ③ 圆角曲率拉回参考站值 superellipse(1)：本站全局 `*{corner-shape:squircle}`（=superellipse(2)）
+      是站点自己的设计决定，而 demo 是被复刻的对象，圆弧形状得跟参考站一致；
    ④ prefers-reduced-motion 下停掉 demo 里的动画。 */
 .vd-demo {
   margin: var(--sp-4) 0 0;
@@ -820,7 +820,10 @@ html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 
   color: #18181b;
   text-align: left;
 }
-.vd-demo *, .vd-demo *::before, .vd-demo *::after { margin: 0; padding: 0; box-sizing: border-box; }
+.vd-demo *, .vd-demo *::before, .vd-demo *::after {
+  margin: 0; padding: 0; box-sizing: border-box;
+  corner-shape: superellipse(1);
+}
 /* 参考站只有一条表单控件基底：button{font-family:inherit}。不补这一条，demo 里的 <button>
    会落到 UA 的 Arial 上，整块字宽都不一样。 */
 .vd-demo :is(button, input, select, textarea) { font-family: inherit; cursor: default; }
@@ -832,3 +835,4 @@ html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 
   }
 }
 .vd-demo-section { margin-top: var(--sp-6); }
+

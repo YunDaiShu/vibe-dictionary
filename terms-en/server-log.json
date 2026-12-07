@@ -1,0 +1,130 @@
+{
+  "slug": "server-log",
+  "question": "Something broke in production. Where do I look to see what the server actually did?",
+  "definition": "Server logs are timestamped records the backend writes while handling requests, and they exist to reconstruct one failure.",
+  "example": "At 22:41 on 21 October a customer said the checkout went white. The on-call took the order id, resolved the request id, filtered the logs on it, and read a timeline: one 500, three seconds earlier an inventory lookup that returned 200, and before that 3.2 seconds of waiting against a 3 second timeout while the third-party inventory call took 6.2. The log line held a hashed user id, no phone number and no request body. The timeout went to 8 seconds with a retry, and the next evening the slow lookups halved. Had the 500 said only error occurred, the night would have gone to reproducing a bug nobody could see.",
+  "summary": "Requests, errors and background jobs should each leave a line carrying time, severity and a request id. Without that, debugging starts from a customer complaint and a guess.",
+  "prompts": {
+    "vague": "Production is failing. Where do I see what the server said went wrong?",
+    "precise": "Goal: give the orders endpoint searchable runtime logs so one failure can be read as a single thread. Boundaries: this endpoint and the collection config only; no whole request bodies in the log; no phone numbers, national ids, passwords or tokens. Acceptance: one failure can be found with its request id, duration, status code and error type; every line sharing that id comes back in one search; ten sampled lines contain no personal data; rotation and a retention window are configured."
+  },
+  "points": [
+    {
+      "title": "Without a request id the log is loose sentences",
+      "body": "Generate the id at the entry, pass it through every service, write it on every line, and a search turns four unrelated lines into a timeline. Keep it short enough to paste into chat, because that string is what the on-call sends the group, not the phrase the failed order."
+    },
+    {
+      "title": "Severity is a filter, not a badge",
+      "body": "Everything at info means no severity at all, and the incident becomes a search for one red line among thousands. A workable split is roughly one info line per request, warn for a fault that recovered, error for something that hurt a user and must be traceable to a request. Debug stays on outside production, since nobody remembers to switch it off before shipping."
+    },
+    {
+      "title": "What you leave out is worth more",
+      "body": "The log file is usually readable by the whole team, kept longer than anything else, and copied to a third place. Write a phone number, an id number, a token or a full request body once and it now lives where permissions are loosest, and one paste into a chat group is a leak. Keep the id and the status code, keep out the contents."
+    }
+  ],
+  "flow": {
+    "title": "What a log line needs to be useful",
+    "steps": [
+      {
+        "label": "Carry the request id",
+        "caption": "Without it the lines are separate sentences. With it they are one thread."
+      },
+      {
+        "label": "Do not put everything at info",
+        "caption": "A file where every line is info has no severity, and the one that matters cannot be filtered out."
+      },
+      {
+        "label": "Keep customer data out",
+        "caption": "The log file is often the most widely readable and longest kept copy you have."
+      },
+      {
+        "label": "Rotate and set retention",
+        "caption": "A log that never rotates fills the disk and takes the service down with it."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "One failure, filtered by request id",
+      "url": "logs.example.com/search",
+      "title2": "Log search",
+      "field": {
+        "label": "Search by request id",
+        "value": "req_8f3c21a9"
+      },
+      "head": [
+        "Time",
+        "Level",
+        "Message"
+      ],
+      "rows": [
+        [
+          "22:41:07.100",
+          "INFO",
+          "POST /api/orders received req_8f3c21a9"
+        ],
+        [
+          "22:41:10.402",
+          "ERROR",
+          "order submit failed timeout upstream=inventory"
+        ],
+        [
+          "22:41:10.403",
+          "WARN",
+          "inventory lookup 6200ms over 3000ms threshold"
+        ],
+        [
+          "22:41:10.410",
+          "INFO",
+          "order not written, transaction rolled back"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "label": "Copy request id",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "four lines, one request id"
+        },
+        {
+          "hint": "the error line itself took 1 ms"
+        },
+        {
+          "hint": "the slowness is downstream, not in this code"
+        },
+        {
+          "hint": "no dirty row, the rollback already happened"
+        }
+      ],
+      "hint": "search by id first, then read the timeline"
+    }
+  },
+  "quiz": {
+    "question": "Is logging the full request body of every call the safest option?",
+    "options": [
+      "No, credentials and personal data end up stored with it",
+      "Yes, then a failure can be replayed straight from the log",
+      "Yes, a large log beats a log that cannot answer"
+    ],
+    "answer": 0,
+    "explain": "Yes, then a failure can be replayed straight from the log, sounds powerful and pays with the one file that the whole team can read, that is kept longest and that is copied elsewhere, so replayability is bought with exposure. Yes, a large log beats a log that cannot answer, leaves two bills unpaid: a day of full bodies runs to gigabytes, and without rotation it fills the disk, after which even errors have nowhere to land and nothing can be answered at all. What debugging needs is the request id, the duration, the status code and the error type. Those four are enough, and they do not drag people into the file."
+  },
+  "further": [
+    {
+      "label": "12factor · Logs as event streams",
+      "url": "https://12factor.net/logs"
+    },
+    {
+      "label": "OpenTelemetry · Logs data model",
+      "url": "https://opentelemetry.io/docs/specs/otel/logs/"
+    }
+  ]
+}

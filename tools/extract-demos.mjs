@@ -116,6 +116,13 @@ function parseCss(source) {
     while (cursor < end) {
       while (cursor < end && /\s/.test(css[cursor] ?? '')) cursor += 1;
       if (cursor >= end) break;
+      // 不带花括号的 at 语句（@import / @charset / @namespace）以分号收尾。不先跳过去，
+      // 它的 prelude 会和后面那条规则的选择器连成一片（`@import "x"; .trans-demo`），
+      // 于是整条规则被当成 at-rule 丢掉——参考站 52 条 @import 因此各吃掉一条规则。
+      if (/^@(import|charset|namespace)\b/i.test(css.slice(cursor, cursor + 12))) {
+        const semi = css.indexOf(';', cursor);
+        if (semi >= 0 && semi < end) { cursor = semi + 1; continue; }
+      }
       const open = css.indexOf('{', cursor);
       if (open < 0 || open >= end) break;
       const prelude = css.slice(cursor, open).trim();
@@ -196,6 +203,13 @@ function splitSelectorList(prelude) {
   if (buf.trim()) out.push(buf);
   return out;
 }
+
+/* 参考站把 detail demo 放在 `<section class="detail-hero">` 里，有一批 demo 的规则写成
+   `.detail-hero .xxx{…}`——它们只对 detail 页那一个祖先成立。我们的宿主外壳是
+   `.vd-demo.dh-demo`，没有 detail-hero；直接给外壳补这个类名会顺带撞上本站自己的
+   `html[data-page="term"] .detail-hero{padding/margin}` 规则。所以这里把开头的 .detail-hero
+   换成 .vd-demo：特异性同为 (0,1,0)，规则照旧命中，又不会牵动站点样式。 */
+const hoistHero = (part) => part.trim().replace(/^\.detail-hero(?![\w-])/, '.vd-demo');
 
 const CLASS_TOKEN = /\.(-?[A-Za-z_][\w-]*)/g;
 const ATTR_TOKEN = /\[\s*class\s*[*^$~|]?=\s*["']([^"']+)["']\s*\]/g;
@@ -287,7 +301,7 @@ for (const entry of entries) {
     for (const rule of allRules) {
       const hit = splitSelectorList(rule.prelude).filter((p) => belongs(p, classes));
       if (!hit.length) continue;
-      kept.push({ prelude: hit.map((s) => s.trim()).join(','), body: rule.body, wrappers: rule.wrappers });
+      kept.push({ prelude: hit.map(hoistHero).join(','), body: rule.body, wrappers: rule.wrappers });
       collectDecl(rule.body);
     }
   }
@@ -330,10 +344,14 @@ for (const entry of entries) {
   if (!out.length) { stats.missing.push(entry.id + '(no styles)'); continue; }
   const css = out.join('\n') + '\n';
   fs.writeFileSync(path.join(OUT_DIR, entry.id + '.css'), css, 'utf8');
-  // 插图不是控件：a/button/input 一律 tabindex="-1"（容器另有 inert 兜底）
+  // 插图不是控件：a/button/input 一律 tabindex="-1"（容器另有 inert 兜底）。
+  // title 一律摘掉：站点禁原生灰框（check.mjs「原生 title 守卫」），而插图里的 title
+  // 只是给鼠标悬停看的说明文字，inert 容器里它本来也用不上；提取结果没有 attr(title) 依赖。
   fs.writeFileSync(
     path.join(OUT_DIR, entry.id + '.html'),
-    html.trim().replace(/<(a|button|input|select|textarea)\b(?![^>]*\btabindex=)/gi, '<$1 tabindex="-1"') + '\n',
+    html.trim()
+      .replace(/\s+title\s*=\s*"[^"]*"/gi, '')
+      .replace(/<(a|button|input|select|textarea)\b(?![^>]*\btabindex=)/gi, '<$1 tabindex="-1"') + '\n',
     'utf8',
   );
   const bytes = Buffer.byteLength(css);

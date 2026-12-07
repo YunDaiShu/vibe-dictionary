@@ -1,0 +1,96 @@
+{
+  "slug": "scrollytelling",
+  "question": "I want a page that tells the story as you scroll, with the chart pinned on a stage while each section moves it to the matching focus. How is that built?",
+  "definition": "A narrative layout that pins a shared stage and moves its focus in step with scrolling sections.",
+  "example": "A data feature pins a timeline on the left with position: sticky while four commentary sections scroll past on the right: at the 2019 section the other years fade to 20 percent opacity, the next section adds a comparison line, and the final section collapses the view onto the conclusion figure. The reader does exactly one thing the whole way down.",
+  "summary": "Pin the chart or model on a stage, let sections advance it as the reader scrolls, never hijack the scroll, and swap in a static version under reduced motion.",
+  "prompts": {
+    "vague": "Our annual report is really dry. Can it become one of those pages that tells the story as you scroll?",
+    "precise": "Goal: rewrite the annual report as scrollytelling, with a pinned stage and four commentary sections driven by scroll progress. Boundaries: do not hijack scrolling, wheel and touch must keep native feel; put a skip link at the top that jumps to the conclusion; respect prefers-reduced-motion by falling back to a static image-and-text comparison; on phones drop the pinned stage in favour of one static image per section. Acceptance: a mapping table from section to stage state, a scroll-through confirming picture and copy agree at each section, and a read-through with the system reduce-motion setting on confirming the conclusion is still reachable."
+  },
+  "points": [
+    {
+      "title": "A fixed stage, advancing sections",
+      "body": "What makes scrollytelling work is that picture and text run on two different time scales: the stage changes continuously with scroll progress while sections change discretely at paragraph boundaries. Bind both to one progress table and wherever the reader has scrolled is what they should be seeing. Give every section its own image instead and the page falls back to an ordinary long read."
+    },
+    {
+      "title": "Do not hijack the scroll, leave an exit",
+      "body": "Intercepting wheel events to build paged scrolling looks impressive and feels unstable immediately on touch, where a trackpad flick can skip two sections at once. Native scrolling plus sticky is enough, and the script only has to read progress. A skip link is not optional either: someone who wants the conclusion should not have to scroll four screens for it, and keyboard and screen reader users need that shortcut even more."
+    },
+    {
+      "title": "Under reduced motion, switch to a static comparison",
+      "body": "prefers-reduced-motion reflects a system-level setting, not a suggestion. The wrong response is dropping the duration to zero, which leaves the sections scrolling past a picture that no longer changes, so the page looks broken. The right one is a static sequence, one image per section showing that section's state, with every conclusion intact and nothing deforming as the reader scrolls."
+    }
+  ],
+  "flow": {
+    "title": "Four sections of a scroll story, with the stage following progress (figures illustrative)",
+    "steps": [
+      {
+        "label": "Open on the whole picture",
+        "caption": "At 0 percent the stage shows the full timeline with nothing cropped yet."
+      },
+      {
+        "label": "Section 1 focuses",
+        "caption": "At 24 percent the 2019 range is highlighted and the other years fade to 20 percent."
+      },
+      {
+        "label": "Section 2 overlays",
+        "caption": "At 52 percent a comparison line lands and the gap between them fills in."
+      },
+      {
+        "label": "Section 3 closes in",
+        "caption": "At 78 percent the view collapses onto the conclusion figure and the axes contract."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Scroll progress is the timeline: four sections, four stage states",
+      "panelTitle": "Scroll progress",
+      "stages": [
+        {
+          "label": "Open",
+          "detail": "0%"
+        },
+        {
+          "label": "Section 1",
+          "detail": "24%"
+        },
+        {
+          "label": "Section 2",
+          "detail": "52%"
+        },
+        {
+          "label": "Section 3",
+          "detail": "78%"
+        }
+      ],
+      "log": [
+        "0 percent: stage shows the full curve, nothing cropped",
+        "24 percent: the 2019 range is highlighted, the rest drops to 20 percent opacity",
+        "52 percent: comparison line added, the gap between them filled",
+        "78 percent: view collapses onto the conclusion figure and the axes contract"
+      ],
+      "result": "Four sections later the reader has done one thing: scrolled down"
+    }
+  },
+  "quiz": {
+    "question": "Halfway through a scroll story the reader reaches section 3 while the stage still shows the opening frame. What should be checked first?",
+    "options": [
+      "Try replacing the stage's position: sticky with fixed",
+      "Add more scroll height so the picture changes slowly",
+      "Whether the binding updates on progress continuously instead of firing once on entry"
+    ],
+    "answer": 2,
+    "explain": "A stage that lags behind the copy usually means the binding fires once when a section enters the viewport and never updates afterwards, no matter how far the reader goes. \"Try replacing the stage's position: sticky with fixed\" pulls the stage out of its parent so it keeps sitting in the middle of the screen through the next section, which makes the mismatch worse. \"Add more scroll height so the picture changes slowly\" stretches the gap out without touching the mapping, so picture and copy still disagree."
+  },
+  "further": [
+    {
+      "label": "The Pudding · How to implement scrollytelling",
+      "url": "https://pudding.cool/process/how-to-implement-scrollytelling/"
+    },
+    {
+      "label": "CSS-Tricks · Scroll-driven animations",
+      "url": "https://css-tricks.com/scroll-driven-animations/"
+    }
+  ]
+}

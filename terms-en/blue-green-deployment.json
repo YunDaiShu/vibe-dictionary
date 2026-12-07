@@ -1,0 +1,126 @@
+{
+  "slug": "blue-green-deployment",
+  "question": "Both environments are sitting there running. When exactly do you switch, and how long do you keep the old one?",
+  "definition": "A blue-green setup keeps two production-capable environments of the same shape and points the entry at one of them at a time.",
+  "example": "On 17 October the travel site took 4.2.0. Blue ran 4.1.6 on four hosts and served everyone; green started four more hosts with 4.2.0 while the entry still pointed at blue. Under the green hostname the team walked seven items from the release list: sign-in, search, booking, payment callback, refund, account page, price edit in the admin. All passed. At 19:40 the load balancer target group moved from blue to green, and by 20:12 error rate and latency had not moved, so blue dropped to two hosts and waited. Before 4.3.0 shipped the next day, blue was raised to 4.2.0, because it has to be the previous working version and not something from two months ago.",
+  "summary": "Two identical environments, one entry. Green proves itself while blue serves, the switch is a pointer change, and blue stays around as the previous known-good version until the next release takes its place.",
+  "prompts": {
+    "vague": "Right now shipping costs us five minutes of swapping files. Can two environments take turns instead so users feel nothing?",
+    "precise": "Goal: get 4.2.0 into the green environment, accept it, then move the production entry from blue to green with blue left in a rollback position. Boundaries: entry pointer and the green environment only, no application code changes; no column drops or type changes in this round; blue does not get upgraded today, that happens before the next release. Acceptance: all seven release-list items pass on green with order ids recorded; error rate and latency unchanged for 30 minutes after the switch; the entry moved back to blue once by hand with the time measured; both version strings readable in their own footers."
+  },
+  "points": [
+    {
+      "title": "Acceptance happens on green, not on a laptop",
+      "body": "Green passing means this build runs against this config, these dependencies and these certificates. The list has to be concrete enough to leave evidence: sign-in returns a user id, a booking returns an order id that the admin can find, the payment callback shows up in the log. If an item does not complete, do not switch, because switching and rolling back is still an outage."
+    },
+    {
+      "title": "Requests are still in flight when you switch",
+      "body": "The moment the entry changes, new requests go to green while blue still holds dozens of open connections and sessions. Websockets drop outright, and a session kept in process memory or a local file turns the user's next click into a signed-out state. Put the session in a store both sides read, or wait for connections to drain on blue, or accept one forced sign-in and tell people about it."
+    },
+    {
+      "title": "Blue has to stay the previous working version",
+      "body": "Treating blue as a frozen backup is how a team discovers, at the worst moment, that its rollback target runs code from two months ago with drifted config, which brings back two old problems along with the new one. The habit is to raise the idle environment to the current production version before every release. The price sits right there as well: both sets of hosts exist for a whole release cycle."
+    }
+  ],
+  "flow": {
+    "title": "Four gates between blue and green",
+    "steps": [
+      {
+        "label": "Make the two sides identical",
+        "caption": "Same runtime, same config source, same dependency versions. Any difference makes them two species."
+      },
+      {
+        "label": "Accept on green",
+        "caption": "The seven items run under the green hostname, not on a laptop and not through blue."
+      },
+      {
+        "label": "Move the entry",
+        "caption": "One target group swap. No files are touched, which is why it takes seconds."
+      },
+      {
+        "label": "Keep the old side until next release",
+        "caption": "Raise it to the version that just shipped, so rollback lands on the previous working build."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Who does what, before and after the switch",
+      "columns": [
+        {
+          "title": "Blue (serving now)",
+          "note": "4.1.6 · 100% of traffic",
+          "items": [
+            {
+              "text": "four hosts taking every request",
+              "step": 1
+            },
+            {
+              "text": "drops to two hosts and waits",
+              "step": 3
+            },
+            {
+              "text": "raised to 4.2.0 before the next release",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Green (candidate)",
+          "note": "4.2.0 · no traffic at all",
+          "items": [
+            {
+              "text": "four more hosts, config from the same source",
+              "step": 1
+            },
+            {
+              "text": "seven release items walked one by one",
+              "step": 2
+            },
+            {
+              "text": "takes 100% at 19:40",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Entry (load balancer)",
+          "note": "points at one side at a time",
+          "items": [
+            {
+              "text": "target group = blue",
+              "step": 1
+            },
+            {
+              "text": "target group = green, one change",
+              "step": 3
+            },
+            {
+              "text": "the move-back command must run on the spot",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "All seven items passed on green. Is it time to move the entry right now?",
+    "options": [
+      "No, first confirm how you would move it back if something breaks",
+      "Yes, acceptance is done, and switching sooner means a shorter window",
+      "Yes, blue is still running, so a rollback is always available"
+    ],
+    "answer": 0,
+    "explain": "Yes, acceptance is done, and switching sooner means a shorter window, treats acceptance as proof about production: seven items passing says the code works under the green configuration, while capacity, real traffic and real provider latency have not been on stage yet and only show up once traffic arrives. Yes, blue is still running, so a rollback is always available, skips the half that appears after the switch: sessions still live on blue, static assets already point at green, and if the database changed shape with the new version, queued requests land on two versions at once, so going back is no longer one pointer edit. Hold the move-back command, the session store and the data state in your hand before you move anything."
+  },
+  "further": [
+    {
+      "label": "AWS · Blue/green deployments whitepaper",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/overview-deployment-options/bluegreen-deployments.html"
+    },
+    {
+      "label": "Elastic Beanstalk · CNAME swap",
+      "url": "https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/using-features.CNAMESwap.html"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "slug": "primary-key",
+  "question": "The AI says to update this row by id. Where does that id come from?",
+  "definition": "A primary key is the column that identifies exactly one row, unique and never empty.",
+  "example": "If two rows of a users table share an email, an update by email matches both and nobody can tell which one changed; an update by id = 7 touches one row and leaves the other untouched. The difference is not cosmetic, it is whether you can name the row at all. So the test for a primary key is not whether the table has a column called id, it is whether that column identifies one row: sort every row by it and a repeat means it cannot serve. Acceptance is just as plain, run one update by primary key and check that the matched row count is 1.",
+  "summary": "A primary key answers which row this is: unique and non-null, enforced by the database. Give it a value with no business meaning rather than an email that changes; it carries an index with it, but the key identifies while the index accelerates, and those are two jobs.",
+  "prompts": {
+    "vague": "The AI told me to update the record by id, but I do not think my table has an id column. What id is it talking about, and how do I add one?",
+    "precise": "Goal: give this table a primary key that identifies every row, and make the update-by-key statement reliably match one row. Boundaries: add the key and the columns it needs only, do not change the meaning of existing business columns; clear duplicates before adding the constraint on a table that already has them; never use an email or phone number, values that change, as the key. Acceptance: which column is the key, its type and how it is generated; the matched row count before and after adding the key; a demonstration that the same update by a business field matches several rows."
+  },
+  "flow": {
+    "title": "One table, two ways to point at a row",
+    "steps": [
+      {
+        "label": "Look at what the table holds",
+        "caption": "A row is a user with id, email and nickname, and only one of those lands on a single row."
+      },
+      {
+        "label": "Point at it with a business field",
+        "caption": "Both rows sharing that email are matched together, and afterwards nobody can say which one moved."
+      },
+      {
+        "label": "Point at it with the key",
+        "caption": "id = 7 maps to one row, the matched count returns to 1, and that is what naming a row means."
+      },
+      {
+        "label": "Read both rows back after commit",
+        "caption": "One row carries the new value and the other is unchanged, and only then is the check finished."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One table, two update conditions",
+      "panes": [
+        {
+          "title": "Update by email",
+          "tone": "bad",
+          "head": [
+            "id",
+            "email",
+            "nickname"
+          ],
+          "rows": [
+            [
+              "7",
+              "amy@example.com",
+              "Amy",
+              "changed"
+            ],
+            [
+              "12",
+              "amy@example.com",
+              "Amy",
+              "changed"
+            ]
+          ],
+          "note": "Two rows matched, both changed, including the one that should have been left alone"
+        },
+        {
+          "title": "Update by primary key id = 7",
+          "tone": "good",
+          "head": [
+            "id",
+            "email",
+            "nickname"
+          ],
+          "rows": [
+            [
+              "7",
+              "amy@example.com",
+              "Amy",
+              "changed"
+            ],
+            [
+              "12",
+              "amy@example.com",
+              "Amy",
+              "untouched"
+            ]
+          ],
+          "note": "One row matched, the other kept its value"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "Unique and non-null is the database's promise",
+      "body": "Both properties are enforced by the database rather than by careful code: insert a row whose key repeats an existing one, or whose key is null, and the statement fails outright. That is a different guarantee from remembering not to duplicate values, which stops working the first time two writes race. A composite primary key puts the same constraint on a combination of columns, each of which may repeat on its own as long as the pair stays unique, which is how an order id plus a line number expresses a natural pair. To find out whether a table really has a key, do not look for a column named id, look at the constraint in the create statement: without it two identical rows can legally coexist and every later update or delete is a gamble.",
+      "demo": {
+        "kind": "code",
+        "text": "CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT NOT NULL);"
+      }
+    },
+    {
+      "title": "Give it a value that means nothing",
+      "body": "Email, phone number and username all look unique and make convenient keys, and the cost lands the day they change: a user swaps an email and the key has to follow, which drags every row that references it. Worse, those values are personal data, and a key shows up in URLs, logs and exports, so the leak surface is larger than it looks. The steady choice is a generated value with no business meaning, an auto-increment integer or a UUID, the first easy to read and sort, the second easier when sharding or generating offline. Know the side effect too: a sequential key broadcasts your volume, since an id jumping from 800 to 8400 tells a competitor how many orders shipped this week, so use a UUID or map an opaque public number when that matters.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "Email changes, not a key",
+          "Sequence leaks volume",
+          "UUID suits sharding"
+        ]
+      }
+    },
+    {
+      "title": "A key comes with an index, but a key is not an index",
+      "body": "These two get collapsed into one thing all the time. The key is about identity: one row each, no repeats, no nulls, and the database usually builds an index for it as a side effect, which is why lookups by key are fast. The index is about speed: it can sit on any column used as a condition, its values may repeat, and it is not required to be non-null, so whether orders by user_id are fast depends on whether that index exists. Fast lookups by id therefore say nothing about lookups by email. In the other direction, a unique index on email blocks duplicate sign-ups without turning email into the key. When a slow query turns up, name the side first: cannot find the single row you meant means a missing key or a condition that misses the key, finding it but wading through rows means a missing index.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "Primary key: identity",
+            "width": "100%",
+            "value": "Unique, non-null"
+          },
+          {
+            "label": "Plain index: speed",
+            "width": "60%",
+            "value": "Repeats allowed"
+          },
+          {
+            "label": "Unique index: between",
+            "width": "80%",
+            "value": "Blocks repeats"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "Fetching one user's orders by user_id is slow in the orders table, and someone suggests making user_id the primary key. What is wrong with that?",
+    "options": [
+      "Nothing, key lookups are the fastest, so making it the key fixes the speed",
+      "A key must be unique, one user has many orders, so the second order would be rejected",
+      "Only storage suffers, the key doubles the table size while speed stays the same"
+    ],
+    "answer": 1,
+    "explain": "One order belongs to one user and a user has many orders, so user_id repeats by nature inside the orders table, while a primary key must be unique and non-null: the moment it becomes the key, the same user's second order fails with a key conflict, trading a slow query for an insert that cannot happen, when what was needed was a plain index. \"Nothing, key lookups are the fastest, so making it the key fixes the speed\" remembers only the speed that comes with a key and drops the uniqueness constraint that defines it; \"Only storage suffers, the key doubles the table size while speed stays the same\" both understates the damage and reverses the cause, since the blocker is a rejected write, not disk usage."
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · Constraints and primary keys",
+      "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+    },
+    {
+      "label": "SQLite · Create table and key",
+      "url": "https://sqlite.org/lang_createtable.html"
+    }
+  ]
+}

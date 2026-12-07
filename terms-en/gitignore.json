@@ -1,0 +1,102 @@
+{
+  "slug": "gitignore",
+  "question": "There are local files I don't want Git to track, like secret keys and dependency folders. How do I keep them out?",
+  "definition": "A pattern list that keeps generated files, dependencies and local secrets out of version history.",
+  "example": "node_modules/ holds 41,203 files and .env holds a live API key, and neither belongs in version history. Two lines in .gitignore make git status feel clean, but .env was committed three months ago, so the rule does nothing for it: git rm --cached .env has to pull it out of the tracked list first, and a .env.example is worth adding to say which keys belong there.",
+  "summary": "One pattern file keeps dependency folders, build output and local secrets out of version history. It only governs files that are not tracked yet, and a key that has already been pushed has to be replaced, not ignored.",
+  "prompts": {
+    "vague": "The repo keeps filling up with dependency folders and local settings, and they end up in commits. Can Git just leave those files alone?",
+    "precise": "Goal: add ignore rules that keep dependency folders, build output and local secrets out of version history. Boundaries: touch only .gitignore plus the git rm --cached calls that are genuinely needed, no code changes; files that are already tracked must be untracked explicitly, because a rule cannot reach them. Acceptance: those files no longer appear in git status; git check-ignore -v names the file and line that matched; any secret already pushed goes on a replace-it list."
+  },
+  "points": [
+    {
+      "title": "It only reaches files that are not tracked yet",
+      "body": "The rules are a filter on what is about to enter the tracked list. A file that was committed earlier already sits inside that list, so the rules never see it, and the symptom is a .gitignore that looks right while the file keeps showing up as modified. git rm --cached .env takes it out of the tracked list while leaving it on disk, so Git stops watching it; commit that once and the rule applies from then on."
+    },
+    {
+      "title": "Patterns describe paths, not filenames",
+      "body": "A trailing slash like node_modules/ matches directories only, *.log matches that suffix at any depth, and a leading slash as in /build pins the pattern to the repository root while a bare build would also swallow src/build. A negation line such as !keep.log re-includes something an earlier line excluded, and its position matters because the last match wins. git check-ignore -v with a path answers the question in one call by printing the file and line that matched."
+    },
+    {
+      "title": "Ignoring does not un-leak a key",
+      "body": "Once a file is pushed, that key exists in other people's clones and in the platform's caches, and adding it to .gitignore only stops it from appearing again. Deleting the file, adding the rule, even rewriting history cannot undo the fact that someone has already read it. The effective step is to revoke the key and issue a new one, then clean the stale value out of the repository."
+    }
+  ],
+  "flow": {
+    "title": "How one rule gets from the file to actually taking effect",
+    "steps": [
+      {
+        "label": "Write the rule",
+        "caption": "One pattern per line, node_modules/ and .env on separate lines."
+      },
+      {
+        "label": "Check the match",
+        "caption": "git check-ignore -v names the file and line that matched."
+      },
+      {
+        "label": "Untrack the old file",
+        "caption": "A committed file does not vanish; git rm --cached takes it out."
+      },
+      {
+        "label": "Confirm it is clean",
+        "caption": "git status shows only the changes that are meant to be committed."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same rule, two very different files (illustrative)",
+      "panes": [
+        {
+          "title": "Never tracked",
+          "tone": "good",
+          "lines": [
+            "node_modules/ stays out",
+            "dist/*.map stays out",
+            "invisible in git status"
+          ],
+          "note": "the rule reaches these"
+        },
+        {
+          "title": "Already committed",
+          "tone": "bad",
+          "lines": [
+            ".env is still tracked",
+            "an edit still shows as a change",
+            "the rule never fires"
+          ],
+          "note": "needs git rm --cached first"
+        },
+        {
+          "title": "After it was pushed",
+          "tone": "bad",
+          "lines": [
+            "a copy lives in history",
+            "deleting the file deletes nothing",
+            "the only fix is a new key"
+          ],
+          "note": "rules cannot undo what already happened"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A production key sat in .env and was committed and pushed five months ago. Adding .env to .gitignore today settles it, right?",
+    "options": [
+      ".env was already pushed, so the key has to be replaced",
+      "Settled, since new commits after this point will skip it",
+      "Settled, if I also delete .env from my working copy"
+    ],
+    "answer": 0,
+    "explain": "An ignore rule only governs files that are not in the tracked list, and a commit from five months ago is still in the history that anyone can clone, with the value visible on the platform's commit page. The option saying new commits after this point will skip it misses the history entirely: a clean new commit says nothing about the old one. Deleting .env from the working copy is itself just another commit, and the old commit still carries the value. The first move is to revoke that key and issue a new one."
+  },
+  "further": [
+    {
+      "label": "git-scm · gitignore reference",
+      "url": "https://git-scm.com/docs/gitignore"
+    },
+    {
+      "label": "Pro Git · Recording changes to the repository",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Recording-Changes-to-the-Repository"
+    }
+  ]
+}

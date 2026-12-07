@@ -1,0 +1,166 @@
+{
+  "slug": "tailwind-css",
+  "zh": "Tailwind CSS",
+  "en": "Tailwind CSS",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "Tailwind"
+  ],
+  "aliasNotes": {
+    "Tailwind": "简称，口语里说的基本都是这个框架",
+    "工具类优先": "官方口径 utility-first：样式由一堆小类名拼出来，而不是给每个元素起一个语义类名",
+    "Bootstrap": "不是别名：Bootstrap 给的是现成组件，按钮和弹窗长什么样已经定了；Tailwind 只给拼样式的原子类，外观要自己定",
+    "内联样式": "不是别名：style 属性写的是运行时值，不参与构建、不能响应式、优先级还最高；Tailwind 的类名会被编译成普通 CSS 规则",
+    "CSS 变量": "不是别名：变量解决的是「同一个值在多处复用与切换」，Tailwind 解决的是「样式写在哪」；两者常一起用（见 css-variable）"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "调个间距还得切到另一个文件，能不能就在写结构的地方顺手把样式改了呢？",
+  "definition": "Tailwind 用预置的小类名拼样式，构建时生成对应的 CSS 规则。",
+  "example": "一张卡片写成 class=\"rounded-xl border p-6 text-sm\"，四段各管一件事：圆角、边框、内边距、字号。要改成 32px 留白就换成 p-8，不用起类名、不用跳文件、也不会影响到别处。容易踩的坑在构建这一步：Tailwind 靠扫源码里的类名字符串来决定生成哪些规则，写成 text-${tone}-500 这种拼出来的名字，构建时看到的只是一段带变量的字符串，猜不出最终值，对应规则根本没生成——本地开发时往往正常，上线才发现几个按钮没了颜色。修法只有两条：把完整类名写成映射表，或者把变化的部分改成 CSS 变量。",
+  "prerequisites": [
+    "html",
+    "flexbox",
+    "grid"
+  ],
+  "prompts": {
+    "vague": "同事让我在这个项目里用 Tailwind，说这样不用写 CSS 文件。可我看着那一长串类名完全读不懂，也不知道样式到底写在哪。",
+    "precise": "目标：读懂一段类名分别在改什么，并说清构建是怎么把类名变成 CSS 的。边界：只用现成类名，不引入插件与自定义主题；不改组件结构；不讨论与其他框架的取舍。验收：把一段类名按留白、文字、边框、布局分组念出来；说明为什么拼接出来的类名会失效；给出一个元素的两条检查——渲染出的计算样式、以及生成的 CSS 里有没有这条规则。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "同一张卡片，两处写法各改了什么",
+    "steps": [
+      {
+        "label": "先看留白",
+        "caption": "卡片贴着边线时，p-6 就是 padding: 1.5rem，24px",
+        "target": "留白",
+        "highlight": [
+          "padding"
+        ]
+      },
+      {
+        "label": "再看圆角",
+        "caption": "rounded-xl 是 12px 圆角，和留白各管一件事",
+        "target": "圆角",
+        "highlight": [
+          "radius"
+        ]
+      },
+      {
+        "label": "边框补上",
+        "caption": "border 给 1px 边框，颜色默认跟着文字色",
+        "target": "边框",
+        "highlight": [
+          "border"
+        ]
+      },
+      {
+        "label": "组合起来就是这张卡片",
+        "caption": "四个类名，四件事，改哪一个都不会牵连别的",
+        "target": "组合",
+        "highlight": [
+          "compose"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一段内容，加不加这几个类名",
+      "body": "text",
+      "text": [
+        "今日订单 128 笔",
+        "较昨日 +12%"
+      ],
+      "columns": [
+        {
+          "label": "没有任何类名",
+          "note": "贴着边线，字挤在框上",
+          "style": {
+            "padding": "0",
+            "borderRadius": "0",
+            "border": "0"
+          }
+        },
+        {
+          "label": "p-6 rounded-xl border",
+          "note": "留白、圆角、边框各一个类",
+          "style": {
+            "padding": "24px",
+            "borderRadius": "12px",
+            "border": "1px solid currentColor"
+          }
+        }
+      ],
+      "tips": [
+        "左图是默认的块级盒子：没有内边距，内容直接贴着边界",
+        "p-6 = padding: 1.5rem = 24px，四边一起加",
+        "rounded-xl = border-radius: 0.75rem = 12px",
+        "border 补上 1px 边框；这三类互不影响，改一个不会动到别的"
+      ],
+      "currentByStep": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "构建靠扫源码找类名，拼出来的类名扫不到",
+      "body": "Tailwind 不在运行时解析 class，它在构建时把源码里出现过的类名字符串扫一遍，再生成对应的规则。所以 text-${tone}-500 这种拼接，构建时看到的只是一段带变量的字符串，猜不出最终会变成哪些类。开发服务器常常看不出问题（它的扫描范围更宽、还会带着旧产物），上线后才发现若干按钮没了颜色。修法只有两条：把完整类名写成映射表，或者把变化的部分改成 CSS 变量。判断一个项目有没有这个隐患，搜一遍反引号模板里带 ${ 的 class 就够了。",
+      "demo": {
+        "kind": "code",
+        "text": "const tone = { red: 'text-red-500', gray: 'text-gray-500' }[v]  // 别拼字符串"
+      }
+    },
+    {
+      "title": "类名长不是问题，重复的组合才是",
+      "body": "一行二十个类名看着吓人，但它把样式和结构放在同一处，改的时候不用在两个文件之间来回找，也不会影响到别处。真正该处理的是同一个组合出现了第五遍：收进一个组件，或者用一个 @apply 的语义类，改一次全局生效。判断标准是「这段组合还会不会变」——会变就留在原地，改起来最省事；不会变还重复出现，就该收。反过来，过早把每个 div 都抽成组件，读代码的人得跳五次才能知道这张卡片长什么样。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "一次性的组合：留着",
+          "重复三次以上：收进组件",
+          "会变的：别急着抽"
+        ]
+      }
+    },
+    {
+      "title": "它生成的仍是普通 CSS，布局规则一条没变",
+      "body": "用了 Tailwind 不代表可以不理解盒模型、弹性布局和层叠：flex-1 会撑开、absolute 要相对某个祖先定位、相邻外边距会合并，这些规则照旧生效。它省掉的是「为每个元素起名、跳到 CSS 文件里写三行」，不是「理解布局」。所以排版出问题时的排查方法也没变：打开元素面板看计算后的宽度与盒模型，看看是哪条规则在起作用。把 Tailwind 当成不用懂 CSS 的捷径，遇到的问题会一样多，只是更难定位。",
+      "demo": {
+        "kind": "quote",
+        "text": "类名变短了，盒模型一点没变。"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "本地开发时按钮颜色正常，上线后有几个按钮颜色丢了，最可能的原因是什么？",
+    "options": [
+      "线上浏览器不支持这种类名写法，需要用 polyfill 补",
+      "那几处的类名是拼字符串拼出来的，构建时没扫到，CSS 里根本没生成",
+      "CSS 文件太大，服务器截断了后面的规则"
+    ],
+    "answer": 1,
+    "explain": "「线上浏览器不支持这种类名写法，需要用 polyfill 补」不成立：类名在浏览器眼里只是普通选择器，Tailwind 编译出来的就是标准 CSS，没有需要兼容的新语法。「CSS 文件太大，服务器截断了后面的规则」也解释不了「只有几个按钮」：截断会从尾部开始，表现为一整片样式集体失效，而且压缩后的产物通常只有几十 KB。只有「类名是拼出来的、构建没扫到」符合症状：本地正常、线上个别元素缺失，且缺的正好是带变量的那几处。"
+  },
+  "further": [
+    {
+      "label": "Tailwind 官方 · 用工具类写样式",
+      "url": "https://tailwindcss.com/docs/styling-with-utility-classes"
+    },
+    {
+      "label": "Tailwind 官方 · 从源文件里找类名",
+      "url": "https://tailwindcss.com/docs/detecting-classes-in-source-files"
+    },
+    {
+      "label": "Tailwind 官方 · 添加自定义样式",
+      "url": "https://tailwindcss.com/docs/adding-custom-styles"
+    }
+  ],
+  "summary": "Tailwind 把样式写成一组预置的小类名，构建时扫源码生成对应的 CSS 规则。读的时候按留白、文字、边框、布局分组就行；写的时候要记住，拼出来的类名扫不到。"
+}

@@ -1,0 +1,108 @@
+{
+  "slug": "user-flow",
+  "question": "Can you map out which steps a user actually goes through from landing on the site to finishing checkout?",
+  "definition": "A path diagram of the key steps and branches a user takes from an entry point to a finished goal.",
+  "example": "The sign-up flow reads: tap sign up on the landing page, enter a phone number, receive a code; a correct code leads to setting a password and continuing to the original page, a code that never arrives can be resent after 60 seconds, three wrong entries lock the account for ten minutes, and a number that already exists switches to sign-in. Secondary taps that do not change progress stay out of the diagram.",
+  "summary": "Draw one goal per diagram with its entry points, key steps, real branches and ending, leaving secondary taps out instead of mixing it with a sitemap or a journey map.",
+  "prompts": {
+    "vague": "Can you lay out the steps a user goes through to place an order, including where it branches?",
+    "precise": "Goal: one user flow from entry to completed checkout, marking every branch that affects whether the user can keep going. Boundaries: key nodes only, secondary taps inside a page stay out; every branch states its trigger and where it leads; one diagram covers checkout alone, with sign-up and support on their own diagrams. Acceptance: walk every node through with an engineer to confirm no branch is missing, then have someone who was not involved follow the diagram and finish checkout without coming back to ask questions."
+  },
+  "points": [
+    {
+      "title": "Keep only the nodes that gate progress",
+      "body": "The value of a flow diagram is its trunk and its forks, and the more nodes there are the more the forks get buried. The test is whether a user can still continue when this step fails: if they can, leave it out, and if they cannot, it belongs in the diagram. Splitting every tap into its own box produces a running log of clicks that no engineer can use to spot where people get stuck."
+    },
+    {
+      "title": "One goal per diagram",
+      "body": "Sign-up, checkout and support are three goals, and forcing them into one diagram yields a sheet nobody dares delete a box from. Drawn separately, each has a clear ending and reviews can go one sheet at a time. Where one goal hands off to another, a single line is enough, for example asking for sign-up mid-checkout and pointing at the sign-up diagram."
+    },
+    {
+      "title": "It is neither a sitemap nor a journey map",
+      "body": "A sitemap organises pages by hierarchy and answers where something lives; a journey map follows time and feeling and answers how the trip felt; a user flow follows decision order and answers where the next step goes. The three coexist without replacing each other, and the usual review mistake is presenting a sitemap as a flow and then discovering the branches have nowhere to land."
+    }
+  ],
+  "flow": {
+    "title": "Four things a user flow has to state (figures illustrative)",
+    "steps": [
+      {
+        "label": "Mark every entry",
+        "caption": "A landing page button, a campaign link, a search result: entry is rarely one place."
+      },
+      {
+        "label": "Draw the main path",
+        "caption": "Phone number, code, password, continue: four steps to the ending."
+      },
+      {
+        "label": "Add branches and exits",
+        "caption": "Resend if no code, lock after three failures, switch to sign-in if registered."
+      },
+      {
+        "label": "Name the ending",
+        "caption": "Signed up and back on the original page, rather than dumped on the homepage."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Four zones of one flow diagram: entry, main path, branches, ending",
+      "panes": [
+        {
+          "title": "Entry",
+          "status": "start",
+          "lines": [
+            "primary button on the landing page",
+            "direct link from a campaign",
+            "first search result"
+          ]
+        },
+        {
+          "title": "Main path",
+          "status": "clear",
+          "lines": [
+            "enter phone number",
+            "receive code",
+            "set a password",
+            "return to the original page"
+          ]
+        },
+        {
+          "title": "Branches",
+          "status": "to handle",
+          "lines": [
+            "no code in 60s, resend",
+            "three failures, lock 10 minutes",
+            "number exists, switch to sign-in"
+          ]
+        },
+        {
+          "title": "Ending",
+          "status": "done",
+          "lines": [
+            "signed up and the original action resumes",
+            "left midway, next visit starts from entry again"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A sign-up user flow comes back from review as too many steps to read. What is the right move?",
+    "options": [
+      "Split every step finer so that no tap is missing",
+      "Keep only the nodes that gate progress and fold the secondary taps away",
+      "Redraw it as a sitemap, arranged by page hierarchy"
+    ],
+    "answer": 1,
+    "explain": "The point of a flow diagram is the trunk and the forks, and denser nodes make the path harder to read, so the first pass keeps only what stops a user when it fails. \"Split every step finer so that no tap is missing\" turns it into a log of clicks and buries the forks, making the diagram less readable rather than more. \"Redraw it as a sitemap, arranged by page hierarchy\" swaps the diagram type, and a sitemap describes where pages live rather than where users go, which leaves retry and failure branches with nowhere to sit."
+  },
+  "further": [
+    {
+      "label": "NN/g · User journeys vs user flows",
+      "url": "https://www.nngroup.com/articles/user-journeys-vs-user-flows/"
+    },
+    {
+      "label": "Figma · User flow basics",
+      "url": "https://www.figma.com/resource-library/user-flow/"
+    }
+  ]
+}

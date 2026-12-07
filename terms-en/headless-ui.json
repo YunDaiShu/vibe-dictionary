@@ -1,0 +1,124 @@
+{
+  "slug": "headless-ui",
+  "question": "The agent installed a component library, so why does the dialog have no background or border, as if the CSS never loaded?",
+  "definition": "A component library that supplies interaction state and accessibility semantics, leaving all visuals to your CSS.",
+  "example": "Build a dropdown from plain containers and day one it opens. Day two you find the keyboard cannot enter it, Escape does not close it, clicking outside does not dismiss it, and a screen reader announces nothing useful. Those behaviours number in the dozens and each one needs testing. A headless library gets them right by default and you only write the outer layer. If you wanted something that looks finished on install, it cannot help: the dialog looks as bare as a browser default and you still owe it a background, radius, shadow and transition.",
+  "summary": "It handles the hardest part of a dialog or dropdown: whether Escape closes it, where focus goes, what a screen reader announces. It ships no default visuals, so it looks bare after install by definition rather than by mistake.",
+  "prompts": {
+    "vague": "Swap this dropdown for the component library version, make it look nicer.",
+    "precise": "Goal: rewrite the existing dropdown menu with a headless component library while keeping the current visual design. Boundary: replace only the interaction skeleton, route colors and radii through the project's existing style variables; do not add a themed component package; do not touch the click handlers of the menu items. Acceptance: arrow keys move the highlight, Enter selects, Escape closes and returns focus to the trigger; clicking outside dismisses the menu; a screen reader announces the menu role and the expanded state."
+  },
+  "points": [
+    {
+      "title": "Looking bare is the definition, not a fault",
+      "body": "No background, no border, browser-default spacing: that is the library leaving styling deliberately empty. Whether the install worked is judged by behaviour, not by appearance. Does the keyboard enter, does Escape close, where does focus land afterwards. Get those right and the rest of the work was always yours.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "no background",
+          "no radius",
+          "behaviour complete"
+        ]
+      }
+    },
+    {
+      "title": "It divides the labour differently from a themed library",
+      "body": "A themed library decides the visuals for you, which is fast on day one and painful wherever the brand differs, because every fix becomes an override. A headless library inverts that: more work up front, and afterwards every change edits your own code. On a five-day project the first option wins.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "themed: apply brand color",
+            "width": "70%",
+            "value": "write overrides"
+          },
+          {
+            "label": "headless: apply brand color",
+            "width": "15%",
+            "value": "edit your own rule"
+          }
+        ]
+      }
+    },
+    {
+      "title": "It usually delegates to something lower",
+      "body": "What this layer provides is open state, keyboard navigation, focus management and screen-reader attributes. Whatever draws it is the layer above. The same behaviour can pair with utility classes, a plain stylesheet, or any visual a designer hands you, which is why 'style not applied' and 'component not installed' are different problems.",
+      "demo": {
+        "kind": "code",
+        "text": "<Menu><MenuButton>Sort</MenuButton><MenuItems>...</MenuItems></Menu>\n-> renders a bare shell with the menu role"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "code-compare",
+    "title": "Appearance and behaviour come apart",
+    "steps": [
+      {
+        "label": "only behaviour arrives",
+        "caption": "The component has no color or radius because it wrote no styles at all",
+        "target": "interaction skeleton"
+      },
+      {
+        "label": "it owns the state",
+        "caption": "Open, highlighted and disabled come from the component, and your styles hook onto those states",
+        "target": "state"
+      },
+      {
+        "label": "you write the look",
+        "caption": "Backgrounds, spacing and shadows are the project's own CSS, so a theme change touches only that",
+        "target": "styles"
+      },
+      {
+        "label": "accept with the keyboard",
+        "caption": "Keyboard reachability and focus return belong to the component's half of the job",
+        "target": "keyboard"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One menu, with and without the style layer",
+      "panes": [
+        {
+          "title": "behaviour only",
+          "tone": "bad",
+          "lines": [
+            "Escape closes it",
+            "arrow keys work",
+            "nothing visible on screen"
+          ],
+          "note": "this is what it looks like before any styling"
+        },
+        {
+          "title": "behaviour plus styles",
+          "tone": "good",
+          "lines": [
+            "Escape closes it",
+            "arrow keys work",
+            "popover has background and shadow"
+          ],
+          "note": "the style layer is what the project adds"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The agent says the headless library is installed, the dialog opens and closes, but there is no background or border on screen. What comes next?",
+    "options": [
+      "Reinstall it, the stylesheet most likely failed to load",
+      "Add background, radius and shadow, the behaviour needs no rewriting",
+      "Switch to a themed component library, the headless one is unusable"
+    ],
+    "answer": 1,
+    "explain": "The dialog opening and closing proves the behaviour works, and the missing part is exactly what this kind of library never ships, so styling it is the whole job. \"Reinstall it, the stylesheet most likely failed to load\" reads the situation backwards, since reinstalling produces the same bare shell; \"Switch to a themed component library, the headless one is unusable\" treats a trade-off as a defect and pays for it with an override wherever the brand differs."
+  },
+  "further": [
+    {
+      "label": "Headless UI · component overview",
+      "url": "https://headlessui.com/"
+    },
+    {
+      "label": "Headless UI docs · Dialog",
+      "url": "https://headlessui.com/react/dialog"
+    }
+  ]
+}

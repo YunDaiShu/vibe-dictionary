@@ -1,0 +1,102 @@
+{
+  "slug": "viewport",
+  "question": "On mobile my full-screen page puts the bottom button behind the address bar, and it only shows up after I scroll a little. What is going on?",
+  "definition": "The visible area a browser is currently using to show a page, which grows and shrinks as the mobile address bar hides and returns.",
+  "example": "A checkout page set to height: 100vh keeps a layout height of 844px while the visible area is only 748px with the address bar showing, which pushes the Place order button 96px below the fold. Switching to 100dvh tracks the visible height, so the button stays on screen whether the bar is expanded or collapsed.",
+  "summary": "The viewport is the visible area the browser is using right now and it changes as the mobile address bar moves, so a full-screen height of 100vh gets covered while 100dvh follows it.",
+  "prompts": {
+    "vague": "The bottom button on our checkout page keeps getting covered on phones. Can you just make it stay visible?",
+    "precise": "Goal: keep the primary button on a mobile checkout page fully visible with the address bar both expanded and collapsed. Boundaries: only the page height changes; do not pin the button with position: fixed and do not add a fixed padding-bottom to the body; use a dynamic viewport unit. Acceptance: one screenshot with the bar expanded and one with it collapsed, at 390x844, showing the button fully inside the visible area and no extra inner scrollbar."
+  },
+  "points": [
+    {
+      "title": "The viewport is neither the document height nor the screen resolution",
+      "body": "Document height is how long the whole page is and it keeps growing with content; screen resolution is the 844x390 the hardware reports, which says nothing about how much room the browser is using. The viewport is the only one of the three that changes while a person uses the page: hide the address bar and it gets taller, open the keyboard and it can lose half its height. It is the number to measure when checking a full-screen layout."
+    },
+    {
+      "title": "100vh is static, 100dvh follows the address bar",
+      "body": "vh is calculated from the largest visible height, the one with the address bar collapsed, and writing it once does not respond when the bar comes back, so the extra slice pushes bottom content out of view. dvh recomputes on every visible-height change, which can cost a relayout while scrolling; svh, measured against the shortest case, avoids that jitter, or the important control can simply sit inside the safe area instead of depending on a unit."
+    },
+    {
+      "title": "Accept it in both address bar states",
+      "body": "Screenshot only with the bar collapsed and 100vh and 100dvh look identical, because the defect hides in the other state. The reverse is just as misleading: check only while expanded and the gain from dvh never appears. Scroll down and back up, take one screenshot each way, and confirm the unit change did not introduce an inner scrollbar. An open software keyboard is a third state worth measuring on form pages."
+    }
+  ],
+  "flow": {
+    "title": "One full-screen page measured twice, bar up and bar down (figures illustrative)",
+    "steps": [
+      {
+        "label": "Written as 100vh",
+        "caption": "Layout height takes the 844px of the collapsed bar and looks exactly full."
+      },
+      {
+        "label": "Measured on a phone",
+        "caption": "The bar expands, the visible area drops to 748px, and the bottom goes missing."
+      },
+      {
+        "label": "Switched to dvh",
+        "caption": "100dvh follows the current visible height, so both states fit."
+      },
+      {
+        "label": "Both states signed off",
+        "caption": "One screenshot expanded and one collapsed is what counts as verified."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "What 100vh and 100dvh actually measure with the bar up and down",
+      "panes": [
+        {
+          "title": "100vh (bar expanded)",
+          "tone": "bad",
+          "lines": [
+            "layout height 844px",
+            "visible height 748px",
+            "button covered by 96px"
+          ],
+          "note": "measured against the collapsed static viewport"
+        },
+        {
+          "title": "100dvh (bar expanded)",
+          "tone": "good",
+          "lines": [
+            "layout height 748px",
+            "visible height 748px",
+            "button flush to the bottom"
+          ],
+          "note": "dvh uses the current visible height"
+        },
+        {
+          "title": "100dvh (bar collapsed)",
+          "tone": "good",
+          "lines": [
+            "layout height 844px",
+            "visible height 844px",
+            "the hero still fills the screen"
+          ],
+          "note": "one unit, correct in both states"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A full-screen checkout page uses height: 100vh, and the bottom button hides behind the mobile address bar when it expands. Which change comes first?",
+    "options": [
+      "Pin the button to the bottom with position: fixed",
+      "Swap 100vh for 100dvh so the height follows the visible viewport",
+      "Add padding-bottom to the body for the address bar height"
+    ],
+    "answer": 1,
+    "explain": "The root cause is that the height references the static viewport with the bar collapsed, so 100dvh makes the layout height and the visible area move together and the bottom returns to the screen. \"Pin the button to the bottom with position: fixed\" rescues the button while the body still lays out at 100vh, so the button covers the last few hundred pixels of content. \"Add padding-bottom to the body for the address bar height\" treats the bar as a fixed number, which leaves a strip of empty space once it collapses, so only one of the two states lines up."
+  },
+  "further": [
+    {
+      "label": "MDN · Viewport concepts",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Viewport_concepts"
+    },
+    {
+      "label": "MDN · Viewport meta tag",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Viewport_meta_tag"
+    }
+  ]
+}

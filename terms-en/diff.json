@@ -1,0 +1,114 @@
+{
+  "slug": "diff",
+  "question": "What exactly changed this time, line by line, and what got added or removed?",
+  "definition": "Two states laid out line by line, with the lines removed and the lines added marked.",
+  "example": "The assistant says it only touched the heading, and the diff shows three files: index.html with -&lt;h1&gt;Welcome&lt;/h1&gt; turned into +&lt;h1&gt;Welcome back&lt;/h1&gt;, twelve extra lines in style.css, and forty lines gone from app.js. Line seven also carries a console.log and a string starting with sk_live_, and all three arrived quietly in this one round, so a look before committing catches every one of them.",
+  "summary": "Two states laid out line by line, minus for the old line and plus for the new one. The working tree, the staging area and commits each need a different command, and one read before committing catches deletions and keys.",
+  "prompts": {
+    "vague": "The assistant says it only changed a little. How do I check which lines it touched and whether it quietly changed something else?",
+    "precise": "Goal: lay this round of changes out in full and confirm line by line which parts belong in the commit and which were dragged in by accident. Boundaries: read only, no code changes, and check both the staged and the unstaged side instead of drawing a conclusion from one command. Acceptance: the number of files with added and removed line counts; the file and line number of any deletion, debug statement or suspected key; and the commit only after that read."
+  },
+  "points": [
+    {
+      "title": "Minus is the old line, plus is the new one",
+      "body": "Every hunk opens with @@ followed by the starting line numbers on each side, and only then come the lines: a minus line exists only in the old version, a plus line only in the new one, and an unmarked line is context shared by both that helps locate the change. That prefix is what tells you whether a line was rewritten or whether it merely moved somewhere else in the file."
+    },
+    {
+      "title": "The two halves need two runs",
+      "body": "A plain git diff compares the working tree against the staging area, so the part already staged does not appear at all, which is exactly how a change that is definitely there produces an empty diff. git diff --staged shows the other half and git diff HEAD shows both at once. Reading the two halves before committing is where accidental deletions and leftover debug output actually get caught."
+    },
+    {
+      "title": "The diff is the last gate before a commit",
+      "body": "When the assistant claims it changed one thing, the diff is the only evidence that can settle it. Three signals are worth stopping for: a whole block of logic sitting on the minus side that was meant to stay, a console.log or a breakpoint on the plus side, and a key prefix such as sk_ or ghp_ anywhere in the hunk. Seeing one means going back to redo the change, because undoing it after the commit costs several times as much."
+    }
+  ],
+  "flow": {
+    "title": "Three kinds of diff, and which two places each one compares",
+    "steps": [
+      {
+        "label": "Pick the two sides",
+        "caption": "A diff always sits between two states, so name them first."
+      },
+      {
+        "label": "Read the prefix",
+        "caption": "Minus exists only in the old version, plus only in the new one."
+      },
+      {
+        "label": "Run both halves",
+        "caption": "One run for the unstaged side, one for the staged side."
+      },
+      {
+        "label": "Scan for keys",
+        "caption": "Debug output and secrets hide in exactly these lines."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three commands, three pairs of places (illustrative)",
+      "columns": [
+        {
+          "title": "Working tree vs last commit",
+          "note": "git diff",
+          "items": [
+            {
+              "text": "changes not staged yet",
+              "step": 1
+            },
+            {
+              "text": "what the assistant just wrote and you have not read",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Staging area vs last commit",
+          "note": "git diff --staged",
+          "items": [
+            {
+              "text": "already staged, about to be committed",
+              "step": 3
+            },
+            {
+              "text": "the last gate before the commit",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Any two versions",
+          "note": "git diff A B",
+          "items": [
+            {
+              "text": "compare two commits directly",
+              "step": 1
+            },
+            {
+              "text": "find which change introduced the problem",
+              "step": 2
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A diff hunk contains the line -  console.log(user), with a leading minus. What does it mean?",
+    "options": [
+      "The line was just added and deserves a careful look",
+      "The line existed in the old version and is gone now",
+      "The line is identical on both sides and only locates the change"
+    ],
+    "answer": 1,
+    "explain": "A leading minus marks a line that exists only in the old version, so it reads as this line is no longer there, which makes it precisely the removed kind. The option calling it a line that was just added has the direction backwards, since a leading plus is what marks a line unique to the new version, and the two signs point at opposite sides. The option calling it identical on both sides is wrong too: shared lines carry no prefix at all and merely help you place the change. Reading the sign backwards costs real attention, because every removed line looks newly written and the review lands on the wrong half."
+  },
+  "further": [
+    {
+      "label": "git-scm · git-diff reference",
+      "url": "https://git-scm.com/docs/git-diff"
+    },
+    {
+      "label": "Pro Git · Viewing the commit history",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Viewing-the-Commit-History"
+    }
+  ]
+}

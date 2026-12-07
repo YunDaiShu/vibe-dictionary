@@ -1,0 +1,102 @@
+{
+  "slug": "use-case",
+  "question": "How do I write a refund request as a use case that actually spells out the main flow, the system's responses and the failure cases?",
+  "definition": "A description of the main path, the exceptions and the observable results of an actor pursuing a goal with a system.",
+  "example": "The refund use case says: the customer taps Request refund on the order page; the system checks that the order is within seven days and has not been refunded; if it passes, a refund is created and the arrival time is shown; past the window it hands off to a human, and an already-refunded order is refused with a reason. Which words the button uses and which table stores the record stay out of the document.",
+  "summary": "Write the observable interaction between actor and system: a short main path, every exception with its trigger and result, and no implementation detail.",
+  "prompts": {
+    "vague": "Write the refund thing out properly, how the customer starts it, how the system answers, and what they see when it fails.",
+    "precise": "Goal: a use case for a customer requesting an order refund, covering the main path and every known exception. Boundaries: only observable interaction between actor and system, no table schemas, no endpoints, no interface copy; the main path stays within six steps; every exception needs a trigger condition and an observable result from the system. Acceptance: test cases can be derived from it directly, each exception verified to have a matching result, and the text confirmed to contain no database field names or endpoint paths."
+  },
+  "points": [
+    {
+      "title": "Describe observable interaction, not implementation",
+      "body": "The readers of a use case are product, engineering and QA together, and their shared language is what the user did and what the system returned. Once table schemas or endpoint paths go in, changing the storage or the transport forces a rewrite even though behaviour never moved. The test is direct: does this sentence still hold after the implementation is replaced? If yes it belongs in the use case, if not it belongs in a design doc."
+    },
+    {
+      "title": "Exceptions matter as much as the main path",
+      "body": "A use case with only the happy path produces a test suite that goes green all the way and meets its first real failure in production. Every branch, past the window, duplicate request, insufficient balance, needs a trigger condition and a stated outcome, or it has simply been left out rather than shown not to exist. In practice the main path is four or five steps and the exceptions run longer than the main path does."
+    },
+    {
+      "title": "It is not the same thing as a user story",
+      "body": "A user story says in one line who wants what and why, and it is used to rank and slice work; a use case unfolds the same thing into step-by-step interaction and exceptions, and it is used to agree on behaviour and derive tests. They hand off to each other: the story decides whether, the use case decides what. Finding the goal muddled while writing the use case usually means the story needs another pass, not that the use case should invent one."
+    }
+  ],
+  "flow": {
+    "title": "Four parts every use case has to cover (figures illustrative)",
+    "steps": [
+      {
+        "label": "Name the actor and goal",
+        "caption": "A customer, aiming to get a paid order refunded. Start with who and why."
+      },
+      {
+        "label": "Write the main path",
+        "caption": "Start, validate, create the refund, show the arrival time: four steps."
+      },
+      {
+        "label": "Add the exceptions",
+        "caption": "Past the window, already refunded, stock consumed: each with an observable result."
+      },
+      {
+        "label": "Cross out the internals",
+        "caption": "Table names, endpoint paths and button colours are not the use case."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Three layers of one request: main path, exceptions, and what stays out",
+      "panes": [
+        {
+          "title": "Main path",
+          "tone": "good",
+          "lines": [
+            "customer taps Request refund on the order",
+            "system checks: within 7 days and not yet refunded",
+            "refund created, arrival time shown"
+          ],
+          "note": "every step is externally observable"
+        },
+        {
+          "title": "Exception paths",
+          "tone": "good",
+          "lines": [
+            "past 7 days, hand off to a human",
+            "already refunded, refuse with a reason",
+            "stock consumed, switch to exchange"
+          ],
+          "note": "exceptions decide whether this can be accepted"
+        },
+        {
+          "title": "Not part of the use case",
+          "tone": "bad",
+          "lines": [
+            "interface copy and button colours",
+            "which table holds the refund record",
+            "which callback the gateway posts to"
+          ],
+          "note": "change the implementation and these change; the use case should not"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A refund use case only says the customer submits a request and the system refunds the order. Review asks for more. What matters most to add?",
+    "options": [
+      "The eligibility conditions, every system response, and how expired or duplicate requests end",
+      "More detail on interface copy and where the buttons sit",
+      "The code implementation plan, written into the same document"
+    ],
+    "answer": 0,
+    "explain": "A use case describes observable interaction between actor and system, and the exceptions around the main path are what make it usable for acceptance, so conditions, responses and endings come first. \"More detail on interface copy and where the buttons sit\" belongs to the visual and copy specs, and changing a label does not affect whether the use case holds. \"The code implementation plan, written into the same document\" belongs to a design doc, and binding the use case to an implementation means rewriting the whole thing when the storage changes."
+  },
+  "further": [
+    {
+      "label": "Usability.gov · Use cases",
+      "url": "https://www.usability.gov/how-to-and-tools/methods/use-cases.html"
+    },
+    {
+      "label": "Visual Paradigm · What is a use case diagram",
+      "url": "https://www.visual-paradigm.com/guide/uml-unified-modeling-language/what-is-use-case-diagram/"
+    }
+  ]
+}

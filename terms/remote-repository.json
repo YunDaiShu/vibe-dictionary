@@ -1,0 +1,162 @@
+{
+  "slug": "remote-repository",
+  "zh": "远程仓库",
+  "en": "Remote Repository",
+  "tier": "b",
+  "category": "git",
+  "sub": "repo",
+  "aliases": [
+    "远程",
+    "Remote",
+    "origin"
+  ],
+  "aliasNotes": {
+    "远程": "省掉了「仓库」两个字，口语里普遍这么说",
+    "Remote": "英文里的简称式叫法",
+    "origin": "只是克隆时最常见的那个远程名字，不是唯一"
+  },
+  "canonical": "repository",
+  "updated": "2026-12-07",
+  "question": "提交只存在我自己电脑上，怎么让别人也能看到呢？",
+  "definition": "远程仓库放在另一处，靠推送与拉取和本地仓库交换提交。",
+  "example": "本地 main 上多了 2 个提交，origin/main 还停在昨天的位置，git status 会写 Your branch is ahead of 'origin/main' by 2 commits。正常 push 就把这两条送上去；但同事先推了 3 条，直接推会被拒绝：! [rejected] main -> main (fetch first)，本地那 2 条要先把远程的 3 条接上来再发。",
+  "prerequisites": [
+    "git",
+    "git-branch"
+  ],
+  "prompts": {
+    "vague": "我这边提交完了，可是同事说看不到，怎么才能让他们那边也有这些改动？",
+    "precise": "做什么：把本地提交同步到团队共用的远程仓库，让同事能拿到。边界：只动 push 与必要的同步步骤，不改分支策略、不强制覆盖别人的提交；被拒绝时先看清远程多了什么再决定怎么接。验收：git status 显示与 origin 一致；git log origin/main 里能看到这几次提交；同事拉下来后能复现同样的结果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次同步里，本地和远程各自发生什么（数值为示意）",
+    "steps": [
+      {
+        "label": "先在本地提交",
+        "caption": "提交只写进本机的 .git，远程此刻还看不见",
+        "target": "本地",
+        "highlight": [
+          "local"
+        ]
+      },
+      {
+        "label": "推送上去",
+        "caption": "push 把这几条提交连同对应内容一起送到远程",
+        "target": "推送",
+        "highlight": [
+          "push"
+        ]
+      },
+      {
+        "label": "被拒就先把远程接上",
+        "caption": "远程多出 3 条时，直接推会被挡下来",
+        "target": "拒绝",
+        "highlight": [
+          "reject"
+        ]
+      },
+      {
+        "label": "集成之后再发",
+        "caption": "fetch 先取回来，再决定 merge 还是 rebase",
+        "target": "集成",
+        "highlight": [
+          "integrate"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "从本地提交到同事能拉取（示意）",
+      "stages": [
+        {
+          "label": "本地提交",
+          "detail": "2 条"
+        },
+        {
+          "label": "fetch",
+          "detail": "取回 3 条"
+        },
+        {
+          "label": "集成",
+          "detail": "rebase"
+        },
+        {
+          "label": "push",
+          "detail": "成功"
+        }
+      ],
+      "panelTitle": "git 输出",
+      "log": [
+        "git status → ahead of 'origin/main' by 2 commits",
+        "git push → ! [rejected] main -> main (fetch first)",
+        "远程 main 上有同事的 3 条提交",
+        "git pull --rebase：本地 2 条落到最新之上",
+        "git push → main -> main"
+      ],
+      "result": "推上去了，同事 git pull 就能拿到这 5 条"
+    }
+  },
+  "points": [
+    {
+      "title": "提交是本机的，推送才跨机器",
+      "body": "git commit 只写进本机 .git 目录，远程仓库一个字节都没变，别人克隆下来的还是旧历史。分工很明确：commit 改本地历史，push 把本地多出来的提交送到远程，pull 反过来把远程多出来的取回本地。查这件事最直接的一句是 git status，它会老老实实写出 ahead of 'origin/main' by 2 commits。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "commit 改本地",
+          "push 送出去",
+          "pull 取回来"
+        ]
+      }
+    },
+    {
+      "title": "远程领先时，先接上再发",
+      "body": "远程有本地没有的提交时，push 会被拒绝并给出 fetch first，这是保护而不是故障：直接覆盖会把同事那几条提交抹掉。正确顺序是先 git pull --rebase（或者 fetch 回来自己 merge），把本地这 2 条接在远程最新的后面，再 push。加 --force 能把拒绝变成通过，代价是别人的提交从远程消失。",
+      "demo": {
+        "kind": "code",
+        "text": "git pull --rebase origin main  →  git push"
+      }
+    },
+    {
+      "title": "origin 只是名字，推上去也不等于上线",
+      "body": "origin 是克隆时给远程起的默认名字，可以改成 upstream，也可以同时挂着第二个远程，git remote -v 会把它们全列出来。另一件常被混为一谈的事：推到仓库只代表代码到了托管平台，网站要不要更新取决于有没有部署流水线——静态站常常推上去就发布，也有大量项目推完还得等一次构建。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "推到仓库",
+            "width": "40%",
+            "value": "代码到了平台"
+          },
+          {
+            "label": "部署流水线",
+            "width": "100%",
+            "value": "网站才更新"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "你 push 的时候收到 ! [rejected] main -> main (fetch first)。最稳妥的下一步是什么？",
+    "options": [
+      "加 --force 推上去，反正本地这份才是对的",
+      "把远程分支删掉重建，绕开这次拒绝",
+      "先 fetch 看清远程多了哪些提交，再决定怎么集成"
+    ],
+    "answer": 2,
+    "explain": "选「加 --force 推上去，反正本地这份才是对的」会把远程那几条同事的提交直接抹掉，别人下次拉取时本地历史凭空少了一截，代价落在别人身上。选「把远程分支删掉重建，绕开这次拒绝」范围更失控：分支一删，上面所有提交一起下架，PR、CI 记录和保护规则都得跟着重来。fetch 只是把远程的新提交取回本地的 origin/main，不动你的工作区，看完之后再选 rebase 还是 merge，哪一步都还能反悔。"
+  },
+  "further": [
+    {
+      "label": "git-scm · git-remote 文档",
+      "url": "https://git-scm.com/docs/git-remote"
+    },
+    {
+      "label": "Pro Git · 远程仓库的使用",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Working-with-Remotes"
+    }
+  ],
+  "summary": "远程仓库是同一份历史放在另一处的副本：提交只在本机，push 才送出去；远程领先时先接上再发，推到仓库也不等于网站已经上线。"
+}

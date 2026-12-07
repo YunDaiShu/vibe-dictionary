@@ -1,0 +1,95 @@
+{
+  "slug": "sticky-split",
+  "question": "I want the product summary and chapter list to stay pinned on the left while people scroll down through the feature sections on the right. How is that built?",
+  "definition": "A two-column structure where one rail is pinned with sticky positioning while the other scrolls through several sections.",
+  "example": "A SaaS feature page pins product name, price and the buy button on the left with position: sticky; top: 24px, while the right column passes through four sections: demo, spec comparison, customer quotes and FAQ. Each section highlights its entry in the left list as it enters the viewport, and the pin releases once the right column ends.",
+  "summary": "Pin the rail people keep coming back to, price, button or chapter list, and let a long column scroll beside it, as long as the rail is shorter than the viewport.",
+  "prompts": {
+    "vague": "The feature copy on our product page is really long. Can the price and button on the left just stay on screen instead of scrolling away?",
+    "precise": "Goal: build a detail page with one pinned rail and one long scrolling column, keeping price and the buy button permanently in view. Boundaries: this page's body block only, header and footer untouched; the pinned rail must be shorter than the viewport and sit 24px from the top; do it in pure CSS rather than a scroll listener that rewrites position; no ancestor may set overflow: hidden or auto. Acceptance: at 1440 and 1024, scroll to the bottom and back and confirm the rail stays fully visible, the four right-hand sections pass in order, and no horizontal scroll appears; at 375 the columns stack."
+  },
+  "points": [
+    {
+      "title": "Pin the side people keep looking back at",
+      "body": "Price, buy button, chapter list: the things a reader wants to recheck with every new section, which is what makes pinning them worth the space. Pin the long prose instead and scroll the summary away and the reader loses the overview on the way down. The test is plain: at the bottom of the page, which block should still be visible? That is the one that gets pinned."
+    },
+    {
+      "title": "The pinned rail must be shorter than the viewport",
+      "body": "When the rail is taller than the screen, its bottom never arrives, because sticky only promises the element can move within its parent, and anything taller than the viewport has its lower half parked off screen while it is pinned. Keep the rail's content short, and set align-self: start on the grid item, since the default stretch would make it as tall as the scrolling column and the pin stops working entirely."
+    },
+    {
+      "title": "An ancestor with overflow: hidden kills the pin silently",
+      "body": "Sticky resolves against the nearest scrolling ancestor. Any layer in between that sets overflow: hidden, auto or scroll becomes that ancestor, and the sticky offset stops meaning anything while the page looks completely normal, except that the rail scrolls away with everything else. Debug by walking up from the pinned element and removing overflow declarations one at a time, or by splitting clipping and scrolling across two different elements."
+    }
+  ],
+  "flow": {
+    "title": "Pinned on one side, scrolling on the other: four moves (figures illustrative)",
+    "steps": [
+      {
+        "label": "Choose the pinned side",
+        "caption": "Put what readers recheck, price, button, chapter list, in the rail that stays."
+      },
+      {
+        "label": "Set the top offset",
+        "caption": "top: 24px leaves a seam between the rail and the page header instead of butting them together."
+      },
+      {
+        "label": "Sync the sections",
+        "caption": "Whichever section is in view highlights its entry in the left list."
+      },
+      {
+        "label": "Degrade on phones",
+        "caption": "At 375 wide the columns stack and the rail becomes a collapsible summary bar."
+      }
+    ],
+    "mock": {
+      "kind": "scope",
+      "title": "Two states of the same block: the rail holds still while the right side keeps moving",
+      "leftLabel": "Pinned left rail (does not move)",
+      "rightLabel": "Right column (scrolls all the way down)",
+      "left": [
+        "product name and price",
+        "three selling points",
+        "buy button"
+      ],
+      "right": [
+        "section 1 demo",
+        "section 2 spec comparison",
+        "section 3 customer quotes",
+        "section 4 FAQ"
+      ],
+      "notes": [
+        "The rail sits at top: 24px and stays put while section 1 scrolls by",
+        "At section 2 the price and button are still in view",
+        "At section 3 the left list highlights the matching entry",
+        "When section 4 ends the parent block ends and the pin releases"
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A left-hand chapter list has position: sticky; top: 24px, yet it scrolls away with the page instead of stopping. What is the most likely cause?",
+    "options": [
+      "Sticky only works if JavaScript listens to scroll events",
+      "The left column is taller than the right column, which breaks the pin",
+      "An ancestor element sets overflow: hidden, which changes what it scrolls against"
+    ],
+    "answer": 2,
+    "explain": "Sticky resolves against the nearest scrolling ancestor, so an ancestor with overflow: hidden or auto takes over the scrolling and the sticky offset stops meaning anything, which looks exactly like nothing happening. \"Sticky only works if JavaScript listens to scroll events\" is the common misunderstanding: sticky is pure CSS positioning, and scripts are only needed for highlighting a table of contents. \"The left column is taller than the right column, which breaks the pin\" points the wrong way, since an over-tall rail parks its bottom off screen rather than scrolling away whole."
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Sidebar",
+      "url": "https://every-layout.dev/layouts/sidebar/"
+    },
+    {
+      "label": "CSS-Tricks · Position sticky in practice",
+      "url": "https://css-tricks.com/position-sticky-2/"
+    }
+  ]
+}

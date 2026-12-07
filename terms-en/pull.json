@@ -1,0 +1,136 @@
+{
+  "slug": "pull",
+  "question": "My teammate says the changes are done, how do I get their version onto my machine?",
+  "definition": "A pull fetches new commits from the remote and integrates them into the current branch.",
+  "example": "Your teammate pushed their work. Pull while standing on their branch and the changes arrive; pull while standing on your own branch and you get whatever your branch tracks, so theirs never shows up. People say 'just pull' as if it were one direction. One more thing beforehand: uncommitted local edits either get committed or stashed, because the merge step needs the same files and will stop halfway, and that is exactly when someone throws away their own work by accident.",
+  "summary": "A pull is two steps in one: fetch the remote commits, then integrate them into the branch you are standing on. So the result depends on what the remote has and which branch you are on. It is not how you get a project the first time, that is clone.",
+  "prompts": {
+    "vague": "My teammate is done, pull the latest down for me.",
+    "precise": "Goal: bring the teammate's changes from the shared repository into the local checkout and confirm it still runs. Boundary: check which branch you are on and which remote branch it tracks, and never pull on an unrelated branch; commit or stash uncommitted edits instead of discarding them; do not rewrite history and never force overwrite. Acceptance: the local branch and its remote branch point at the same commit; build and tests pass; the pulled changes actually run here, not merely land on disk."
+  },
+  "points": [
+    {
+      "title": "A pull is a fetch plus a merge",
+      "body": "Two separate things: fetch moves the remote commits into your local repository without touching your files, and the merge integrates them into the current branch, which is the only step that can conflict. Knowing the split means a pull that stops halfway is a merge problem, not a network or permission problem.",
+      "demo": {
+        "kind": "code",
+        "text": "git fetch origin   moves objects, leaves files alone\ngit merge origin/main   this is the integration step\nboth together are one git pull"
+      }
+    },
+    {
+      "title": "Being on the wrong branch beats failing to pull",
+      "body": "A pull always acts on the branch you are standing on and never asks whether you meant another one. That produces the classic confusion: the teammate says it is pushed, you pull, nothing changes locally, because you pulled your own branch. Checking the branch first is far cheaper than debugging why nothing updated.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "check the branch",
+          "check what it tracks",
+          "then read the diff"
+        ]
+      }
+    },
+    {
+      "title": "Uncommitted edits need parking first",
+      "body": "Half-finished files in the working tree make a pull stop at the merge step, because the merge has to touch those same files. The worst move at that point is discarding everything local, which can be hours of work. Commit or stash so the tree is clean, pull, then bring it back.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "park it, then pull",
+            "width": "8%",
+            "value": "one minute"
+          },
+          {
+            "label": "stop, then discard",
+            "width": "100%",
+            "value": "write it again"
+          }
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "kind": "sequence",
+    "title": "One pull is really two steps",
+    "steps": [
+      {
+        "label": "confirm the branch",
+        "caption": "A pull integrates into whatever this branch tracks, so the wrong branch pulls the wrong thing",
+        "target": "current branch"
+      },
+      {
+        "label": "fetch the new commits",
+        "caption": "This step moves history only, files in the working tree stay as they are",
+        "target": "remote-tracking branch"
+      },
+      {
+        "label": "integrate into the branch",
+        "caption": "This is the real merge, and where conflicts and surprises appear",
+        "target": "merge"
+      },
+      {
+        "label": "run it before continuing",
+        "caption": "Whether someone else's change works here is only knowable by running it",
+        "target": "tests"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Four places the same code lives",
+      "panes": [
+        {
+          "title": "shared repository",
+          "status": "3 new commits",
+          "lines": [
+            "teammate pushed 3",
+            "main points at f10a2b"
+          ]
+        },
+        {
+          "title": "your remote-tracking branch",
+          "status": "updated at step 2",
+          "lines": [
+            "origin/main to f10a2b",
+            "files still old"
+          ]
+        },
+        {
+          "title": "your current branch",
+          "status": "moves at step 3",
+          "lines": [
+            "main was 9e3c01",
+            "reaches f10a2b after merging"
+          ]
+        },
+        {
+          "title": "your working tree",
+          "status": "last to change",
+          "lines": [
+            "files update after step 3",
+            "run the tests to confirm"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Your teammate says the change is pushed, you pull, and their files never appear locally. What is the most likely reason?",
+    "options": [
+      "The shared repository denied permission and the pull was silently skipped",
+      "You were on your own branch, so you pulled whatever your branch tracks",
+      "A pull only downloads a snapshot, history has to be fetched separately"
+    ],
+    "answer": 1,
+    "explain": "A pull acts only on the current branch, so standing on your own branch returns your own line and nothing of theirs. \"The shared repository denied permission and the pull was silently skipped\" does not match how it behaves, since missing permission fails loudly rather than succeeding quietly; \"A pull only downloads a snapshot, history has to be fetched separately\" confuses a pull with downloading an archive, and a pull fetches exactly the commit history."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-pull",
+      "url": "https://git-scm.com/docs/git-pull"
+    },
+    {
+      "label": "Pro Git · Remote branches",
+      "url": "https://git-scm.com/book/en/v2/Git-Branching-Remote-Branches"
+    }
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "slug": "clone",
+  "question": "I want the whole codebase on my machine so I can edit it, where do I start with a project URL?",
+  "definition": "A clone copies a remote repository, history included, to your machine and records where it came from.",
+  "example": "Run a clone on a project URL and a new directory appears holding the current files plus the entire history, which is how you can read who changed something three years ago and why. The directory already knows its origin, so later fetches and pushes need no address. Downloading an archive feels like the same thing and is not: it hands you one moment's files with no history and no origin, so joining the collaboration means wiring it up from scratch.",
+  "summary": "A clone happens once, the first time you get a project. It brings the files, every commit and the branch information, and records the origin as a remote. Getting later changes is a pull. What lands on disk is a repository, not a copy of some files.",
+  "prompts": {
+    "vague": "Download this project onto my machine, I want to change something.",
+    "precise": "Goal: clone the shared repository into a specific local directory, then get dependencies installed and the app running. Boundary: clone only, touch nothing remote and push nothing; confirm the URL points at the intended repository and not someone's fork with the same name; never clone into the middle of an existing project. Acceptance: the new directory contains the hidden repository directory and the full history; the origin points at the original repository; it starts after installing dependencies; a single pull command syncs later changes."
+  },
+  "points": [
+    {
+      "title": "A clone is the entry point, not a sync",
+      "body": "A clone answers 'how do I get this project the first time' and happens once per project. Getting other people's later work is a pull, and the two get confused because the interface often has one button. The cost of confusing them is treating clone as routine syncing, which re-downloads the entire history every time.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "clone once",
+          "pull afterwards",
+          "never clone in a loop"
+        ]
+      }
+    },
+    {
+      "title": "You get a repository, not a pile of files",
+      "body": "The cloned directory holds a hidden repository directory where every commit, branch and tag lives, while the visible files are only what one branch looks like right now. Deleting a file therefore does not delete history, and switching branches does not download anything. That is what the disk footprint actually represents.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "archive: current files",
+            "width": "10%",
+            "value": "one snapshot"
+          },
+          {
+            "label": "clone: full history",
+            "width": "100%",
+            "value": "a repository"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Read the instructions before building",
+      "body": "A fresh clone carries conventions someone else set: how dependencies install, which command starts it, how commit messages read, whether a sample config must be copied first. Ten minutes with the project readme beats two hours debugging a dependency that was never the right one.",
+      "demo": {
+        "kind": "code",
+        "text": "after cloning, read: project readme, dependency list, sample config\nthen decide what to install and what to run"
+      }
+    }
+  ],
+  "flow": {
+    "kind": "tree-diff",
+    "title": "From one URL to a complete local repository",
+    "steps": [
+      {
+        "label": "get the repository URL",
+        "caption": "The URL carries the host and the repository name, copy the whole thing",
+        "target": "URL"
+      },
+      {
+        "label": "pick an empty location",
+        "caption": "A clone creates its own directory, never drop it inside an existing project",
+        "target": "target directory"
+      },
+      {
+        "label": "download files and history",
+        "caption": "Current files and every commit arrive together, this happens once",
+        "target": "history"
+      },
+      {
+        "label": "sync with pulls afterwards",
+        "caption": "The origin is already recorded, later changes need no second clone",
+        "target": "remote"
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Getting code onto your machine, two different outcomes",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "download an archive",
+          "note": "no history and no origin, so joining the collaboration starts from zero",
+          "value": "current files only",
+          "style": {
+            "width": "18%"
+          }
+        },
+        {
+          "label": "clone",
+          "note": "the origin is recorded too, and later syncing is a pull",
+          "value": "files plus full history",
+          "style": {
+            "width": "100%"
+          }
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "tips": [
+        "this step decides whether you hold a snapshot or a repository",
+        "the archive looks faster and is missing exactly what you need later",
+        "history is what makes reverting and tracing possible",
+        "a clone happens once, syncing afterwards is a pull"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "You have a project URL for the first time and want to edit code locally. Which approach hands you a complete repository?",
+    "options": [
+      "Clone the URL, the local directory arrives with the full history",
+      "Download the archive from the repository page, unzipping gives the same repository",
+      "Clone once, then clone again every time you need the latest changes"
+    ],
+    "answer": 0,
+    "explain": "A clone fetches the repository itself, files and history together, and records the origin. \"Download the archive from the repository page, unzipping gives the same repository\" fails because an archive holds one moment's files with no history and no remote; \"Clone once, then clone again every time you need the latest changes\" turns the entry point into routine work that happens to succeed while re-downloading all history."
+  },
+  "further": [
+    {
+      "label": "git-scm reference · git-clone",
+      "url": "https://git-scm.com/docs/git-clone"
+    },
+    {
+      "label": "Pro Git · Getting a Git repository",
+      "url": "https://git-scm.com/book/en/v2/Git-Basics-Getting-a-Git-Repository"
+    }
+  ]
+}

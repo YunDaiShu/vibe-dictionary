@@ -1,0 +1,200 @@
+{
+  "slug": "squash-merge",
+  "zh": "压缩合并",
+  "en": "Squash Merge",
+  "tier": "b",
+  "category": "git",
+  "sub": "history",
+  "aliases": [
+    "Squash and Merge",
+    "Git Squash",
+    "压缩提交合并",
+    "git merge --squash"
+  ],
+  "aliasNotes": {
+    "Squash and Merge": "GitHub 合并按钮里那一个选项的原名",
+    "Git Squash": "口语里把动作简称成 squash",
+    "压缩提交合并": "把压缩与合并两件事都写进了名字里",
+    "git merge --squash": "命令行里等价的那条命令"
+  },
+  "canonical": "merge-rebase",
+  "updated": "2026-12-07",
+  "question": "AI 改一个小功能试错出了七八条提交，合并的时候能压成一条吗？",
+  "definition": "压缩合并把源分支的多条提交压成一条新提交，再落到目标分支上。",
+  "example": "feat/search 上为了修错别字、过 lint、补测试一共提交了 4 次，PR 里选 Squash and merge 之后，main 上只多出一条「新增文章搜索 (#42)」，含 3 个文件 +128/−12；那四条零碎提交没有进入 main 的历史。要看整项功能的改动，git show 那一条就够；要整体回滚，revert 一条也就够。合完记得把 feat/search 删掉。",
+  "prerequisites": [
+    "merge-rebase",
+    "pull-request"
+  ],
+  "prompts": {
+    "vague": "这个功能分支上提交了七八次，乱七八糟的，合并的时候能只留一条干净的提交吗？",
+    "precise": "做什么：把一个功能分支合并进主干，只保留一条能说清这项功能的提交。边界：只处理这一个 PR 的合并方式，不动别人的分支；压缩之后不保留原分支的逐条历史，合完就删掉源分支。验收：主干 git log 里这次功能只有一条提交；git show 的范围与 PR 的净改动一致；整项功能能用 revert 一条回滚。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "四步：过程留在分支上，主线只收一条",
+    "steps": [
+      {
+        "label": "功能分支攒了一堆",
+        "caption": "修错别字、过 lint、补测试各一条，都属于过程",
+        "target": "过程",
+        "highlight": [
+          "branch"
+        ]
+      },
+      {
+        "label": "选压缩合并",
+        "caption": "PR 的合并按钮里选 Squash and merge",
+        "target": "压缩",
+        "highlight": [
+          "squash"
+        ]
+      },
+      {
+        "label": "主线只多一条",
+        "caption": "净改动合成一条新提交，带上 PR 号",
+        "target": "一条",
+        "highlight": [
+          "one"
+        ]
+      },
+      {
+        "label": "删掉旧分支",
+        "caption": "squash 不记得那些提交已合并，留着容易重复",
+        "target": "收尾",
+        "highlight": [
+          "cleanup"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "合并前后，主线看到的东西（示意）",
+      "panes": [
+        {
+          "title": "合并前 · feat/search",
+          "tone": "bad",
+          "head": [
+            "提交",
+            "内容"
+          ],
+          "rows": [
+            [
+              "a1c9",
+              "加搜索框"
+            ],
+            [
+              "7f2e",
+              "修错别字"
+            ],
+            [
+              "d4b1",
+              "过 lint"
+            ],
+            [
+              "9e63",
+              "补测试"
+            ]
+          ],
+          "note": "4 条都是过程，对外只有一件事"
+        },
+        {
+          "title": "合并后 · main",
+          "tone": "good",
+          "head": [
+            "提交",
+            "内容"
+          ],
+          "rows": [
+            [
+              "5d80",
+              "新增文章搜索 (#42)"
+            ],
+            [
+              "—",
+              "3 个文件 +128/−12"
+            ]
+          ],
+          "note": "一条说清整项功能，回滚也只动这一条"
+        },
+        {
+          "title": "旧分支没删",
+          "tone": "bad",
+          "lines": [
+            "在上面再改两行",
+            "四条老提交跟着回来",
+            "当场多半变冲突"
+          ],
+          "note": "squash 没留下已合并记录"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "压掉的是过程，净改动一点没变",
+      "body": "压缩发生在写入目标分支的那一刻：Git 取源分支与目标分支的分叉点算出净差异，再把这堆差异落成一条新提交。所以被压掉的只是「修错别字、过 lint、补测试」这些过程痕迹，代码最终长什么样完全没变。核对方式也很直接，git show 那条新提交，内容应该等于整个 PR 的改动。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "4 条过程提交",
+          "1 条净改动",
+          "代码没变，历史变了"
+        ]
+      }
+    },
+    {
+      "title": "和普通合并、变基的分界",
+      "body": "普通合并把源分支的每条提交都带进主线，还留下两条分支汇合的那个节点；变基把每条提交逐个重放到新基线上，条数不变；压缩合并只留一条。三种做法对代码的结果一样，差别全在历史怎么读——过程对后人没有价值时压成一条，逐条提交各自有意义时要留着。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "普通合并",
+            "width": "100%",
+            "value": "4 条 + 汇合点"
+          },
+          {
+            "label": "变基",
+            "width": "80%",
+            "value": "4 条逐个重放"
+          },
+          {
+            "label": "压缩合并",
+            "width": "25%",
+            "value": "1 条"
+          }
+        ]
+      }
+    },
+    {
+      "title": "合完就删掉旧分支",
+      "body": "压缩合并生成的新提交和源分支上那些提交没有父子关系，Git 不会认为它们「已经合并」。旧分支留着继续改、继续合，那几条老提交会连同新改动一起再出现一次，通常当场就变成冲突。所以在 PR 合完的那一刻删掉源分支，是压缩合并的配套动作，不是可选项。",
+      "demo": {
+        "kind": "code",
+        "text": "git branch -d feat/search  # 合完立刻删"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "feature 分支已经用 Squash and merge 合进 main，你又在同一条旧分支上改了两行想再合一次，会发生什么？",
+    "options": [
+      "Git 记得它们已经合并，只会带上这次新改的两行",
+      "平台会拒绝这次合并，提示这条分支已经合并过了",
+      "旧的四条提交会和新改动一起再出现一次，多半撞冲突"
+    ],
+    "answer": 2,
+    "explain": "选「Git 记得它们已经合并，只会带上这次新改的两行」错在前提：压缩合并生成的新提交跟旧分支上那些提交没有父子关系，Git 手里没有「已合并」这条记录可查。选「平台会拒绝这次合并，提示这条分支已经合并过了」也不成立，平台上没有这种拦截，PR 照开，差异里满是那几条老提交。真正该做的是合完就删掉源分支，需要接着改就从 main 上切一条新的出来。"
+  },
+  "further": [
+    {
+      "label": "git-scm · git-merge 文档（--squash）",
+      "url": "https://git-scm.com/docs/git-merge"
+    },
+    {
+      "label": "GitHub Docs · 关于 PR 的合并方式",
+      "url": "https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/incorporating-changes-from-a-pull-request/about-pull-request-merges"
+    }
+  ],
+  "summary": "把源分支的零碎过程压成一条净改动写进目标分支：代码结果不变，历史只留一行；合完删掉旧分支，别在上面接着改。"
+}
