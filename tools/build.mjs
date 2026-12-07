@@ -2711,8 +2711,10 @@ function enPageHead(eyebrow, h1, lede) {
 function enAllPage(base) {
   const t = ui('en');
   const total = EN_CATS.reduce((n, c) => n + c.list.length, 0);
+  // 与中文 all 页对齐：左侧栏 = 筛选面板 + 快捷导航（原来这里写死 no-side，英文 all 页一直没有侧栏）
   const body = '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="Filter and shortcuts">' + filterPanel(EN_CATS.reduce((a, c) => a.concat(c.list), []), { locale: 'en' }) + enHomeSide(base) + '</aside>'
     + '<div class="grid-wrap">'
     + primaryCatChips(base, 'en', 'all')
     + crumbHtml(base, [{ label: t.allByCat }], { locale: 'en' })
@@ -3207,7 +3209,7 @@ function allPage(terms, base, locale) {
   // 滚到哪个分类就补哪个分类。全页只挂末尾一个 data-cat="all" 哨兵时，滚到中段只有首屏那 120 张，
   // 要到页面底部才开始补——读者在中段看到「每类 12 张」就会以为全部词条就这些。
   const sections = cats.map((c) => catalogSection(c, base, undefined, perCat)).join('');
-  const body = catalogShell(cats, base, heading, sections, { active: 'all', filterPanel: true, crumb: [{ label: '全部词条' }] });
+  const body = catalogShell(cats, base, heading, sections, { active: 'all', filterPanel: true, subnav: homeSide(terms, base), sideLabel: '筛选与快捷入口', crumb: [{ label: '全部词条' }] });
   return layout({ title: '全部词条 · ' + SITE_NAME, desc: '按分类排列的全部技术术语，共 ' + terms.length + ' 条。', path: '/' + ALL_FILE, base, body, wide: false, current: '', page: 'home', extraAttrs: ' data-longpage' });
 }
 
@@ -3353,7 +3355,9 @@ function catalogShell(groups, base, headingHtml, sectionsHtml, opts) {
   const groupRow = o.groupChips || '';
   const nav = o.subnav || '';
   const panel = o.filterPanel ? filterPanel(groups.reduce((all, c) => all.concat(c.list), [])) : '';
-  const aside = nav || panel;
+  // 筛选面板与侧栏导航是两件事：index 页一直是「面板 + 导航」两份并存，
+  // 这里原来写成 nav || panel 二选一，all 页只传了 filterPanel 就把导航整个丢了。
+  const aside = (panel || '') + (nav || '');
   const sidebar = aside ? '<aside class="catalog-sidebar" aria-label="' + esc(o.sideLabel || (panel ? '筛选' : '二级分类')) + '">' + aside + '</aside>' : '';
   const crumb = crumbHtml(base, o.crumb || []);
   return '<div class="catalog-page catalog-directory-page">'
