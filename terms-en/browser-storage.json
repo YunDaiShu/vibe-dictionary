@@ -1,0 +1,120 @@
+{
+  "slug": "browser-storage",
+  "question": "The theme and my draft survive a refresh, but vanish on another laptop. Where is that data actually kept?",
+  "definition": "Browser storage keeps data inside the current browser and never uploads it with a request.",
+  "example": "Open the Application panel in DevTools and the left column answers it: Local Storage is listed per origin, so https://shop.example.com gets one copy and the http version of the same host gets another; Session Storage belongs to the current tab; IndexedDB holds structured records; Cache Storage holds responses a service worker saved. Close the tab and Session Storage is emptied while the other three survive. Move to another device, or just another browser on the same device, and all four read back nothing.",
+  "summary": "One device, one origin, no automatic upload. Anything that has to survive a device change or be seen by the server belongs in an API and a database.",
+  "prompts": {
+    "vague": "Everything disappears on refresh. Should we just save it locally?",
+    "precise": "Goal: keep the theme choice and an unsubmitted draft in the current browser and read them back after a refresh, while stating which data must not be stored this way. Boundaries: local only, no backend and no cross-device sync; no tokens or personal data; no third-party storage library. Acceptance: a table of each key with what it holds, how large it gets and when it is cleared; the fallback taken when a write fails; a demonstration that another browser reads nothing while the page still renders."
+  },
+  "points": [
+    {
+      "title": "Separated by origin, not by person",
+      "body": "The keys belong to an origin, and an origin is scheme, host and port together: https://a.example.com and http://a.example.com are two stores, a different port is a third, and subdomains are not shared. Two consequences follow and both get missed. Switch device, switch browser, or open a private window and every read returns empty; log in as somebody else on the same machine and you read the previous person's draft, because the browser has no idea who is using it. Data that belongs to a user therefore needs either a user id prefixing the keys or a server that owns it."
+    },
+    {
+      "title": "Three containers, three lifetimes",
+      "body": "localStorage never expires on its own and only disappears when the user clears data or the browser reclaims quota, it reads and writes synchronously, and it stores strings only. sessionStorage lives as long as the tab: a refresh keeps it, closing the tab drops it, and duplicating a tab carries a copy that then diverges. IndexedDB and Cache Storage are asynchronous and far larger, which suits structured records and offline responses. Picking wrong has a concrete price: a draft in sessionStorage is lost when someone closes the tab by accident, and tens of megabytes of offline content in localStorage throws on the quota long before it is useful."
+    },
+    {
+      "title": "Never uploaded, so never an identity",
+      "body": "This is the real difference from cookies: the browser attaches cookies to every request sent to that domain and attaches nothing from local storage, so the server never sees it. The upside is no request weight and no leak to other services; the price is that the server cannot tell who you are from it, which is why it cannot stand in for a session. The flip side is that the same code able to read it can read a token: any script on the origin, including an injected analytics snippet, takes everything with one getItem, while a cookie can still carry HttpOnly and close that path."
+    }
+  ],
+  "flow": {
+    "title": "From should we keep it to where it lives, in four steps",
+    "steps": [
+      {
+        "label": "Decide whether to keep it",
+        "caption": "Only data used on this device, and cheap to lose, may stay local"
+      },
+      {
+        "label": "Serialize, then write once",
+        "caption": "Web Storage takes strings, so objects go through JSON.stringify"
+      },
+      {
+        "label": "Think about expiry",
+        "caption": "Closing the tab, clearing data or quota eviction all remove it"
+      },
+      {
+        "label": "Share through the API",
+        "caption": "The server cannot read local storage, so sharing means uploading"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Four containers, four jobs",
+      "columns": [
+        {
+          "title": "localStorage",
+          "note": "Per origin, no expiry until cleared",
+          "items": [
+            {
+              "text": "Theme choice",
+              "step": 1
+            },
+            {
+              "text": "Unsubmitted draft",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "sessionStorage",
+          "note": "Bound to this one tab",
+          "items": [
+            {
+              "text": "Gone when the tab closes",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "IndexedDB / Cache",
+          "note": "Large and asynchronous",
+          "items": [
+            {
+              "text": "Offline article body",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Cookie",
+          "note": "Sent with every request",
+          "items": [
+            {
+              "text": "Session id",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The same page remembers your filters on computer A and not on computer B. What is the most likely reason?",
+    "options": [
+      "It is scoped to the device and the origin, so B never had that data",
+      "The filter code was only downloaded on computer A",
+      "The user cleared the cookies on computer B"
+    ],
+    "answer": 0,
+    "explain": "\"The filter code was only downloaded on computer A\" cannot hold, because the same front-end bundle comes from the same server and does not lose a branch on a different machine. \"The user cleared the cookies on computer B\" points at the wrong store: cookies and local storage are separate, clearing one leaves the other, and nobody clears exactly one of them on purpose. What actually happened is that the data never left computer A, because it is kept per origin on that device; sharing it would require an API and a database."
+  },
+  "further": [
+    {
+      "label": "MDN · Web Storage API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API"
+    },
+    {
+      "label": "MDN · Storage quotas and eviction (why data disappears)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria"
+    },
+    {
+      "label": "MDN · IndexedDB API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+    }
+  ]
+}

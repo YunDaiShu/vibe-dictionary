@@ -1,0 +1,92 @@
+{
+  "slug": "textarea",
+  "question": "People need to write us a paragraph. Is stretching a normal input field tall enough?",
+  "definition": "A textarea takes several lines of free text and lets people press Enter for a new line.",
+  "example": "A feedback form asks \"what did not work for you\" in a four-line textarea that can also be dragged taller, and a counter reads 213 / 500 once people get going. Enter inserts a new line and submitting belongs to the button or to Ctrl plus Enter, which the placeholder says outright. Pasting three thousand characters of a server log scrolls inside the box while the page height stays still, and the nickname field on the same form stays a single-line input, because two characters do not deserve four rows.",
+  "summary": "A textarea is the control for one paragraph: Enter belongs to line breaks, the initial height sets the expectation, and very long text scrolls inside the box. The line between it and a checkbox is the shape of the content and the number of answers, never the character count.",
+  "prompts": {
+    "vague": "The comment box needs to hold several sentences. Can we just make the input field taller?",
+    "precise": "Goal: replace the long-answer question with a textarea that wraps, holds paragraphs, and gives clear feedback on submitting and on the character limit. Boundaries: only this field and its validation copy; no changes to other form fields; no rich text editor. Acceptance: Enter inserts a new line and never submits, with the submit path stated; an initial height of three to four lines; long text scrolls inside the box without moving the page; a stated character limit with copy for going over it; the caret line still visible when the mobile keyboard opens."
+  },
+  "points": [
+    {
+      "title": "Line breaks are content, not formatting",
+      "body": "In a single-line input, Enter either does nothing or submits the form outright, and the paragraphs in a comment, a prompt, or a server log die on that keystroke. A textarea has one rule: Enter inserts a new line, submitting belongs to the button or to Ctrl plus Enter, and the placeholder should say so rather than making people discover it by submitting early. In the other direction, do not use a textarea for a nickname, a verification code or a search term, because four rows of height make people wonder whether an essay is expected."
+    },
+    {
+      "title": "Give the height an expectation, and let overflow stay inside",
+      "body": "Three or four rows is the signal that a paragraph belongs here. After that there are two routes: a drag handle in the bottom corner, or a height that follows the content with field-sizing: content or a few lines of script measuring scrollHeight. Once max-height is reached the text should scroll inside the box, and pasting three thousand characters must never push the page two screens taller. On mobile, check one more thing: with the soft keyboard open, the line holding the caret has to remain visible, or people type blind."
+    },
+    {
+      "title": "Several lines is not several choices",
+      "body": "The two ideas look alike in a requirements doc and the request is often wrong: letting people say more about which notifications they want is a checkbox group, where each option toggles on its own and several can be on at once, while letting people write more sentences is a textarea. The test is simple: content that reads as a paragraph gets a textarea, an answer chosen from a set gets checkboxes or radios. Both can sit on one form, but they cannot replace each other, and turning a comment box into a set of checkboxes leaves people able to say only yes or no."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from one line to several",
+    "steps": [
+      {
+        "label": "Decide whether it needs several lines",
+        "caption": "Short answers stay in a single-line input."
+      },
+      {
+        "label": "Set a starting height",
+        "caption": "Three to four rows hint that a paragraph fits."
+      },
+      {
+        "label": "Give Enter back to line breaks",
+        "caption": "Submitting moves to the button or a shortcut."
+      },
+      {
+        "label": "Handle the limit",
+        "caption": "Overflow scrolls inside; the page never jumps."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same feedback, two containers",
+      "panes": [
+        {
+          "title": "Single-line input",
+          "tone": "bad",
+          "lines": [
+            "Enter submits, the paragraphs vanish",
+            "Three thousand characters on one scrolling line",
+            "Two paragraphs of feedback, unreadable"
+          ],
+          "note": "The content runs to several lines, the control has one"
+        },
+        {
+          "title": "Textarea",
+          "tone": "good",
+          "lines": [
+            "Enter breaks the line, the button submits",
+            "Long text scrolls inside, the page stays put",
+            "Drag handle, counter at 213 / 500"
+          ],
+          "note": "The control takes the shape of the content"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Someone pastes a server log with line breaks into a single-line input. What usually happens?",
+    "options": [
+      "The line breaks are converted to commas",
+      "The breaks are dropped, everything collapses to one line, and Enter may submit the form",
+      "The browser upgrades it into a textarea automatically"
+    ],
+    "answer": 1,
+    "explain": "A single-line input cannot hold a newline, so pasting drops the breaks and the structure of the log disappears at once, and in that control Enter usually submits, so one keystroke sends the form again. \"The line breaks are converted to commas\" fails because no specification asks for that substitution: the browser discards the characters, and a comma only appears if your own code puts one there. \"The browser upgrades it into a textarea automatically\" fails because the control type comes from the markup, and no amount of content changes the element; only a person editing the tag does."
+  },
+  "further": [
+    {
+      "label": "MDN · The textarea element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/textarea"
+    },
+    {
+      "label": "CSS-Tricks · A clean trick for auto-growing textareas",
+      "url": "https://css-tricks.com/the-cleanest-trick-for-autogrowing-textareas/"
+    }
+  ]
+}

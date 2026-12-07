@@ -1,0 +1,118 @@
+{
+  "slug": "navbar",
+  "question": "Which sections belong in the top bar, and how do I show people which page they are on?",
+  "definition": "A navbar is the strip inside the header holding the main destinations.",
+  "example": "The bar on this site is .topbar: position sticky, top 0, a fixed 60px tall, 32px of padding either side and one hairline underneath. The current page changes two things only, weight and colour, driven by .topnav a[aria-current=\"page\"], with no second background block and no underline tab. The work went into fitting rather than styling, and the stylesheet still carries the measurement that forced it: at 1024px wide the primary nav was squeezed to 397px while its natural width needed 471px, a gap of 74px, so the items got nowrap and the bar was allowed to overflow sideways rather than stack two lines of text inside 60px.",
+  "summary": "The navbar is the strip inside the header for main destinations: order entries by how often they are used, mark the current page with aria-current plus one visual cue, and group what will not fit instead of shrinking the type.",
+  "prompts": {
+    "vague": "I want everything in the top bar and now it is a cramped smear and I cannot tell which page I am on. How do I fix this?",
+    "precise": "Goal: settle which destinations live in the bar, how the current page is marked, and how it collapses on narrow screens. Boundaries: the brand slot, primary nav and existing controls in the bar only; no new pages; no moving in-page actions; no footer nav changes. Acceptance: each entry listed with the usage evidence behind it; a side by side of the current page against the others; at the narrowest supported width, no wrapping, no text shrunk below readability, and every entry reachable by keyboard."
+  },
+  "points": [
+    {
+      "title": "The current page needs two signals",
+      "body": "The question a navbar gets is not what is here, it is where am I. Give the answer in semantics and in pixels: aria-current=\"page\" lets a screen reader announce this as the current page, and a visual layer tells everyone else. On this site that layer is weight plus text colour, deliberately not a filled background block, because a second block in the bar competes with the actual buttons. The anti-pattern is fading the other links or leaving the answer to the page title, which asks the reader to notice the heading and then look back up at the bar.",
+      "demo": {
+        "kind": "code",
+        "text": ".topnav a[aria-current=\"page\"] { color: var(--text); font-weight: 600; }"
+      }
+    },
+    {
+      "title": "Room for entries is a budget",
+      "body": "The bar has a fixed width and the entries are elastic, so every addition comes out of somewhere else. The test is not whether it matters but how often it is used: daily stays outside, monthly goes into a group. When it stops fitting, group first, then fold into a menu, and shrink the type last, because that is the cheapest change to make and the most expensive to live with; 13px Latin in a 60px bar is already borderline. Allowing sideways overflow with scrolling beats silent wrapping, since wrapping shifts every control on the right half out of place.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "five permanent entries",
+            "width": "62%",
+            "value": "62%"
+          },
+          {
+            "label": "eight entries plus language and theme",
+            "width": "100%",
+            "value": "overflow"
+          }
+        ]
+      }
+    },
+    {
+      "title": "An action on this page is not navigation",
+      "body": "Save, delete and submit act on the screen you are looking at and do not take you anywhere. Putting them in the primary nav costs more than tidiness: a screen reader reads the row as a list of destinations, and a keyboard user tabbing into it expects to leave, while the change happens in place. This site keeps such controls as buttons in the content area and reserves the nav for links that change the page. There is a one-question test for it: press it, does the address bar change? If it does not, it does not belong in the navbar.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "changes the page: belongs in nav",
+          "happens in place: stays in content"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "Four decisions and the bar is settled",
+    "steps": [
+      {
+        "label": "Count the entries",
+        "caption": "Order them by how often they are used, not by how the company is organised."
+      },
+      {
+        "label": "Cut until one line fits",
+        "caption": "Group or fold rather than pushing the type size down."
+      },
+      {
+        "label": "Mark the current page",
+        "caption": "aria-current carries the meaning, then one visual cue on top."
+      },
+      {
+        "label": "Decide the narrow-screen collapse",
+        "caption": "It has to open, close and be walkable by keyboard."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One set of entries, two ways to place them",
+      "panes": [
+        {
+          "title": "All eight, laid out flat",
+          "tone": "bad",
+          "lines": [
+            "Squeezed to 397px at 1024 wide",
+            "Natural width wanted 471px, a 74px gap",
+            "Folded into two lines inside 60px"
+          ],
+          "note": "Every entry present, every entry hard to read"
+        },
+        {
+          "title": "Five outside, the rest grouped",
+          "tone": "good",
+          "lines": [
+            "Brand plus five primary entries",
+            "The rest grouped in a menu",
+            "Current page marked with aria-current"
+          ],
+          "note": "One entry less, one click more each visit"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A save button is placed in the last nav slot of the top bar. What is the main cost?",
+    "options": [
+      "Fewer nav entries, so page to page moves get slower",
+      "The browser blocks that link and the click does nothing",
+      "Screen reader and keyboard users treat it as a page they can navigate to"
+    ],
+    "answer": 2,
+    "explain": "\"Fewer nav entries, so page to page moves get slower\" fails because it mistakes position for performance: how many entries sit in the bar does not change navigation speed, and the only time lost is a person's, not the network's. \"The browser blocks that link and the click does nothing\" fails on the mechanism, and inverts it: an anchor wrapping a save action still runs, and precisely because nothing errors out and nothing is blocked, the mistake survives for years. The real cost is meaning: one non-navigating action inside a row of destinations cannot be told apart without sight."
+  },
+  "further": [
+    {
+      "label": "MDN · nav element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/nav"
+    },
+    {
+      "label": "W3C WAI · Page regions",
+      "url": "https://www.w3.org/WAI/tutorials/page-structure/regions/"
+    }
+  ]
+}

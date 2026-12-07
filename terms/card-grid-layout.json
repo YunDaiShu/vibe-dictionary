@@ -1,0 +1,161 @@
+{
+  "slug": "card-grid-layout",
+  "zh": "卡片网格布局",
+  "en": "Card grid layout",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "卡片网格",
+    "自动换行的卡片列表"
+  ],
+  "aliasNotes": {
+    "卡片网格": "简称，省掉「布局」二字",
+    "自动换行的卡片列表": "按行为描述的说法，强调列数随宽度增减，多出现在需求描述里"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "宽屏摆四列、窄屏摆一列，这些断点真的要一行行写死吗？",
+  "definition": "卡片网格用同一套格子排卡片，列数随可用宽度增减。",
+  "example": "模板站的「全部作品」：容器写 grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))，间距 24 像素。视口 1920 排出 6 列，1366 排出 4 列，768 排出 2 列，375 只剩 1 列，中间没有任何一个手写断点。缩略图统一 16:10，标题锁两行，第三行放作者与下载数；只有三个字的标题与两行的标题并排时高度不齐，卡片就停在上沿，用 align-content: start 顶住，而不是被拉成一样高。",
+  "prerequisites": [
+    "card",
+    "grid"
+  ],
+  "prompts": {
+    "vague": "作品列表就做成一排排卡片，宽了就多放几列，帮我随便摆一下。",
+    "precise": "目标：把作品列表改成随宽度自动增减列数的卡片网格。边界：只做列表容器与卡片内部的槽位，不改数据与筛选；不写 JavaScript 算列数。验收：给出最小卡片宽度与间距两个值，并说明它们是怎么定出来的；1920、1366、768、375 四个宽度下分别排几列；不足一行的尾部卡片左对齐、不被拉伸；卡片数量为 0 时显示空状态而不是塌成一条线。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "列数是怎么自己长出来的",
+    "steps": [
+      {
+        "label": "先量一张卡",
+        "caption": "标题不折行、图不糊的最小宽度",
+        "target": "最小宽度",
+        "highlight": [
+          "min"
+        ]
+      },
+      {
+        "label": "交给 auto-fill",
+        "caption": "装得下几列就排几列",
+        "target": "列数",
+        "highlight": [
+          "fill"
+        ]
+      },
+      {
+        "label": "卡片内部对槽位",
+        "caption": "图、标题、元信息三段固定",
+        "target": "槽位",
+        "highlight": [
+          "slot"
+        ]
+      },
+      {
+        "label": "尾部不拉伸",
+        "caption": "不足一行时靠左停住",
+        "target": "尾部",
+        "highlight": [
+          "tail"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "三种摆法的差别",
+      "body": "box",
+      "columns": [
+        {
+          "label": "auto-fill + minmax",
+          "style": {
+            "width": "72px",
+            "height": "48px",
+            "borderRadius": "12px",
+            "background": "#e7edf5"
+          },
+          "note": "260px 起，宽了自然多一列"
+        },
+        {
+          "label": "写死 repeat(4, 1fr)",
+          "style": {
+            "width": "58px",
+            "height": "48px",
+            "borderRadius": "12px",
+            "background": "#efe4d6"
+          },
+          "note": "1280 下每列只剩 210px，标题折两行"
+        },
+        {
+          "label": "flex 换行 + 定宽",
+          "style": {
+            "width": "72px",
+            "height": "30px",
+            "borderRadius": "12px",
+            "background": "#e9e6df"
+          },
+          "note": "行尾留一段空白，列不对齐"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "列数是最小宽度算出来的，不是断点写出来的",
+      "body": "只要容器写着 repeat(auto-fill, minmax(260px, 1fr))，浏览器就会自己算出这一行最多能塞几张 260 像素的卡，塞不下就换行。手写断点的代价在于它只在你想过的那几个宽度上正确：1280 到 1100 之间那一段没人管，四列被压到每列 210 像素，标题折成两行，卡片高度全不一样。最小宽度怎么定也有依据：缩略图 16:10 加两行标题、一行元信息，量出来 258 像素还不能让标题折行，那就取 260。",
+      "demo": {
+        "kind": "code",
+        "text": "grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px;"
+      }
+    },
+    {
+      "title": "卡片内部先统一槽位，再谈排布",
+      "body": "网格只管格子，格子里的东西还得自己对齐。把每张卡切成三段固定槽位：媒体区（固定比例）、标题（锁两行）、元信息（作者、时间、下载数各占固定位置），缺图时媒体区留占位而不是让整张卡塌上去。内容差异大的时候不要强求所有卡等高——把行高交给内容，只保证同一行的卡顶部对齐，读者扫视时看的是整齐的上沿，不是整齐的下沿。硬拉等高会得到一片空白，比不齐更难看。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "媒体区：16:10 固定",
+          "标题：最多两行",
+          "元信息：作者、时间、下载数"
+        ]
+      }
+    },
+    {
+      "title": "尾部、空状态、奇数个",
+      "body": "一共 7 张卡、一行 6 列时，第二行只有一张，它必须停在左边，而不是被 1fr 拉成满宽——自动排列下不会拉伸，但换成固定列加 justify-content: space-between 就会，那是最常见的错位。auto-fill 与 auto-fit 的差别也在这里：容器宽度不够塞满一列时，auto-fit 会把空轨道收掉让卡片变宽，auto-fill 保留轨道。列表为空时给一段说明和一条「新建」入口，不要让网格塌成 0 高度，看起来像页面加载失败。",
+      "demo": {
+        "kind": "code",
+        "text": "grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) /* 空轨道会收起 */"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "卡片网格里写 repeat(auto-fill, minmax(260px, 1fr))，260 这个数应该怎么来？",
+    "options": [
+      "按常见断点表挑一个整数，比如 320 或 280",
+      "从卡片内容量出来：图加两行标题最少要这么宽",
+      "取容器宽度除以最想要的列数，写死在样式里"
+    ],
+    "answer": 1,
+    "explain": "260 是内容的下限而不是审美选择：缩略图按 16:10 缩到 258 像素时标题才不折行，于是取整到 260，卡片再窄就会把标题挤成三行。「按常见断点表挑一个整数，比如 320 或 280」错在断点表管的是页面级布局，卡片里的标题折行与它无关，挑大了等于让 1280 的屏幕少排一列；「取容器宽度除以最想要的列数，写死在样式里」错在它把自适应又变成了一次手算，换个视口就得重算一遍，而这正是 minmax 要替你做的事。"
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Grid",
+      "url": "https://every-layout.dev/layouts/grid/"
+    },
+    {
+      "label": "MDN · 网格自动排列",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Auto-placement_in_grid_layout"
+    }
+  ],
+  "summary": "卡片网格的列数应该由「一张卡最少要多宽」推出来，交给 auto-fill 与 minmax 去排；人只要管好卡片内部的槽位和尾部那几张不齐的卡。"
+}

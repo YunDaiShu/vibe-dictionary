@@ -1,0 +1,130 @@
+{
+  "slug": "typescript",
+  "zh": "TypeScript",
+  "en": "TypeScript",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "lang",
+  "aliases": [
+    "TS"
+  ],
+  "aliasNotes": {
+    "TS": "文件名与包名里的缩写（.ts、tsconfig.json），说项目时也这么简称"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "听说有种更严格的 JavaScript，写错了当场标红，是哪个？",
+  "definition": "TypeScript 是带类型检查的 JavaScript。",
+  "example": "代码里声明了 user 有 name 和 email 两个字段，却写成 user.nmae：编辑器当场在 nmae 下面画红波浪线，悬停写着 Property 'nmae' does not exist on type 'User'，不用等页面打开。它管不到的是另一类错——if (user.age > 200) 这种规则荒谬、类型完全合法的写法，照样编译通过。",
+  "prerequisites": [
+    "javascript"
+  ],
+  "prompts": {
+    "vague": "同事说给项目加上 TS，以后字段名写错会当场报红，是真的吗？",
+    "precise": "目标：把现有 JS 模块逐步改成 TypeScript，让字段名与参数类型写错时在编辑器里先红。边界：只加类型与编译配置；不改运行逻辑与接口形状；不追求把 any 清零。验收：tsc --noEmit 通过；故意把 user.name 写成 user.nmae 能看到报错；产物仍是浏览器能直接跑的 JavaScript。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "检查发生在运行之前",
+    "steps": [
+      {
+        "label": "先把形状写下来",
+        "caption": "声明 user 到底有哪几个字段",
+        "target": "声明"
+      },
+      {
+        "label": "拼错字段名",
+        "caption": "编辑器当场标红，不用跑起来",
+        "target": "标红"
+      },
+      {
+        "label": "编译后类型被擦掉",
+        "caption": "产物是普通 JavaScript，浏览器不认识类型",
+        "target": "擦除"
+      },
+      {
+        "label": "业务规则仍要测试",
+        "caption": "它能证明形状对，证明不了算得对",
+        "target": "边界"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一段代码，两种暴露时机",
+      "panes": [
+        {
+          "title": "JavaScript：跑到那一行才炸",
+          "lines": [
+            "console.log(user.nmae)",
+            "打印出 undefined，不报错",
+            "拼出来的问候语全是错的",
+            "要等某个用户点到这里才暴露"
+          ],
+          "note": "错误等到运行时才出现"
+        },
+        {
+          "title": "TypeScript：保存那一刻就标红",
+          "tone": "good",
+          "lines": [
+            "nmae 不在 User 声明的形状里",
+            "Property 'nmae' does not exist",
+            "Did you mean 'name'?",
+            "还没跑起来就已经改好"
+          ],
+          "note": "错误在编写时就暴露"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "它核对的是你写下的形状",
+      "body": "类型是你亲手写下的约定：这个函数收一个 User、返回一个字符串数组。TypeScript 在运行前逐处对照这份约定，字段名拼错、参数少传一个、返回值类型对不上，都在保存那一刻报出来。它不猜你的意图，只核对约定本身——所以第一件工作不是加类型，而是想清楚这个对象的形状到底是什么。",
+      "demo": {
+        "kind": "code",
+        "text": "type User = { name: string; email: string };"
+      }
+    },
+    {
+      "title": "类型对不代表业务对",
+      "body": "price * quantity 里两个都是 number，类型系统举双手赞成；本该打折却漏了，它一句都不会说。user.role === 'admin' 也一样：类型只保证 role 是个字符串，保证不了服务器真的按这个角色授权。分工很干净——能被「名字或种类对不上」描述的错交给类型，属于「算得对不对、该不该允许」的错交给测试和服务端。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "字段拼错 → 类型管",
+          "参数类型不符 → 类型管",
+          "折扣算错 → 测试管"
+        ]
+      }
+    },
+    {
+      "title": "产物里没有类型",
+      "body": "类型在编译时被整段擦掉，产出的仍是浏览器能直接跑的 JavaScript，运行时看不到任何类型痕迹。这解释了两件事：为什么类型检查可以强行忽略——tsc 只是工具链里的一环，拦不住你发布；以及为什么不能拿类型当运行时校验——接口返回的 JSON 不会因为你在代码里声明了 User 就变合法，那一步还得自己检查一次。",
+      "demo": {
+        "kind": "code",
+        "text": "tsc 之后：type User = {...} 整行消失，只剩 const user = {...}"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下面哪种错，TypeScript 在编译时也发现不了？",
+    "options": [
+      "把 user.name 拼成了 user.nmae",
+      "给只收两个参数的函数传了三个",
+      "折扣乘错了位置，金额算出两倍"
+    ],
+    "answer": 2,
+    "explain": "「把 user.name 拼成了 user.nmae」正是类型的看家本领：nmae 不在声明的形状里，保存那一刻就报 Property 'nmae' does not exist。「给只收两个参数的函数传了三个」同样是签名对照，多一个少一个都会被拦下。而「折扣乘错了位置，金额算出两倍」在类型上完全合法：两个数相乘还是数，类型系统没有依据说它错了，这种错只能靠测试或对账发现。"
+  },
+  "further": [
+    {
+      "label": "TypeScript 手册 · 总览",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+    },
+    {
+      "label": "TypeScript 手册 · 给 JavaScript 程序员",
+      "url": "https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html"
+    }
+  ],
+  "summary": "TypeScript 把「字段怎么拼、参数几个」的约定搬到运行之前核对；产物还是 JavaScript，业务规则仍然得靠测试。"
+}

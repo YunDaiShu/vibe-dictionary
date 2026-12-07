@@ -1,0 +1,80 @@
+{
+  "slug": "robots-txt",
+  "question": "Crawlers hit our filter pages tens of thousands of times. Can we just drop in a robots.txt and be done?",
+  "definition": "Robots.txt is a plain text file at the site root that lists paths crawlers should skip.",
+  "example": "Read it the way a crawler does before shipping: curl -sS https://shop.example.com/robots.txt | head -20 shows the first group, User-Agent: * followed by Disallow: /cart and Disallow: /search?*, then a second group that re-allows one query path for one named crawler. The file is plain text, UTF-8, and RFC 9309 section 2.5 requires crawlers to parse at least 500 KiB, so it is fetched once and never asked for again. Which also means a release that forgets to copy the file answers 404, and that answer tells every crawler the site has no limits at all.",
+  "summary": "It is a crawl instruction for well-behaved crawlers: it saves crawler requests, stops no visitor, and protects nothing. Whatever must stay private belongs behind server-side authorization.",
+  "prompts": {
+    "vague": "Crawlers are hammering our filter pages. Can we just add a robots.txt and tell them to stay away?",
+    "precise": "Goal: cut crawler fetches on duplicate filter paths with one robots.txt at the site root, and move every protected path behind server-side authorization instead of into the rules. Boundaries: robots.txt and internal link structure only; no permission changes on the server; nothing that requires a login may be exposed. Acceptance: the full robots.txt with one comment per group explaining its purpose; a curl check showing 200 and a plain text body; a list of three paths that stay directly reachable, each with the auth mechanism that should guard it."
+  },
+  "points": [
+    {
+      "title": "A request, not a lock",
+      "body": "RFC 9309 opens by stating that these rules are not a form of access authorization, and that sentence draws the whole boundary: robots.txt is a text file that only works on clients that volunteered to be polite. Search engine crawlers read it because being accepted by sites is their business, while your own fetch script, a security scanner or a competitor's scraper never opens it, and a single curl pulls the /admin HTML. So the question for any path is whether fetching it wastes bandwidth, not whether people may see it. Who may see it is decided by the server before the response body exists."
+    },
+    {
+      "title": "A broken fetch flips the meaning",
+      "body": "RFC 9309 section 2.3.1.3 says a 4xx answer means the file is unavailable and the crawler may then access any resource on the server; section 2.3.1.4 says a server or network error means the file is unreachable and a crawler must assume a complete disallow. Together they invert the same deployment mistake in two directions: dropping the file answers 404 and removes every limit, while a proxy answering 502 in front of the static host shuts the whole site down for crawlers. Both look fine in a browser, because the browser is not the client whose rules you just rewrote. Add one check to the release list, and read the status code rather than the body."
+    },
+    {
+      "title": "Duplicate filters need a canonical address",
+      "body": "Disallow stops a fetch, not an index entry: when something else links to the address it can still be indexed, and the fetch you blocked is the one that would have shown you the problem. What filter parameters actually need is a decision about which address is the real one for a listing. Pin one canonical address per listing, either map filter and sort parameters onto that address or keep them out of the crawl path, and say which address is canonical with rel=canonical. robots.txt has one job left at that point, which is saving crawler budget so it does not spend it on thirty sort orders of the same page."
+    }
+  ],
+  "flow": {
+    "title": "Four decisions hidden behind one crawl request",
+    "steps": [
+      {
+        "label": "Fetch it at the root",
+        "caption": "A crawler asks for /robots.txt first; 4xx means no limits, 5xx means no access at all"
+      },
+      {
+        "label": "Group by user agent",
+        "caption": "Each named crawler gets its own block, and * is only the fallback"
+      },
+      {
+        "label": "Longest match wins",
+        "caption": "With several matching rules the most specific one decides, and Allow wins a tie"
+      },
+      {
+        "label": "Protected paths need auth",
+        "caption": "Rules cannot stop an unfriendly client; authorization can"
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "One fetch of robots.txt",
+      "method": "GET",
+      "path": "/robots.txt",
+      "requestHeaders": [
+        "GET /robots.txt HTTP/1.1",
+        "Host: shop.example.com",
+        "User-Agent: Mozilla/5.0 (compatible; ExampleBot/1.4)"
+      ],
+      "status": "200 OK",
+      "response": "User-Agent: *\nDisallow: /cart\nDisallow: /search?*\n\nUser-Agent: ExampleBot\nAllow: /search?q=\n",
+      "note": "Plain text, UTF-8, at least 500 KiB parseable. A 404 means no limits and a 5xx means a complete disallow (RFC 9309 section 2.3.1.3 and 2.3.1.4)"
+    }
+  },
+  "quiz": {
+    "question": "A robots.txt contains Disallow: /admin. Does that make the admin area safe?",
+    "options": [
+      "Yes, once the rule is published nobody outside can get in",
+      "No, the rule is a request, the server has to refuse access",
+      "Yes, and two more Disallow lines make it safer still"
+    ],
+    "answer": 1,
+    "explain": "\"Yes, once the rule is published nobody outside can get in\" treats a text file as a lock: your own script, a scanner or a scraper does not read it, and one curl returns the /admin HTML. \"Yes, and two more Disallow lines make it safer still\" fails on direction, because a longer list only marks which paths are worth looking at and never performs a single identity check. The boundary lives on the server: decide who this is and what they may see before the body is generated, and answer 401 or 403 when that cannot be established."
+  },
+  "further": [
+    {
+      "label": "RFC 9309 · Robots Exclusion Protocol (section 1: not an access authorization)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9309.html"
+    },
+    {
+      "label": "robotstxt.org · Community reference for the REP rules",
+      "url": "https://www.robotstxt.org/"
+    }
+  ]
+}

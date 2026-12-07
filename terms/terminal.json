@@ -1,0 +1,158 @@
+{
+  "slug": "terminal",
+  "zh": "终端命令行",
+  "en": "Terminal",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "intro",
+  "aliases": [
+    "命令行",
+    "命令行界面",
+    "Shell 终端"
+  ],
+  "aliasNotes": {
+    "命令行": "口语里直接指终端本身，强调打字而不是点按",
+    "命令行界面": "CLI 的字面翻译，与图形界面相对，说的是同一件事",
+    "Shell 终端": "把窗口和里面解释命令的程序混着说，终端是那层壳，shell 是壳里翻译命令的程序",
+    "黑窗口": "不是别名：它不一定是黑的，只是多数终端默认深色底"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "AI 丢给我一串命令让我粘贴，我连它要干什么都看不出来，敢直接回车吗？",
+  "definition": "终端是输入文字命令、在某个目录里运行程序看输出的窗口。",
+  "example": "打开终端，光标停在一行提示符后面，例如 ~/projects/shop $，这一行就写着当前目录。粘贴 npm run dev 回车，输出一行行滚上来，最后停住一句 Local: http://localhost:5173/，说明脚本读的是 shop/package.json。若在上一级 ~/projects 里敲同一句，得到的是 ENOENT: no such file or directory, open 'package.json'，不是命令写错了，是站错了目录。这时先 pwd 看一眼，再 cd shop 重来。",
+  "prerequisites": [
+    "file-system"
+  ],
+  "prompts": {
+    "vague": "这个黑窗口里的命令我一个都不敢跑，能不能一步一步告诉我它到底在干什么？",
+    "precise": "目标：在我本机跑通一条构建命令，并让我看懂每一步在动什么。边界：只在这一个项目目录里操作；不要 sudo；不要删改我已有的文件；不要装全局包。验收：每条命令先说明它在哪个目录执行、读哪些文件、写哪些文件；跑完解释关键输出行；出报错时指出是环境问题还是命令用错了。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条命令真正做的四件事",
+    "steps": [
+      {
+        "label": "先看提示符",
+        "caption": "那一行就写着你现在站在哪个目录。",
+        "target": "当前目录"
+      },
+      {
+        "label": "把命令拆开念一遍",
+        "caption": "命令名、选项、参数、作用目标各是哪个。",
+        "target": "拆命令"
+      },
+      {
+        "label": "读输出，不是看它跑完",
+        "caption": "第一行报错才是线索，后面滚的多半是跟着倒下的。",
+        "target": "读输出"
+      },
+      {
+        "label": "改完再跑，确认真的对了",
+        "caption": "同一条命令再跑一次，直到最后一行是你想要的结果。",
+        "target": "再验证"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "从提示符到结果",
+      "stages": [
+        {
+          "label": "提示符",
+          "detail": "pwd"
+        },
+        {
+          "label": "命令",
+          "detail": "npm run dev"
+        },
+        {
+          "label": "输出",
+          "detail": "server ready"
+        },
+        {
+          "label": "验证",
+          "detail": "curl 200"
+        }
+      ],
+      "log": [
+        "~/projects/shop $ pwd",
+        "npm run dev 读的是这一层的 package.json",
+        "Local: http://localhost:5173/ 起来了"
+      ],
+      "panelTitle": "终端输出",
+      "result": "地址能打开，才算跑对"
+    }
+  },
+  "points": [
+    {
+      "title": "终端是按目录说话的",
+      "body": "同一条命令在不同目录下做的事可能完全不同：npm run dev 读的是当前目录的 package.json，git status 看的是从当前目录往上找到的那个仓库，rm 删的是相对当前目录的路径。所以进终端第一件事是看提示符或敲 pwd，它回答「我现在站在哪儿」。站错目录时命令通常也会跑，只是跑出了另一家的结果，典型信号是 command not found 与 no such file or directory，先 cd 到位再重试，比读十行日志都快。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "pwd：看站在哪儿",
+          "cd：换目录",
+          "ls：看这一层有什么"
+        ]
+      }
+    },
+    {
+      "title": "一条命令能拆成四段",
+      "body": "命令名（做哪件事）、选项（怎么做，带 - 或 --）、参数（给谁做）、以及隐含的执行目录。以 rm -rf ./dist 为例：rm 是命令，-rf 是「递归删且不再确认」，./dist 是目标，把 ./dist 换成 ~ 就是一次不可撤销的事故。念得出来的命令才敢跑；念不出来就先加 --help，或者找 -n、--dry-run 这类只演不做的开关试一遍。碰到 sudo、rm、> 重定向、curl … | sh 这四样时停下来问清楚，它们都能在你没看懂的时候改掉系统。",
+      "demo": {
+        "kind": "code",
+        "text": "rm -rf ./dist   # 命令 rm / 选项 -rf / 目标 ./dist"
+      }
+    },
+    {
+      "title": "看不懂就先做无副作用的试探",
+      "body": "pwd 确认目录，ls 看这一层有什么，npm run 只列出可用脚本不会执行，--dry-run 让工具把要改的东西报出来而先不动手。这一步的价值在于它几乎不会把环境搞坏。真要改文件或上传数据之前，把命令里出现的路径逐个对一遍，尤其注意相对路径（./、../）与 ~。跑完之后的验收也不在屏幕上，而在结果上：文件按预期变了没有，页面能不能打开，日志里还有没有 error。命令没报错不等于做对了。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "pwd / ls",
+            "width": "15%",
+            "value": "只读"
+          },
+          {
+            "label": "--help",
+            "width": "30%",
+            "value": "只读"
+          },
+          {
+            "label": "--dry-run",
+            "width": "55%",
+            "value": "只报不改"
+          },
+          {
+            "label": "rm / sudo",
+            "width": "100%",
+            "value": "不可撤销"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "AI 给了一条命令，粘贴之前最该先确认的是什么？",
+    "options": [
+      "它会在哪个目录执行、会动到哪些文件",
+      "命令里每个空格和引号都抄对了没有",
+      "跑完之后输出的内容足不足够长"
+    ],
+    "answer": 0,
+    "explain": "目录与目标站错时命令往往照样跑完：删错目录、改错项目、部署到别的环境，屏幕上还可能一片绿。「命令里每个空格和引号都抄对了没有」错在它只是必要条件，抄错了会立刻报 command not found，属于能自己暴露的那类错；「跑完之后输出的内容足不足够长」错在它把输出长度当证据，该看的是第一行报错和结果本身，短输出一样可能已经改坏了东西。"
+  },
+  "further": [
+    {
+      "label": "MDN · 命令行速成",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
+    },
+    {
+      "label": "The Art of Command Line",
+      "url": "https://github.com/jlevy/the-art-of-command-line"
+    }
+  ],
+  "summary": "终端是按目录说话的地方：先确认站在哪儿，把命令拆开念一遍，再用结果验证。这条链上任何一步跳过，命令都会照跑，只是跑的不是你想的那件事。"
+}

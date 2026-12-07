@@ -1,0 +1,104 @@
+{
+  "slug": "chat-ui",
+  "question": "The message goes out and then nothing happens. Is the model slow, or is my interface wrong?",
+  "definition": "A chat UI is the message list, the input area and the conversation states together.",
+  "example": "One sent message should walk the interface through four moments: insert the reader's own line into the list, right aligned and one shade lighter; clear the input and turn the send button into a stop button; hold a replying placeholder in the gap; then append the answer token by token and replace the placeholder with the finished message. Skip any of them and the reader experiences a dead button, and the most common omission is giving no state at all, so the model takes fifteen seconds while the reader has already refreshed the page.",
+  "summary": "It is the shell, not the model: the interface owes the reader four visible moments, sending, waiting, replying and failing. Whether the answer is right is a different ledger.",
+  "prompts": {
+    "vague": "The chat window feels dead when you hit send. Can we just add a spinner?",
+    "precise": "Goal: finish the chat interface as a followable flow, inserting the message on send, clearing the input, showing a waiting or streaming state, and keeping a failed message in place with a retry. Boundaries: interface and state only; no change to prompts or model parameters; no backend changes; no new state management library. Acceptance: recordings of one successful and one failed send; the failed message stays where it was with a retry control; keyboard and screen reader can reach that retry; when streaming ends the viewport rests where the reader can see it."
+  },
+  "points": [
+    {
+      "title": "New messages must not steal the reading position",
+      "body": "While a reader scrolls back through history, an arriving message should not take the scrollbar; automatic following is only right when they were already near the bottom. In practice that is one condition, followed when the distance to the bottom is under a screen, otherwise keep the position and offer a new messages notice. Loading older history has the same shape, because content inserted at the top pushes the view down and needs one compensating scroll. The failure is easy to picture: the reader tries to copy the previous sentence and gets pulled back to the bottom every two seconds until they give up and take a screenshot."
+    },
+    {
+      "title": "Sending, waiting and failing belong in the list",
+      "body": "State in a chat interface belongs to the message, not to the page: sending, sent, replying and failed describe one line each, so the marker has to sit on that line rather than in a single page-wide spinner. Failure is where this usually goes wrong, with the error dropped into a toast that disappears in three seconds, leaving a message with no reply, no explanation and nowhere to retry. The version that works keeps the message in place, marks it, says whether the network dropped, the quota ran out or the content was blocked, and puts a retry control beside it that resends that one message."
+    },
+    {
+      "title": "Streaming has to respect screen readers and scrolling",
+      "body": "Appending token by token is a disaster for a screen reader, which announces each change and produces a stream of fragments. The fix is aria-live set to polite on the message container with the announcement throttled to the finished paragraph, or a single announcement when the paragraph ends, which is what the WCAG 2.2 status message requirement asks for: state changes must be programmatically determinable without moving focus. The other half is stopping, where the stop control has to actually abort the request rather than hide the cursor, and the partial answer has to stay in the list so the reader can continue instead of retyping the question."
+    }
+  ],
+  "flow": {
+    "title": "One sent message, four moments the interface has to show",
+    "steps": [
+      {
+        "label": "Insert your own line",
+        "caption": "Insert optimistically; waiting for the response to echo looks like a dead button"
+      },
+      {
+        "label": "Clear the input, enter waiting",
+        "caption": "Empty field, send becomes stop, a replying placeholder in the gap"
+      },
+      {
+        "label": "Append as it streams",
+        "caption": "Render each chunk, keep the caret moving, follow only when pinned to the bottom"
+      },
+      {
+        "label": "Leave failures in place",
+        "caption": "Mark the message and offer a retry instead of a toast that vanishes"
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "Four moments in one conversation",
+      "url": "ai.example.com/chat",
+      "title2": "Course enquiry",
+      "field": {
+        "label": "Message",
+        "value": "Are there seats left in the Sunday cohort"
+      },
+      "rows": [
+        [
+          "14:02 · you",
+          "Are there seats left in the Sunday cohort"
+        ],
+        [
+          "14:02 · interface",
+          "Replying…"
+        ],
+        [
+          "14:03 · assistant",
+          "Three seats left in the Sunday cohort, booking closes 6 March"
+        ]
+      ],
+      "head": [
+        "Time · who",
+        "Message"
+      ],
+      "actions": [
+        {
+          "label": "Send",
+          "primary": true
+        },
+        {
+          "label": "Stop"
+        }
+      ],
+      "hint": "Press send: your line appears first, then the replying placeholder, then the answer fills in"
+    }
+  },
+  "quiz": {
+    "question": "A user says the AI stopped answering. Which of these points at the interface layer?",
+    "options": [
+      "After sending, their own message never appears and nothing indicates waiting",
+      "The answer the model produced contains one factual mistake",
+      "The request in the Network panel returned after twelve seconds"
+    ],
+    "answer": 0,
+    "explain": "\"The answer the model produced contains one factual mistake\" is a content problem: the interface showed the message perfectly, the sentence was simply wrong, and no layout change touches it. \"The request in the Network panel returned after twelve seconds\" says the slowness is on the backend, and the interface's job there is to display those twelve seconds rather than hide them. A list with neither the reader's own line nor a waiting state is the classic missing optimistic insert: they sent something, nothing changed, so they assume it never went and press again."
+  },
+  "further": [
+    {
+      "label": "MDN · ARIA live regions (pacing announcements for streamed text)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/ARIA_Live_Regions"
+    },
+    {
+      "label": "W3C WCAG 2.2 · Status messages (4.1.3)",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html"
+    }
+  ]
+}

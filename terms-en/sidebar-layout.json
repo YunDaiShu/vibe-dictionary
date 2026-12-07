@@ -1,0 +1,104 @@
+{
+  "slug": "sidebar-layout",
+  "question": "In a dashboard, who decides the width: the sidebar, or whatever the content has left?",
+  "definition": "A sidebar layout pins navigation to one side and gives the remaining width to the workspace.",
+  "example": "A project list page in an admin tool: a 240px column on the left holds Overview, Tasks, Members and Settings; collapsed it becomes a 56px rail of icons only. The table on the right declares min-width: 720px, so at a 1280px viewport it grows a horizontal scrollbar instead of squeezing the Owner column onto two lines. Below 1024px the left column turns into a drawer that slides in, closes on a backdrop click or Escape, and returns focus to the hamburger button.",
+  "summary": "The hard part of a sidebar layout is not drawing a column on the left. It is deciding who owns the width, where the collapsed icons get their names, and where focus goes when the drawer closes.",
+  "prompts": {
+    "vague": "Make it look like an admin dashboard, menu down the left and the content on the right. Can I just copy a template?",
+    "precise": "Goal: restructure the admin page into a sidebar plus workspace two-column shell, with the sidebar carrying navigation only. Boundaries: layout and collapse behaviour only; no routing or permission changes; the sidebar uses a fixed width and the workspace flexes. Acceptance: both the 240px expanded and 56px collapsed widths remember the last choice; the table only scrolls horizontally once the workspace drops below 720px; below 1024px the sidebar becomes a drawer, with backdrop click, Escape and focus return all verified."
+  },
+  "points": [
+    {
+      "title": "Only one side decides the width",
+      "body": "The sidebar takes a fixed width (240px and the like) and the workspace takes 1fr or flex: 1. That is the only split that cannot drift, because nothing is left unowned. Give both sides a percentage and something has no owner: 20% plus 80% leaves the 24px gap belonging to nobody, so the two add up past 100% at some width and a horizontal scrollbar appears. Also give the workspace a min-width, since the table needs 720px before it can stop wrapping, and let the table scroll sideways when the window is narrower instead of compressing the sidebar to match. A narrower sidebar is only ugly; a narrower workspace cannot be read."
+    },
+    {
+      "title": "Collapsing is not shrinking",
+      "body": "The collapsed rail usually lands between 56 and 64px, which is exactly one icon plus its inline padding. The text needs somewhere to go: give every icon an aria-label, pair it with a self-drawn hover label, and make sure keyboard focus announces the same name. Persist the collapsed state, one line of localStorage is enough, or the user re-clicks the same button on every visit. The most common omission is shrinking the width and leaving the names behind: it looks collapsed, while a screen reader user hears a row of anonymous buttons."
+    },
+    {
+      "title": "On small screens the shape changes, not the width",
+      "body": "A phone has no 240px to spare, so the sidebar does not get narrower, it becomes a drawer: it slides in from the left behind a backdrop, closes on a backdrop click or Escape, and the focus must return to the hamburger button afterwards, otherwise a keyboard user is stranded halfway down the page with no idea where Tab will take them next. Lock body scrolling while the drawer is open so the page behind stays put. Switching at a single breakpoint around 1024px is far easier to test than nudging widths at every pixel."
+    }
+  ],
+  "flow": {
+    "title": "How a sidebar and a workspace divide the width",
+    "steps": [
+      {
+        "label": "Fix the sidebar",
+        "caption": "A fixed width that ignores the viewport."
+      },
+      {
+        "label": "Workspace takes the rest",
+        "caption": "With a min-width as the safety floor."
+      },
+      {
+        "label": "Collapse to an icon rail",
+        "caption": "Icons only, with names supplied by the accessible label."
+      },
+      {
+        "label": "Swap in a drawer",
+        "caption": "Backdrop, Escape, and focus returned to the trigger."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Four shapes of the same sidebar",
+      "panes": [
+        {
+          "title": "Expanded 240px",
+          "status": "Default",
+          "lines": [
+            "Icon plus label",
+            "Current group highlighted"
+          ]
+        },
+        {
+          "title": "Collapsed 56px",
+          "status": "State remembered",
+          "lines": [
+            "Icons only",
+            "aria-label carries the name"
+          ]
+        },
+        {
+          "title": "Drawer",
+          "status": "Below 1024px",
+          "lines": [
+            "Slides in from the left",
+            "Backdrop and Escape close it"
+          ]
+        },
+        {
+          "title": "Workspace",
+          "status": "Flexible",
+          "lines": [
+            "min-width 720px",
+            "The table scrolls on its own"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A sidebar layout also gives the workspace a percentage width. What breaks?",
+    "options": [
+      "Both sides take a share, nobody owns the gap, and narrow viewports overflow",
+      "Percentages are not allowed in grid, only pixels are",
+      "The sidebar grows wider and starts to outrank the content"
+    ],
+    "answer": 0,
+    "explain": "Percentages work fine; ownership is what fails. Each side takes a share of the parent, the gap between them belongs to nobody, and once the two shares plus the gap pass 100% the page scrolls sideways, and the table columns are the first casualty. \"Percentages are not allowed in grid, only pixels are\" fails because it confuses should-not with cannot: 1fr and minmax are relative widths that grid supports happily. \"The sidebar grows wider and starts to outrank the content\" fails on direction: with percentages the sidebar widens, but so does the workspace, so neither outranks the other. The only thing that actually breaks is the gap no one owns."
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Sidebar",
+      "url": "https://every-layout.dev/layouts/sidebar/"
+    },
+    {
+      "label": "Every Layout · The Switcher",
+      "url": "https://every-layout.dev/layouts/switcher/"
+    }
+  ]
+}

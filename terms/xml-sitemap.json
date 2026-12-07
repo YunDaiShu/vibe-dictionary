@@ -1,0 +1,155 @@
+{
+  "slug": "xml-sitemap",
+  "zh": "XML 站点地图",
+  "en": "XML Sitemap",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "sitemap.xml",
+    "XML 网站地图",
+    "站点地图"
+  ],
+  "aliasNotes": {
+    "sitemap.xml": "默认文件名与位置，放在站点根目录才容易被发现",
+    "XML 网站地图": "全称，强调它是 XML 格式的地址清单",
+    "站点地图": "最常见的叫法，注意它和页脚那种导航不是一回事",
+    "页面导航": "不是别名：那是给访客点的，sitemap 是给爬虫读的"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "新文章发出去三天了，搜索里还搜不到，做个 sitemap 有用吗？",
+  "definition": "站点地图是一个 XML 文件，列出希望被爬到的规范地址。",
+  "example": "站上 12 篇新文章还没被任何页面链到，爬虫顺着首页点不进去，于是它们像不存在一样。在 sitemap.xml 里把这 12 个 https 绝对地址逐个写进 url 与 loc，再把 sitemap 的地址写进 robots.txt 的 Sitemap 一行，门牌号就递到了。三周后看后台会发现三个不同的数：已发现 11 篇、已抓取 9 篇、已收录 6 篇。发现不等于抓取，抓取也不等于收录，这条链子上的每一步都由对方决定。",
+  "prerequisites": [
+    "seo",
+    "url",
+    "web-hosting"
+  ],
+  "prompts": {
+    "vague": "文章都发出去好几天了，搜索里一篇都没有，是不是得弄个站点地图才行？",
+    "precise": "目标：让还没有内链指向的新页面被爬虫发现。边界：只生成并发布 sitemap.xml 与 robots.txt 里的那一行；不改页面模板；不给不存在的地址占位；不生成上百个内容重复的分页。验收：列出每条的绝对 https 地址；确认每条都能 200 打开且不是重定向；给出文件在站点根的位置与返回码；说明发现、抓取、收录三者的区别。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "sitemap 管发现，不管排名",
+    "steps": [
+      {
+        "label": "只列能 200 打开的地址",
+        "caption": "404、被重定向的、还没发布的都不该出现在里面。",
+        "target": "筛地址"
+      },
+      {
+        "label": "用规范地址，别用带参数的",
+        "caption": "与 head 里的 canonical 写成同一个，才算说同一句话。",
+        "target": "规范"
+      },
+      {
+        "label": "放进站点根并告诉爬虫",
+        "caption": "sitemap.xml 放在根目录，robots.txt 里写一行 Sitemap。",
+        "target": "发布"
+      },
+      {
+        "label": "到平台看那三个数",
+        "caption": "已发现、已抓取、已收录是三件事，别混成一件。",
+        "target": "回看"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "从生成到被发现",
+      "stages": [
+        {
+          "label": "生成",
+          "detail": "12 条 loc"
+        },
+        {
+          "label": "发布",
+          "detail": "站点根 200"
+        },
+        {
+          "label": "声明",
+          "detail": "robots.txt"
+        },
+        {
+          "label": "回看",
+          "detail": "发现 / 抓取 / 收录"
+        }
+      ],
+      "log": [
+        "12 篇新文章写进 loc，全部是 https 绝对地址",
+        "https://shop.example.com/sitemap.xml 返回 200",
+        "后台显示已发现 11 篇、已抓取 9 篇"
+      ],
+      "panelTitle": "抓取面板",
+      "result": "被发现只是第一站"
+    }
+  },
+  "points": [
+    {
+      "title": "它是给机器读的清单，不是站内导航",
+      "body": "页脚那排「关于 / 归档 / 帮助」是给访客点的，sitemap.xml 是给爬虫读的，两者不能互相顶替。用户在浏览器里打开 sitemap.xml 只会看到一屏尖括号，而爬虫读得懂这份清单。也正因为它面向机器，里面写什么就更要准：塞进几百个内容相同的分页，只会让对方降低对这份清单的信任，连好地址也一起被忽略。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "sitemap.xml：给爬虫的",
+          "页脚导航：给访客的",
+          "两者都不能少"
+        ]
+      }
+    },
+    {
+      "title": "只列规范地址，能 200 打开的那种",
+      "body": "三条筛法就够：返回 200、不是重定向、与 head 里的 canonical 是同一个地址。带回跳参数的、需要登录才看得到的、被 robots.txt 拦掉的地址都不要列，列了等于给对方一条走不通的路。地址写全，https 加域名加路径，相对路径在这份文件里同样没有基准。文件本身也要能被公网访问，放在站点根目录最省事，路径不在根上时就要在 robots.txt 里写明位置。",
+      "demo": {
+        "kind": "code",
+        "text": "<url><loc>https://shop.example.com/articles/42</loc></url>"
+      }
+    },
+    {
+      "title": "它只管被发现，不代表会被收录",
+      "body": "这条链上有三个数，经常被当成一个：已发现（对方知道有这个地址）、已抓取（真的来取过页面）、已收录（放进了索引、能搜出来）。sitemap 能推动的是第一个，第二个要看对方愿不愿意花配额，第三个还取决于内容质量与是否有别的页面重复。所以它的正确期待是「让好地址不缺被看见的机会」，而不是「提交完就能搜到」。要和 canonical、robots.txt 对齐，三处口径不一致时，吃亏的是索引。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "已发现",
+            "width": "100%",
+            "value": "sitemap 直接推动"
+          },
+          {
+            "label": "已抓取",
+            "width": "70%",
+            "value": "看配额与结构"
+          },
+          {
+            "label": "已收录",
+            "width": "40%",
+            "value": "看内容与重复"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "sitemap.xml 里放了很多地址，收录仍然很少，先查哪一处？",
+    "options": [
+      "列进去的地址是不是都能 200 打开、都是规范地址",
+      "把 sitemap 里的地址数量再翻一倍",
+      "给每一篇都补一张 og:image 封面"
+    ],
+    "answer": 0,
+    "explain": "清单的可信度决定了对方愿不愿意照着抓，里面混进 404、重定向或带参数的地址，整份清单都会被降权。「把 sitemap 里的地址数量再翻一倍」错在数量不是问题所在，翻倍只会把不合格的地址也一起放大，让清单更不可信；「给每一篇都补一张 og:image 封面」错在封面管的是分享卡，它一个字都不进索引的判定，补完收录数不会因此动一下。"
+  },
+  "further": [
+    {
+      "label": "sitemaps.org · 站点地图协议",
+      "url": "https://www.sitemaps.org/protocol.html"
+    },
+    {
+      "label": "sitemaps.org · 协议首页与提交方式",
+      "url": "https://www.sitemaps.org/"
+    }
+  ],
+  "summary": "sitemap 是一份递出去的门牌号清单，负责让好地址被发现。它列的是规范地址，与 canonical、robots.txt 说的是同一件事；被发现、被抓取、被收录是三个数，交上去只影响第一个。"
+}

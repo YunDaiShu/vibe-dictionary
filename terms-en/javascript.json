@@ -1,0 +1,97 @@
+{
+  "slug": "javascript",
+  "question": "What language makes the interactive part of a web page respond when you click?",
+  "definition": "JavaScript is the language that lets a page respond to actions and rewrite itself in the browser.",
+  "example": "Clicking \"Done\" on a todo item runs the JavaScript bound to that button: it sends a PATCH request, then strikes through that row and greys the button once the response comes back, without reloading the page. The same language also runs on a server through Node.js, which is a different environment: code there can reach the file system and a database connection, but not window.",
+  "summary": "JavaScript owns behaviour: it catches the click, sends the request and writes the result back into the page, while structure and styling stay with HTML and CSS.",
+  "prompts": {
+    "vague": "The part of a page that changes when you click and never reloads, is that HTML or CSS?",
+    "precise": "Goal: make \"mark as done\" take effect without reloading the page. Boundaries: touch only this row's button and state; do not change the backend endpoint; no framework. Acceptance: the click greys the row optimistically and confirms when the server answers; a failed request restores the original state with a message; with JavaScript disabled the button still submits the form."
+  },
+  "points": [
+    {
+      "title": "It owns behaviour, not structure or styling",
+      "body": "HTML says there is a button, CSS says what it looks like, JavaScript says what happens when it is pressed. Mixing them makes people think the script is also doing layout, yet what actually reaches the screen is still decided by CSS. So before touching code, ask whether this change is about behaviour or about appearance: appearance goes to CSS, and only a behaviour change needs JavaScript."
+    },
+    {
+      "title": "Browser and server are two different runtimes",
+      "body": "The same language gets window, document and localStorage inside a browser, and the file system plus process information inside Node.js, and neither hands you the other's interfaces. A window is not defined error usually means the code ran in the wrong place rather than being written wrong. The test is direct: if it touches the page it runs in the browser, if it touches disk or a database it runs on the server."
+    },
+    {
+      "title": "Passwords and permissions cannot live in the browser",
+      "body": "Browser JavaScript is downloaded onto the user's own machine, where anyone can edit it or step around it. An admin check written as a front-end if (user.isAdmin) only stops people who will not try: requests can be crafted by hand and the endpoint still gets hit. The real check has to be repeated on the server; the front-end check only saves a request that was going to fail anyway, and is not a permission."
+    }
+  ],
+  "flow": {
+    "title": "Four stops between a click and a changed row",
+    "steps": [
+      {
+        "label": "The button sits there",
+        "caption": "HTML only places the button in the page."
+      },
+      {
+        "label": "An event listener catches it",
+        "caption": "addEventListener works out which button was pressed."
+      },
+      {
+        "label": "A request goes out",
+        "caption": "fetch hands the change to the server."
+      },
+      {
+        "label": "The page is rewritten",
+        "caption": "The response updates the DOM without a reload."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "The pipeline from click to changed row",
+      "panelTitle": "Console output",
+      "stages": [
+        {
+          "label": "Click",
+          "detail": "button[data-id=42]"
+        },
+        {
+          "label": "Event",
+          "detail": "click, then the handler"
+        },
+        {
+          "label": "Request",
+          "detail": "PATCH /api/todos/42"
+        },
+        {
+          "label": "Update",
+          "detail": "row struck through, button greyed"
+        }
+      ],
+      "log": [
+        "click hits the button with data-id=42",
+        "PATCH /api/todos/42 {done: true}",
+        "200 OK, full record returned",
+        "DOM update: row 42 gets is-done",
+        "the page never reloaded"
+      ],
+      "result": "One click, one request, one row changed"
+    }
+  },
+  "quiz": {
+    "question": "Which of these can only JavaScript do, with HTML and CSS unable to cover it?",
+    "options": [
+      "Send a request on a button press and rewrite that row when it returns",
+      "Lay the todo list out in two columns instead of one",
+      "Draw a line through items that are already done"
+    ],
+    "answer": 0,
+    "explain": "\"Lay the todo list out in two columns instead of one\" fails because it is layout: CSS columns or grid does it in one line and a script only adds a layer. \"Draw a line through items that are already done\" fails because it is state styling: the done-ness comes from a class or a data attribute and the line itself is painted by CSS. Only \"Send a request on a button press and rewrite that row when it returns\" needs an action and a round trip, and HTML has no action while CSS sends no request."
+  },
+  "further": [
+    {
+      "label": "MDN · JavaScript documentation",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"
+    },
+    {
+      "label": "ECMA-262 · the language specification",
+      "url": "https://tc39.es/ecma262/"
+    }
+  ]
+}

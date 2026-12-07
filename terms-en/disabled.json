@@ -1,0 +1,97 @@
+{
+  "slug": "disabled",
+  "question": "If I put disabled on the submit button, does that really stop the request?",
+  "definition": "Disabled marks a control as unavailable in the current state and removes it from the focus order.",
+  "example": "On a checkout page the place-order button stays disabled until the terms box is ticked: a natively disabled button leaves the Tab order, a screen reader never announces it, and a keyboard user only hears the note at the end of the form saying the terms are not accepted yet. Ticking the box enables the button and that stop appears in the Tab order. During the second the request is in flight the button switches to aria-disabled instead, so it keeps focus, the reader announces submitting please wait, and a guard in the click handler blocks the second press.",
+  "summary": "Disabling a control is three decisions before it is a colour: should this action exist, is it the native attribute or the ARIA one, and where does the reason live so people can see it.",
+  "prompts": {
+    "vague": "Keep the submit button greyed out and unclickable until the form is filled, just add disabled and we are done.",
+    "precise": "Goal: express clearly that a control cannot be operated in the current state, and say which mechanism does it. Boundaries: this one state only; validation rules and the backend contract unchanged; a modal may not stand in for the explanation. Acceptance: state the difference between native disabled and aria-disabled across focus, submission and screen readers; give one case that has to use aria-disabled; the reason sits next to the control rather than only in a hover tooltip; after enabling, the focus order matches the visual order."
+  },
+  "points": [
+    {
+      "title": "Native disabled switches off three things at once",
+      "body": "One attribute makes the browser do three things: drop the element from the Tab order, exclude it from the submitted form data, and stop announcing it to screen readers. The first two are usually what you wanted; the third is often a surprise, because a disabled submit button is simply absent to a screen reader user, who hears the form end at the last input. So the reason belongs in visible text next to the control, not in a tooltip: an element that cannot receive focus cannot trigger a tooltip either."
+    },
+    {
+      "title": "aria-disabled changes meaning only, so you write the guard",
+      "body": "aria-disabled differs from disabled exactly on focus: it tells assistive tech that the control is unavailable while the element still takes focus and still fires click events, so you have to block it yourself, returning on the first line of the click handler rather than trusting the attribute. The cases that need it almost always involve keeping focus: a submitting button has to stay focused so the reader can announce progress, and a toolbar button that becomes unavailable must not cut a hole in the Tab order. Do not paper over the styling with pointer-events: none, which only switches off the mouse."
+    },
+    {
+      "title": "Hide or disable is a choice you have to argue for",
+      "body": "Actions that can never apply should be hidden: endpoints ordinary users will never reach, features this version does not ship. Leaving a permanently grey entry point only invites repeat attempts. Disable only when the state is temporary and the user can change it: terms not ticked, quota exceeded, a required attachment missing. There is a group case as well: when an entire form cannot be submitted, put disabled on the fieldset and every control inside goes with it, which is harder to get wrong than adding attributes one by one. The test is one sentence: can the person seeing this do anything to make it available?"
+    }
+  ],
+  "flow": {
+    "title": "Four questions before you disable anything",
+    "steps": [
+      {
+        "label": "Does this action exist",
+        "caption": "No permission ever means hide, not disable."
+      },
+      {
+        "label": "Native or ARIA",
+        "caption": "Whether focus must be kept decides it."
+      },
+      {
+        "label": "Write the reason nearby",
+        "caption": "What is missing, and how to supply it."
+      },
+      {
+        "label": "Restore the focus order",
+        "caption": "When the state flips, the Tab order flips with it."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "What each approach actually does",
+      "rules": [
+        {
+          "selector": "<button disabled>",
+          "prop": "Focus, submission, screen readers",
+          "value": "No Tab stop, not submitted, never announced",
+          "winner": true
+        },
+        {
+          "selector": "<button aria-disabled=\"true\">",
+          "prop": "Meaning",
+          "value": "Still focusable, clicks must be blocked, announced as unavailable",
+          "winner": true
+        },
+        {
+          "selector": "opacity: .4 plus pointer-events: none",
+          "prop": "Appearance",
+          "value": "Looks disabled while the keyboard can still reach and press it",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "result": "Announced and reachable is what makes it truly unavailable"
+    }
+  },
+  "quiz": {
+    "question": "A button has to block double submits during a request while a screen reader announces progress. Which approach?",
+    "options": [
+      "Add disabled and remove it when the request finishes",
+      "Add aria-disabled and return early from the click handler on state",
+      "Add pointer-events: none so the mouse cannot reach it"
+    ],
+    "answer": 1,
+    "explain": "Blocking the second press and keeping focus on the button so submitting can be announced are both required, and only aria-disabled does both: the element still takes focus and still receives clicks, and a handler guard rejects the second one. \"Add disabled and remove it when the request finishes\" fails because the native attribute drops the button out of the Tab order, focus falls to the body, and the announcement never happens. \"Add pointer-events: none so the mouse cannot reach it\" fails because it only covers the mouse: Enter, a screen reader's press and touch all go straight through, which is the same as not blocking at all."
+  },
+  "further": [
+    {
+      "label": "MDN · The disabled attribute",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/disabled"
+    },
+    {
+      "label": "MDN · aria-disabled",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled"
+    }
+  ]
+}

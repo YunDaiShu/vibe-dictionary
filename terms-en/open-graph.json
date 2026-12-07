@@ -1,0 +1,88 @@
+{
+  "slug": "open-graph",
+  "question": "I drop a link in a group chat and it shows a bare URL, while other links come with a picture and title. What is missing?",
+  "definition": "Open Graph is a set of og: fields that decide what a shared link card shows.",
+  "example": "Drop https://shop.example.com/p/42 into a group chat and the first time you get a bare address. Add og:title, og:description, og:image (written as an absolute URL) and og:url to the head, share again, and the card arrives with a 1200x630 cover, a two-line title and the site domain. The old card in that earlier message does not update itself, because the platform stored what it fetched once; wait for it to expire or retry with a ?v=2 on the end. If the cover slot is a grey box, check whether og:image was written as a relative path like ./img/cover.png.",
+  "summary": "A share card is data fetched by the platform, with four og: fields each filling one slot and guessing filling any gap. After writing them, send the link for real and read the preview; a screenshot of your own page and a local cache cannot tell you what that card looks like.",
+  "prompts": {
+    "vague": "When I share the link in a group chat it is just a URL. How do I get one of those cards with a picture?",
+    "precise": "Goal: make this page show a full title, description, cover and site domain when shared into chat and social platforms. Boundaries: add og: fields in the head only; do not redesign the cover; do not edit body copy; leave the existing title and description alone. Acceptance: give the final value of all four fields, with the image on an absolute https URL near a 1.91:1 ratio; confirm the card through a platform preview or a real share; explain how to get past a cached copy of the old link."
+  },
+  "points": [
+    {
+      "title": "og:image has to be an absolute URL the public can fetch",
+      "body": "The cover on a share card is downloaded by the platform's server, not by your browser. So a relative path such as ./cover.png has no base to resolve against there, and the image that looks fine locally becomes a grey box on the card. Write the whole address, start it with https, and make sure the domain is reachable from outside; a dev machine's http://localhost and any intranet image fail the same way. Prepare the file at about 1200x630 as well, because reusing a large body image as the cover usually crops away half the headline."
+    },
+    {
+      "title": "Four fields, four slots, four chances to be missing",
+      "body": "og:title fills the card heading, og:description fills the two-line summary, og:image fills the cover, and og:url decides where a click goes. When one is absent the platform does not complain; it falls back to guessing, using your page title as the card heading, slicing the first paragraph as the summary, or dropping the image entirely. That is why a vague complaint about sharing looking bad has to be pinned to one slot: is there no image, is the heading cut off, does the click land somewhere else. Find the slot, then write that line."
+    },
+    {
+      "title": "Platforms cache, so a fix is not instant",
+      "body": "The platform stored what it fetched once. Edit the head, try the group chat again, and you will often still see the old card, which tempts you to keep editing a page that was already correct. The reliable order is to confirm those lines are live in the source, then force a refetch from the platform's own preview or debug entry, and when there is none, hang a meaningless query string such as ?v=2 on the address so it is treated as new. Accept with a real preview, because a screenshot of your own page never shows this card."
+    }
+  ],
+  "flow": {
+    "title": "One share card is assembled from four fields",
+    "steps": [
+      {
+        "label": "Title",
+        "caption": "og:title, which may run a little longer than the tab title."
+      },
+      {
+        "label": "Summary",
+        "caption": "og:description, otherwise the platform guesses for you."
+      },
+      {
+        "label": "Cover image",
+        "caption": "og:image, an absolute URL fetchable from the public web."
+      },
+      {
+        "label": "Canonical address",
+        "caption": "og:url, where the card points and which page it is."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two share cards for the same article",
+      "panes": [
+        {
+          "title": "Only title and description",
+          "lines": [
+            "one blue URL in the chat",
+            "no cover, summary sliced from the body"
+          ],
+          "note": "the platform found no og:*"
+        },
+        {
+          "title": "With og:title, og:image, og:url",
+          "lines": [
+            "1200x630 cover plus a two-line title",
+            "the site domain under the card"
+          ],
+          "note": "an old card waits for its cache"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The image renders fine in the page but the share card has no cover. What do you check first?",
+    "options": [
+      "Whether the image file itself is too large",
+      "Whether the browser cache has been cleared",
+      "Whether og:image was written as a relative path"
+    ],
+    "answer": 2,
+    "explain": "The cover is downloaded by the platform's server, and a relative path has no base address there, so the fetch yields nothing; your browser shows it precisely because its base is your page URL. \"Whether the image file itself is too large\" fails because an oversized file tends to get compressed or downgraded rather than disappear, and most platforms still fetch a smaller copy. \"Whether the browser cache has been cleared\" fails because you would be clearing the cache on your own machine, while the card is rendered on the platform side, so those are two different caches."
+  },
+  "further": [
+    {
+      "label": "The Open Graph protocol",
+      "url": "https://ogp.me/"
+    },
+    {
+      "label": "RFC 6596 · The Open Graph protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc6596"
+    }
+  ]
+}

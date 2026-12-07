@@ -1,0 +1,145 @@
+{
+  "slug": "javascript",
+  "zh": "JavaScript",
+  "en": "JavaScript",
+  "tier": "a",
+  "category": "tooling",
+  "sub": "lang",
+  "aliases": [
+    "JS"
+  ],
+  "aliasNotes": {
+    "JS": "口头、文件名与库名里的缩写，正式写在代码与文档里仍用 JavaScript"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "网页上会动、点一下就变的那部分，是用什么语言写的？",
+  "definition": "JavaScript 是让网页响应操作、在浏览器里改写页面的语言。",
+  "example": "在待办清单里点一下「完成」，浏览器先跑绑定在这颗按钮上的 JavaScript：发一个 PATCH 请求，拿到返回后把那一行划掉、按钮置灰，页面全程没有重新加载。同一门语言也能在服务器上跑（Node.js），但那是另一个运行环境——那里的代码拿得到文件系统和数据库连接，拿不到 window。",
+  "prerequisites": [
+    "html"
+  ],
+  "prompts": {
+    "vague": "网页上那种点了就变、还不用刷新，是 HTML 做的还是 CSS 做的？",
+    "precise": "目标：把「标记完成」做成不刷新页面就生效的交互。边界：只改这一行的按钮与状态；不改后端接口；不引入框架。验收：点击后先乐观置灰，服务端返回再确认，请求失败要退回原状并提示；禁用 JavaScript 时按钮仍能提交表单。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一次点击走过的四站",
+    "steps": [
+      {
+        "label": "按钮摆在那儿",
+        "caption": "HTML 只负责把这个按钮放进页面",
+        "target": "点击"
+      },
+      {
+        "label": "事件监听接住",
+        "caption": "addEventListener 认出是谁被点了",
+        "target": "事件"
+      },
+      {
+        "label": "发出请求",
+        "caption": "fetch 把这次改动交给服务器",
+        "target": "请求"
+      },
+      {
+        "label": "改回页面",
+        "caption": "拿返回值改 DOM，不刷新",
+        "target": "更新"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "从点击到改行的流水线",
+      "panelTitle": "控制台输出",
+      "stages": [
+        {
+          "label": "点击",
+          "detail": "button[data-id=42]"
+        },
+        {
+          "label": "事件",
+          "detail": "click → 处理函数"
+        },
+        {
+          "label": "请求",
+          "detail": "PATCH /api/todos/42"
+        },
+        {
+          "label": "更新",
+          "detail": "那一行划掉，按钮置灰"
+        }
+      ],
+      "log": [
+        "click 命中 data-id=42 的按钮",
+        "PATCH /api/todos/42 {done: true}",
+        "200 OK，返回整条记录",
+        "DOM 更新：第 42 行加上 is-done",
+        "页面没有重新加载"
+      ],
+      "result": "一次点击，一条请求，一行被改掉"
+    }
+  },
+  "points": [
+    {
+      "title": "它管行为，不管结构与样式",
+      "body": "HTML 说「这里有个按钮」，CSS 说「它长什么样」，JavaScript 说「按下去会发生什么」。三者混着写会让人以为脚本也在排版——最终落到屏幕上的样子，仍然是 CSS 决定的。所以动代码之前先问一句：这件事是行为变了，还是样子变了？样子的事交给 CSS，只有行为变了才动 JavaScript。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "HTML 结构",
+          "CSS 外观",
+          "JavaScript 行为"
+        ]
+      }
+    },
+    {
+      "title": "浏览器与服务器是两个运行环境",
+      "body": "同一门语言，放进浏览器就拿到 window、document 和 localStorage，放进 Node.js 就拿到文件系统与进程信息，两边互不提供对方的接口。看到 window is not defined，多半不是代码写错，而是这段代码跑错了地方。判断标准很直接：要碰页面就在浏览器里跑，要碰磁盘或数据库就在服务器上跑。",
+      "demo": {
+        "kind": "code",
+        "text": "浏览器里 window.localStorage 可用；同一行放进 node 就报 window is not defined"
+      }
+    },
+    {
+      "title": "密码与权限不能只放在浏览器",
+      "body": "浏览器里的 JavaScript 全部下载到用户自己的机器上，谁都能改、谁都能绕。把管理员判断写成前端 if (user.isAdmin) 只挡住了不会动手的用户：请求可以自己拼，接口照样被打穿。真正的检查必须在服务端重做一遍，前端那层判断只为了少发一次注定失败的请求，不能算权限。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "前端的可见性判断",
+            "width": "30%",
+            "value": "体验"
+          },
+          {
+            "label": "服务端的权限校验",
+            "width": "100%",
+            "value": "必须"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "下列哪件事只能由 JavaScript 做，HTML 和 CSS 都替不了？",
+    "options": [
+      "点一下按钮就发请求，回来后改写那一行",
+      "把待办列表从一列排成两列",
+      "给已完成的条目加一条删除线"
+    ],
+    "answer": 0,
+    "explain": "「把待办列表从一列排成两列」错在它是排版：CSS 的 columns 或 grid 一行就够，加脚本只是多一层。「给已完成的条目加一条删除线」错在它是状态样式：判断「已完成」看的是 class 或 data 属性，删除线本身由 CSS 画。只剩「点一下按钮就发请求，回来后改写那一行」既要有动作又要有往返，HTML 没有动作、CSS 不会发请求，交给 JavaScript 是唯一的路。"
+  },
+  "further": [
+    {
+      "label": "MDN · JavaScript 文档入口",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript"
+    },
+    {
+      "label": "ECMA-262 · JavaScript 语言规范",
+      "url": "https://tc39.es/ecma262/"
+    }
+  ],
+  "summary": "JavaScript 负责行为：接住点击、发出请求、把结果改回页面；结构和样式仍然归 HTML 与 CSS。"
+}

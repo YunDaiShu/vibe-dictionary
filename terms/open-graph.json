@@ -1,0 +1,149 @@
+{
+  "slug": "open-graph",
+  "zh": "Open Graph",
+  "en": "Open Graph",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "OG",
+    "og 标签",
+    "分享元数据"
+  ],
+  "aliasNotes": {
+    "OG": "缩写，工程讨论与文档里最常见",
+    "og 标签": "按前缀叫它，落到页面上就是那几行 og: 开头的 meta",
+    "分享元数据": "按用途叫它，说的是它服务的那张卡片",
+    "Twitter Card": "不是别名：另一套 twitter: 前缀的字段，两家平台各读各的"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "链接丢到群里只显示一行光秃秃的网址，别人的链接却有图有标题，差在哪？",
+  "definition": "Open Graph 是一组 og: 字段，决定链接分享卡长什么样。",
+  "example": "把 https://shop.example.com/p/42 丢进群里，第一次只有一行裸地址。在 head 里补上 og:title、og:description、og:image（写成绝对地址）、og:url，再分享一次，出来的是 1200×630 的封面、两行标题和站点域名。旧消息里那张卡片不会自己更新，平台抓过一次就存下了，要么等它过期，要么在地址后面挂个 ?v=2 再试。若封面位置是灰块，先看 og:image 是不是写成了 ./img/cover.png 这种相对路径。",
+  "prerequisites": [
+    "page-metadata",
+    "url",
+    "image"
+  ],
+  "prompts": {
+    "vague": "链接发到群里只有一行网址，怎么让它显示成带图的那种卡片？",
+    "precise": "目标：让这一页分享到聊天与社交平台时显示完整的标题、摘要、封面和站点域名。边界：只加 head 里的 og: 字段；不换封面设计；不改页面正文；不动已有的 title 与 description。验收：给出四个字段的最终值，图片用 https 绝对地址且宽高比接近 1.91:1；用平台预览或真发一条链接确认卡片正确；说明旧链接的缓存要怎么绕过。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一张分享卡由四个字段拼成",
+    "steps": [
+      {
+        "label": "标题",
+        "caption": "og:title，可以比标签页那句更长一点。",
+        "target": "标题"
+      },
+      {
+        "label": "摘要",
+        "caption": "og:description，没有就由平台自己猜。",
+        "target": "摘要"
+      },
+      {
+        "label": "封面图",
+        "caption": "og:image，必须是能被公网抓到的绝对地址。",
+        "target": "封面"
+      },
+      {
+        "label": "规范地址",
+        "caption": "og:url，卡片点开去哪里，也用来归并同一页。",
+        "target": "地址"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "同一篇文章的两个分享卡",
+      "panes": [
+        {
+          "title": "只有 title 与 description",
+          "lines": [
+            "群里只有一行蓝色网址",
+            "没有封面，摘要靠平台截正文"
+          ],
+          "note": "平台没拿到 og:*"
+        },
+        {
+          "title": "补齐 og:title / og:image / og:url",
+          "lines": [
+            "1200×630 封面 + 两行标题",
+            "卡片底部显示站点域名"
+          ],
+          "note": "旧卡片要等缓存过期"
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "og:image 必须是能被公网抓到的绝对地址",
+      "body": "分享卡上的封面是平台那边的服务器去下载的，不是你的浏览器去取的。所以相对路径 ./cover.png 在它那里没有基准可解析，本地看着好好的图片，卡片上就是一块灰。地址要写全，https 开头，域名能被外部访问；开发机上的 http://localhost 与内网图片同样抓不到。图还建议按 1200×630 准备一份，直接拿正文里的大图去当封面，多半被裁掉标题那一半。",
+      "demo": {
+        "kind": "code",
+        "text": "<meta property=\"og:image\" content=\"https://shop.example.com/og/42.png\">"
+      }
+    },
+    {
+      "title": "四个字段各管一块，缺一块就缺一块",
+      "body": "og:title 管卡片标题，og:description 管那两行摘要，og:image 管封面，og:url 管点开之后去哪儿。任何一个缺席，平台不会报错，它只是退回去猜：拿页面 title 当卡片标题，截正文第一段当摘要，或者干脆不显示图。所以「分享出来不好看」这种模糊描述要落成具体一格：是没图，还是标题被截断，还是点开跳到了别的地址。落在哪一格，就补哪一行。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "og:title：卡片标题",
+          "og:description：两行摘要",
+          "og:image：封面",
+          "og:url：点开去哪"
+        ]
+      }
+    },
+    {
+      "title": "平台会缓存，改完不一定立刻生效",
+      "body": "平台抓到一次就存下来了，改完 head 再去群里试，很可能还是旧卡片，于是很容易误判成「没改成功」而反复改。稳妥的做法是先确认页面源码里那几行确实在线，再去平台自己的预览与调试入口强制重抓；没有调试入口时，给地址挂一个无意义的查询参数（比如 ?v=2）让它当成新地址抓一遍。验收要用真实预览，看自己页面的截图看不出这张卡片的样子。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "改完源码",
+            "width": "30%",
+            "value": "立刻"
+          },
+          {
+            "label": "平台重抓",
+            "width": "70%",
+            "value": "几分钟"
+          },
+          {
+            "label": "自然过期",
+            "width": "100%",
+            "value": "数天"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "网页里的图片显示正常，分享卡上却没有封面，先查哪一处？",
+    "options": [
+      "图片本身的文件体积是不是太大",
+      "浏览器的缓存有没有清空",
+      "og:image 是不是写成了相对路径"
+    ],
+    "answer": 2,
+    "explain": "分享卡的封面由平台服务器去下载，相对路径在它那里没有基准地址，于是取不到图；本地浏览器能显示，恰恰因为它的基准是你的页面地址。「图片本身的文件体积是不是太大」错在体积超标通常是被压缩或降质，而不是完全不显示，且多数平台会照样抓一张小图；「浏览器的缓存有没有清空」错在你清的是自己这台机器的缓存，而卡片是平台侧渲染出来的，两边不是同一个缓存。"
+  },
+  "further": [
+    {
+      "label": "The Open Graph protocol",
+      "url": "https://ogp.me/"
+    },
+    {
+      "label": "RFC 6596 · The Open Graph protocol",
+      "url": "https://www.rfc-editor.org/rfc/rfc6596"
+    }
+  ],
+  "summary": "分享卡是平台侧去抓的一份数据，四个 og: 字段各管一格，缺了就退回猜。写完必须到外部真发一次看预览，网页截图与本地缓存都证明不了这张卡片长什么样。"
+}

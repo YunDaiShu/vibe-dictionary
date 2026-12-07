@@ -1,0 +1,95 @@
+{
+  "slug": "terminal",
+  "question": "The AI handed me a command to paste and I cannot tell what it does. Is it safe to press Enter?",
+  "definition": "A terminal is a window where you type commands that run programs in one directory and print the result.",
+  "example": "Open a terminal and the cursor sits after a prompt such as ~/projects/shop $, and that line names your current directory. Paste npm run dev and press Enter: lines scroll past and stop at Local: http://localhost:5173/, which means the script read shop/package.json. Run the same command one level up in ~/projects and you get ENOENT: no such file or directory, open 'package.json'. The command was not wrong, the directory was. Run pwd, then cd shop and try again.",
+  "summary": "A terminal speaks in directories: confirm where you stand, read the command out loud in parts, then verify with the result. Skip any link in that chain and the command still runs, just not as the thing you meant.",
+  "prompts": {
+    "vague": "I am scared to run anything in that black window. Can you walk me through what each command actually does?",
+    "precise": "Goal: get one build command working on my machine and show me what each step touches. Boundaries: work inside this one project directory only; no sudo; do not delete or modify files I already have; no global packages. Acceptance: before each command, say which directory it runs in and which files it reads and writes; after it runs, explain the key output lines; on failure, state whether the environment or the command is at fault."
+  },
+  "points": [
+    {
+      "title": "A terminal speaks in directories",
+      "body": "The same command does different things in different directories: npm run dev reads package.json in the current directory, git status looks for the repository above it, and rm deletes paths relative to where you stand. So the first move in a terminal is to read the prompt or type pwd, because that answers where you are. Run a command in the wrong directory and it usually still runs, just against someone else's project. The tell is command not found or no such file or directory, and a quick cd beats reading ten lines of log."
+    },
+    {
+      "title": "Every command breaks into four parts",
+      "body": "The command name (which job), the options (how, with - or --), the arguments (on what), and the working directory it silently inherits. Take rm -rf ./dist: rm is the command, -rf means delete recursively without asking, ./dist is the target, and swapping ./dist for ~ turns it into an unrecoverable accident. Only run a command you can say out loud in those parts; if you cannot, start with --help or look for a -n or --dry-run switch that reports instead of acting. Stop and ask when you see sudo, rm, a > redirect, or curl piped into sh, because all four can change your system while you are not looking."
+    },
+    {
+      "title": "Probe without side effects first",
+      "body": "pwd confirms the directory, ls shows what is in it, npm run lists the available scripts without executing one, and --dry-run makes a tool report what it would change. None of these can break the environment, which is the whole point. Before anything writes files or uploads data, check every path in the command one by one, with extra care for relative paths (./, ../) and ~. Acceptance does not live on the screen either: did the files change as expected, does the page open, is the log free of errors. A command that printed no error has not necessarily done the right thing."
+    }
+  ],
+  "flow": {
+    "title": "Four things one command really does",
+    "steps": [
+      {
+        "label": "Read the prompt first",
+        "caption": "That line already tells you which directory you are in."
+      },
+      {
+        "label": "Break the command into parts",
+        "caption": "Name, options, arguments, target: say each one out loud."
+      },
+      {
+        "label": "Read the output, not the exit",
+        "caption": "The first error line is the clue; the rest mostly fell with it."
+      },
+      {
+        "label": "Run it again and check it",
+        "caption": "Same command until the last line is the result you wanted."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From prompt to result",
+      "stages": [
+        {
+          "label": "Prompt",
+          "detail": "pwd"
+        },
+        {
+          "label": "Command",
+          "detail": "npm run dev"
+        },
+        {
+          "label": "Output",
+          "detail": "server ready"
+        },
+        {
+          "label": "Check",
+          "detail": "curl 200"
+        }
+      ],
+      "log": [
+        "~/projects/shop $ pwd",
+        "npm run dev read package.json from this level",
+        "Local: http://localhost:5173/ is up"
+      ],
+      "panelTitle": "Terminal output",
+      "result": "The address opens, so the run is right"
+    }
+  },
+  "quiz": {
+    "question": "A command arrives from the AI. What should you confirm before pasting it?",
+    "options": [
+      "Which directory it runs in and which files it touches",
+      "Whether every space and quote in it was copied exactly",
+      "Whether its output will be long enough to look convincing"
+    ],
+    "answer": 0,
+    "explain": "When the directory or the target is wrong the command usually finishes anyway: it deletes the wrong folder, edits the wrong project or ships to the wrong environment, and the screen can still be all green. \"Whether every space and quote in it was copied exactly\" fails because that is only a necessary condition, and a mangled copy fails instantly with command not found, which is the kind of mistake that exposes itself. \"Whether its output will be long enough to look convincing\" fails because it treats volume as evidence, while the first error line and the actual result are what matter, and a two-line output can be sitting on broken files."
+  },
+  "further": [
+    {
+      "label": "MDN · Command line crash course",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Environment_setup/Command_line"
+    },
+    {
+      "label": "The Art of Command Line",
+      "url": "https://github.com/jlevy/the-art-of-command-line"
+    }
+  ]
+}

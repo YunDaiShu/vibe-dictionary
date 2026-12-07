@@ -1,0 +1,92 @@
+{
+  "slug": "file",
+  "question": "Once an attachment is uploaded, what does the user get besides one lone icon?",
+  "definition": "A file item is the row or card that shows one file's name, size and status.",
+  "example": "In the attachment list after an upload, one row reads \"project-plan.pdf, 2.4 MB, Uploaded\" with a remove button at the end of the row. In-progress and failed uploads sit in the same list rather than a separate panel: \"screenshot.png, 1.1 MB, Uploading 62%\" and \"draft.docx, connection lost, Retry\". A glance tells you what landed, what is still moving and what needs another go. The whole row opens a preview; remove is the only destructive control in the row, so it stays quieter than the text around it.",
+  "summary": "A file item covers exactly one file: filename first, size and status as support, actions at the end of the row. It is not the upload flow.",
+  "prompts": {
+    "vague": "After upload you can see the filename and size and delete it. Is that the whole job?",
+    "precise": "Goal: build a set of file items for the attachment list so a user can tell which file it is, how far it got, and can delete or retry. Boundaries: display plus the delete and retry actions only; do not change the upload flow itself; no thumbnail generation. Acceptance: the filename is the heaviest text in the row; size and type follow as secondary information; in-progress shows a percentage and a failure shows its reason with a retry; delete asks for confirmation and touches only that one item."
+  },
+  "points": [
+    {
+      "title": "The filename leads, the icon only hints at type",
+      "body": "The text most worth reading in a file item is the filename itself: \"project-plan.pdf\" carries far more than a grey PDF icon, which can only state the extension and never which plan it is, so the user has to open each row to find out. Keep the icon, but as support: leading position, small size, muted colour, with the eye still landing on the filename first."
+    },
+    {
+      "title": "Size, type and time are supporting information",
+      "body": "2.4 MB, PDF and 12:40 exist to confirm \"is this the right file\", and they do not need to win the visual fight. Two familiar drifts: making size the largest number in the row, which buries the filename, or dropping it entirely, which sends the user off to download the file just to check it. The rule is one size step down from the filename and one colour step quieter, present when needed and not reserving space when not."
+    },
+    {
+      "title": "A file item is not the upload flow",
+      "body": "A file item answers only \"what does this one file look like right now\", while the upload flow owns picking, transferring, validating and retrying the whole set. They sit next to each other on screen, so the boundary has to be explicit: the progress bar inside a file item is a projection of state, and pressing Retry is what hands the action back to the upload flow. Stuffing file picking, the drop zone and validation rules into one file item compresses a flow into a row, and every change then ripples through all of it."
+    }
+  ],
+  "flow": {
+    "title": "Four things one file item has to say",
+    "steps": [
+      {
+        "label": "Lead with the filename",
+        "caption": "Which file this is, answered first."
+      },
+      {
+        "label": "Follow with size and type",
+        "caption": "Is it the right one, and how big, at a glance."
+      },
+      {
+        "label": "State the progress",
+        "caption": "A percentage while uploading, a reason when it fails."
+      },
+      {
+        "label": "Put each action in place",
+        "caption": "Delete is destructive, so it does not sit against the name."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One file, two ways to show it",
+      "panes": [
+        {
+          "title": "A single PDF icon",
+          "lines": [
+            "icon plus a grey bar",
+            "you must open each row to know which file",
+            "the failed one looks exactly the same"
+          ],
+          "note": "the icon only states the type"
+        },
+        {
+          "title": "Filename, size and status",
+          "tone": "good",
+          "lines": [
+            "project-plan.pdf, 2.4 MB",
+            "Uploaded at 12:40",
+            "Remove",
+            "Retry on the failed row"
+          ],
+          "note": "one glance says where it stands"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "In one row of an upload list, which single piece of information must be the most prominent?",
+    "options": [
+      "The file size, since people care how much space it takes",
+      "The filename, since that is how people confirm which file it is",
+      "The delete button, the more prominent the easier to use"
+    ],
+    "answer": 1,
+    "explain": "\"The file size, since people care how much space it takes\" fails because size is supporting information: 2.4 MB confirms this is the right file but never says which plan it is, and making it the largest text only pushes the filename into second place. \"The delete button, the more prominent the easier to use\" fails because the direction is backwards: delete is destructive, so the more prominent it is the easier it is to hit by accident; it belongs at the end of the row, in a quieter colour, with a confirmation. The filename is the one question the row exists to answer."
+  },
+  "further": [
+    {
+      "label": "MDN · File interface",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/File"
+    },
+    {
+      "label": "MDN · input type=file",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/file"
+    }
+  ]
+}

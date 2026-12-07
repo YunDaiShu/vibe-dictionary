@@ -1,0 +1,100 @@
+{
+  "slug": "domain",
+  "question": "The server is already paid for. Why is a name a separate thing I have to rent?",
+  "definition": "A domain name is a yearly-rented, readable address that points at your services.",
+  "example": "The domain and the host are two separate contracts, and the trap is that only one of them expires. Run curl -s https://rdap.verisign.com/com/v1/domain/example.com and the events block comes back with three dates: registration 1995-08-14, expiration 2027-08-13, last changed 2026-08-14. The first is the day it was taken, the second is how far the renewal runs. A host is billed monthly and someone chases you the moment it lapses; a name is billed yearly and the renewal notice lands in a mailbox nobody reads. When it does lapse, resolution stops first, mail on the same name dies with it, and after that the name goes back into the pool for anyone to take. Not one line of your code changed.",
+  "summary": "A domain name is a rent-by-the-year address, separate from the host it points at. It carries visitors to your service and stores nothing itself.",
+  "prompts": {
+    "vague": "We want people to type a name they can remember and land on the site. Do we just buy a domain and attach it to the server?",
+    "precise": "Goal: get one domain registered, pointed at the existing service, and explain that it is not the same thing as the server. Boundaries: DNS records and renewal settings only; no application changes; no server IP changes; no new hosting vendor. Acceptance: a written record of the registrar, the expiry date and the auto-renew switch; what the www and the apex record each point to; curl -I after propagation showing the status line returned by the new host."
+  },
+  "points": [
+    {
+      "title": "You rent the name, you do not buy it",
+      "body": "The checkout page says buy a domain; the contract says rent it by the year. What matters therefore is not the purchase but the renewal behind it: the auto-renew switch in the registrar dashboard, the payment method it uses, and whether the contact mailbox still receives mail. That last one breaks the chain quietly, because the mailbox is usually on the same domain, so a lapsed name also kills the address the renewal notice would have reached. Putting the expiry date in a shared calendar is unglamorous and is the only reminder that does not depend on a system you might have lost access to.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "expiry date in the team calendar",
+          "auto-renew on a mailbox you can still read"
+        ]
+      }
+    },
+    {
+      "title": "Subdomains are free, the second level is not",
+      "body": "Once example.com is yours, www, api and status under it are just records in DNS: no extra fee, no extra approval. What is scarce is the second level itself, because a name is unique worldwide and once taken it is gone. That makes the early decision worth an hour of thought: which services get their own subdomain, whether static assets sit on a separate host, and whether the API shares the main origin. Those choices reach into cookie scope and cache behaviour, and they cost far more to change than adding a record does.",
+      "demo": {
+        "kind": "code",
+        "text": "www -> site · api -> endpoints · static -> assets, each one a record"
+      }
+    },
+    {
+      "title": "A name written into code is hard to replace",
+      "body": "A domain ends up in places that are not the repository front page: cross-origin allowlists, the Domain attribute on cookies, OAuth callback URLs, verification links inside email templates, CDN origin settings, landing page fields in third-party dashboards. That is why it is not a variable you can leave for later. If you ever have to move it, find all of those first and switch them in one pass. When you are not sure the list is complete, grep the repository for the domain as a plain string rather than trusting your memory of where it was used.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "CORS allowlist",
+          "cookie Domain",
+          "callback URLs",
+          "email templates"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "One domain, from the address bar to the host",
+    "steps": [
+      {
+        "label": "Read the name right to left",
+        "caption": ".com is the top level, and example is the part you registered under it."
+      },
+      {
+        "label": "Ask the registry for the delegation",
+        "caption": "The registry answers one question only: which servers are authoritative for this name."
+      },
+      {
+        "label": "Ask the authoritative server for an address",
+        "caption": "The A and AAAA records are the actual answer; everything before this was a cache."
+      },
+      {
+        "label": "Send the real request",
+        "caption": "The resolved IP opens the connection, while the name stays in the Host header."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "The request that finally leaves the browser",
+      "method": "GET",
+      "path": "/",
+      "requestHeaders": [
+        "Host: example.com",
+        "Accept: text/html,application/xhtml+xml",
+        "Connection: keep-alive"
+      ],
+      "status": "200 OK",
+      "response": "<!doctype html>\n<title>Example Domain</title>\n<h1>Example Domain</h1>",
+      "note": "The lookup leaves no trace in HTTP: the request carries the name, never the IP, and nothing about how it was resolved."
+    }
+  },
+  "quiz": {
+    "question": "A domain lapses because nobody renewed it. What breaks first?",
+    "options": [
+      "The application code on the server stops running",
+      "Resolution stops, so the site and the mailboxes on the name drop together",
+      "The DNS records in the registrar dashboard are wiped"
+    ],
+    "answer": 1,
+    "explain": "\"The application code on the server stops running\" fails because it merges two contracts into one: the host keeps running happily while the name lapses, and nobody can reach it by name anymore. \"The DNS records in the registrar dashboard are wiped\" fails because it states the consequence as the cause; the records do go away once the name enters its redemption period, but users hit the failure long before that, when pages stop opening and mail stops arriving. Only resolution explains both symptoms at once."
+  },
+  "further": [
+    {
+      "label": "MDN · Domain name",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/Domain_name"
+    },
+    {
+      "label": "RFC 1034 · Domain names, concepts and facilities",
+      "url": "https://www.rfc-editor.org/info/rfc1034/"
+    }
+  ]
+}

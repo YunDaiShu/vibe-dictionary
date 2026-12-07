@@ -1,0 +1,120 @@
+{
+  "slug": "box-model",
+  "question": "This card says 320px wide, so why does adding padding push it out of its container?",
+  "definition": "The box model decides how content, padding, border and margin take up space.",
+  "example": "Select that card in devtools and the box model diagram in the corner prints two rings of numbers: margin outside, padding inside, with a 1px border between them. With width: 320px, 16px of left and right padding and a 1px border on each side, the default content-box makes it occupy 320 + 32 + 2 = 354px, which no longer fits two columns; add box-sizing: border-box and the 320 becomes the total including border and padding, so the card returns to its container and the design file's number is the number you type.",
+  "summary": "Content is the only tenant; the other three layers price it. Padding buys breathing room, border buys an edge, margin buys distance. box-sizing decides which layer the width counts from, and getting it wrong means living on hand-calculated patches.",
+  "prompts": {
+    "vague": "I set the card to 320 wide and adding padding broke the container. Is the browser calculating it wrong?",
+    "precise": "Goal: make the card's occupied width match the design and say which layer each dimension is charged to. Boundaries: change the sizing maths only, do not re-lay-out the page, no negative margins to pull it back, stay within the affected container. Acceptance: the number for the width the box actually occupies; how much box-sizing changes before and after; confirmation that the same rule produces no horizontal scroll on a narrow screen."
+  },
+  "points": [
+    {
+      "title": "Each of the four layers has an owner",
+      "body": "Content is the subject, padding answers how far the content sits from the edge, border answers what that edge looks like, margin answers how far the neighbour is. Mixing the four leads to the wrong tool: text hugging the edge needs padding, two cards colliding need margin, and padding added to move a card away from its neighbour only inflates the card. The devtools diagram earns its glance because it draws all four at once, so comparing the two rings tells you which layer ate the space."
+    },
+    {
+      "title": "Height is not the mirror of width",
+      "body": "Width is a hard constraint; height is a floor. Put height: 200px on a card full of text and longer copy will not grow it, it will overflow: sitting on top of the next block, or clipped in half by overflow. Text length was never yours to control, and a different language or a reader at 200% zoom can add a third to the same block. So give text containers a width limit and vertical padding and let the height come from content, and if a fixed height is genuinely needed, decide at the same time whether the excess is clipped, scrolled or absent."
+    },
+    {
+      "title": "The hit area is grown with padding",
+      "body": "A button made of a few words has a hit area the size of those words, and a finger slightly off the mark misses. Raising padding from 4px to 12px barely changes the look while widening the target, and that is the cheapest fix available: adjust padding instead of guessing at width and height. WCAG 2.5.8 sets the floor at 24 by 24 CSS pixels and Apple suggests 44pt, which a larger finger still overshoots. Note too the difference between outline and border: outline does not take box model space, which is why a focus ring drawn with it never nudges the layout."
+    }
+  ],
+  "flow": {
+    "title": "One 320px, three different footprints",
+    "steps": [
+      {
+        "label": "The content box",
+        "caption": "Where text and images live; width measures this layer by default."
+      },
+      {
+        "label": "Padding grows inward-out",
+        "caption": "Padding pushes outward and the background follows it."
+      },
+      {
+        "label": "A border costs real width",
+        "caption": "1px is still 1px, and both sides eat 2px."
+      },
+      {
+        "label": "Margin only pushes neighbours",
+        "caption": "Margin is outside the hit area and takes no background."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Three ways to write 320px",
+      "body": "box",
+      "columns": [
+        {
+          "label": "content-box occupies 354px",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "16px",
+            "border": "1px solid #c9c0ad",
+            "background": "#e7edf5",
+            "boxSizing": "content-box"
+          },
+          "note": "320 is content only, so padding and border break the two columns"
+        },
+        {
+          "label": "border-box occupies 320px",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "16px",
+            "border": "1px solid #c9c0ad",
+            "background": "#e7edf5",
+            "boxSizing": "border-box"
+          },
+          "note": "The width includes border and padding, so the design number is the number"
+        },
+        {
+          "label": "Padding nudged, maths unchanged",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "0 16px",
+            "border": "0",
+            "background": "#e7edf5"
+          },
+          "note": "Numbers eyeballed to fit, and every padding change restarts the guesswork"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "tips": [
+        "width measures the content box by default",
+        "padding pushes the footprint out and carries the background",
+        "a 1px border costs width on both sides",
+        "margin only moves neighbours, it is not part of the hit area"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A button hard-coded to width: 320px blows out its row once you add 16px of horizontal padding and a 1px border. Where is the cheapest fix?",
+    "options": [
+      "Drop the width to 286px to compensate",
+      "Cut the padding to 8px",
+      "Put box-sizing: border-box on the element"
+    ],
+    "answer": 2,
+    "explain": "border-box makes the width equal the total including border and padding, so the design figure is the figure you write and changing padding needs no new maths. \"Drop the width to 286px to compensate\" does match today's numbers, but every padding change restarts the sum, and by the third site nobody remembers where 286 came from. \"Cut the padding to 8px\" moves the damage to experience: the target shrinks and the breathing room goes, so the button fits the row while fingers start missing it."
+  },
+  "further": [
+    {
+      "label": "MDN · The box model",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Box_model"
+    },
+    {
+      "label": "MDN · box-sizing",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/box-sizing"
+    }
+  ]
+}

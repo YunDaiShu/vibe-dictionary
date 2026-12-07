@@ -1,0 +1,114 @@
+{
+  "slug": "search",
+  "question": "The project list needs a search box on top so a name finds things. Where do I start?",
+  "definition": "Search turns a person's free-text keywords into possibly relevant results.",
+  "example": "Search on this site has no server behind it. The build flattens 755 entries into one index.json, each row carrying a slug, both names, a category, the aliases and a one-line definition. The front end splits the input on whitespace, requires every keyword to appear somewhere in that joined string, then scores the survivors from the first keyword. A miss does not render an empty box: an edit distance pass guesses what was meant, and the tolerance differs by script, since Latin keys only qualify within two edits while a one-character-per-word language can be off by more and still be a plausible typo. No backend, no tokenizer, no dictionary.",
+  "summary": "Search turns free input into a candidate list plus an order. Decide which fields feed recall, decide how the hits rank, and give the zero-result case somewhere to go.",
+  "prompts": {
+    "vague": "People cannot find things now that the site is big. Do I need a hosted search engine, or one of those AI answer boxes?",
+    "precise": "Goal: put a search entry above the existing list so keywords surface possibly relevant items. Boundaries: match names, aliases and the one-line definition only; no synonym rewriting yet; no external search service; no change to how content is stored. Acceptance: a list of the fields that participate in matching plus the splitting rule; a demonstration of what shows up when nothing matches; the ranking rule spelled out, with two equally scored records and the order they end up in."
+  },
+  "points": [
+    {
+      "title": "Search is two problems wearing one coat",
+      "body": "Recall and ranking are separate decisions, and mixing them produces the report nobody can reproduce: the item is obviously there, and search still will not return it. Recall decides who enters the candidate pool: which fields are matched, whether input is split, whether case matters, whether aliases count. Ranking decides the order inside the pool: a hit in the title against a hit in the body, a hit near the front against one near the back. For any complaint, ask which half failed. Not in the pool and buried in the pool have nothing in common except the symptom.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "recall: who gets into the pool",
+          "ranking: the order inside it"
+        ]
+      }
+    },
+    {
+      "title": "A zero-result page needs a hand-off",
+      "body": "The worst search moment is not a bad order, it is a page with nothing on it. At that point the person has already typed what they want, which makes it the most focused second of the whole visit, and the interface answers with blank space. Three things are worth the small effort: echo the query back so it is clear it arrived, show the closest matches and label them as guesses rather than results, and leave one path out such as browsing everything. This is cheap to build and it is the difference between someone trying once and someone trying twice.",
+      "demo": {
+        "kind": "code",
+        "text": "zero hits -> echo the query, show three guesses, offer the full list"
+      }
+    },
+    {
+      "title": "Search reads input, filtering only honours conditions",
+      "body": "Both shrink the page and they run in opposite directions. Search starts from a sentence and guesses which content might be relevant, for a person who does not know what the thing is called. Filtering starts from the shape of the data and excludes precisely, using status, date, owner or price range, for a person who knows exactly what they want and only needs the list to agree. A filter dressed as a search box forces people to remember field names. Search dressed as a filter makes them translate their question into checkboxes. A list usually needs both, in two clearly separate places.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "search: I do not know its name",
+          "filter: I know its shape"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "A search is really four steps",
+    "steps": [
+      {
+        "label": "Take the input",
+        "caption": "Query on a typing pause, 120ms on this site."
+      },
+      {
+        "label": "Match candidates",
+        "caption": "Compare keywords against a joined string of several fields, and never fewer than all of them."
+      },
+      {
+        "label": "Put them in order",
+        "caption": "Being a hit is not being first; whoever looks more like the query goes up."
+      },
+      {
+        "label": "Render, or fall back",
+        "caption": "List the results when there are any, and point somewhere when there are none."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four stops for one query",
+      "stages": [
+        {
+          "label": "Input",
+          "detail": "Trim, lowercase, split"
+        },
+        {
+          "label": "Match",
+          "detail": "Every keyword must hit"
+        },
+        {
+          "label": "Rank",
+          "detail": "Score on the first keyword"
+        },
+        {
+          "label": "Render",
+          "detail": "Rows, or three guesses"
+        }
+      ],
+      "panelTitle": "Query log",
+      "log": [
+        "Input \"port \" becomes the keyword [port]",
+        "Matched against 755 index rows: 6 hits",
+        "Too few hits, trying the edit distance fallback",
+        "Rendered 6 rows and skipped the empty block"
+      ],
+      "result": "Clicking a row changes the address and the page title, which is not the search box's job."
+    }
+  },
+  "quiz": {
+    "question": "After launch, complaints are all \"cannot find it\". Which fix pays off first?",
+    "options": [
+      "A fallback for zero hits: echo the query, offer guesses, offer a way out",
+      "Double the index size and see",
+      "Give the search box a bolder icon"
+    ],
+    "answer": 0,
+    "explain": "\"Double the index size and see\" fails because it trades quantity for quality: going from 755 to 1500 rows does not make an unmatched keyword match, and if the recall rule is where it breaks, more rows break it identically. \"Give the search box a bolder icon\" fails because it targets nobody using the box, while the complaint comes from people who used it and got nothing, so the two are not in the same chain. The zero-result fallback is the only change that turns a failed attempt into a second attempt in the same session."
+  },
+  "further": [
+    {
+      "label": "MDN · search element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/search"
+    },
+    {
+      "label": "W3C ARIA APG · Combobox pattern",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/"
+    }
+  ]
+}

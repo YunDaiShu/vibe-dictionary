@@ -1,0 +1,143 @@
+{
+  "slug": "http",
+  "zh": "HTTP",
+  "en": "HTTP",
+  "tier": "a",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "HTTP 请求",
+    "超文本传输协议"
+  ],
+  "aliasNotes": {
+    "HTTP 请求": "把协议当成一次动作在说，日常口头常这么讲",
+    "超文本传输协议": "协议的中文全名，多见于教材与规范译文"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "我就想知道，点一下保存按钮，浏览器和服务器之间到底发生了什么？",
+  "definition": "HTTP 是浏览器与服务器交换请求、响应的一套文本规则。",
+  "example": "在本站词条页点一下收藏，Network 面板里立刻多出一行：方法是 POST，地址是 /api/favorites，请求头带着 Content-Type: application/json 与 Cookie: sid=…，请求体是 {\"slug\":\"http\"}；响应那栏写着 201 Created，体里回 {\"ok\":true}。方法、地址、头、体四样凑齐，才叫一次说得清结果的往返。",
+  "prerequisites": [
+    "url"
+  ],
+  "prompts": {
+    "vague": "按钮点下去没反应，我分不清是前端压根没发请求，还是后端收到了却没处理，怎么查？",
+    "precise": "目标：查清一次点击有没有真的发出请求、发到了哪个地址、服务端又回了什么。边界：只开开发者工具与命令行做只读排查，不改业务代码，不重装依赖，不碰线上数据。验收：报出这次请求的方法、地址、状态码与响应体，并说清问题停在发出、传输还是服务端处理哪一段。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一次保存按钮的完整往返",
+    "steps": [
+      {
+        "label": "拼一个请求",
+        "caption": "方法、地址、头、体，四样缺一样都发不出去",
+        "target": "发出",
+        "highlight": [
+          "request"
+        ]
+      },
+      {
+        "label": "穿过网络",
+        "caption": "先解析域名，再建连接，中间可能还有代理",
+        "target": "传输",
+        "highlight": [
+          "hop"
+        ]
+      },
+      {
+        "label": "服务端处理",
+        "caption": "校验、查库、写数据，最后决定回哪个状态码",
+        "target": "处理",
+        "highlight": [
+          "handle"
+        ]
+      },
+      {
+        "label": "回一个带状态的响应",
+        "caption": "状态码说明结果一类，响应体说明结果细节",
+        "target": "回应",
+        "highlight": [
+          "response"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "点收藏时真正发出去的那一条",
+      "method": "POST",
+      "path": "/api/favorites",
+      "requestHeaders": [
+        "Content-Type: application/json",
+        "Cookie: sid=…",
+        "Accept: application/json"
+      ],
+      "status": "201 Created",
+      "response": "{\n  \"ok\": true,\n  \"slug\": \"http\"\n}",
+      "note": "四样齐全、状态码说得清结果，才轮到讨论「为什么界面没变」"
+    }
+  },
+  "points": [
+    {
+      "title": "一次往返，两张清单",
+      "body": "请求那侧只有四样东西：方法、地址、头、体；响应那侧是三样：状态码、头、体。排查时逐样对，比猜快得多。curl -sSI https://example.com 只打头不打体，一眼看到状态行和 Content-Type、Cache-Control；要看带体的请求，就用 curl -sS -i -X POST -H 'Content-Type: application/json' -d '{\"slug\":\"http\"}' 加上地址，请求体和响应头会一起打出来。头里声明了 Content-Type: application/json，服务端才知道体该按什么格式解析；两边对不上，后端读到的就是一堆 null，而这一层失败在页面上往往只显示成一句「保存失败」。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "方法",
+          "地址",
+          "头",
+          "体"
+        ]
+      }
+    },
+    {
+      "title": "方法与状态码是给机器看的承诺",
+      "body": "GET 的约定是只读，写数据要走 POST、PUT、PATCH、DELETE。这不是风格问题：缓存层、爬虫、预取器、浏览器重试都按这条规则动手，把「删除」做成一个 GET 链接，某天被预取器顺手扫一遍就少了一批数据。状态码同理，400 与 500 划的是「该谁改」，401 与 403 划的是「有没有身份」与「有没有权限」，把失败包成 200 等于让监控、重试、缓存三套机制同时失明。判据很土：不看代码注释，看 Network 面板那几行状态码，语义对不上的地方就是下一次事故的入口。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "200 装失败",
+            "width": "100%",
+            "value": "监控看不见"
+          },
+          {
+            "label": "400 / 500 分开",
+            "width": "45%",
+            "value": "能定位到谁改"
+          }
+        ]
+      }
+    },
+    {
+      "title": "无状态：每次都要把话说全",
+      "body": "服务器不记得上一次请求的是谁，所以每个请求都得自带身份（Cookie 或令牌）与格式（Content-Type）。这个约束顺带换来两件事：缓存可以只看地址，失败也能安全地重试。但重试的前提是幂等，GET、PUT、DELETE 重放一次结果不变，POST 重放一次就可能多下一条订单。所以钱相关的接口要么带幂等键，要么让用户自己看得见重复的那一条。用户连点两下提交，后端收到两个一模一样的 POST，这就是最常见的现场。",
+      "demo": {
+        "kind": "code",
+        "text": "curl -sSI https://example.com  # 只看头，先看状态行"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "Network 面板里那条保存请求返回 201，页面上却还是旧数据，先查哪一环？",
+    "options": [
+      "服务端的状态码写错了",
+      "前端拿到响应后没有更新界面",
+      "浏览器把这次响应缓存住了"
+    ],
+    "answer": 1,
+    "explain": "201 的含义就是「已创建」，服务端既然回了它，就说明请求链路通了、数据也写进去了，接下来该查的是前端有没有把响应体用起来。「服务端的状态码写错了」在这里说不通：若它想表达失败，就不会回一个表示成功的 201。「浏览器把这次响应缓存住了」也解释不了现象：缓存命中时面板里那行显示的是 memory cache 或 disk cache，而不是 201，何况 POST 默认不进缓存。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTP 概览",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Overview"
+    },
+    {
+      "label": "RFC 9110 · HTTP 语义",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+    }
+  ],
+  "summary": "点一次按钮就是一次往返：请求四样、响应三样，方法与状态码是双方对事实的共同描述。把这七样看清，大半的「没反应」都能当场定位。"
+}

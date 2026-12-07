@@ -1,0 +1,182 @@
+{
+  "slug": "box-model",
+  "zh": "盒模型",
+  "en": "Box Model",
+  "tier": "a",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "盒子模型",
+    "box-sizing"
+  ],
+  "aliasNotes": {
+    "盒子模型": "同一个概念的口语叫法，多见于中文教程",
+    "box-sizing": "不是别名：它是决定宽高从哪一层开始算的那个属性，盒模型是它背后的规则"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "这张卡片明写着 320px 宽，加完内边距怎么就挤出容器了？",
+  "definition": "盒模型规定内容、内边距、边框、外边距四层如何占位。",
+  "example": "在开发者工具里选中那张卡片，右下角的盒模型图会同时给出两圈数字：外圈是 margin，内圈是 padding，中间夹着一道 1px 的边框。写 width: 320px、左右 padding 各 16px、边框各 1px，默认的 content-box 下它实占 320 + 32 + 2 = 354px，两列并排就不够了；补一句 box-sizing: border-box，320 变成含边框与内边距的总宽，卡片立刻回到容器里，设计稿写多少就是多少。",
+  "prerequisites": [
+    "html"
+  ],
+  "prompts": {
+    "vague": "我把卡片设成 320 宽，加完内边距就把容器撑破，是不是浏览器算错了？",
+    "precise": "目标：让卡片实际占宽与设计稿一致，并说清四层里各自的尺寸算给了谁。边界：只改尺寸计算方式，不重排整页；不要用负外边距硬拉回来；限制在受影响的容器内。验收：给出盒子实占宽度的数字；说明 box-sizing 取值前后差多少；确认窄屏下同一条规则不产生横向滚动。"
+  },
+  "flow": {
+    "kind": "code-compare",
+    "title": "同一个 320px，三种算出来的占位",
+    "steps": [
+      {
+        "label": "内容区",
+        "caption": "文字与图片待的地方，width 默认量的是这一层",
+        "target": "内容",
+        "highlight": [
+          "content"
+        ]
+      },
+      {
+        "label": "内边距在里侧加",
+        "caption": "padding 往外长，背景跟着一起铺过去",
+        "target": "内边距",
+        "highlight": [
+          "padding"
+        ]
+      },
+      {
+        "label": "边框占真金白银的宽度",
+        "caption": "1px 也是 1px，两边各一道就多吃 2px",
+        "target": "边框",
+        "highlight": [
+          "border"
+        ]
+      },
+      {
+        "label": "外边距只是把邻居推开",
+        "caption": "margin 不在可点区域里，也不吃背景",
+        "target": "外边距",
+        "highlight": [
+          "margin"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "320px 的三种写法",
+      "body": "box",
+      "columns": [
+        {
+          "label": "content-box 实占 354px",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "16px",
+            "border": "1px solid #c9c0ad",
+            "background": "#e7edf5",
+            "boxSizing": "content-box"
+          },
+          "note": "320 只是内容宽，加完内距与边框撑破两列"
+        },
+        {
+          "label": "border-box 实占 320px",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "16px",
+            "border": "1px solid #c9c0ad",
+            "background": "#e7edf5",
+            "boxSizing": "border-box"
+          },
+          "note": "宽含边框与内距，设计稿写多少就是多少"
+        },
+        {
+          "label": "只改内边距不换算法",
+          "style": {
+            "width": "320px",
+            "height": "72px",
+            "padding": "0 16px",
+            "border": "0",
+            "background": "#e7edf5"
+          },
+          "note": "数字靠眼估凑，换个内距又得重算一遍"
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "tips": [
+        "width 默认只量内容区",
+        "padding 把占位往外推，背景也铺过去",
+        "1px 边框也吃宽度，两边就 2px",
+        "margin 只影响邻居，不参与可点区域"
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "四层各有各的主人",
+      "body": "内容是主角，padding 管「内容离边框多远」，border 管「边界长什么样」，margin 管「我离邻居多远」。四件事混在一起就会用错工具：卡片里文字贴着边，该加内边距；两张卡片挤在一起，该加外边距；给卡片加内边距指望它离邻居远一点，只会把卡片自己撑大。开发者工具那张盒模型图之所以值得看一眼，是因为它把四层同时画出来，两圈数字一对，就知道是哪一层多吃了空间。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "padding：里侧气口",
+          "border：边界本身",
+          "margin：邻居之间"
+        ]
+      }
+    },
+    {
+      "title": "高度不是宽度的镜像",
+      "body": "width 是硬约束，height 只是下限。给一个装着文字的卡片写 height: 200px，文案长一点它不会长高，只会溢出：视觉上压住下一块内容，或者被 overflow 裁掉一半。文字长度本来就不由你控制，换一门语言、用户把字号放大到 200%，同一块内容就能长三成。所以装文字的地方尽量只给宽度上限和上下内边距，让高度由内容决定；真要固定高度，就得同时想清楚超出那一部分是被裁、被滚，还是干脆不出现。",
+      "demo": {
+        "kind": "code",
+        "text": "height: 200px  // 内容超出时不会长高，只会溢出"
+      }
+    },
+    {
+      "title": "可点区域是内边距撑出来的",
+      "body": "一个只有文字的按钮，热区就是那几个字，手指按偏一点就落空。把 padding 从 4px 加到 12px，外观几乎没变，热区大了一圈，这才是最省事的做法：改的是内边距，不是 width 和 height 猜出来的数字。WCAG 2.5.8 给出的下限是 24×24 CSS 像素，苹果的建议是 44pt，手指粗一点就更不够用。顺带记住 outline 与 border 的区别：outline 不占盒模型的空间，所以拿它画焦点环不会让版面抖一下。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只包文字 18px",
+            "width": "25%",
+            "value": "容易点空"
+          },
+          {
+            "label": "加内距后 44px",
+            "width": "100%",
+            "value": "手指够用"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个写死 width: 320px 的按钮，加了左右各 16px 内边距和 1px 边框后把整行撑爆，改哪里最省事？",
+    "options": [
+      "把 width 减到 286px 补偿一下",
+      "把内边距调小到 8px",
+      "给这个元素加 box-sizing: border-box"
+    ],
+    "answer": 2,
+    "explain": "border-box 让 width 直接等于含边框与内边距的总宽，设计稿写多少就是多少，换内边距也不用重算。「把 width 减到 286px 补偿一下」确实能对上眼下这组数字，可每改一次内边距就要再算一次，改到第三处已经没人记得 286 是怎么来的。「把内边距调小到 8px」是把问题挪到体验那一侧：热区变小、气口消失，按钮能塞回行里，手指却开始点空。"
+  },
+  "further": [
+    {
+      "label": "MDN · 盒模型",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Learn_web_development/Core/Styling_basics/Box_model"
+    },
+    {
+      "label": "MDN · box-sizing",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/box-sizing"
+    }
+  ],
+  "summary": "四层里只有内容层是主角，其余三层是给它定价的：内边距买气口、边框买边界、外边距买距离。宽高从哪一层算起由 box-sizing 定，定错了就得靠手算补丁活着。"
+}

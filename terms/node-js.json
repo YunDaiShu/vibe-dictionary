@@ -1,0 +1,149 @@
+{
+  "slug": "node-js",
+  "zh": "Node.js",
+  "en": "Node.js",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "lang",
+  "aliases": [
+    "Node",
+    "node"
+  ],
+  "aliasNotes": {
+    "Node": "口语与项目描述里的简称，命令仍是小写的 node",
+    "node": "终端里敲的命令名，node -v 查版本"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "终端说 command not found: node，项目为什么跑不起来？",
+  "definition": "Node.js 是让 JavaScript 在浏览器外运行的运行时。",
+  "example": "项目说明写着 Node.js >= 20，本地敲 node -v 却回 command not found: node；装好之后再敲，显示 v18.19.0——低于要求，npm install 会在某个依赖上报 engines 不匹配，构建脚本也可能用到旧版本没有的语法。同一条命令，一次说没装，一次说版本太旧，是两件不同的麻烦。",
+  "prerequisites": [
+    "javascript"
+  ],
+  "prompts": {
+    "vague": "项目跑不起来，终端说找不到 node，这是我没装环境吗？",
+    "precise": "目标：把本地 Node.js 装到项目要求的版本，让安装与构建能跑通。边界：只动本机运行时与版本管理；不改项目依赖清单；不动构建脚本逻辑。验收：node -v 落在要求的版本范围；npm -v 能正常输出；删掉 node_modules 重装一次仍能构建成功。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一条命令背后的三样东西",
+    "steps": [
+      {
+        "label": "终端先找 node",
+        "caption": "命令找不到，说明运行时还没进 PATH",
+        "target": "终端"
+      },
+      {
+        "label": "运行时加载脚本",
+        "caption": "node 读入文件、建好进程再执行",
+        "target": "进程"
+      },
+      {
+        "label": "脚本拿到本机能力",
+        "caption": "文件系统、子进程、网络都由它提供",
+        "target": "本机能力"
+      },
+      {
+        "label": "退出码决定成败",
+        "caption": "0 是成功，非 0 会让 CI 与 npm 停下",
+        "target": "退出码"
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "命令跑起来时谁在干活",
+      "panes": [
+        {
+          "title": "终端",
+          "status": "$ node -v",
+          "lines": [
+            "v20.11.0 ≥ 20",
+            "npm run build 离开终端就跑不了",
+            "command not found 只会出现在这里"
+          ]
+        },
+        {
+          "title": "node 进程",
+          "status": "运行中",
+          "lines": [
+            "读入 tools/build.mjs",
+            "常驻内存等异步任务结束",
+            "结束时回一个退出码"
+          ]
+        },
+        {
+          "title": "本机能力",
+          "status": "按需开放",
+          "lines": [
+            "fs 读写文件",
+            "child_process 起子进程",
+            "没有 window、document"
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "浏览器与 Node.js 是两个运行时",
+      "body": "同一门 JavaScript，放进浏览器就拿到 window、document、localStorage，放进 Node.js 就拿到文件系统、子进程和进程参数，两边互不提供对方的接口。这不是版本差异，是宿主不同：把浏览器里跑通的代码原样搬到 node 里，第一句 window is not defined 就是这句差异的报应。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "浏览器：window / DOM",
+          "Node.js：fs / process",
+          "语言本身：两边一样"
+        ]
+      }
+    },
+    {
+      "title": "先 node -v，再谈别的",
+      "body": "「装没装」和「版本够不够」是两个问题，一条命令能分开答。command not found 是没装或没进 PATH；能输出但版本偏低，是装了旧的。项目里的 engines、构建脚本的新语法、依赖的原生模块，全都会因为版本偏低而在奇怪的地方失败——先把版本对齐，省掉一半排查。",
+      "demo": {
+        "kind": "code",
+        "text": "node -v   # v20.11.0 ≥ 项目要求的 20"
+      }
+    },
+    {
+      "title": "npm 跑在 Node.js 之上",
+      "body": "npm 是随 Node.js 一起装进来的包管理器，没有 node 就没有 npm，所以「npm 装不上」的根因常常是 node 缺失或版本太旧。反过来说，Node.js 本身不需要 npm：一个不依赖任何第三方包的单文件脚本，node 直接跑就行。分清谁依赖谁，才不会一遇到报错就去重装 npm。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "Node.js：运行时本体",
+            "width": "100%",
+            "value": "先有"
+          },
+          {
+            "label": "npm：装在它之上的工具",
+            "width": "55%",
+            "value": "后装"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "终端回 command not found: node，接下来最该先确认的是什么？",
+    "options": [
+      "重装 npm，因为包管理器坏了才找不到命令",
+      "本机有没有装 Node.js，命令行里能否找到 node",
+      "把项目依赖删掉重装一遍试试"
+    ],
+    "answer": 1,
+    "explain": "「重装 npm，因为包管理器坏了才找不到命令」错在顺序反了：npm 随 Node.js 一起安装，node 都找不到时，npm 的命令同样不存在，重装它无从下手。「把项目依赖删掉重装一遍试试」错在它假设运行时是好的——命令都找不到，删依赖只会让项目更难恢复。先确认「本机有没有装 Node.js，命令行里能否找到 node」，才谈得上版本与依赖。"
+  },
+  "further": [
+    {
+      "label": "Node.js 官网 · 关于 Node.js",
+      "url": "https://nodejs.org/en/about"
+    },
+    {
+      "label": "Node.js 文档 · 入门介绍",
+      "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs"
+    }
+  ],
+  "summary": "Node.js 是把 JavaScript 搬出浏览器的运行时：命令找不到先查装没装，能输出再查版本够不够；npm 跑在它之上。"
+}

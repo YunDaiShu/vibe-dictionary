@@ -1,0 +1,99 @@
+{
+  "slug": "popconfirm",
+  "question": "Every delete pops a big dialog that asks if you are sure. Is that heavier than it needs to be?",
+  "definition": "A popconfirm is a one-line confirmation panel that opens beside the control that caused it.",
+  "example": "Each tag in a list carries a small × on its right, and tapping it opens a small panel under the button reading \"Remove 'Frontend'?\" with Cancel and Remove, focus on Cancel, Escape or an outside click closing it and changing nothing. Confirming fades the tag out and a toast at the bottom offers \"Removed, undo\". Deleting a whole project never uses this panel: it takes twelve pages with it and a seven day recycling bin that then destroys them, so a modal lists the damage instead of one line asking whether you are sure.",
+  "summary": "A popconfirm answers one question: did the finger slip. It cannot carry real risk and it does not replace undo, and the moment the consequence needs explaining, a modal takes over.",
+  "prompts": {
+    "vague": "Delete always opens a big dialog asking if I am sure. Can we make that lighter?",
+    "precise": "Goal: move the tag deletion confirmation from a centered dialog to a popconfirm anchored to the button, and make a mistaken tap recoverable. Boundaries: this confirmation and its undo message only; no API changes; other high risk actions keep their dialogs. Acceptance: the panel opens beside the trigger and flips at the viewport edge; focus starts on the less destructive side; Escape and an outside click both close it and return focus to the button; a successful deletion offers undo; nothing on mobile depends on hover."
+  },
+  "points": [
+    {
+      "title": "It catches a slip, not a risk",
+      "body": "The whole test is whether the three words \"are you sure\" can carry the consequence. If they can, use the popconfirm: removing a tag, unpinning an item, leaving a channel. If they cannot, switch to a modal, because the message has to list what else disappears, ask for an acknowledgement, or require the project name before continuing. The difference is not size but what a decision needs: one sentence, or a pile of information first. Using the small panel for the second case means people click confirm immediately, which is the same as not asking."
+    },
+    {
+      "title": "It is an overlay, so overlay and focus rules apply",
+      "body": "A popconfirm is a popover with two buttons built in, so none of the overlay rules can be skipped: focus moves into the panel, lands on the less destructive side (cancel), Escape closes it, an outside click closes it and returns focus to the trigger, it carries role=\"alertdialog\" with a readable name, it flips away from the viewport edge, and on narrow screens it sits flush. It opens on click only, never on hover, since a touch screen has no hover and a destructive action should not appear because a pointer drifted over a button."
+    },
+    {
+      "title": "Prefer undo to asking, because asking often enough means nobody reads",
+      "body": "After ten taps on the same button the confirmation becomes part of the flow and muscle memory skips it, so by the fiftieth delete nobody reads the line. The order of preference: do the reversible action straight away with a toast offering undo, which covers tags, drafts, favorites and pins; stop and ask only for the irreversible and far-reaching, and spell out why you ask, including what disappears, whether it can be restored and whether a recycling bin exists. What actually prevents irreversible loss is a bin and a version history, not one more confirmation."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from whether to ask, to what to ask",
+    "steps": [
+      {
+        "label": "Weigh the consequence",
+        "caption": "Only a one-sentence consequence qualifies."
+      },
+      {
+        "label": "Open a small panel in place",
+        "caption": "Anchored to the trigger, flipped at the edge."
+      },
+      {
+        "label": "Take focus and handle closing",
+        "caption": "Escape and outside clicks back out, focus returns."
+      },
+      {
+        "label": "Pay regret with undo",
+        "caption": "Reversible actions run first and offer undo."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three weights of confirmation, pick by consequence",
+      "panes": [
+        {
+          "title": "Popconfirm",
+          "status": "in place, one line",
+          "lines": [
+            "\"Remove 'Frontend'?\"",
+            "Focus starts on cancel",
+            "Escape or outside click closes it"
+          ]
+        },
+        {
+          "title": "Modal",
+          "status": "blocking, must read",
+          "lines": [
+            "Lists the 12 pages going with it",
+            "Needs an explicit confirm to continue",
+            "Focus stays inside until decided"
+          ]
+        },
+        {
+          "title": "Do it, then offer undo",
+          "status": "no interruption",
+          "lines": [
+            "Reversible actions ask nothing",
+            "A toast with undo appears",
+            "Five seconds to change your mind"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which action should never be handed to a popconfirm?",
+    "options": [
+      "Removing a tag that can be added back at any time",
+      "Deleting a whole project with 12 pages, irreversibly",
+      "Unpinning one comment"
+    ],
+    "answer": 1,
+    "explain": "An irreversible action that drags a dozen pages along needs its blast radius laid out, which one line asking if you are sure cannot hold, and a reader cannot decide from it, which is exactly why a modal exists. \"Removing a tag that can be added back at any time\" fails as a candidate because it is light and reversible, the ideal popconfirm case, and it may not need asking at all when undo is on offer. \"Unpinning one comment\" fails because it is a single toggle whose whole effect is visible at once, so one line of confirmation is plenty and a modal would only interrupt reading."
+  },
+  "further": [
+    {
+      "label": "Nielsen Norman Group · Confirmation dialogs",
+      "url": "https://www.nngroup.com/articles/confirmation-dialog/"
+    },
+    {
+      "label": "W3C WAI · Alert Dialog pattern in ARIA Authoring Practices",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/"
+    }
+  ]
+}

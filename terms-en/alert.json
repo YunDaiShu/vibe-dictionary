@@ -1,0 +1,95 @@
+{
+  "slug": "alert",
+  "question": "An account is about to expire. Do we pop a dialog, or flash a message that disappears?",
+  "definition": "An alert is a message that sits inside the content, stays visible, and blocks nothing.",
+  "example": "On a settings page a pale yellow alert sits above the renewal card: an icon, the heading \"membership expires in 3 days\", one line on the consequence (\"saved terms become read only\") and a link to renew. It stays where it is, never fades out and never takes keyboard focus; after a successful renewal the same slot turns green and reads \"renewed, valid until 2030-06-30\". Scroll away and come back, and it is still there, which is exactly what separates it from a toast.",
+  "summary": "An alert is the sentence that stays on the page: it blocks nothing, never dismisses itself, sits next to the thing it describes, and always offers the next step. Encoding severity in color alone tells part of the audience nothing at all.",
+  "prompts": {
+    "vague": "Users need to be told their membership is about to expire. Dialog, flash message, your call.",
+    "precise": "Goal: put a persistent status alert above the renewal area of the settings page, stating how many days are left, what expiry changes and where to renew. Boundaries: this alert and its state change only; no changes to the renewal flow; no global layout changes. Acceptance: the alert covers nothing and blocks no other action, and stays next to the relevant content after scrolling; severity is not carried by background color alone, since icon and wording say it too; on renewal the copy and color change together; a screen reader can announce it without interrupting what the user is doing."
+  },
+  "points": [
+    {
+      "title": "Three questions sort the message into three components",
+      "body": "Ask three things: does it have to block the current action, does it have to stay on the page, and does the reader have to do something next? A result that takes a few seconds belongs in a toast, a state that must stay explained with an entry point belongs to this entry, and something the user cannot continue without, such as a delete confirmation, a payment or a permission request, belongs in a modal. The notification bell is a fourth thing: it takes people away from the page, while an alert sits inside what they are already reading. The symptom of getting it wrong is familiar, since an expiry notice shown as a modal gets dismissed every single time the settings page opens."
+    },
+    {
+      "title": "Color is the least reliable dimension",
+      "body": "Anyone who only reads a warning from the background color is missing it if they are color blind, running dark mode, printing in greyscale or standing in sunlight. Use four things: an icon, a written severity word (warning, note, succeeded), a heading and a body sentence. Measure contrast at 4.5:1 and recompute it for dark mode, because a dark brown on pale yellow that works in light mode often fails outright once the palette flips. Accessibility has a trade-off too: a persistent alert takes role=\"status\" so the announcement waits for the current sentence, and only something truly urgent earns assertive."
+    },
+    {
+      "title": "Sit next to the content and always offer the next step",
+      "body": "An alert gets its power from position: next to the thing it describes, so nobody has to hunt afterwards. The renewal notice sits with the renewal area, a network failure sits with the list, a failed submit sits with the button. Every alert needs an action, whether renew, reconnect, open the logs or contact support, because a warning without a next step is noise. The last rule is the one teams forget: an alert that has been sitting there for three months is no longer a message but an unowned task, so either fix the problem or remove the alert."
+    }
+  ],
+  "flow": {
+    "title": "Four decisions behind one alert",
+    "steps": [
+      {
+        "label": "Decide whether it stays",
+        "caption": "A result announcement is a toast, not this."
+      },
+      {
+        "label": "Place it beside what it describes",
+        "caption": "Expiry sits with renewal, not atop the page."
+      },
+      {
+        "label": "Write severity, consequence and action",
+        "caption": "Icon plus words, then one next step."
+      },
+      {
+        "label": "Replace it when the state changes",
+        "caption": "An expiry warning must not outlive the expiry."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "Four stops an expiry reminder makes",
+      "stages": [
+        {
+          "label": "Read membership",
+          "detail": "3 days left"
+        },
+        {
+          "label": "Render the alert",
+          "detail": "pale yellow, icon"
+        },
+        {
+          "label": "User renews",
+          "detail": "taps renew"
+        },
+        {
+          "label": "Swap the copy",
+          "detail": "green, renewed"
+        }
+      ],
+      "log": [
+        "membership: active, 3 days left",
+        "insert alert: 3 days left, saved terms turn read only",
+        "renewal complete, 365 days left",
+        "same slot now reads: renewed, valid until 2030-06-30"
+      ],
+      "result": "The alert keeps its place until the state really changes"
+    }
+  },
+  "quiz": {
+    "question": "Which of these most clearly calls for an alert inside the page?",
+    "options": [
+      "A membership expires in 3 days and the user has to renew",
+      "The save just succeeded and nothing else is needed",
+      "One last confirmation before deleting an entire project"
+    ],
+    "answer": 0,
+    "explain": "Expiry is a state that persists while the user comes and goes, and the renewal entry has to be reachable right there, which is exactly the persistent, non-blocking, action-bearing combination. \"The save just succeeded and nothing else is needed\" fails because that is a pure result announcement which should leave after a few seconds, and pinning it to the page keeps a slot occupied as if something were unfinished. \"One last confirmation before deleting an entire project\" fails because the user has to stop and deal with it before continuing, which is the modal's job, and an alert cannot stop a mistaken click."
+  },
+  "further": [
+    {
+      "label": "MDN · The ARIA alert role",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/alert_role"
+    },
+    {
+      "label": "W3C WAI · Alert pattern in ARIA Authoring Practices",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/"
+    }
+  ]
+}

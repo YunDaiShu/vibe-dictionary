@@ -1,0 +1,96 @@
+{
+  "slug": "web-hosting",
+  "question": "localhost:5173 opens fine for me. Does that mean my site is live?",
+  "definition": "Hosting is a running environment that stores a site and keeps serving it.",
+  "example": "What npm run dev starts on your machine is bound to your laptop: close the terminal and the service is gone, and that address only means anything on this one computer. Hosting is a different machine that stays up, or object storage behind a CDN: put the files from dist/ there and anyone can open https://shop.example.com at any hour and receive that index.html. The test is blunt. Close the laptop and open the address on mobile data; if it loads, hosting is real, if it does not, you still only have a local service.",
+  "summary": "Hosting answers whether the site stays up, deployment answers whether it is the new version. An address that opens every day accepts hosting; new content accepts deployment. Check them separately or you will mistake a local dev server for a live site.",
+  "prompts": {
+    "vague": "I sent my mom the address and it will not open on her phone. Do I need to buy a server?",
+    "precise": "Goal: give this site a public address that stays available and opens for anyone. Boundaries: hosting and domain pointing only; do not change page code; do not buy more capacity than needed; do not touch other records in the existing DNS zone. Acceptance: state whether the site is static files only or needs a running process; name the host and the hostname it gives; after pointing the domain, open it from a second device and confirm a 200; open it again the next day to confirm it is still serving."
+  },
+  "points": [
+    {
+      "title": "Hosting is a place, deployment is an action",
+      "body": "Hosting answers where the site lives and who keeps it running; deployment answers when a particular version gets swapped in. One release does both, but they are accepted differently: hosting must be there every day, deployment must be the new version. Merge them into the single word live and you will not be able to tell a vanished environment from an unchanged version. There is a practical line to remember: if the address still opens after the terminal is closed and the laptop is shut, hosting holds, regardless of whether the deployment succeeded."
+    },
+    {
+      "title": "The hostname they give you is not your domain",
+      "body": "A platform hands you something like shop.pages.dev the moment you sign up. It opens, it can be shared, and it is not yours: switch platforms and every link built on it dies. Attaching your own domain means editing one DNS record (CNAME or A), not editing page code. Two traps show up here. One is handling only www or only the bare domain, so half the world cannot get in. The other is wiping the existing mail records in the same zone. Point it, wait for propagation, then verify from a second device."
+    },
+    {
+      "title": "Ask whether you host files or a process",
+      "body": "Static hosting only hands out files. Pages, images and client-side routing are all fine, but there is no long-running process: login checks, database writes, scheduled jobs and email are outside its scope. Uploading a front-end-only project there is painless, while uploading a project with a backend service as if it were static produces a dead page and a pile of endpoints with nowhere to live. Before choosing a host, answer one question about what the project does besides serving files, because the answer picks the category for you."
+    }
+  ],
+  "flow": {
+    "title": "Hosting and deployment each do half the job",
+    "steps": [
+      {
+        "label": "Pick where it lives",
+        "caption": "Static hosting serves files only; a process needs another kind."
+      },
+      {
+        "label": "Put the files there",
+        "caption": "That step is deployment, and hosting is where it lands."
+      },
+      {
+        "label": "Point your domain over",
+        "caption": "The hostname they gave you is not your address yet."
+      },
+      {
+        "label": "Confirm it stays available",
+        "caption": "Open it again the next day to see it still serving."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From their hostname to your address",
+      "stages": [
+        {
+          "label": "Host",
+          "detail": "static files"
+        },
+        {
+          "label": "Deploy",
+          "detail": "upload dist/"
+        },
+        {
+          "label": "Domain",
+          "detail": "CNAME"
+        },
+        {
+          "label": "Still up",
+          "detail": "next day"
+        }
+      ],
+      "log": [
+        "the platform first gave a hostname, shop.pages.dev",
+        "one deployment uploaded dist/",
+        "a CNAME points shop.example.com at it",
+        "laptop shut, mobile data still opens it"
+      ],
+      "panelTitle": "Host panel",
+      "result": "An address that stays up is what hosting means"
+    }
+  },
+  "quiz": {
+    "question": "Static files went up last night, and this morning the address is a 404 on your phone. What do you check first?",
+    "options": [
+      "Whether your laptop is plugged in and not shut down",
+      "Whether the hosting company is big and well reviewed",
+      "Whether the deployed files are still there and the paths match"
+    ],
+    "answer": 2,
+    "explain": "Once hosting works, your laptop's power state has nothing to do with whether an address opens, and a 404 means the request reached some server that has no such file, which is a path question. \"Whether your laptop is plugged in and not shut down\" fails because it treats a local dev server as a public service, and the local machine dropped out of that chain the moment hosting worked. \"Whether the hosting company is big and well reviewed\" fails because brand speaks to long-term stability and support, while a 404 is one concrete missing file, and a bigger vendor would still return 404 for the same path."
+  },
+  "further": [
+    {
+      "label": "MDN · How much does it cost (hosting and domains)",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Tools_and_setup/How_much_does_it_cost"
+    },
+    {
+      "label": "MDN · What is a web server",
+      "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Howto/Web_mechanics/What_is_a_web_server"
+    }
+  ]
+}

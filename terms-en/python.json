@@ -1,0 +1,98 @@
+{
+  "slug": "python",
+  "question": "I want a script that handles spreadsheets and files for me. Which language do people keep recommending?",
+  "definition": "Python is a general-purpose language used for automation, data work and server programs.",
+  "example": "Pull the headings out of three Markdown notes under notes/ and write them into summary.csv: a few lines to read, a few to split and a few to write, saved as make-summary.py and run with python make-summary.py in the terminal. Before running it, settle two things: which paths it reads, and whether it will overwrite the summary.csv that already exists, because one wrong variable writes over last week's result.",
+  "summary": "Python is the general scripting language of your machine and servers: it never runs inside the browser, and before you run it you say which paths it reads and writes.",
+  "prompts": {
+    "vague": "A colleague says a Python script can merge a pile of spreadsheets into one. Is that hard?",
+    "precise": "Goal: write a script that collects the headings of every Markdown file under notes/ into summary.csv. Boundaries: read notes/ only, write summary.csv only; no network; do not delete source files. Acceptance: it prints the row count and the target path first; an existing target is refused unless --force is passed; paths arrive as arguments rather than being hard-coded."
+  },
+  "points": [
+    {
+      "title": "A web page will not run your local script",
+      "body": "Python runs on your machine or a server. A button in a browser does not execute a local python command; the page can only send a request to a service that does run Python. That boundary shapes a lot of details: input and output belong in the terminal or the scheduler, logs go to a file rather than a popup, and a failure has to be re-runnable instead of waiting for someone to be watching the screen."
+    },
+    {
+      "title": "Ask which paths it reads and writes first",
+      "body": "The danger in a script is not how badly it is written, it is what it quietly changes. List three things before running it: which files or directories it reads, which it writes, and whether writes replace or append. The cheapest protection is refusing to overwrite by default: exit with a message when the target exists, and demand an explicit flag to replace it. One accidental overwrite usually costs far more than typing an extra flag every time."
+    },
+    {
+      "title": "One use case is not a definition",
+      "body": "Scripting a spreadsheet is one of the most common uses of Python, not the whole of it: the same language runs web back ends, data pipelines and model training. Nor is it the only option for spreadsheets, since JavaScript, R and command-line tools all do that job. Whether to use it turns on whether the work needs a deep set of ready libraries and a whole file in memory at once, not on what everybody says."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from a directory to a CSV",
+    "steps": [
+      {
+        "label": "List the files to handle",
+        "caption": "Know exactly which ones first, rather than scanning the disk."
+      },
+      {
+        "label": "Parse each file",
+        "caption": "Cut the heading out line by line and log anything skipped."
+      },
+      {
+        "label": "Collect them into a table",
+        "caption": "One row per file, fixed column names."
+      },
+      {
+        "label": "Write and report",
+        "caption": "Say where it will write and how many rows before writing."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "One run of make-summary.py",
+      "panelTitle": "Terminal output",
+      "stages": [
+        {
+          "label": "List files",
+          "detail": "notes/*.md, three files"
+        },
+        {
+          "label": "Parse",
+          "detail": "take the first # heading"
+        },
+        {
+          "label": "Collect",
+          "detail": "three rows plus a header"
+        },
+        {
+          "label": "Write",
+          "detail": "summary.csv"
+        }
+      ],
+      "log": [
+        "glob notes/*.md finds three files",
+        "week-1.md gives Week 1 notes",
+        "week-2.md gives Week 2 notes",
+        "week-3.md has no # heading, skipped with a warning",
+        "about to write summary.csv: 4 rows",
+        "write finished"
+      ],
+      "result": "summary.csv with 4 rows, and the one skipped file named in the warning"
+    }
+  },
+  "quiz": {
+    "question": "Can a button on a web page run the Python script on your own computer directly?",
+    "options": [
+      "No, the page can only ask a server that has Python to run it",
+      "Yes, browsers ship a Python interpreter",
+      "Yes, just include the .py file with a script tag"
+    ],
+    "answer": 0,
+    "explain": "\"Yes, browsers ship a Python interpreter\" fails on the facts: what a browser embeds is a JavaScript engine, not a Python interpreter, and it cannot reach the local file system either. \"Yes, just include the .py file with a script tag\" fails because the script tag only understands JavaScript, so a .py file pulled in that way produces a syntax error. The only real route is to send a request to a server that does have Python and let it run the script and return the result."
+  },
+  "further": [
+    {
+      "label": "The Python Tutorial",
+      "url": "https://docs.python.org/3/tutorial/"
+    },
+    {
+      "label": "Python docs · pathlib",
+      "url": "https://docs.python.org/3/library/pathlib.html"
+    }
+  ]
+}

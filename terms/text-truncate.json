@@ -1,0 +1,168 @@
+{
+  "slug": "text-truncate",
+  "zh": "文本截断",
+  "en": "Text Truncation",
+  "tier": "b",
+  "category": "design",
+  "sub": "typography",
+  "aliases": [
+    "文字截断",
+    "省略号截断",
+    "单行截断"
+  ],
+  "aliasNotes": {
+    "文字截断": "同义直译，和本条是一回事",
+    "省略号截断": "按收尾符号命名，容易让人以为省略号才是重点，其实是「放不下」才是",
+    "单行截断": "只说了一种情形，限制行数的多行截断另有词条（行数截断）",
+    "多行省略": "不是别名：那是行数截断的常用叫法，末行省略号只是它的收尾方式",
+    "折行": "不是别名：折行让文字换到下一行继续显示，截断把文字藏掉，两者是相反的选择"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "商品标题太长把卡片撑得高高低低，直接切掉后面加个省略号就行了吗？",
+  "definition": "文本截断是在固定空间里藏起放不下的文字，并用省略号说明还有。",
+  "example": "小程序商品列表里一张卡片只给标题一行：overflow: hidden 配上 white-space: nowrap 与 text-overflow: ellipsis 之后，「限量联名款纯棉短袖 T 恤 男女同款夏季薄款」在 375 宽的屏上显示成「限量联名款纯棉短袖…」。价格和「仅剩 2 件」永远不跟着截，它们是下单依据，宁可换行把卡片撑高一点；想让人看到全名，就在点击之后进详情页给全称，别指望鼠标悬停，手机上根本没有悬停这回事。",
+  "prerequisites": [
+    "readability"
+  ],
+  "prompts": {
+    "vague": "列表里标题一长就换行，卡片高高低低的，能不能直接切掉后面加省略号？",
+    "precise": "目标：让卡片与表格里的长标题只占固定行数，超出部分用省略号收尾，并保证全文仍然拿得到。边界：只改文本容器的宽度与截断写法，不动数据字段，不引第三方截断库。验收：给出单行与限行两种写法；在 320 窄屏与中英混排下都不出横向滚动条；被截断的条目能用键盘和读屏取到全文；价格、错误提示这类关键信息一律换行不截断。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "截断之前先问四件事",
+    "steps": [
+      {
+        "label": "先问该不该截",
+        "caption": "关键信息宁可换行也不藏",
+        "target": "取舍",
+        "highlight": [
+          "decide"
+        ]
+      },
+      {
+        "label": "定几行",
+        "caption": "一行还是三行，按信息的用处定",
+        "target": "行数",
+        "highlight": [
+          "lines"
+        ]
+      },
+      {
+        "label": "给出省略号",
+        "caption": "让读者知道是「还有」而不是「就这些」",
+        "target": "收尾",
+        "highlight": [
+          "ellipsis"
+        ]
+      },
+      {
+        "label": "留一个全文出口",
+        "caption": "展开或详情页，别只留悬停",
+        "target": "全文",
+        "highlight": [
+          "full"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一句标题的三种下场",
+      "body": "text",
+      "text": [
+        "限量联名款纯棉短袖 T 恤 男女同款夏季薄款"
+      ],
+      "columns": [
+        {
+          "label": "单行：省略号收尾",
+          "style": {
+            "width": "168px",
+            "fontSize": "13px",
+            "whiteSpace": "nowrap",
+            "overflow": "hidden",
+            "textOverflow": "ellipsis"
+          },
+          "note": "一行整齐，只剩半句话"
+        },
+        {
+          "label": "两行：限行收尾",
+          "style": {
+            "width": "168px",
+            "fontSize": "13px",
+            "display": "-webkit-box",
+            "webkitLineClamp": "2",
+            "webkitBoxOrient": "vertical",
+            "overflow": "hidden"
+          },
+          "note": "信息够用，卡片高度可控"
+        },
+        {
+          "label": "不截断：允许换行",
+          "style": {
+            "width": "168px",
+            "fontSize": "13px"
+          },
+          "note": "高度不受控，列表对不齐"
+        }
+      ],
+      "currentByStep": [
+        2,
+        1,
+        0,
+        1
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "先问该不该截，再问怎么截",
+      "body": "截断拿走的正是读者最需要的那半句话。判据是这条信息被藏掉之后，读者还能不能完成他原本要做的事：商品标题藏一半，点进详情页还能看到，可以截；价格、优惠条件、错误提示、条款里的关键限定，藏掉就直接变成误导，宁可换行把布局撑高，也不许截。同一张卡片上两种处理可以并存：标题截断，价格换行。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "商品标题：可截",
+          "价格与优惠：不截",
+          "错误提示：不截"
+        ]
+      }
+    },
+    {
+      "title": "省略号是信号，不是终点",
+      "body": "省略号唯一的职责是告诉读者「还有」，所以它必须配一个能拿到全文的出口：点击进详情、展开按钮、或者长按复制。最常见的错误做法是用浏览器原生的 title 属性做悬停提示，手机上没有悬停，键盘用户也摸不到，读屏器读不读它全看运气。本站全站禁用原生 title 就是这个理由：一类只在鼠标悬停时出现的信息，等于对一部分人不存在。",
+      "demo": {
+        "kind": "quote",
+        "text": "省略号说明还有，出口说明在哪看"
+      }
+    },
+    {
+      "title": "宽度一放死，省略号就永远不出现",
+      "body": "text-overflow 管的是「溢出之后怎么收尾」，没有溢出就没有收尾，而文字常常先被容器或子项撑开了。两个高频原因：容器没定可计算的宽度；flex 与 grid 子项的 min-width 默认是 auto，内容再长也不缩。给子项加 min-width: 0、给容器定死宽度，省略号才出现。中英混排还要多留一成余量：英文按词断行，一个 Internationalization 就吃掉十几格，按中文字数算好的宽度会不够。",
+      "demo": {
+        "kind": "code",
+        "text": "flex 子项加 min-width: 0，text-overflow 才生效"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "单行文本已经写了 overflow: hidden 和 text-overflow: ellipsis，省略号却迟迟不出现，最常见的原因是什么？",
+    "options": [
+      "必须同时设置 white-space: pre 才会生效",
+      "省略号依赖一套额外的图标字体",
+      "容器的宽度没有被限制，文字根本没被挤到溢出"
+    ],
+    "answer": 2,
+    "explain": "text-overflow 只在文字真的溢出容器时才画省略号，宽度没被限制或者 flex 子项被 min-width: auto 撑开，文字就没有溢出，收尾自然不出现，所以先查宽度再看属性。「省略号依赖一套额外的图标字体」错在省略号是 text-overflow 的内置取值，浏览器直接画，不需要任何字体或图标资源。「必须同时设置 white-space: pre 才会生效」错在方向正好相反：pre 保留原始空白与换行，通常还要配合 nowrap 才收得住，单行截断要的是 white-space: nowrap。"
+  },
+  "further": [
+    {
+      "label": "MDN · text-overflow",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/text-overflow"
+    },
+    {
+      "label": "CSS-Tricks · 用省略号截断字符串",
+      "url": "https://css-tricks.com/snippets/css/truncate-string-with-ellipsis/"
+    }
+  ],
+  "summary": "截断是一场交易：拿完整信息换整齐的版式。先确认这条信息可以牺牲，再定几行，最后一定留一个能用键盘和读屏走到的全文出口。"
+}

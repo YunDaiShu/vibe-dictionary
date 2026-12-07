@@ -1,0 +1,122 @@
+{
+  "slug": "doc-layout",
+  "question": "Documentation puts navigation left, the article in the middle and an outline right. Which column goes first when the screen narrows?",
+  "definition": "A documentation layout splits the page into site navigation, article, and this-page outline, each with one job.",
+  "example": "One page of a docs site: a 240px left column lists the site's pages with the current group expanded; a 720px center column holds the article at 19px; a 220px right column shows this page's headings and highlights the h2 currently in view. At 1440 all three sit side by side, the outer two sticky and scrolling independently. At 1024 the right column collapses into a This page button floating beside the text; at 768 the left column becomes a drawer, the article takes the full width, and a reading progress line appears at the top.",
+  "summary": "Three columns are worth it only when they answer three different find-this questions: which page, which section, and what does the section say. Narrow screens give them up right first, left second, and the article never.",
+  "prompts": {
+    "vague": "Lay it out like technical docs, navigation on the left, the article in the middle and something on the right.",
+    "precise": "Goal: build the navigation, article and outline three-column page and define the collapse order on narrow screens. Boundaries: page shell and the collapse logic only; no content restructuring and no search changes; no column may scroll horizontally. Acceptance: each column's job fits in one sentence; both side columns are sticky and never taller than the viewport; which column goes first at 1024 and at 768 is stated explicitly; the outline highlight follows scrolling, and an anchor click does not leave the heading hidden under the header."
+  },
+  "points": [
+    {
+      "title": "The three columns must genuinely differ",
+      "body": "The left column answers which pages exist, the right column answers what is inside this one, and the middle column is the content itself. If two of them give the same answer, do not spend a column on it. The usual failure is the left column as a fully expanded site tree with four hundred links, where nobody can find their own position, or the right column as a second navigation that duplicates most of the left, so readers scan it twice before realising it is the same set of pages. Write the rules down: left shows at most two levels and only the groups around the current path; right lists this page's h2 headings and only reaches for h3 past eight items."
+    },
+    {
+      "title": "The collapse order follows reading: right first, left second",
+      "body": "What has to survive on a small screen is the article, so the order runs backwards from importance. Drop the right column first, around 1024, turning it into a This page button. Then send the left column into a drawer around 768. The article is always the last thing compressed, because collapsing the left column first strands the reader on the current page with nowhere to go next. The sticky columns also need their height worked out: top equal to the header height, max-height as calc(100vh minus header minus padding), each with its own overflow: auto, or a long outline drags the whole page into a scrollbar nobody wants."
+    },
+    {
+      "title": "The outline needs anchors, a highlight, and an offset",
+      "body": "An outline that is only text is decoration. Every entry should be clickable, scroll to its heading, and highlight as you read, and IntersectionObserver does that far more cheaply than a scroll listener. The classic anchor bug is the landing offset: a sticky header covers 72px, the heading jumps underneath it, and the jump looks like it went one section too far. A scroll-margin-top matching the header height fixes it. When the page has only two headings, skip the column entirely rather than rendering an empty rail."
+    }
+  ],
+  "flow": {
+    "title": "One job per column",
+    "steps": [
+      {
+        "label": "Left column finds pages",
+        "caption": "Site navigation, two levels only, never fully expanded."
+      },
+      {
+        "label": "Center column is read",
+        "caption": "A 720px measure, one column all the way down."
+      },
+      {
+        "label": "Right column locates",
+        "caption": "This page's headings, highlighted as you scroll."
+      },
+      {
+        "label": "Right collapses first",
+        "caption": "Then the left; the article is always last."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "What each column does, and how it retreats",
+      "columns": [
+        {
+          "title": "Left · find a page",
+          "note": "Site navigation, 240px",
+          "items": [
+            {
+              "text": "Current group expands automatically",
+              "step": 0
+            },
+            {
+              "text": "Two levels only, a third lives in the article",
+              "step": 0
+            },
+            {
+              "text": "Becomes a drawer below 768",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Center · read",
+          "note": "Article, 720px",
+          "items": [
+            {
+              "text": "One column, never a second beside it",
+              "step": 1
+            },
+            {
+              "text": "Code blocks scroll, the article does not",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "Right · locate",
+          "note": "This page, 220px",
+          "items": [
+            {
+              "text": "h2 only, h3 only when needed",
+              "step": 2
+            },
+            {
+              "text": "Current section highlighted as you read",
+              "step": 2
+            },
+            {
+              "text": "Collapses first, below 1024",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "At a 1024px viewport, which column of a documentation layout should collapse first?",
+    "options": [
+      "The left one: navigation hogs space, so dropping it widens the article",
+      "The right one: this page's outline is the least used, so it becomes a button",
+      "The middle one: narrow the article and the other two still fit side by side"
+    ],
+    "answer": 1,
+    "explain": "The retreat order follows reading importance: the outline is this page's helper and a single button brings it back, so it goes first, while the left column is the only route to other pages and goes later. \"The left one: navigation hogs space, so dropping it widens the article\" fails because it puts saving space ahead of being able to reach the next page, leaving the reader stuck on this one. \"The middle one: narrow the article and the other two still fit side by side\" fails because the article is the last thing that should be sacrificed: narrowing it drops the measure to about twenty characters, so every third line becomes a wrap and it reads worse than two columns ever did."
+  },
+  "further": [
+    {
+      "label": "W3C WAI · Page regions",
+      "url": "https://www.w3.org/WAI/tutorials/page-structure/regions/"
+    },
+    {
+      "label": "NN/g · Sticky headers",
+      "url": "https://www.nngroup.com/articles/sticky-headers/"
+    }
+  ]
+}

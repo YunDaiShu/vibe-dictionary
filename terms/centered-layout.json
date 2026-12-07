@@ -1,0 +1,173 @@
+{
+  "slug": "centered-layout",
+  "zh": "居中窄栏布局",
+  "en": "Centered column layout",
+  "tier": "b",
+  "category": "design",
+  "sub": "layout",
+  "aliases": [
+    "居中布局",
+    "窄栏布局"
+  ],
+  "aliasNotes": {
+    "居中布局": "口语说法，只说了居中没说窄，窄才是它真正起作用的地方",
+    "窄栏布局": "同一个东西换个说法，强调栏宽有上限"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "正文铺满 1920 的屏幕，读起来为什么反而更累？",
+  "definition": "居中窄栏把正文限制在一列，两边留白，减少视线横移。",
+  "example": "博客正文页：容器 max-width 720 像素、margin-inline: auto，正文 19 像素字号、行高 1.75，一行大约 34 个汉字；1440 视口两侧各留 360 像素空白。视口掉到 375 时 max-width 不再起作用，改由 padding-inline: 20px 撑出边距。同一套规则用在登录页上要收得更紧：表单卡 380 像素，页脚导航整块不渲染，屏幕上只剩一句话、两个输入框和一个按钮。",
+  "prerequisites": [
+    "line-height"
+  ],
+  "prompts": {
+    "vague": "正文别铺满整屏，中间窄窄一条、两边留白，像博客那样就行了吧？",
+    "precise": "目标：把长文页面改成居中窄栏，让每行字数落在能顺畅换行的区间。边界：只调容器宽度、字号与行高，不改排版样式与配色；页面骨架与组件位置不动。验收：给出最大宽度与字号两个值，并说明每行大约多少汉字；1920 与 1440 下正文栏左右外边距相差不超过 2 像素；375 下不再出现横向滚动；工具栏与面包屑仍留在正文上方。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "窄栏的四步收口",
+    "steps": [
+      {
+        "label": "先定字号",
+        "caption": "19 像素是正文，不是标题",
+        "target": "字号",
+        "highlight": [
+          "size"
+        ]
+      },
+      {
+        "label": "由字号推宽度",
+        "caption": "中文一行 30 到 40 字",
+        "target": "宽度",
+        "highlight": [
+          "measure"
+        ]
+      },
+      {
+        "label": "两边留白",
+        "caption": "margin-inline: auto 撑开",
+        "target": "留白",
+        "highlight": [
+          "margin"
+        ]
+      },
+      {
+        "label": "窄屏改内距",
+        "caption": "屏幕装不下时让 padding 接手",
+        "target": "窄屏",
+        "highlight": [
+          "padding"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spacing",
+      "title": "同样的宽度，三种视口下的行宽",
+      "body": "bar",
+      "columns": [
+        {
+          "label": "375 手机",
+          "style": {
+            "width": "86%",
+            "background": "#e7edf5"
+          },
+          "value": "约 16 字/行",
+          "note": "宽度被屏幕决定，边距交给 padding"
+        },
+        {
+          "label": "1440 桌面",
+          "style": {
+            "width": "50%",
+            "background": "#dfe8f2"
+          },
+          "value": "约 34 字/行",
+          "note": "720 封顶，两侧各 360 空白"
+        },
+        {
+          "label": "1920 桌面",
+          "style": {
+            "width": "37%",
+            "background": "#d7e2ef"
+          },
+          "value": "约 34 字/行",
+          "note": "只剩两边更宽，行宽一点没变"
+        }
+      ],
+      "currentByStep": [
+        1,
+        1,
+        2,
+        0
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "行宽是字数的函数，不是屏宽的百分比",
+      "body": "眼睛换行要有个落点，行太长时读者会在回行那一刻找错行。中文正文的行宽通常落在每行 30 到 40 个汉字：19 像素字号乘以 36 字，约等于 690 像素，于是 720 是一个有依据的上限，不是拍出来的整数。按百分比设宽恰恰是反的——1920 下 50% 是一行 50 个字，1440 下又变成 37 个字，同一篇文章在两台机器上的阅读节奏完全不同。宽度跟着字号走，换字号时才需要重新量一次。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "15px 字号 × 68 字",
+            "width": "100%",
+            "value": "1020px，太长"
+          },
+          {
+            "label": "19px 字号 × 36 字",
+            "width": "71%",
+            "value": "720px，正合适"
+          },
+          {
+            "label": "19px 字号 × 24 字",
+            "width": "46%",
+            "value": "470px，翻页太勤"
+          }
+        ]
+      }
+    },
+    {
+      "title": "窄栏不等于窄页面",
+      "body": "该收的只有正文那一栏，不该收的是读者要用的东西：面包屑、发文时间、目录、上一篇下一篇、纠错入口。把这些全塞进 720 像素里，页面会变成一条又长又窄的走廊。反过来也不必机械地把每个页面都压窄——仪表盘要左右对比，表格要并排看几列，那些页面宽才是对的。判据很简单：这一屏读者是在顺着读，还是在几处之间来回对照？顺着读的收窄，对照的放开。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "留在栏内：时间、目录、纠错",
+          "可以出栏：面包屑、侧边工具",
+          "不收窄：仪表盘、对比表"
+        ]
+      }
+    },
+    {
+      "title": "居中靠 auto 边距，不靠猜内距",
+      "body": "max-width 加 margin-inline: auto 是唯一稳定的写法：容器比 720 宽时两侧自动均分剩余空间，比 720 窄时自动变成满宽。用 padding 硬撑会得到两种坏情况——padding 写死了，1920 下两侧还是那么多空白，看着像没居中；padding 用了百分比，右边那条（在有滚动条的页面上）会算上滚动条宽度，于是左右差 7 到 15 像素，肉眼能看出来。滚动条这件事还有一层：内容变长出现滚动条时视口窄了 15 像素，用 100vw 定宽会把页面撑出横向滚动。",
+      "demo": {
+        "kind": "code",
+        "text": ".prose { max-width: 720px; margin-inline: auto; padding-inline: 20px; }"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "正文栏设成 max-width: 720px 之后，还要做什么才算真的居中？",
+    "options": [
+      "再写 width: 100%，让窄屏也能撑满",
+      "给左右各加一份 padding，把内容推到中间",
+      "补齐 margin-inline: auto，让剩余空间两边均分"
+    ],
+    "answer": 2,
+    "explain": "max-width 只管上限，不管位置：块级元素默认贴着容器左边，不写 auto 边距，1920 下会看到一条靠左的窄栏加右侧一大片空白。「再写 width: 100%，让窄屏也能撑满」是多余的，块级元素本来就撑满，加与不加都一样，真正要补的是窄屏下的 padding；「给左右各加一份 padding，把内容推到中间」错在它把居中变成一次手算，视口一变就得跟着改，而且遇到滚动条时左右会差十几个像素，越看越歪。"
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Center",
+      "url": "https://every-layout.dev/layouts/center/"
+    },
+    {
+      "label": "MDN · max-inline-size",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/max-inline-size"
+    }
+  ],
+  "summary": "居中窄栏唯一要算的是每行多少字：由字号推出宽度，交给 max-width 与 auto 边距去居中，窄屏再让内距接手。"
+}

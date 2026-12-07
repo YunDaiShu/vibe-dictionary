@@ -1,0 +1,114 @@
+{
+  "slug": "space",
+  "question": "Everything is piled together. How do I lay out the gaps so it is obvious which things belong together?",
+  "definition": "Spacing uses distance to say which content is related and what forms a group.",
+  "example": "A sign-up form: 4px between a label and its input, 16px between fields, 32px between the two groups, account details and notifications. With those three distances in place a reader knows the first three fields belong together without reading a heading. Set everything to 12px and the page still looks tidy, yet nobody can tell which group the fourth field belongs to. This site keeps eight steps in assets/tokens.css, --sp-1 to --sp-8 at 4, 8, 12, 16, 24, 32, 48 and 64, and neighbouring steps are far enough apart to read.",
+  "summary": "Spacing does not fill in extra air, it tells the reader who belongs with whom: tight inside a group, wider between groups, wider still between blocks. Every distance comes from one scale, and each gap has exactly one owner so a change does not double.",
+  "prompts": {
+    "vague": "Things on the page are crammed together. Make the whitespace feel comfortable: related things closer, unrelated things apart.",
+    "precise": "Goal: use a few fixed spacing steps to make the grouping visible. Boundaries: spacing only, no type or colour changes, no bespoke value per position, stay inside the existing scale. Acceptance: the relationship each spacing value expresses; which step each of the inside, between and block levels uses; confirmation that the grouping still holds at phone width."
+  },
+  "points": [
+    {
+      "title": "Distance is the only grouping signal you get free",
+      "body": "Groups can be marked with borders, dividers, tinted backgrounds or subheadings, and all of them compete for attention; distance is the cheapest and needs no explanation. Shrink the whole screen to 25% or squint at it: whichever blocks still read as joined and which have come apart is immediately visible. A spot that still merges at that size has the spacing wrong, usually because two levels share one value or an outer padding ate the gap that should have been left. The check needs no tooling, a screenshot and a resize will do."
+    },
+    {
+      "title": "Betting on both sides doubles the distance",
+      "body": "When two neighbours each set their own margin, the browser adds them: the upper element gives 16px below, the lower gives 24px above, and the screen shows 40px, a number nobody intended. One change then means two edits, and after a while no one can reconstruct the arithmetic. The controllable arrangement gives the gap one owner: the parent sets gap on flex or grid and children set no margins at all. One line changes the whole group, and narrowing the screen needs no re-addition."
+    },
+    {
+      "title": "On a narrow screen change direction, not proportion",
+      "body": "Scaling every spacing value down by the same factor on a phone erases the grouping that was just established: 4px becomes 2px and the eye can no longer tell whether a label belongs to its input. The right move is a change of direction. Two cards side by side become stacked, so horizontal spacing drops to zero while vertical spacing keeps its steps, and a label that sat to the left moves above its input. The scale stays the same and only the axis changes, which is what keeps the structure readable on a small screen."
+    }
+  ],
+  "flow": {
+    "title": "Three distances to make one screen legible",
+    "steps": [
+      {
+        "label": "Count the groups",
+        "caption": "How many separate things are on this screen, decided before any distance."
+      },
+      {
+        "label": "Tighten inside a group",
+        "caption": "A label sits against its input so the two halves read as one thing."
+      },
+      {
+        "label": "Open up between groups",
+        "caption": "Fields in one group share a step, one and a half above the inside value."
+      },
+      {
+        "label": "Leave a block-sized break",
+        "caption": "Twice the between value so the eye actually stops."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three distances, three jobs",
+      "columns": [
+        {
+          "title": "Inside 4px",
+          "note": "The two halves of one thing",
+          "items": [
+            {
+              "text": "Label against its input",
+              "step": 2
+            },
+            {
+              "text": "Icon against its text",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Between 16px",
+          "note": "Fields in the same group",
+          "items": [
+            {
+              "text": "Email into password",
+              "step": 3
+            },
+            {
+              "text": "Password into confirm",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Block 32px",
+          "note": "Between two separate things",
+          "items": [
+            {
+              "text": "Account details into notifications",
+              "step": 4
+            },
+            {
+              "text": "Form into submit",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Every field in a form has 12px of spacing and the form looks tidy, yet users still cannot tell which fields form a group. What changes?",
+    "options": [
+      "Raise all the spacing to 16px so the page breathes more",
+      "Tighten inside groups and widen between them so the three steps separate",
+      "Draw a divider between every field"
+    ],
+    "answer": 1,
+    "explain": "Tidy is not the same as grouped: when every distance is equal the distance signal is flat and readers guess the grouping from headings. \"Raise all the spacing to 16px so the page breathes more\" only swaps one value for a larger one, so there is still a single level and the relations stay invisible. \"Draw a divider between every field\" substitutes decoration for structure: enough lines chop the block into fragments, reading gets harder, and every width change drags the line positions along."
+  },
+  "further": [
+    {
+      "label": "MDN · gap",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/gap"
+    },
+    {
+      "label": "MDN · margin",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/margin"
+    }
+  ]
+}

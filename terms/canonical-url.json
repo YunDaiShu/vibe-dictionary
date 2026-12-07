@@ -1,0 +1,140 @@
+{
+  "slug": "canonical-url",
+  "zh": "规范网址",
+  "en": "Canonical URL",
+  "tier": "c",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "规范 URL",
+    "rel=canonical",
+    "规范链接"
+  ],
+  "aliasNotes": {
+    "规范 URL": "最常用的叫法，与英文 Canonical URL 一一对应",
+    "rel=canonical": "按写法叫它，落到页面上就是 head 里那一行 link",
+    "规范链接": "偏旧的说法，指的还是同一个 link 标签",
+    "重定向": "不是别名：canonical 只告诉搜索谁是代表版本，地址栏不会动，把人搬走要用 301"
+  },
+  "canonical": "seo",
+  "updated": "2026-12-07",
+  "question": "同一个商品有三个都能打开的网址，搜索到底该收录哪一个？",
+  "definition": "规范网址是在多个可打开地址里指认的代表版本。",
+  "example": "商品页有三个地址：/p/42、/p/42?utm_source=weibo、/p/42/，三个都返回 200，都能下单。在 head 里写一行 link rel=canonical 指向 https://shop.example.com/p/42，并在 sitemap.xml 里只列这一个。带参数的地址照样能打开、照样能用，只是被告知「代表版本是不带参数的那个」。要留意的是地址栏不会跳：用户停在 ?utm_source=weibo 上，页面一动不动，因为在浏览器眼里这三个本来就是三个地址。",
+  "prerequisites": [
+    "url",
+    "seo"
+  ],
+  "prompts": {
+    "vague": "同一个商品页面会有好几种网址，搜出来乱七八糟的，该怎么让它们算一个？",
+    "precise": "目标：为一组内容相同的地址指认一个代表版本，让搜索把它们当成同一页。边界：只加 head 里的 link rel=canonical 与 sitemap 条目；不让任何旧地址失效；不改页面正文；不动站内链接结构。验收：列出这组地址各自的返回码；给出被指认的规范地址且是绝对 https 地址；确认 sitemap.xml 与页内链接用的是同一个；说明哪些地址需要 301 而不是 canonical。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "canonical 只指认，不搬人",
+    "steps": [
+      {
+        "label": "先让这些地址都能打开",
+        "caption": "canonical 不是用来关掉页面的，旧地址照样要能用。",
+        "target": "可用"
+      },
+      {
+        "label": "挑一个不带参数的代表",
+        "caption": "通常就是最干净的那条，不带 utm、不带排序参数。",
+        "target": "代表"
+      },
+      {
+        "label": "在 head 里指认它",
+        "caption": "一行 link rel=canonical，写绝对地址。",
+        "target": "指认"
+      },
+      {
+        "label": "让 sitemap 与内链说同一句话",
+        "caption": "三处指向同一个地址，才不会有第二种解读。",
+        "target": "一致"
+      }
+    ],
+    "mock": {
+      "kind": "table",
+      "title": "三个地址，同一个代表版本",
+      "head": [
+        "地址",
+        "返回",
+        "head 里的 canonical"
+      ],
+      "rows": [
+        [
+          "/p/42",
+          "200",
+          "https://shop.example.com/p/42"
+        ],
+        [
+          "/p/42?utm_source=weibo",
+          "200",
+          "https://shop.example.com/p/42"
+        ],
+        [
+          "/p/42/",
+          "200",
+          "https://shop.example.com/p/42"
+        ]
+      ],
+      "highlightRow": 0
+    }
+  },
+  "points": [
+    {
+      "title": "canonical 是提示，不是跳转",
+      "body": "写了 canonical，地址栏不会有任何变化：用户仍停在带参数的那个地址上，页面也不刷新。它只是往页面里塞了一句给搜索系统看的话，「这几个地址讲的是同一件事，代表是它」。真要让用户换地址，得用 301 重定向，那是服务器在响应里下的指令，浏览器会照着搬。两者可以一起用，但作用的对象完全不同：canonical 劝搜索系统，301 搬浏览器。拿 canonical 当跳转用，上线后用户地址栏照样是长长一条带参数的样子。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "canonical：告诉搜索谁代表",
+          "301：告诉浏览器换地址",
+          "两者都不改页面内容"
+        ]
+      }
+    },
+    {
+      "title": "一页只写一个，而且要写绝对地址",
+      "body": "一个页面写两条 canonical，等于没说：搜索系统读到一个自相矛盾的声明，只能忽略或者自己猜。规范地址还要写全，https 加域名加路径，因为这份声明会被跨域、跨协议地读走，相对路径在那种场合没有基准。另外别把它指向一个打不开的地址或者一条重定向链的中间站，指错了会连带把收录也带走。检查方法很朴素，打开页面源码搜 canonical，只应命中一行，且那一行是能在浏览器里直接打开的完整地址。",
+      "demo": {
+        "kind": "code",
+        "text": "<link rel=\"canonical\" href=\"https://shop.example.com/p/42\">"
+      }
+    },
+    {
+      "title": "它和 sitemap、robots.txt 各说一句话",
+      "body": "三个文件常被混成一件事，其实它们的分工可以一句话分开：robots.txt 说哪些路径不许抓，canonical 说这几个地址是同一页、代表是哪个，sitemap.xml 说这些地址值得来一趟。三者不冲突时相安无事；一旦打架，吃亏的是索引：canonical 指 A、sitemap 列 B、robots.txt 又把 A 拦掉，搜索只能挑一个信，通常挑的是对你最不利的那个。改动其中一处时，顺手把另外两处对一遍。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "robots.txt：哪些不许抓",
+          "canonical：哪个是代表",
+          "sitemap：哪些值得来"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "带广告参数的网址要保留能打开，但不想它被当成另一个页面收录，该怎么做？",
+    "options": [
+      "把带参数的地址全删掉，只留一个",
+      "给无参数地址加 canonical，sitemap 也只列它",
+      "让带参数的地址一律跳到首页"
+    ],
+    "answer": 1,
+    "explain": "canonical 正好用于这种「多个地址都要活着、但只有一个算数」的场合，配上 sitemap 与内链统一口径就够了。「把带参数的地址全删掉，只留一个」错在删掉会让已经投出去的广告链接全部 404，投放的钱白花，且历史外链一起失效；「让带参数的地址一律跳到首页」错在跳走等于让投放落地页消失，用户点进来看到的不是他要的商品，转化与收录两头都受损。"
+  },
+  "further": [
+    {
+      "label": "HTML 标准 · 链接类型（含 rel=canonical）",
+      "url": "https://html.spec.whatwg.org/multipage/links.html"
+    },
+    {
+      "label": "MDN · 301 Moved Permanently",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Reference/Status/301"
+    }
+  ],
+  "summary": "canonical 是一句给搜索系统的话，指认这组地址里谁是代表，地址栏不会因此动一下。它管「谁是同一个」，sitemap 管「哪些值得来」，robots.txt 管「哪些不许来」，三处口径要对齐。"
+}

@@ -1,0 +1,103 @@
+{
+  "slug": "app-icon",
+  "question": "The icon on the home screen. Can we just shrink the horizontal header logo into it?",
+  "definition": "An app icon is the square artwork an operating system shows for an app on the home screen, in search and in a store.",
+  "example": "The master is 1024 by 1024 with an opaque background and a ten percent safe margin: iOS masks its own rounded corners, Android adaptive icons split into a foreground and a background layer, and a themed system may tint the whole thing monochrome. Squeezing the graphic plus wordmark into a square canvas smears the wordmark into a grey band at the 60 pixel slot the home screen gives it, so the home screen takes the graphic alone while the wordmark stays on the store listing and the launch screen. A card shared into a chat is a separate 5:4 image and has nothing to do with this square.",
+  "summary": "An app icon is one square, opaque master with a safe margin, exported per platform mask. Recognition comes from the silhouette that survives at 60 pixels, not from the letters inside it.",
+  "prompts": {
+    "vague": "The app ships next week. Can the home screen icon just be the website logo scaled down?",
+    "precise": "Goal: produce a square icon set that stays recognizable on the home screen, in system search and in a store listing. Boundaries: the icon and its per-platform exports only; no changes to the brand artwork; no changes to in-app toolbar icons. Acceptance: a 1024 master with the safe margin drawn on it; an opaque background with no transparent pixels; one test mask each for the iOS rounded square, the Android adaptive and a circular crop, with none of them eating the subject's corners; screenshots at the real home screen size of roughly 60 pixels still show which app this is."
+  },
+  "points": [
+    {
+      "title": "How it differs from the logo and the favicon",
+      "body": "The dividing question is who crops it. A logo is cropped by nobody, so it can run horizontal and be tall or short, sitting in a header or on a poster; a favicon is cropped by the browser into a small square slot; an app icon is cropped by the operating system, into a rounded square, a circle or a squircle, with a safe margin. One artwork can be shared, but exports must be separate. Mixing them has a concrete result: hand over a horizontal logo and the system fills a square canvas with it, cropping the sides and sacrificing the wordmark first."
+    },
+    {
+      "title": "Square, opaque, with a safe margin",
+      "body": "Three hard rules. Be opaque: iOS fills transparent pixels with black and the antialiased edge leaves a dirty rim, as if a corner had been chewed off. Keep a safe margin: at least ten percent on each side, because a subject that fills the canvas loses its four corners to the mask, and a circular crop takes more. And rely on silhouette rather than small text: a home screen icon occupies about 60 pixels square, so after scaling only the outline and the dominant color remain, and any detail that expects people to lean in does not exist."
+    },
+    {
+      "title": "The system scales, so one size is never enough",
+      "body": "One app shows up on the home screen, in system search, in a settings list, in notifications, on a store page and in a share sheet, each at a different size and background, some of them dark. The answer is a 1024 master plus an export per slot rather than trusting the system to resize one image eighteen ways and keep it good; Android 13 and later also wants a monochrome themed icon, and iOS rejects transparency outright. The easiest rule to forget is the last: changing the icon changes the brand, since people find and tap the app by that image, and a casual swap during a version bump means they can no longer spot you on their own home screen."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from master to home screen",
+    "steps": [
+      {
+        "label": "Start from a square master",
+        "caption": "A 1024 canvas on an opaque background."
+      },
+      {
+        "label": "Leave the safe margin",
+        "caption": "Ten percent, so masks never eat the subject."
+      },
+      {
+        "label": "Test every platform mask",
+        "caption": "Rounded square, circle and squircle each once."
+      },
+      {
+        "label": "Check it at real size",
+        "caption": "Recognizable at 60 pixels or it does not ship."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One master, three masks",
+      "body": "box",
+      "columns": [
+        {
+          "label": "iOS: rounded square",
+          "style": {
+            "width": "64px",
+            "height": "64px",
+            "background": "#c2410c",
+            "borderRadius": "22%"
+          },
+          "note": "Corner radius near 22 percent of the side"
+        },
+        {
+          "label": "Android: circular crop",
+          "style": {
+            "width": "64px",
+            "height": "64px",
+            "background": "#c2410c",
+            "borderRadius": "50%"
+          },
+          "note": "Adaptive icons split foreground and background"
+        },
+        {
+          "label": "Master: 1024, opaque",
+          "style": {
+            "width": "64px",
+            "height": "64px",
+            "background": "#c2410c",
+            "borderRadius": "0"
+          },
+          "note": "Ten percent safe margin all round"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "An icon with a transparent background is handed to the store. What most likely goes wrong?",
+    "options": [
+      "The transparent area becomes black and a dirty rim appears at the edge",
+      "The system helpfully fills in a white background",
+      "The system displays the icon at half its size"
+    ],
+    "answer": 0,
+    "explain": "iOS composites transparency onto black, and the antialiased half transparent pixels along the edge mix into a dirty rim, so the master has to be opaque. \"The system helpfully fills in a white background\" fails because the system does not guess a background color, it uses black, and a white one only exists if the master has it. \"The system displays the icon at half its size\" fails because resizing is normal everywhere and has nothing to do with transparency, since an opaque icon is scaled just the same."
+  },
+  "further": [
+    {
+      "label": "Apple HIG · App icons",
+      "url": "https://developer.apple.com/design/human-interface-guidelines/app-icons"
+    },
+    {
+      "label": "W3C · Web Application Manifest, icons member",
+      "url": "https://www.w3.org/TR/appmanifest/"
+    }
+  ]
+}

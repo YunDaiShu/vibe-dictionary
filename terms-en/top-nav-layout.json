@@ -1,0 +1,138 @@
+{
+  "slug": "top-nav-layout",
+  "question": "The classic shape, one nav bar on top and content below it. When is that the wrong choice?",
+  "definition": "A top nav layout puts the main navigation across the top and content below.",
+  "example": "This site is that shape, and it turns out to have two levels. The first is .topbar, sticky, top 0, 60px tall, on every page. The second only appears on category pages, where .cat-layout splits into a grid of two columns: a 220-260px category rail on the left and the card grid on the right. The two sticky elements have to clear each other, so the rail is written as .catside { position: sticky; top: 88px }, which is the 60px bar plus a 28px gap. That derived number is the first thing to break after somebody changes the bar height.",
+  "summary": "A top nav layout puts destinations across the top and gives the rest of the screen to content. The real work is two numbers: how tall the bar is, and where the structure switches on narrow screens.",
+  "prompts": {
+    "vague": "I want the usual thing, a bar on top and the content scrolling under it, but I have no idea when I am supposed to switch to a left-hand menu instead.",
+    "precise": "Goal: settle the page skeleton, whether navigation runs across the top or down the side, and how it changes on narrow screens. Boundaries: structure and sticky offsets only; no colour or type decisions; no new pages; no changes to which entries exist. Acceptance: the height or width of each region; how a sticky element's top offset relates to the bar height; at the narrowest supported width, the exact pixel where the structure switches and how much first-screen height remains after it does."
+  },
+  "points": [
+    {
+      "title": "The top bar is a fixed cost on every page",
+      "body": "A 60px sticky bar on an 800px viewport is 7.5%, and it never gives that back while you scroll. Every row inside it should justify itself: brand and destinations stay, a search field can give ground on narrow screens, and an announcement strip belongs in the content rather than pinned to the ceiling. When you work out how much first screen is left, do not subtract only the bar; sticky bars, breadcrumbs and the page heading all draw from the same budget, and together they often reach 150px. That figure, not the window height, is what the layout actually has to spend.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "usable height of an 800px window",
+            "width": "100%",
+            "value": "800px"
+          },
+          {
+            "label": "taken by the top bar",
+            "width": "8%",
+            "value": "60px"
+          }
+        ]
+      }
+    },
+    {
+      "title": "A second level goes sideways, and has to clear the bar",
+      "body": "A top bar can only hold so many entries, so categories end up with a second level. Vertical beats horizontal here: the column has effectively unlimited length and stays in view. The cost is width taken from the content, plus one arithmetic problem, since the rail's sticky top must be larger than the bar height or the bar will cover the top of the rail when both stick. This site therefore writes 60 plus 28 equals 88px, and defines the bar height once as a variable so the dependent offset follows from one number instead of relying on everyone remembering where 60 was typed.",
+      "demo": {
+        "kind": "code",
+        "text": "--site-nav-height: 60px  ->  .catside { position: sticky; top: 88px }"
+      }
+    },
+    {
+      "title": "Narrow screens change the structure, not the type",
+      "body": "The collapse that ages worst is the one that moves nothing and only shrinks the text. This site changes shape instead: below 900px the bar drops its fixed 60px height for height auto with flex-wrap, and the search field takes a full row of its own, while the category rail stops being a sticky left column and becomes a wrapping row of tags above the content. Not one font size changes. The test is what the first screen still shows: if the bar becomes two rows plus a search row and only the title survives, the search belongs behind an icon or in a drawer.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "under 900px the bar wraps",
+          "the rail becomes a tag row",
+          "no type size moves"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "Settle the bar, and the rest computes",
+    "steps": [
+      {
+        "label": "The bar takes the top strip first",
+        "caption": "60px here, and that height is a fixed cost on every page."
+      },
+      {
+        "label": "Content stacks below it",
+        "caption": "A narrow centred column reads better; a wide one scans better."
+      },
+      {
+        "label": "A second level moves to the side",
+        "caption": "The rail is sticky, so its top offset must exceed the bar height."
+      },
+      {
+        "label": "Narrow screens change structure",
+        "caption": "Below 900px this site wraps the bar and drops the rail to static."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Three skeletons, and the bar costs the same in all of them",
+      "body": "box",
+      "columns": [
+        {
+          "label": "Top nav only",
+          "style": {
+            "width": "100%",
+            "height": "60px"
+          },
+          "value": "60px",
+          "note": "Full width for content, good when entries fit one line and the site is read more than scanned"
+        },
+        {
+          "label": "Top nav plus rail",
+          "style": {
+            "width": "84%",
+            "height": "60px"
+          },
+          "value": "60px + 240px",
+          "note": "A second level down the left costs a strip of width and buys permanent category access"
+        },
+        {
+          "label": "Side nav only",
+          "style": {
+            "width": "70%",
+            "height": "60px"
+          },
+          "value": "0px",
+          "note": "The top is free, but the left is occupied forever and narrow screens arrive early"
+        }
+      ],
+      "tips": [
+        "The bar height is paid by every page; 60px of an 800px window is 7.5%",
+        "A sticky rail's top must exceed the bar height, 88 equals 60 plus 28 here",
+        "Change the bar height and every dependent sticky offset and anchor margin moves with it"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        1,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "After making the bar sticky, jumping to the first heading on a page hides it behind the bar. What is wrong?",
+    "options": [
+      "The anchor jump has no offset for the sticky bar's height",
+      "The bar should be position: static instead",
+      "The content's z-index is higher than the bar's"
+    ],
+    "answer": 0,
+    "explain": "\"The bar should be position: static instead\" fails because it treats the feature as the fault: making it static does stop the overlap, and also removes the navigation you wanted on long pages. \"The content's z-index is higher than the bar's\" fails on the symptom, which is reversed: if the content really covered the bar you would see the bar clipped, not the heading. What is clipped is the end of the scroll, since the browser aligns the target with the top edge of the viewport and a 60px bar already occupies that edge, so the scroll margin has to include the bar's height."
+  },
+  "further": [
+    {
+      "label": "MDN · position",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/position"
+    },
+    {
+      "label": "MDN · Layout cookbook",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Layout_cookbook"
+    }
+  ]
+}

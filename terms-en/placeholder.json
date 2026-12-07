@@ -1,0 +1,93 @@
+{
+  "slug": "placeholder",
+  "question": "That grey line inside the email box is the label, right, so the label can go?",
+  "definition": "A placeholder is the grey example inside an input that vanishes on the first keystroke.",
+  "example": "An email field carries the label \"Email\" beside it and the grey you@example.com inside it: the label says what to fill in, the example shows what it should look like. Type one character and the grey text leaves for good while the label stays where it was. With placeholder-only fields, the moment typing starts nothing on the page says this box wants an email address.",
+  "summary": "A placeholder is only the opening example and disappears as you type: the label names the field, helper text below carries the rules.",
+  "prompts": {
+    "vague": "The mockup has no labels, just grey text in each box, and it looks clean. Can we ship it like that?",
+    "precise": "Goal: give every input on the sign-in form a permanent visible label, leaving the placeholder as a format example only. Boundaries: change only labels and placeholder copy; do not change field names or validation rules; no tooltip bubbles. Acceptance: after typing starts the label is still visible and the placeholder is gone; the label is associated with its input and clicking it focuses the field; rules such as a password minimum never live in the placeholder."
+  },
+  "points": [
+    {
+      "title": "A placeholder cannot replace a label",
+      "body": "A label answers what this field is for, a placeholder answers roughly what it looks like. Since a placeholder disappears the instant typing starts, relying on it removes the explanation at the exact moment the user needs to check it, and by the third field people no longer remember what they are filling in. Accessibility guidance reaches the same conclusion: the label stays visible and is programmatically tied to the input so a screen reader announces the field name."
+    },
+    {
+      "title": "Keep requirements out of the placeholder",
+      "body": "\"Password must be at least 8 characters\" is information that has to stay visible, so putting it in the placeholder says it once, before typing, and removes it precisely when someone is trying to comply. Rules belong under the label or in validation feedback. The placeholder earns its place with format examples only, the kind you can copy and pass: 138 0000 0000, YYYY-MM-DD."
+    },
+    {
+      "title": "A placeholder is not a default value",
+      "body": "Grey text looks as though it is already filled in, yet not one character of it is submitted: the user assumes leaving it alone means accepting the example and sends an empty string. Anything that needs to count as entered content should be a real default with a visible explanation, or nothing at all. A placeholder cannot double as sample data either, since it takes part in no validation and lands in no form payload."
+    }
+  ],
+  "flow": {
+    "title": "How a label and a placeholder divide the work",
+    "steps": [
+      {
+        "label": "Start with a permanent label",
+        "caption": "What this field wants is its job, for as long as it exists."
+      },
+      {
+        "label": "The placeholder only demonstrates",
+        "caption": "you@example.com shows the shape of an answer."
+      },
+      {
+        "label": "Typing dismisses it",
+        "caption": "The first character makes the grey text leave."
+      },
+      {
+        "label": "Requirements need their own spot",
+        "caption": "At least 8 characters does not belong in the placeholder."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "One input, two recipes",
+      "panes": [
+        {
+          "title": "Placeholder only",
+          "lines": [
+            "grey you@example.com inside the box",
+            "the first character clears it",
+            "the label position stays empty",
+            "the user starts guessing what the field is"
+          ],
+          "note": "the explanation is gone as typing begins"
+        },
+        {
+          "title": "Label plus placeholder",
+          "tone": "good",
+          "lines": [
+            "the label Email sits above the box",
+            "the grey example shows you@example.com",
+            "after typing the label remains and the placeholder leaves",
+            "format rules live in helper text below"
+          ],
+          "note": "naming and demonstrating, each with its own job"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Where should \"at least 8 characters\" next to a password field live?",
+    "options": [
+      "Inside the placeholder, so it is visible before typing",
+      "In helper text under the label, visible at all times",
+      "Folded into the label as Password (at least 8 characters)"
+    ],
+    "answer": 1,
+    "explain": "\"Inside the placeholder, so it is visible before typing\" fails on timing: the grey text clears as soon as typing starts, which is exactly when the user needs the requirement to fix their entry. \"Folded into the label as Password (at least 8 characters)\" fails because it stuffs a rule into the field name: the label wraps to two lines on narrow screens and a screen reader reads the whole rule on every focus. A rule has to stay, so it belongs \"In helper text under the label, visible at all times\"."
+  },
+  "further": [
+    {
+      "label": "MDN · the placeholder attribute",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/placeholder"
+    },
+    {
+      "label": "NN/g · why placeholders in form fields hurt",
+      "url": "https://www.nngroup.com/articles/form-design-placeholders/"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "slug": "typography",
+  "question": "All the text on this page runs together. How do I separate headings, body and notes so the point is visible?",
+  "definition": "Typography gives text its roles and levels through size, weight, leading and colour.",
+  "example": "A settings page: group headings at 18px / 600, body at 14px / 400, field notes at 13px in the secondary text colour, with leading of 26, 24 and 20. Together the three settle the reading order, headings first, then body, notes only when needed. Set everything at 14px and rely on bold alone and that difference disappears the moment the window narrows or a reader raises the text size, leaving one even sheet of grey.",
+  "summary": "Typography splits text into a few fixed roles, then separates neighbouring levels on size, weight and colour at once, and finally proves itself against the longest real copy at 200% zoom. Fewer roles last longer, and a hierarchy carried by one dimension collapses the first time somebody zooms.",
+  "prompts": {
+    "vague": "The text on this page is all mushed together. Split the headings, body copy and notes so I can see what matters.",
+    "precise": "Goal: use a small set of text roles to separate headings, body and notes so the hierarchy reads at a glance. Boundaries: size, weight, leading and text colour only, no copy rewrites, no fresh size picked per screen. Acceptance: every text role and its spec; what distinguishes two neighbouring levels; confirmation that the layout holds and loses no content at 200% text size."
+  },
+  "points": [
+    {
+      "title": "A role table, not a size per screen",
+      "body": "Projects where typography holds up can count five or six sizes in the stylesheet, each with a name and a job; projects where it drifts have someone on every page deciding that their block deserves 15px. The test is easy: pull every font-size out of the CSS, de-duplicate, count how many there are, then count how many have no name at all. Once the roles exist, a new page stops choosing sizes and starts saying this paragraph is a note, and the spec resolves to 13px in the secondary colour by itself."
+    },
+    {
+      "title": "Move two or three axes at once",
+      "body": "A hierarchy built on size alone does not survive a small screen or a raised text size: the gap between 22 and 16 flattens at 200%, and the weight difference vanishes on a font that only ships regular and bold. The steady arrangement separates neighbouring levels on size, weight and colour together, heading at 18 / 600 / primary text, body at 14 / 400 / primary text, note at 13 / 400 / secondary text. Keep the count modest too: an eye resolves three or four levels on one screen, and a fifth may as well not exist."
+    },
+    {
+      "title": "Prove it on the longest copy, at 200%",
+      "body": "Typography always looks right in a designer's screenshot because the copy is short. Real acceptance swaps in the longest heading and the longest note, then sets browser zoom to 200% and checks the leading, whether a wrapped second line collides with the next block, and whether a button label gets clipped. That also settles the units: sizes in rem and leading as a unitless number so they scale with the reader, and no fixed heights around text, since text at a larger size overflows them. WCAG 1.4.4 asks for exactly this, content intact at 200%."
+    }
+  ],
+  "flow": {
+    "title": "Split one page of text into a few roles",
+    "steps": [
+      {
+        "label": "Name the roles",
+        "caption": "Heading, body, note, code, figure: five or six at most."
+      },
+      {
+        "label": "Spec each one",
+        "caption": "Size, weight and leading fixed, no per-screen negotiation."
+      },
+      {
+        "label": "Separate levels on several axes",
+        "caption": "Size alone fails on small screens; size with weight and colour holds."
+      },
+      {
+        "label": "Check against real long copy",
+        "caption": "Double the length, zoom to 200%, and the layout still holds."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Three roles, three specs",
+      "panes": [
+        {
+          "title": "Group heading",
+          "status": "18 / 600",
+          "lines": [
+            "Leading 26",
+            "Three levels per page at most"
+          ]
+        },
+        {
+          "title": "Body",
+          "status": "14 / 400",
+          "lines": [
+            "Leading 24",
+            "One style per screen"
+          ]
+        },
+        {
+          "title": "Field note",
+          "status": "13 / secondary",
+          "lines": [
+            "Leading 20",
+            "Never for must-read warnings"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A page sets headings, body and notes all at 14px and separates them with bold alone. Why is that a problem?",
+    "options": [
+      "There are too few typefaces, so the page looks plain",
+      "Bold makes text look longer than it is",
+      "Raise the text size or land on a font without a real bold, and the hierarchy goes with it"
+    ],
+    "answer": 2,
+    "explain": "Bold is relative: once the text size grows, or the page falls back to a font shipping only regular and bold, that difference stops carrying and headings rejoin the body copy. \"There are too few typefaces, so the page looks plain\" has it backwards, since typography wants a controlled count of roles and too many typefaces is its own defect. \"Bold makes text look longer than it is\" is not the cause: bold type is slightly wider, which affects line length and wrapping rather than making a hierarchy vanish."
+  },
+  "further": [
+    {
+      "label": "MDN · font shorthand and sizes",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font"
+    },
+    {
+      "label": "WCAG 2.2 · Headings and labels",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html"
+    },
+    {
+      "label": "WCAG 2.2 · Resize text to 200%",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html"
+    }
+  ]
+}

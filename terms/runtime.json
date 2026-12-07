@@ -1,0 +1,192 @@
+{
+  "slug": "runtime",
+  "zh": "运行时",
+  "en": "Runtime",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "lang",
+  "aliases": [
+    "运行环境",
+    "执行环境",
+    "Runtime Environment",
+    "JS 运行时"
+  ],
+  "aliasNotes": {
+    "运行环境": "口语里最常用的说法，指代码在哪儿被跑起来",
+    "执行环境": "偏书面，与运行环境同义",
+    "Runtime Environment": "英文全称，文档里常缩写成 runtime",
+    "JS 运行时": "限定在 JavaScript 语境下的叫法，例如浏览器与 Node.js"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "同一段 JavaScript，为什么换个地方跑就报 window is not defined？",
+  "definition": "运行时是执行代码、并提供文件或页面等宿主能力的环境。",
+  "example": "一段读本地缓存的代码，在浏览器里 window.localStorage.getItem('theme') 拿得到值；原样拷进 Node.js 脚本，第一行就抛 ReferenceError: window is not defined。反过来，node 里 await fs.readFile('a.md') 好端端的，搬进浏览器又变成 fs is not defined——代码没变，变的是背后肯借给你哪些能力的那套环境。",
+  "prerequisites": [
+    "javascript",
+    "node-js"
+  ],
+  "prompts": {
+    "vague": "这段代码在我电脑上能跑，放服务器上就说 window 未定义，是不是环境不对？",
+    "precise": "目标：把这段同时要读页面又要读文件的代码，按运行时拆成浏览器侧与服务端侧两部分。边界：只调整代码归属与调用方式；不改业务逻辑；不引入新的框架或打包方案。验收：浏览器侧不再出现 fs、process；服务端侧不再出现 window、document、localStorage；两侧各跑一次都不报未定义。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "同一段代码，三家宿主各给什么",
+    "steps": [
+      {
+        "label": "语言只规定语法",
+        "caption": "变量、函数、JSON，两边一模一样",
+        "target": "语言"
+      },
+      {
+        "label": "宿主决定能力",
+        "caption": "浏览器给 window，Node.js 给 fs",
+        "target": "宿主"
+      },
+      {
+        "label": "拿不到就报未定义",
+        "caption": "不是语法错，是这里没这个对象",
+        "target": "报错"
+      },
+      {
+        "label": "按运行时拆代码",
+        "caption": "碰页面的留浏览器，碰磁盘的去服务端",
+        "target": "拆分"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一段代码的三栏",
+      "columns": [
+        {
+          "title": "你的代码",
+          "note": "语言层面完全合法",
+          "items": [
+            {
+              "text": "localStorage.getItem('theme')",
+              "step": 1
+            },
+            {
+              "text": "fs.readFile('a.md')",
+              "step": 2
+            },
+            {
+              "text": "window / document",
+              "step": 3
+            },
+            {
+              "text": "拆成两侧各一份",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "浏览器运行时",
+          "note": "为页面而生",
+          "items": [
+            {
+              "text": "window、document 可用",
+              "step": 1
+            },
+            {
+              "text": "没有 fs，报 fs is not defined",
+              "step": 2
+            },
+            {
+              "text": "关掉标签页进程就结束",
+              "step": 3
+            },
+            {
+              "text": "只保留读页面状态的部分",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Node.js 运行时",
+          "note": "为机器而生",
+          "items": [
+            {
+              "text": "没有 localStorage",
+              "step": 1
+            },
+            {
+              "text": "fs、path、process 可用",
+              "step": 2
+            },
+            {
+              "text": "一直跑到没有待处理任务",
+              "step": 3
+            },
+            {
+              "text": "只保留读磁盘与接口的部分",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "语言与宿主分开看",
+      "body": "JavaScript 规定变量、函数、数组怎么写，运行时负责把这段代码跑起来，并决定它能调用哪些对象。语法错是语言层面的事（少一个括号），未定义错多半是宿主层面的（这里没有 window）。分清这两层，报错信息就不再是同一堆红字：前者改代码，后者换位置或换写法。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "语法错 → 语言",
+          "is not defined → 宿主"
+        ]
+      }
+    },
+    {
+      "title": "报未定义，先想跑错地方了",
+      "body": "window is not defined、document is not defined、fs is not defined 这三句，指向的都不是逻辑 bug，而是「这段代码跑在了不给这个对象的运行时里」。常见的触发场景：把浏览器组件写进服务端渲染，把读文件的工具函数打包进前端产物，或者同一个文件被两个入口各自引用了一次。改法不是加判断把它糊过去，而是把这段代码挪到对的一侧。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "同样报错、属于逻辑 bug",
+            "width": "20%",
+            "value": "少数"
+          },
+          {
+            "label": "同样报错、其实跑错了运行时",
+            "width": "90%",
+            "value": "多数"
+          }
+        ]
+      }
+    },
+    {
+      "title": "运行时不是编辑器，也不是语言版本",
+      "body": "编辑器负责写代码，编译器负责把一种写法转成另一种，运行时负责执行——三件事常常被一句「环境问题」糊在一起。它也不等于语言版本：同一个 Node.js 运行时能跑 ES2020 也能跑更新的语法，同一个浏览器运行时里，能不能用某个 API 取决于它自己的版本。排查时先问清是哪一层：写的时候、转的时候，还是跑的时候。",
+      "demo": {
+        "kind": "code",
+        "text": "编辑器写 → 编译器转 → 运行时跑：报错要归到其中一层"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "服务端渲染时报 window is not defined，最该先做的事是什么？",
+    "options": [
+      "给 window 补一个全局变量，先让它别报错",
+      "确认这段代码是不是被服务端运行时执行了",
+      "把运行时报错的日志级别调低，眼不见为净"
+    ],
+    "answer": 1,
+    "explain": "「给 window 补一个全局变量，先让它别报错」错在它只压住了报错：补出来的空壳没有真实 DOM，后面 document.querySelector 照样炸，还把问题挪到了更难查的地方。「把运行时报错的日志级别调低，眼不见为净」错在它一行代码都没改对，页面在客户端仍然渲染不出来。真正的第一步是「确认这段代码是不是被服务端运行时执行了」——报错本身就在说：这里没有 window。"
+  },
+  "further": [
+    {
+      "label": "MDN · JavaScript 执行模型",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model"
+    },
+    {
+      "label": "Node.js 文档 · 与浏览器的差异",
+      "url": "https://nodejs.org/en/learn/getting-started/differences-between-nodejs-and-the-browser"
+    }
+  ],
+  "summary": "运行时是执行代码并发放能力的那套环境：语言决定怎么写，运行时决定能碰到什么。报未定义，先查是不是跑错了地方。"
+}

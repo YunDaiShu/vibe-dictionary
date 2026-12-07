@@ -1,0 +1,84 @@
+{
+  "slug": "https",
+  "question": "The browser says my site is not secure. How do I get that little lock in the address bar?",
+  "definition": "HTTPS is HTTP wrapped in TLS, so the traffic cannot be read or altered on the way.",
+  "example": "curl -sSI http://example.com answers with a 301 first, Location pointing at https://example.com, and only the second call after that redirect returns 200. To see where the lock comes from, run openssl s_client -connect example.com:443 -servername example.com and read the chain it prints: the leaf certificate carries your domain in subject and the intermediate that signed it in issuer. Leave the intermediate off the server and the shell still connects while the browser already errors.",
+  "summary": "The lock is three things holding at once: the name matches, the chain reaches a trusted root, and nothing has expired. It protects reading and altering in transit, and it does not vouch for whether the site is any good.",
+  "prompts": {
+    "vague": "There is no lock in the address bar and users say the site is not secure. Do I just buy a certificate and attach it?",
+    "precise": "Goal: make the site fully usable over https and explain what the lock is assembled from. Boundaries: certificate configuration and redirects only, no business logic changes, no self-signed certificate in production, verify on a single domain first. Acceptance: the whole redirect chain ends on https and never leaves it; the full certificate chain and expiry date print cleanly; the console shows no mixed content warnings."
+  },
+  "flow": {
+    "title": "Four stages from http to the lock",
+    "steps": [
+      {
+        "label": "The first request is plain",
+        "caption": "Someone types example.com and the browser starts with http."
+      },
+      {
+        "label": "The server answers with a redirect",
+        "caption": "301 or 308, Location pointing at the https version."
+      },
+      {
+        "label": "Handshake and chain check",
+        "caption": "Name matches, chain reaches a root, nothing expired: all three, or no lock."
+      },
+      {
+        "label": "https from then on",
+        "caption": "HSTS makes the browser stop asking and go straight to https."
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "The first hop after typing example.com",
+      "method": "GET",
+      "path": "http://example.com/checkout",
+      "requestHeaders": [
+        "Host: example.com",
+        "User-Agent: …",
+        "Upgrade-Insecure-Requests: 1"
+      ],
+      "status": "301 Moved Permanently",
+      "response": "Location: https://example.com/checkout\nStrict-Transport-Security: max-age=31536000",
+      "note": "That hop is still plain text and can be rewritten in transit, which is why HSTS has to nail down every hop after it"
+    }
+  },
+  "points": [
+    {
+      "title": "The lock guards the road, not the site",
+      "body": "Two small and specific things are guaranteed: you are connected to that domain, and nothing was read or changed in transit. Nothing is promised about whether the shop sells real goods, whether the company exists, or whether the site will sell your password. Phishing pages carry locks; an old intranet page losing its lock may still be the bank. Whether a site can be trusted is a question about domain spelling, registration and reputation, not about the padlock, which answers one question only: did somebody relay this traffic for me. Without it, though, the person on the same cafe wifi really can read what you submit."
+    },
+    {
+      "title": "The error code is the entry point",
+      "body": "The browser never just says insecure. Each code points somewhere: NET::ERR_CERT_DATE_INVALID means expired, NET::ERR_CERT_COMMON_NAME_INVALID means the name on the certificate is not the name you asked for, NET::ERR_CERT_AUTHORITY_INVALID means the chain does not reach a trusted root, NET::ERR_CERT_REVOKED means it was revoked. Those map onto three conditions plus one special case, validity, name match, chain integrity, and jumping straight to the right one beats re-reading the whole config. The command line equivalent is openssl s_client -connect host:443 -servername host, where the subject, issuer and Not After lines tell you most of it."
+    },
+    {
+      "title": "Every resource on the page has to follow",
+      "body": "Switching the document to https is half the job, since images, fonts, scripts and API addresses are still on the page. Any one of them hard-coded as http:// becomes mixed content: the browser blocks the image or silently upgrades the address, each with its own console message, while what the reader sees is a broken image or missing styles. Cookies belong in the same sweep, because a cookie without Secure is dropped on a cross-site hop and the login seems to come and go. Clear the console, reload once and the remaining Mixed Content lines are exactly the things still to move."
+    }
+  ],
+  "quiz": {
+    "question": "The site already serves https, yet users report the home page sometimes shows a warning. What is the likeliest cause?",
+    "options": [
+      "The certificate expired, so every page would warn the same way",
+      "Name resolution is broken",
+      "The page still pulls images or scripts over http, which is mixed content"
+    ],
+    "answer": 2,
+    "explain": "Sometimes is the clue: mixed content warns only on the pages that loaded those http resources and leaves the rest clean, so the report sounds intermittent. \"The certificate expired, so every page would warn the same way\" cannot be selective, because expiry takes the whole site down at once and the browser replaces the page with an interstitial instead of recolouring one tab. \"Name resolution is broken\" shows up as a page that will not load or lands somewhere else, not as a lock that is still there but complaining."
+  },
+  "further": [
+    {
+      "label": "MDN · HTTPS glossary entry",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/HTTPS"
+    },
+    {
+      "label": "MDN · Redirections and 301",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections"
+    },
+    {
+      "label": "OWASP · Transport Layer Security cheat sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+    }
+  ]
+}

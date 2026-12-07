@@ -1,0 +1,104 @@
+{
+  "slug": "database",
+  "question": "Whatever people submit disappears on refresh. Where do I actually keep it?",
+  "definition": "A database is where the server keeps application data so it can be found again.",
+  "example": "Publishing a post writes the title and body into a table and the API answers with a record carrying an id. From then on another phone, another browser or a cleared cache still reads the same thing after signing in. A draft written into localStorage, by contrast, is gone the day the device changes, not because data was lost but because it only ever existed on that machine. The crude proof: publish, clear the browser data, sign in again, and only what survives was stored.",
+  "summary": "A database answers who owns the data and who can read it: on the server it outlives the device, in the browser a cleared cache erases it. Fix the shape first, keep the connection string in the environment, and drill a restore, then it is stored.",
+  "prompts": {
+    "vague": "The content users submit vanishes on refresh. Do I need a database? I have no idea where to begin.",
+    "precise": "Goal: move data that only lives in the browser onto the server and make many records reliably queryable. Boundaries: add the storage layer only, no page restructuring, no direct edits to the production schema, stay inside new tables and endpoints. Acceptance: the table shape and field types; which endpoint serves create, read, update and delete; a demonstration that clearing browser data and signing in again still returns the records."
+  },
+  "points": [
+    {
+      "title": "On your own device is not stored",
+      "body": "localStorage, sessionStorage and cookies all hold things, from a few megabytes down to 4KB, and they all travel with one device in one browser. Clear the cache, change machines, install a second browser, and the data is not there. When someone says their writing disappeared, the first question is whether it survives a different device. If it does, a database is behind it; if not, it was a local draft. The difference is not a vocabulary question, it is about who owns the data and who is able to see it."
+    },
+    {
+      "title": "Decide the shape before writing",
+      "body": "A table shape is a contract: what type each column is, whether it may be empty, what the default is. Adding a column later belongs in a migration script rather than a hand-typed ALTER in production, for a very practical reason: development, test and production are three databases, and the moment you type it only one of them changes, so two weeks later nobody can explain why the test environment reports a missing column. Unstructured data can sit in a json column and that is fine, but a boundary still exists: three formats and three naming styles inside one column mean the shape was never decided, and queries and reports start failing from there."
+    },
+    {
+      "title": "The connection string and the backup are two lives",
+      "body": "A connection string holds a username and a password, so it belongs in an environment variable, never in the repository. Committed once, it is in the history forever, and changing the password afterwards is too late. The second life is the backup, and a backup only proves itself on the day a restore is drilled: projects with export files and no successful restore are everywhere. Two commands tell you where you stand, a grep that must not find the connection string in the repository, and a restore of the latest backup into an empty database followed by two queries. Neither adds a feature, and on the bad day they decide whether you open at all."
+    }
+  ],
+  "flow": {
+    "title": "Four steps from input box to readable a year later",
+    "steps": [
+      {
+        "label": "The page submits",
+        "caption": "Title and body leave the form as one request."
+      },
+      {
+        "label": "The API validates and writes",
+        "caption": "Types, lengths and required fields, then one row lands."
+      },
+      {
+        "label": "Reads query by condition",
+        "caption": "By author, by date, by keyword, through an index rather than a full scan."
+      },
+      {
+        "label": "Another device reads the same",
+        "caption": "The data sits on the server, so everyone signed in sees one copy."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "The layers one post passes through",
+      "panes": [
+        {
+          "title": "Browser",
+          "status": "cache only",
+          "lines": [
+            "Title and body",
+            "Gone on clear"
+          ]
+        },
+        {
+          "title": "API",
+          "status": "validate",
+          "lines": [
+            "Field types",
+            "Required and length"
+          ]
+        },
+        {
+          "title": "Database",
+          "status": "on disk",
+          "lines": [
+            "One row in posts",
+            "Reachable by id"
+          ]
+        },
+        {
+          "title": "Backup",
+          "status": "a second copy",
+          "lines": [
+            "Exported on schedule",
+            "Counts only once restored"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Users say a post they published is gone when they sign in on another computer. Which end do you check first?",
+    "options": [
+      "Whether the data only ever reached that one browser",
+      "Whether the database has enough indexes",
+      "Whether the server is short on CPU"
+    ],
+    "answer": 0,
+    "explain": "Disappearing on another device points at where the data lives rather than how fast the database runs, because a record that cannot be read on a second machine usually never left the first one. \"Whether the database has enough indexes\" governs how long a query takes, and a slow query still returns the row instead of losing it. \"Whether the server is short on CPU\" shows up as slowness and 5xx responses, which means error or wait, never a record quietly visible on one device only."
+  },
+  "further": [
+    {
+      "label": "PostgreSQL · Tutorial",
+      "url": "https://www.postgresql.org/docs/current/tutorial.html"
+    },
+    {
+      "label": "SQLite · SQL syntax reference",
+      "url": "https://sqlite.org/lang.html"
+    }
+  ]
+}

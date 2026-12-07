@@ -1,0 +1,107 @@
+{
+  "slug": "input-number",
+  "question": "The quantity field takes letters and negative numbers today. Do two plus and minus buttons finish the job?",
+  "definition": "A number input accepts digits only and steps up or down by a fixed amount.",
+  "example": "A cart quantity with step 1, minimum 1 and maximum 99, where a stock of 2 lowers the maximum to 2 and a line underneath reads \"only 2 left\". Typing 0 or 1.5 snaps back to 1 on blur with the message \"quantity must be a whole number from 1 to 2\". Holding the plus button for half a second starts repeating, and it stops at the maximum instead of quietly selling eight extra items. On mobile, inputmode=\"numeric\" brings up the digit keyboard, and no thousands separator appears while typing, because backspace then sticks on the comma.",
+  "summary": "A number input earns its place by writing \"which kind of number\" into the control itself: allowed characters, step, bounds and precision. The buttons are for coarse changes, the keyboard is for exact ones, and rules such as stock still have to be asked of the server at submit time.",
+  "prompts": {
+    "vague": "The quantity field takes letters and negative numbers. Are two plus and minus buttons close enough?",
+    "precise": "Goal: turn the cart quantity into a number input that takes whole numbers only, steps by a fixed amount, and knows its bounds. Boundaries: this field and its messages only; no changes to stock or price calculations; no third-party stepper component. Acceptance: letters, symbols and decimals cannot be entered, and pasted invalid content is cleared with a message; at a bound the button is disabled rather than silently inert; holding plus repeats and stops at the maximum immediately; stock is checked again with the server before submit."
+  },
+  "points": [
+    {
+      "title": "Say which kind of number first",
+      "body": "A whole number of items, a money amount with two decimals and a temperature that may go negative follow completely different rules: item counts cannot be fractional, money needs a precision, temperature needs the minus sign. Put that into the control with min, max, step and precision instead of letting the server answer with an error report after submit. Money has one more rule: keep it internally as an integer in the smallest currency unit, because floats produce the classic 0.1 plus 0.2 drift, which ends up as a stray cent on an invoice and a manual reconciliation."
+    },
+    {
+      "title": "The buttons are coarse, the keyboard is exact",
+      "body": "Plus and minus mean one more, while the field means thirty-seven exactly, and both need care. Repeating on press must be throttled, starting after about half a second, or a slow finger buys eight extra items; at a bound the button should be disabled rather than inert; arrow keys step by one and the semantics belong to spinbutton; and take the wheel away, because scrolling past the quantity field on the way down the page is what really changes a cart."
+    },
+    {
+      "title": "Same word as the progress indicator, different object",
+      "body": "Stepper means two things in design systems and English docs: a numeric control, and a progress indicator for a multi-step flow. This site calls the second one stepper and gives the numeric control the name number input, keeping numeric stepper as an alias. The collision produces real mistakes, since \"add a stepper to checkout\" gets built as a quantity picker in one team and as a three-step indicator in another. Spell the name out in a ticket, or name the component InputNumber or Steps, and never leave a bare Stepper."
+    }
+  ],
+  "flow": {
+    "title": "Four gates a numeric control passes",
+    "steps": [
+      {
+        "label": "Restrict the characters",
+        "caption": "A digit keyboard and digits-only input."
+      },
+      {
+        "label": "Set the step and the bounds",
+        "caption": "One at a time, and stop at the ceiling."
+      },
+      {
+        "label": "Handle holding and the keyboard",
+        "caption": "Throttle the repeat, let arrow keys step too."
+      },
+      {
+        "label": "Check again before submit",
+        "caption": "Only the server knows the real stock."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "The quantity control in a cart",
+      "url": "shop.example.com/cart",
+      "title2": "Item 2: cotton tee",
+      "field": {
+        "label": "Quantity (1 to 99, stock 2)",
+        "value": "2"
+      },
+      "head": [
+        "Item",
+        "Price",
+        "Subtotal"
+      ],
+      "rows": [
+        [
+          "Cotton tee x 2",
+          "129",
+          "258"
+        ],
+        [
+          "Shipping",
+          "-",
+          "0"
+        ]
+      ],
+      "actions": [
+        {
+          "label": "Checkout",
+          "primary": true
+        },
+        {
+          "label": "Keep browsing"
+        }
+      ],
+      "states": [
+        {
+          "hint": "Hold plus for half a second to repeat, and it stops at 2"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The quantity control hardcodes its maximum in the component. What is the real cost?",
+    "options": [
+      "The plus and minus buttons turn into grey disabled styles",
+      "The mobile digit keyboard stops appearing",
+      "Ordered quantity drifts from real stock, and the server has to catch every oversell"
+    ],
+    "answer": 2,
+    "explain": "Stock changes, and a hardcoded ceiling still allows adding after stock drops to 2, so people add, submit, get rejected and see an error neither side enjoys; the ceiling has to follow stock and be verified again at submit. \"The plus and minus buttons turn into grey disabled styles\" fails because whether a button is enabled is computed from the current value, so a fixed ceiling only stops it from stopping when it should, without breaking any styling. \"The mobile digit keyboard stops appearing\" fails because the keyboard follows inputmode and type, which a stored maximum has no influence over."
+  },
+  "further": [
+    {
+      "label": "MDN · input type=number",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/number"
+    },
+    {
+      "label": "Ant Design · InputNumber",
+      "url": "https://ant.design/components/input-number"
+    }
+  ]
+}

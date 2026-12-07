@@ -1,0 +1,114 @@
+{
+  "slug": "logo",
+  "question": "The mark in the site header. Does dropping in one PNG from the designer finish it?",
+  "definition": "A logo is the brand mark people recognize at a glance, reused in one fixed shape.",
+  "example": "The header mark on this site is a graphic plus a Chinese wordmark at 1440 wide, and only the graphic below 768, because a wordmark shrunk to 20 pixels tall smears into a blot. Dark mode needs its own reversed version, since a dark grey wordmark that works on a light fill drops to 2:1 on a dark one. The mark is also the link home, so its alt text is the site name rather than \"logo\", and a screen reader says \"Vibe Dictionary\" instead of spelling out the word. The same mark appears in the favicon, the share card and the README, with no one nudging its proportions, and the master lives as SVG while PNG exists only for share cards and email at twice the size.",
+  "summary": "A logo is one master artwork, a few variants and a separate export per placement. Its job is recognition, not navigation, not the browser tab, and not standing in for an app icon.",
+  "prompts": {
+    "vague": "The graphic in the header just needs one image file from the designer, right?",
+    "precise": "Goal: give the site header a reusable set of logo assets covering wide, narrow and dark placements. Boundaries: the mark itself and its arrangement in the header only; no navigation restructuring; no rebrand. Acceptance: a horizontal variant, a graphic-only variant and a reversed variant, each with a minimum size and clear space rule; narrow screens drop the wordmark rather than shrinking it; the mark as a link has a readable name that announces the site rather than the word logo; contrast on dark backgrounds is recomputed."
+  },
+  "points": [
+    {
+      "title": "The mark identifies; the header is structure",
+      "body": "A logo is a brand asset and has exactly one test: change the screen, the size or the background, and people still know who it is. The header is the structural band holding the mark, the navigation and the actions, and the two get given each other's jobs: wiring the mark to a hamburger drawer or to search breaks the expectation that tapping it goes home, and one such surprise is enough. The easiest thing to forget: a mark used as a link needs a readable name, and announcing \"logo\" tells a screen reader user nothing."
+    },
+    {
+      "title": "Variants follow placement, not mood",
+      "body": "Four cover most needs: horizontal with the wordmark, stacked, graphic alone, and reversed. Each needs a minimum size and clear space, with at least a quarter of the graphic's width kept free around it, because a mark pressed against an edge and a line of text reads as a sticker no matter how good the artwork. Below 24 pixels tall, switch to the graphic alone rather than shrinking the wordmark. The reversed version has to be drawn, not computed: inverting with a CSS filter looks quick but drags gradients, spot colors and the subtle light and shade out of place, and a brand color change makes it worse."
+    },
+    {
+      "title": "It is not the favicon and it is not the app icon",
+      "body": "A favicon is the 16 pixel square in a tab or a bookmark, and an app icon is the square canvas that an operating system masks into a rounded square or a circle. All three can share one master artwork, but each needs its own export: a horizontal mark squeezed into a square canvas leaves the wordmark unreadable, and a square icon dropped back into the header looks empty and blocky. The classic symptom of mixing them up is one 1024 square handed over as the asset, then scaled into the header, the tab and the home screen, wrong in all three."
+    }
+  ],
+  "flow": {
+    "title": "Four stages a logo passes through",
+    "steps": [
+      {
+        "label": "Fix the master",
+        "caption": "One vector source, no one nudging proportions."
+      },
+      {
+        "label": "Lay out variants by placement",
+        "caption": "Horizontal, graphic alone, reversed, each with a purpose."
+      },
+      {
+        "label": "Set minimum size and clear space",
+        "caption": "Smaller smears; leave air around the mark."
+      },
+      {
+        "label": "Export per surface",
+        "caption": "Header, favicon and share card each get their own file."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "One mark in three placements",
+      "columns": [
+        {
+          "title": "Header: wide",
+          "note": "graphic plus wordmark",
+          "items": [
+            {
+              "text": "28px tall, 12px clear on the left",
+              "step": 1
+            },
+            {
+              "text": "Links home; alt carries the site name",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Header: narrow",
+          "note": "graphic only",
+          "items": [
+            {
+              "text": "Graphic at 28 by 28, wordmark dropped",
+              "step": 2
+            },
+            {
+              "text": "Below 20px tall it smears, so it stops there",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Dark surface",
+          "note": "a reversed version, drawn",
+          "items": [
+            {
+              "text": "Not faked with a CSS filter",
+              "step": 3
+            },
+            {
+              "text": "Contrast recomputed past 4.5:1",
+              "step": 3
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The horizontal logo is scaled down to 16 by 16 for the favicon. What most likely happens?",
+    "options": [
+      "The browser refuses to load the site in that tab",
+      "The wordmark smears into a blot and no tab is recognizable",
+      "Search engines stop indexing the home page"
+    ],
+    "answer": 1,
+    "explain": "The wordmark is only tens of pixels tall to begin with, so at 16 pixels each glyph gets under three pixels and turns into a grey band nobody can identify, which is why an icon slot needs the graphic alone. \"The browser refuses to load the site in that tab\" fails because the icon is a display asset and never gates loading, and the worst case is a blank box or the default icon. \"Search engines stop indexing the home page\" fails because indexing follows content, links and robots directives, which icon quality has no bearing on."
+  },
+  "further": [
+    {
+      "label": "Apple HIG · Branding",
+      "url": "https://developer.apple.com/design/human-interface-guidelines/branding"
+    },
+    {
+      "label": "W3C WAI · Functional images and their readable names",
+      "url": "https://www.w3.org/WAI/tutorials/images/functional/"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "slug": "pointer",
+  "question": "I only edited the draft, so why did the original settings change as well?",
+  "definition": "A pointer is a value holding a location, so the program finds data through it.",
+  "example": "theme lives inside settings, and the draft line reads const draft = settings. Change draft.theme and reload: the settings panel goes grey too, because both names read the same object rather than two copies. To touch only the draft, copy it first with const draft = { ...settings }, and edits to that copy leave the original alone.",
+  "summary": "A pointer describes a location rather than contents, so two names can reach the same data. Before editing, check whether you hold a copy or the original itself.",
+  "prompts": {
+    "vague": "I only meant to edit this draft and the original settings changed. Is that a bug?",
+    "precise": "Goal: make editing a draft change only the copy, leaving the original configuration untouched when the user cancels. Boundaries: adjust only how the draft is constructed; do not change the configuration read and write API; do not touch the storage format. Acceptance: after cancelling an edit the configuration is identical to before and survives a reload; saving is the only path that writes back; two drafts edited side by side do not affect each other."
+  },
+  "points": [
+    {
+      "title": "Decide first: shared or copied",
+      "body": "Whether the right-hand side of an assignment is the original itself or a freshly built object decides everything that follows. Shared means one edit shows up everywhere, copied means each name changes alone. Almost every \"I never touched it and it changed by itself\" report is a place that should have copied but shared instead. The first thing to read in the code is not the logic, it is whether that line really builds a new object."
+    },
+    {
+      "title": "A shallow copy misses the nested layer",
+      "body": "The spread operator copies the first level only: draft.theme is independent, but if settings also holds a nested user: { name }, the draft and the original still share that one user object, so writing draft.user.name reaches the original again. The test is how deep the field you edit sits: for top-level fields a shallow copy is enough, for nested ones you need a deep copy, or better, an immutable update that never mutates the shared object at all."
+    },
+    {
+      "title": "A JavaScript reference is not a bare pointer",
+      "body": "Object references help you see that two names reach one object, but the browser gives you no readable memory addresses and no pointer arithmetic; bare pointers only exist in languages like C. Separately, the mouse cursor on screen, the input pointer in Pointer Events and the CSS pointer-events property have nothing to do with a data location, they only share the word."
+    }
+  ],
+  "flow": {
+    "title": "One shared object, or one each",
+    "steps": [
+      {
+        "label": "Check for a copy first",
+        "caption": "Is the right side the original, or something newly built?"
+      },
+      {
+        "label": "Direct assignment shares",
+        "caption": "Two names reach one object, so either edit changes the original."
+      },
+      {
+        "label": "Spreading copies one layer",
+        "caption": "The new object copies the surface, nested objects stay shared."
+      },
+      {
+        "label": "Only a real copy is safe",
+        "caption": "To edit a nested field, copy the whole thing down."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same line, two outcomes",
+      "panes": [
+        {
+          "title": "const draft = { ...settings }",
+          "tone": "good",
+          "lines": [
+            "draft is a new object",
+            "editing draft.theme touches the draft only",
+            "after cancel, settings.theme is still dark",
+            "nested fields need one more layer to be independent"
+          ],
+          "note": "a copy, the original is untouched"
+        },
+        {
+          "title": "const draft = settings",
+          "lines": [
+            "both names reach the same object",
+            "editing draft.theme edits settings.theme",
+            "after cancel the settings panel has already changed",
+            "it looks like the app edited the configuration by itself"
+          ],
+          "note": "shared, so either edit hits the original"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "You open a draft editor, cancel, and the original configuration has changed. What is the likely cause?",
+    "options": [
+      "The draft and the original point at one object, so editing the draft edits the original",
+      "The browser cached the configuration and only a reload restores it",
+      "The cancel handler is not bound, so save ran early"
+    ],
+    "answer": 0,
+    "explain": "\"The browser cached the configuration and only a reload restores it\" fails because a cache only shows you stale values, it never writes new ones back, and a reload should actually restore the original. \"The cancel handler is not bound, so save ran early\" fails because its symptom is a successful save with a write in the log, while here nothing was saved and the value had already changed. The real explanation is \"The draft and the original point at one object, so editing the draft edits the original\": the assignment never built a copy."
+  },
+  "further": [
+    {
+      "label": "javascript.info · object references and copying",
+      "url": "https://javascript.info/object-copy"
+    },
+    {
+      "label": "MDN · working with objects",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Working_with_objects"
+    }
+  ]
+}

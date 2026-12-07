@@ -1,0 +1,99 @@
+{
+  "slug": "node-js",
+  "question": "The terminal says command not found: node, so why will the project not run?",
+  "definition": "Node.js is the runtime that runs JavaScript outside the browser.",
+  "example": "The project README asks for Node.js >= 20, and node -v answers command not found: node. After installing, the same command prints v18.19.0, which is below the requirement, so npm install trips over an engines mismatch in one dependency and the build script may use syntax the old version does not have. One command, two different problems: not installed, and installed but too old.",
+  "summary": "Node.js is what carries JavaScript out of the browser: a missing command means not installed, an answer means check the version, and npm runs on top of it.",
+  "prompts": {
+    "vague": "The project will not start and the terminal says it cannot find node. Did I not install the environment?",
+    "precise": "Goal: get the local Node.js onto the version the project asks for so install and build both succeed. Boundaries: change only the local runtime and version manager; do not edit the dependency manifest; do not rewrite the build scripts. Acceptance: node -v lands inside the required range; npm -v prints a version; deleting node_modules and reinstalling still builds."
+  },
+  "points": [
+    {
+      "title": "Browser and Node.js are two runtimes",
+      "body": "The same JavaScript gets window, document and localStorage in a browser, and the file system, child processes and process arguments in Node.js, and neither offers the other's interfaces. This is not a version difference, it is a different host: paste browser code into node and the first window is not defined is that difference being reported. Same language, different set of borrowed powers."
+    },
+    {
+      "title": "Check node -v before anything else",
+      "body": "Whether it is installed and whether the version is high enough are two questions, and one command answers both. command not found means missing or not on the PATH; a version number that is too low means an old install is shadowing the new one. The engines field, newer syntax in build scripts and native dependencies all fail in odd places when the version is behind, so aligning the version first removes half the investigation."
+    },
+    {
+      "title": "npm runs on top of Node.js",
+      "body": "npm is the package manager that arrives with Node.js, so no node means no npm, and an \"npm will not install\" report usually traces back to a missing or outdated runtime. The reverse is not true: Node.js does not need npm, and a single-file script with no third-party packages runs with node alone. Knowing which one depends on which stops the reflex of reinstalling npm every time something breaks."
+    }
+  ],
+  "flow": {
+    "title": "Three things behind one command",
+    "steps": [
+      {
+        "label": "The terminal looks for node",
+        "caption": "Not found means the runtime is not on the PATH yet."
+      },
+      {
+        "label": "The runtime loads the script",
+        "caption": "node reads the file, builds a process and runs it."
+      },
+      {
+        "label": "The script gets machine powers",
+        "caption": "The file system, child processes and network come from it."
+      },
+      {
+        "label": "The exit code decides",
+        "caption": "0 is success; anything else stops npm and CI."
+      }
+    ],
+    "mock": {
+      "kind": "workspace",
+      "title": "Who is working when the command runs",
+      "panes": [
+        {
+          "title": "Terminal",
+          "status": "$ node -v",
+          "lines": [
+            "v20.11.0, meets the minimum of 20",
+            "npm run build needs a shell to start from",
+            "command not found only ever appears here"
+          ]
+        },
+        {
+          "title": "node process",
+          "status": "running",
+          "lines": [
+            "loads tools/build.mjs",
+            "stays alive while async work finishes",
+            "returns an exit code when it ends"
+          ]
+        },
+        {
+          "title": "Machine powers",
+          "status": "on demand",
+          "lines": [
+            "fs reads and writes files",
+            "child_process starts other programs",
+            "no window, no document"
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "The terminal answers command not found: node. What should you confirm first?",
+    "options": [
+      "Reinstall npm, since a broken package manager hides the command",
+      "Whether Node.js is installed and node is reachable from the shell",
+      "Delete the project dependencies and install them again"
+    ],
+    "answer": 1,
+    "explain": "\"Reinstall npm, since a broken package manager hides the command\" fails because the order is backwards: npm ships with Node.js, so when node is missing the npm command is missing too and there is nothing to reinstall. \"Delete the project dependencies and install them again\" fails because it assumes the runtime is fine, and with the command missing that only makes the project harder to recover. Confirming \"Whether Node.js is installed and node is reachable from the shell\" is the step that has to come before versions and dependencies."
+  },
+  "further": [
+    {
+      "label": "Node.js · about",
+      "url": "https://nodejs.org/en/about"
+    },
+    {
+      "label": "Node.js docs · introduction",
+      "url": "https://nodejs.org/en/learn/getting-started/introduction-to-nodejs"
+    }
+  ]
+}

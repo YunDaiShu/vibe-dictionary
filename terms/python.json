@@ -1,0 +1,150 @@
+{
+  "slug": "python",
+  "zh": "Python",
+  "en": "Python",
+  "tier": "b",
+  "category": "tooling",
+  "sub": "lang",
+  "aliases": [
+    "Py"
+  ],
+  "aliasNotes": {
+    "Py": "社区里的简称（.py 后缀、pypi），正式场合仍写 Python"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "我想写个脚本自动处理表格和文件，大家推荐的那个语言叫什么？",
+  "definition": "Python 是常用于自动化、数据处理与服务端程序的通用语言。",
+  "example": "把 notes/ 下三份 Markdown 的标题抽出来写成 summary.csv：读文件、切行、写 CSV 各几行，存成 make-summary.py 后在终端 python make-summary.py 就跑完。动手前要先交代两件事——它读哪些路径、会不会覆盖已有的 summary.csv；路径变量写错一个字，覆盖掉的就是上周那份成果。",
+  "prerequisites": [
+    "script-organization"
+  ],
+  "prompts": {
+    "vague": "同事说用 Python 写个脚本，把一堆表格合成一张，这活儿难吗？",
+    "precise": "目标：写一个脚本把 notes/ 下所有 Markdown 的标题汇总成 summary.csv。边界：只读 notes/、只写 summary.csv；不联网；不删源文件。验收：先打印将要写入的行数与目标路径；目标已存在时默认拒绝覆盖，加 --force 才写；路径走参数而不是硬编码。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从目录读到 CSV 的四步",
+    "steps": [
+      {
+        "label": "列出要处理的文件",
+        "caption": "先弄清读哪几个，别顺手扫全盘",
+        "target": "读目录"
+      },
+      {
+        "label": "逐个解析内容",
+        "caption": "按行切出标题，没有标题就记一笔跳过",
+        "target": "解析"
+      },
+      {
+        "label": "汇总成表",
+        "caption": "一行一条，列名固定",
+        "target": "汇总"
+      },
+      {
+        "label": "落盘并报告",
+        "caption": "写之前先说要写到哪、写几行",
+        "target": "写文件"
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "make-summary.py 跑一遍",
+      "panelTitle": "终端输出",
+      "stages": [
+        {
+          "label": "读目录",
+          "detail": "notes/*.md → 3 个文件"
+        },
+        {
+          "label": "解析",
+          "detail": "取第一个 # 标题"
+        },
+        {
+          "label": "汇总",
+          "detail": "3 行 + 表头"
+        },
+        {
+          "label": "写盘",
+          "detail": "summary.csv"
+        }
+      ],
+      "log": [
+        "glob notes/*.md → 3 个文件",
+        "week-1.md → 第 1 周记录",
+        "week-2.md → 第 2 周记录",
+        "week-3.md 没有 # 标题，跳过并记一条警告",
+        "将要写入 summary.csv：4 行",
+        "写入完成"
+      ],
+      "result": "summary.csv 4 行，跳过的 1 个文件已在警告里点名"
+    }
+  },
+  "points": [
+    {
+      "title": "网页不会替你跑本机脚本",
+      "body": "Python 跑在你的电脑或服务器上。浏览器里点一下按钮并不会执行本机的 python 命令，网页只能把请求发给一台能跑 Python 的服务。这条边界决定了很多细节：输入输出要在终端或任务调度里交代清楚，日志要写进文件而不是弹窗，失败要能被重跑，而不是等谁正好盯着屏幕。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "本机 / 服务器：真的执行",
+          "浏览器：只能发请求"
+        ]
+      }
+    },
+    {
+      "title": "动手前先问读写哪些路径",
+      "body": "脚本的危险不在于写得多烂，而在于它默默改了什么。跑之前把三件事列出来：读哪些文件或目录、写哪些、写的时候是覆盖还是追加。最省事的保护是默认不覆盖——目标已存在就退出并提示，要覆盖必须显式加参数。一次误覆盖的代价，往往比每次多敲一个参数高得多。",
+      "demo": {
+        "kind": "code",
+        "text": "if out.exists() and not args.force: raise SystemExit('summary.csv 已存在，加 --force 覆盖')"
+      }
+    },
+    {
+      "title": "一个用途不等于定义",
+      "body": "「写脚本处理表格」是 Python 最常见的用途之一，不是它的全部：同一门语言也在跑网站后端、数据管道和模型训练。反过来，处理表格也不是非它不可，JavaScript、R、命令行工具都能干。该不该用它，看的是这件事要不要大量现成的库、要不要一口气读完整个文件，而不是「别人都这么说」。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "一次性脚本与数据处理",
+            "width": "100%",
+            "value": "常见"
+          },
+          {
+            "label": "网站后端",
+            "width": "70%",
+            "value": "常见"
+          },
+          {
+            "label": "浏览器里直接执行",
+            "width": "6%",
+            "value": "不支持"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "在网页上点一个按钮，能直接跑你电脑里的 Python 脚本吗？",
+    "options": [
+      "不能，网页只能请求一台装了 Python 的服务器去跑",
+      "能，浏览器里自带 Python 解释器",
+      "能，把 .py 文件用 script 标签引进来就行"
+    ],
+    "answer": 0,
+    "explain": "「能，浏览器里自带 Python 解释器」错在事实层面：浏览器内置的是 JavaScript 引擎，没有 Python 解释器，它也碰不到本机文件系统。「能，把 .py 文件用 script 标签引进来就行」错在 script 标签只认 JavaScript，引一个 .py 进去只会得到语法错误。真正的路只有一条：把请求发给一台能跑 Python 的服务器，由它执行、把结果传回来。"
+  },
+  "further": [
+    {
+      "label": "Python 官方教程",
+      "url": "https://docs.python.org/3/tutorial/"
+    },
+    {
+      "label": "Python 文档 · pathlib 路径操作",
+      "url": "https://docs.python.org/3/library/pathlib.html"
+    }
+  ],
+  "summary": "Python 是本机与服务器上的通用脚本语言：它不会在浏览器里执行，跑之前先交代清楚读写哪些路径。"
+}

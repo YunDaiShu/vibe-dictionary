@@ -1,0 +1,161 @@
+{
+  "slug": "page-metadata",
+  "zh": "页面元数据",
+  "en": "Page Metadata",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "网页元数据",
+    "head 信息",
+    "meta 信息"
+  ],
+  "aliasNotes": {
+    "网页元数据": "最直译的说法，与英文 Page Metadata 一一对应",
+    "head 信息": "按位置叫它，因为这些东西都写在文档的 head 里",
+    "meta 信息": "按标签叫它，其实 head 里不只有 meta 标签，还有 link、title",
+    "页面 SEO": "不是别名：那是一门更大的事，元数据只是它的一个抓手"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "标签页上的字、搜索结果里的一行、群里分享出来的卡片，是同一处地方配的吗？",
+  "definition": "页面元数据是 head 里给浏览器、搜索与分享平台读取的说明。",
+  "example": "一个商品页的 head 里同时躺着 title、description、og:title 与 og:image、rel=canonical、rel=manifest。同一份文件在四个地方显示出四份不同的内容：浏览器标签页拿 title，搜索结果拿 description，群里的分享卡拿 og:*，手机上的安装入口拿 manifest。只把 title 改一遍，另外三处纹丝不动，而它们本来就该各自改一遍。所以验收也按消费方分：打开标签页看一眼，搜一下站点看一眼，真发一条链接看一眼，装一次再看一眼。",
+  "prerequisites": [
+    "html",
+    "title-tag"
+  ],
+  "prompts": {
+    "vague": "这个页面分享出去不好看，标签页上的字也不对，帮我把这些信息都改一下？",
+    "precise": "目标：把这一页在标签页、搜索结果、分享卡、安装入口四处要显示的信息各补齐。边界：只改文档 head；不动正文结构；不引入新的第三方脚本；不改动全站共用的模板。验收：逐条列出每个消费方读的是哪个字段、当前值是什么；补齐后给出每处的预期显示；分享卡用真实预览确认，而不是只看网页截图。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "一份 head，四个消费者",
+    "steps": [
+      {
+        "label": "浏览器标签页",
+        "caption": "读 title 与站点图标，多个标签页靠它区分。",
+        "target": "标签页"
+      },
+      {
+        "label": "搜索结果",
+        "caption": "标题与摘要各占一行，摘要来自 description。",
+        "target": "搜索"
+      },
+      {
+        "label": "链接分享卡",
+        "caption": "平台读 og:*，没有就去猜正文第一段。",
+        "target": "分享"
+      },
+      {
+        "label": "安装入口",
+        "caption": "应用名、图标、启动地址来自 manifest。",
+        "target": "安装"
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "同一份 head 被四类消费方各取一段",
+      "columns": [
+        {
+          "title": "浏览器标签页",
+          "note": "title 与站点图标",
+          "items": [
+            {
+              "text": "商品名 · 店铺",
+              "step": 1
+            }
+          ]
+        },
+        {
+          "title": "搜索结果",
+          "note": "title 与 description",
+          "items": [
+            {
+              "text": "标题一行，摘要约 120 字",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "分享卡",
+          "note": "og:title 与 og:image",
+          "items": [
+            {
+              "text": "标题 + 封面图 + 域名",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "安装入口",
+          "note": "manifest 与 icons",
+          "items": [
+            {
+              "text": "应用名 + 192px 图标",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "head 不是一句话，是一张分发表",
+      "body": "同一份 head 里并排放着好几组字段，每组各有各的读者：title 给标签页，description 给搜索摘要，og:* 给外部分享，manifest 给安装入口，rel=canonical 给搜索系统指认代表地址。它们之间没有联动，改一组不会带动另外几组。所以「把页面信息改一下」这句话必须拆成四个问题，否则改完一处就以为全好了，上线后才发现分享卡还是旧图。先把消费方列出来，再决定每个字段写什么。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "title：标签页",
+          "description：搜索摘要",
+          "og:*：分享卡",
+          "manifest：安装入口"
+        ]
+      }
+    },
+    {
+      "title": "同一件事要按读者的格式写几遍",
+      "body": "商品名在四个地方都要出现，但四处写的不是同一行字：标签页要短，分享卡可以带一句卖点，搜索结果要能被点击，安装入口要像应用名。指望平台自动截取正文来生成，结果通常是截在半个句子上，或者干脆截走页脚的版权声明。写的时候给每处一个明确的值，长句留在正文里。这一份重复是元数据天然的成本，省不掉。",
+      "demo": {
+        "kind": "quote",
+        "text": "同一个商品名，在四处是四行不同的字"
+      }
+    },
+    {
+      "title": "验收按消费方一个一个看",
+      "body": "元数据没有「完成」这个状态，只有某个消费方现在显示得对不对。标签页直接看浏览器标题栏；搜索结果要用平台提供的工具或搜一下自己站点看实际摘要；分享卡必须真的发一条链接出去看预览，网页截图不算；安装入口要真的装一次再点开。四个地方各验一次，缺哪一种就说明哪组字段还没写。这套动作做一遍大约五分钟，能省掉后面反复猜的时间。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "标签页：看标题栏",
+          "搜索：搜自己站点",
+          "分享：真发一条链接",
+          "安装：真装一次"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "改完 title 之后，群里分享卡的标题没变，最可能的原因是什么？",
+    "options": [
+      "分享卡读的是 og:title，title 管不到它",
+      "分享平台出了故障，等两天会自己好",
+      "浏览器的缓存没清掉，清一下就行"
+    ],
+    "answer": 0,
+    "explain": "head 里的字段各服务一个消费方，title 只喂标签页与搜索标题，分享卡那一格读的是 og:title，没写它平台就会去猜正文。「分享平台出了故障，等两天会自己好」错在它假设平台会自己变好，而这处差异是稳定复现的，换谁的链接都一样；「浏览器的缓存没清掉，清一下就行」错在缓存只影响你自己那台机器看到的东西，群里别人收到的是服务端返回的页面，清本地缓存改不了一个字段都没写这件事。"
+  },
+  "further": [
+    {
+      "label": "MDN · meta 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/meta"
+    },
+    {
+      "label": "MDN · title 元素",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/title"
+    }
+  ],
+  "summary": "元数据不是一个开关，而是一张分发表：每类消费方读自己那几行。验收也只能一处一处来，标签页、搜索摘要、分享卡、安装入口各看一遍，别用一个字段的正常代表全部完成。"
+}

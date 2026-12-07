@@ -1,0 +1,133 @@
+{
+  "slug": "port",
+  "question": "One project is on 8100 and the API is on 4000. How do I tell which one the browser reached?",
+  "definition": "A port is a numbered entry that separates services on the same host.",
+  "example": "Start the static site with npm run serve and leave the API running too, then look at the address bar: http://127.0.0.1:8100/ and http://127.0.0.1:4000/ name the same host. The only difference is the four digits after the colon. 127.0.0.1 means this device, so both addresses live on your laptop and the hosting provider sees none of it. That is also where the usual confusion comes from: people read changing the port as changing the server, when it only changes which door of the same machine you knock on.",
+  "summary": "A port is the door number on one machine: the host decides which device, the port decides which service, and you need both wrong to reach somebody else.",
+  "prompts": {
+    "vague": "I have two projects running locally and the browser keeps showing me the other one. Is this a port mix-up?",
+    "precise": "Goal: confirm which local service the browser is talking to, and move the port out of a hard-coded number into configuration. Boundaries: startup arguments and the one place that reads the port; no business logic; no firewall changes; no new service. Acceptance: the start command and listening port for each service; curl -I against both addresses showing different response headers; the exact error a process reports when the port is already taken."
+  },
+  "points": [
+    {
+      "title": "Two ports are not two machines",
+      "body": "localhost, 127.0.0.1 and ::1 all mean the current device and differ only in address family. So three projects running side by side are still three doors on your own laptop, and none of them left it. The reverse holds too: the same port number can be in use on two different machines at once, because uniqueness is only promised within one host. When you want to know where an address actually goes, read the host first and the port second, and do not invert that order.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "127.0.0.1 means this device",
+          "the same port may repeat across machines"
+        ]
+      }
+    },
+    {
+      "title": "The number you picked probably already belongs to someone",
+      "body": "The IANA registry splits 0-1023 into system ports, 1024-49151 into user ports and 49152-65535 into dynamic or private ports. Reading it is a cure for developer intuition: 3000 carries both hbci, a banking protocol, and remoteware-cl, and that second entry ships with the note that it records an unassigned but widespread use; 4000 is terabase; 8080 is http-alt. Meanwhile 5173, the Vite default, has no entry at all. Nobody guarding a number does not give it any meaning.",
+      "demo": {
+        "kind": "code",
+        "text": "3000 -> hbci / remoteware-cl　4000 -> terabase　8080 -> http-alt　5173 -> no entry"
+      }
+    },
+    {
+      "title": "One port, one process",
+      "body": "A taken port does not make the server pick another one and carry on. Binding fails, the process exits, and the error is usually EADDRINUSE. The strictness is useful: that message means something is already listening, so the next step is finding out what, not re-reading your code. If you do want a fallback, write the retry yourself. And before killing whatever holds the port, check that it is not your own instance from an earlier run, because in local development that is the answer most of the time.",
+      "demo": {
+        "kind": "code",
+        "text": "Error: listen EADDRINUSE: address already in use :::8100"
+      }
+    }
+  ],
+  "flow": {
+    "title": "One address, two parts, two destinations",
+    "steps": [
+      {
+        "label": "Split host from port",
+        "caption": "127.0.0.1 picks the machine, 8100 picks the door."
+      },
+      {
+        "label": "Connect to that port on that host",
+        "caption": "Two ports on one machine never collide, so both can listen at once."
+      },
+      {
+        "label": "Some process sits behind the port",
+        "caption": "Whoever binds first keeps it; the next process fails instead of moving aside."
+      },
+      {
+        "label": "Changing it touches every hard-coded copy",
+        "caption": "The start flag, the front-end request URL, the CORS allowlist, the callback URL."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Two services listening on one machine",
+      "columns": [
+        {
+          "title": "Browser",
+          "note": "Reads host and port, and does not care what is behind it",
+          "items": [
+            {
+              "text": "Opens 127.0.0.1:8100",
+              "step": 1
+            },
+            {
+              "text": "Reads the door number 8100",
+              "step": 2
+            },
+            {
+              "text": "Then the page calls 4000",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": ":8100 static site",
+          "note": "The process started by npm run serve",
+          "items": [
+            {
+              "text": "Binds 8100 successfully",
+              "step": 2
+            },
+            {
+              "text": "Returns index.html",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": ":4000 API",
+          "note": "A different process with its own door",
+          "items": [
+            {
+              "text": "Binds 4000 at the same time",
+              "step": 2
+            },
+            {
+              "text": "Its allowlist must name 8100",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Opening http://127.0.0.1:8100/ shows a different project. What is the likely cause?",
+    "options": [
+      "Another process is listening on that port",
+      "127.0.0.1 resolved to somebody else's machine",
+      "The port number is baked into the HTML"
+    ],
+    "answer": 0,
+    "explain": "\"127.0.0.1 resolved to somebody else's machine\" fails because that address never goes through DNS at all; it is the loopback address and always means the current device, on any network in any city. \"The port number is baked into the HTML\" fails because the port is not in the page: those four digits decide which process receives the request, and the page is only the bytes that process sends back. Who stands behind the door is the single reason you see one screen rather than the other."
+  },
+  "further": [
+    {
+      "label": "MDN · Port",
+      "url": "https://developer.mozilla.org/en-US/docs/Glossary/Port"
+    },
+    {
+      "label": "IANA · Service name and port number registry",
+      "url": "https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml"
+    }
+  ]
+}

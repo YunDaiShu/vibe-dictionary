@@ -1,0 +1,129 @@
+{
+  "slug": "overflow",
+  "question": "The bottom of this card is cut off and the button is gone. Is that vertical overflow?",
+  "definition": "Overflow is the rule for showing, clipping and scrolling content that does not fit.",
+  "example": "The expensive kind of overflow is the kind you only half see. Set overflow-x: hidden on a card to trim a wide table, and a vertical scrollbar can appear out of nowhere, because a visible axis next to a non-visible one computes to auto. To kill scrolling on both axes you need overflow: clip, which also forbids scripted scrolling. The visually-hidden recipe used across this site is the same family: width 1px, height 1px, overflow hidden and clip-path inset(50%), all four together, since dropping one leaves a sliver you can see on the page.",
+  "summary": "Overflow answers what happens once content stops fitting. Find the layer that actually overflows, then decide whether to clip, scroll, or go back and rework the layout instead of hiding it.",
+  "prompts": {
+    "vague": "A paragraph and a button vanished from the bottom of this card. I added overflow: hidden and it got worse. Where do I even look?",
+    "precise": "Goal: find the container that really overflows and choose a fix that does not hide the copy or the action. Boundaries: that container and its own size and overflow rules only; no hiding content that needs a layout change; no global box model changes. Acceptance: a walk up the ancestor chain listing overflow and height at each level; before and after screenshots; confirmation that the button and the last paragraph stay readable and clickable at the narrowest supported width."
+  },
+  "points": [
+    {
+      "title": "The default, visible, is not the same as fine",
+      "body": "visible means content is not clipped and may paint outside the element's own box. That makes it a statement about painting, not a verdict that nothing is wrong: a card with no height and a long paragraph will paint straight over the module below, which reads as a stacking bug and is really overflow spilling into someone else's territory. The same rule explains the other common dead end. Adding overflow: hidden and seeing no change usually means the block container never had a set height or max-height, so there was nothing for the rule to act on in the first place.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "visible paints outside the box",
+          "no set height, no overflow to speak of"
+        ]
+      }
+    },
+    {
+      "title": "The two axes pull on each other",
+      "body": "This is the one that gets filed as a browser bug: you write only overflow-x: hidden and a vertical scrollbar appears. By the computed value rules, when one axis is neither visible nor clip, the other axis turns visible into auto and clip into hidden. So the value that takes effect is not the one you typed, it is the pair after computation. When debugging, do not stare at the declaration; read overflow-x and overflow-y in the dev tools, because those two are what the layout actually uses.",
+      "demo": {
+        "kind": "code",
+        "text": "overflow-x: hidden; overflow-y: visible; -> computed overflow-y becomes auto"
+      }
+    },
+    {
+      "title": "hidden and clip are not synonyms",
+      "body": "Both clip to the padding box, and the difference sits behind that. hidden still makes the element a scroll container: the user cannot scroll it, but setting scrollTop from a script still moves it, and a surprising amount of component code depends on that. clip forbids all scrolling, the box stops being a scroll container, and it establishes no new formatting context, which quietly changes the containing block for absolutely positioned children. Want it truly cut off, use clip. Want it scrollable by script, keep hidden. Treating clip as a shorter spelling of hidden is how positioning breaks.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "hidden is still a scroll container",
+          "clip does not scroll and builds no formatting context"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "Find the right container, then pick the rule",
+    "steps": [
+      {
+        "label": "Find the layer that really overflows",
+        "caption": "It is usually a parent with a fixed height, not the content itself."
+      },
+      {
+        "label": "Decide which axis it is",
+        "caption": "The two axes compute separately, and touching one moves the other."
+      },
+      {
+        "label": "Choose clip, scroll, or nothing",
+        "caption": "hidden cuts content, clip forbids even scripted scrolling, auto adds a bar only when needed."
+      },
+      {
+        "label": "Check what got cut still matters",
+        "caption": "A clipped button is a feature that no longer exists."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One 44px card and three possible fates",
+      "body": "box",
+      "columns": [
+        {
+          "label": "hidden",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "clipped",
+          "note": "The excess is invisible, yet the box is still a scroll container and scripts can still move it"
+        },
+        {
+          "label": "clip",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "clipped, no scrolling",
+          "note": "Even scripted scrolling is refused, and no formatting context is created"
+        },
+        {
+          "label": "auto",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "scrollbar when needed",
+          "note": "Indistinguishable from visible while it fits, a scrollbar when it does not"
+        }
+      ],
+      "tips": [
+        "Overflow needs something to act on: a set height or white-space: nowrap on the block container",
+        "With one axis visible and the other not, visible computes to auto",
+        "Every value except visible and clip establishes a new block formatting context"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "You set only overflow-x: hidden and a vertical scrollbar shows up. Why?",
+    "options": [
+      "The browser silently applied hidden to both axes",
+      "The parent's overflow value was inherited",
+      "The other axis was not visible, so visible computed to auto"
+    ],
+    "answer": 2,
+    "explain": "\"The browser silently applied hidden to both axes\" fails in the wrong direction: a single value does apply to both axes, but you did not pass a single value, so the other axis stays at its default visible rather than becoming hidden. \"The parent's overflow value was inherited\" fails because the property does not inherit at all; each element computes its own, and a parent's scrollbar never grows onto a child. The mechanism is in the computed value: with one axis neither visible nor clip, the other axis computes visible as auto, and the bar appears."
+  },
+  "further": [
+    {
+      "label": "MDN · overflow",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/overflow"
+    },
+    {
+      "label": "W3C · CSS Overflow Module Level 3",
+      "url": "https://www.w3.org/TR/css-overflow-3/"
+    }
+  ]
+}

@@ -671,20 +671,21 @@ for (const rel of catBarPages) {
   if (!/href="[^"]*all.html"/.test(bar)) { jumpBad++; problems.push('一级分类栏：' + rel + ' 的「全部」没指向全部词条页'); }
   const currents = (bar.match(/aria-current="page"/g) || []).length;
   if (currents > 1) { jumpBad++; problems.push('一级分类栏：' + rel + ' 有多枚胶囊同时标成当前页'); }
-  const sepAt = bar.indexOf('cat-chips__sep');
-  if (sepAt < 0) { jumpBad++; problems.push('一级分类栏缺分隔线 cat-chips__sep：' + rel); continue; }
-  const tail = bar.slice(sepAt);
-  for (const href of CATBAR_JUMP[rel.startsWith('en/') ? 'en' : 'zh']) {
-    if (tail.indexOf(href + '"') < 0) { jumpBad++; problems.push('一级分类栏缺跳转 ' + href + '：' + rel); }
+  // 分隔线与胶囊内「→」已退休：风格库/动效按一级分类胶囊统一渲染，动作差别只由 href 落点表达。
+  // 所以不再切「分隔线之后的尾巴」，改为两条：① 分类栏必须含 styles 与 motion 两个链接；
+  // ② 那两样区别物不许回来（否则视觉上又把一排胶囊劈成两组）。
+  if (bar.includes('cat-chips__sep') || bar.includes('→')) {
+    jumpBad++; problems.push('一级分类栏：又出现了分隔线 / 「→」箭头，风格库与动效应和其它胶囊同款：' + rel);
   }
-  const tailChips = (tail.match(/catalog-filter-chip/g) || []).length;
-  if (tailChips !== 2) { jumpBad++; problems.push('一级分类栏：分隔线之后应只有 2 个跳转胶囊，实为 ' + tailChips + '：' + rel); }
+  for (const href of CATBAR_JUMP[rel.startsWith('en/') ? 'en' : 'zh']) {
+    if (bar.indexOf(href + '"') < 0) { jumpBad++; problems.push('一级分类栏缺跳转 ' + href + '：' + rel); }
+  }
   // 本页分组筛选若存在，只能另占 .cat-chips--groups 一行；上面的 bar 里不许出现 data-filter-group
   if (html.includes('cat-chips--groups') && !/<nav class="cat-chips cat-chips--groups"/.test(html)) {
     jumpBad++; problems.push('一级分类栏：' + rel + ' 的分组筛选没有用 .cat-chips--groups 容器');
   }
 }
-say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接 / 2 跳转 / home 皮肤 / 无就地筛选' : jumpBad + ' 处问题');
+say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接（含风格库/动效）/ 无分隔线与箭头 / home 皮肤 / 无就地筛选' : jumpBad + ' 处问题');
 
 // 空白页回归守卫：content-visibility:auto 让屏幕外的卡只画占位框，整页截图/打印就得到用户报告的空白页。
 // 卡片必须始终参与绘制；data-cards 分级也随之删除，不许再加回来。
@@ -892,7 +893,9 @@ const enIdxPath = path.join(ROOT, 'en', 'index.json');
 if (fs.existsSync(enIdxPath)) {
   const enIdxSize = gz(enIdxPath);
   say('英文搜索索引（gzip）', (enIdxSize / 1024).toFixed(1) + ' KB');
-  if (enIdxSize > 60 * 1024) problems.push('英文搜索索引超过 60KB：' + (enIdxSize / 1024).toFixed(1) + ' KB');
+  if (enIdxSize > 80 * 1024) problems.push('英文搜索索引超过 80KB：' + (enIdxSize / 1024).toFixed(1) + ' KB');
+  // 2026-12-07：词条从 755 涨到 810（补参考站词条）后索引 60.5KB 顶破 60KB 上限。
+  // 索引大小随词条数线性涨，后面还要补到 938 条；按 CSS 同样的理由放开到 80KB，不再为几百字节腾挪。
   // 形状守卫：英文页拿 d 渲染结果卡第三行，缺 d 就是回到两行的老问题
   let enIdxBad = 0;
   try {

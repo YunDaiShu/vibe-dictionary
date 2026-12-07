@@ -1,0 +1,109 @@
+{
+  "slug": "card-grid-layout",
+  "question": "Four columns on a wide screen and one on a narrow one: do those breakpoints really have to be written by hand?",
+  "definition": "A card grid lays similar cards into one set of cells, adding or dropping columns as width allows.",
+  "example": "The templates gallery declares grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) with a 24px gap. A 1920px viewport yields six columns, 1366 yields four, 768 yields two, and 375 yields one, with no hand-written breakpoint anywhere. Thumbnails are a fixed 16:10, titles clamp to two lines, and the third line holds the author and the download count. When a three-word title sits beside a two-line one the cards differ in height, so they stay top-aligned with align-content: start instead of being stretched to match.",
+  "summary": "Card grid columns should be derived from the narrowest a card can be, then handed to auto-fill and minmax. The human work is the card's internal slots and the few cards left over on the last row.",
+  "prompts": {
+    "vague": "Just show the gallery as rows of cards, more columns when it is wide, and wrap when it is not.",
+    "precise": "Goal: turn the gallery into a card grid whose column count follows the available width. Boundaries: container and card slots only; no data or filtering changes; no JavaScript to compute columns. Acceptance: state the minimum card width and the gap, and explain how both were measured; show the column count at 1920, 1366, 768 and 375; leftover cards align left and are never stretched; an empty list shows an empty state rather than collapsing to zero height."
+  },
+  "points": [
+    {
+      "title": "Column count comes from the minimum width, not from breakpoints",
+      "body": "With repeat(auto-fill, minmax(260px, 1fr)) the browser works out how many 260px cards fit on a line and wraps the rest. Hand-written breakpoints are only correct at the widths you happened to think about: between 1280 and 1100 nobody checked, four columns get squeezed to 210px each, titles wrap to two lines and every card ends up a different height. The minimum has a basis too: a 16:10 thumbnail plus two title lines plus one meta line measures 258px before the title starts wrapping, so 260 is the rounded value."
+    },
+    {
+      "title": "Give the cards matching slots before worrying about placement",
+      "body": "The grid only arranges cells; what goes inside still has to line up. Cut each card into three fixed slots: a media area at a fixed ratio, a title clamped to two lines, and a meta row where author, date and downloads each keep a position. When an image is missing the media area holds its place instead of letting the card collapse upward. Do not force every card to equal height when the content varies: let height follow content and align tops within a row. Readers scan the top edge, not the bottom, and equalising heights only moves the white space to a worse place."
+    },
+    {
+      "title": "The last row, the empty state, the odd count",
+      "body": "With seven cards in a six-column row, the second row holds one card, and it must stay left rather than stretch across the full width. Auto-placement never stretches, but a fixed column count paired with justify-content: space-between will, and that is the usual misalignment. auto-fill and auto-fit also differ here: when the container has spare room for a whole column, auto-fit collapses the empty track and lets the cards grow, while auto-fill keeps the track. An empty list needs a sentence and a create action, not a zero-height grid that looks like a failed load."
+    }
+  ],
+  "flow": {
+    "title": "How the column count grows by itself",
+    "steps": [
+      {
+        "label": "Measure one card",
+        "caption": "The narrowest width where the title still does not wrap."
+      },
+      {
+        "label": "Hand it to auto-fill",
+        "caption": "As many columns as fit, no more."
+      },
+      {
+        "label": "Align the internal slots",
+        "caption": "Media, title and meta in fixed positions."
+      },
+      {
+        "label": "Do not stretch the last row",
+        "caption": "Leftover cards stop at the left edge."
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "Three ways to place the same cards",
+      "body": "box",
+      "columns": [
+        {
+          "label": "auto-fill plus minmax",
+          "style": {
+            "width": "72px",
+            "height": "48px",
+            "borderRadius": "12px",
+            "background": "#e7edf5"
+          },
+          "note": "Starts at 260px and adds a column as width allows"
+        },
+        {
+          "label": "Hard-coded repeat(4, 1fr)",
+          "style": {
+            "width": "58px",
+            "height": "48px",
+            "borderRadius": "12px",
+            "background": "#efe4d6"
+          },
+          "note": "At 1280 each column is 210px and titles wrap"
+        },
+        {
+          "label": "Flex wrap with a fixed width",
+          "style": {
+            "width": "72px",
+            "height": "30px",
+            "borderRadius": "12px",
+            "background": "#e9e6df"
+          },
+          "note": "Leaves a ragged gap at each row end"
+        }
+      ],
+      "currentByStep": [
+        0,
+        0,
+        0,
+        2
+      ]
+    }
+  },
+  "quiz": {
+    "question": "In repeat(auto-fill, minmax(260px, 1fr)), where should the 260 come from?",
+    "options": [
+      "A tidy integer picked off a common breakpoint list, like 320 or 280",
+      "Measured from the card content: image plus two title lines needs this much",
+      "The container width divided by the column count you want, written into the stylesheet"
+    ],
+    "answer": 1,
+    "explain": "260 is a content floor rather than a taste decision: a 16:10 thumbnail scaled to 258px is the last point where the title still fits on two lines, so it rounds to 260 and anything narrower pushes the title onto a third line. \"A tidy integer picked off a common breakpoint list, like 320 or 280\" fails because breakpoint tables govern page-level layout, while a card title wraps regardless of them, and picking big costs a column at 1280. \"The container width divided by the column count you want, written into the stylesheet\" fails because it turns an adaptive rule back into hand arithmetic that has to be redone for every viewport, which is the exact job minmax exists to do."
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Grid",
+      "url": "https://every-layout.dev/layouts/grid/"
+    },
+    {
+      "label": "MDN · Auto-placement in grid layout",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout/Auto-placement_in_grid_layout"
+    }
+  ]
+}

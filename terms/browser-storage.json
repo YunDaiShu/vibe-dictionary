@@ -1,0 +1,190 @@
+{
+  "slug": "browser-storage",
+  "zh": "浏览器存储",
+  "en": "Browser Storage",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "客户端存储",
+    "Web Storage"
+  ],
+  "aliasNotes": {
+    "客户端存储": "相对「服务端存储」的说法，范围比 Web Storage API 更宽，IndexedDB 也算在内",
+    "Web Storage": "特指 localStorage 与 sessionStorage 这两个同步 API，IndexedDB、Cache Storage 不在里面",
+    "本地存储": "不是别名：站内 local-storage 讲的是 localStorage 这一套 API 怎么读写、写失败怎么兜；本条讲的是「数据留在浏览器里」这一整个家族怎么分工",
+    "Cookie": "不是别名：cookie 每次请求都会自动带给服务端，浏览器存储不会，这也是它不能当登录态的原因"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "刷新之后主题和草稿还在，换台电脑登录就没了，这数据到底存在哪儿？",
+  "definition": "浏览器存储是把数据留在当前浏览器里、不会随请求上传的本地机制。",
+  "example": "打开 DevTools 的 Application 面板，左栏一列就是答案：Local Storage 按源分开列，https://shop.example.com 一份，http 的同名主机另算一份；Session Storage 跟着当前标签页；IndexedDB 里是结构化的记录；Cache Storage 躺在 Service Worker 存下的响应。关掉标签页再打开，Session Storage 清空，另外三个还在；换一台电脑，四个全空。同一台机器上换一个浏览器，同样全空。",
+  "prerequisites": [
+    "cookie",
+    "json"
+  ],
+  "prompts": {
+    "vague": "刷新一下东西就没了，是不是该往本地存一下？",
+    "precise": "目标：把主题偏好与未提交的草稿留在当前浏览器，刷新后还能读回来，并说清哪些数据不能这么存。边界：只写本地，不接后端、不做跨设备同步；不存任何令牌与个人信息；不引入第三方存储库。验收：列出每个键存什么、多大、什么时候清；给出写失败时的兜底动作；演示换一个浏览器后这些数据为空，而页面不报错。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "从「要不要留」到「留在哪儿」，四步分完",
+    "steps": [
+      {
+        "label": "先分该不该留",
+        "caption": "只在这一台设备用、丢了不心疼的，才允许留在本地",
+        "target": "选型",
+        "highlight": [
+          "pick"
+        ]
+      },
+      {
+        "label": "序列化后一次写入",
+        "caption": "Web Storage 只收字符串，对象要 JSON.stringify",
+        "target": "写入",
+        "highlight": [
+          "write"
+        ]
+      },
+      {
+        "label": "想过期与清理",
+        "caption": "关标签页、清浏览数据、配额回收都会让数据消失",
+        "target": "生命周期",
+        "highlight": [
+          "life"
+        ]
+      },
+      {
+        "label": "要共享就走接口",
+        "caption": "服务端读不到浏览器存储，需要跨设备只能上传",
+        "target": "分工",
+        "highlight": [
+          "sync"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "四种容器，各留各的",
+      "columns": [
+        {
+          "title": "localStorage",
+          "note": "同源、不过期，直到被清掉",
+          "items": [
+            {
+              "text": "主题偏好",
+              "step": 1
+            },
+            {
+              "text": "未提交的草稿",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "sessionStorage",
+          "note": "只跟着这一个标签页",
+          "items": [
+            {
+              "text": "关掉标签页就没了",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "IndexedDB / Cache",
+          "note": "容量大、异步",
+          "items": [
+            {
+              "text": "离线文章的正文",
+              "step": 3
+            }
+          ]
+        },
+        {
+          "title": "Cookie",
+          "note": "每次请求自动带上",
+          "items": [
+            {
+              "text": "登录会话 sid",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "按源隔离，不按人隔离",
+      "body": "存的键属于「源」，源是协议、主机、端口三样一起算：https://a.example.com 与 http://a.example.com 是两份数据，端口不同也是两份，子域不共享。这条规则带来两个容易被漏掉的后果。一是换设备、换浏览器、开无痕窗口，读到的都是空的；二是同一台电脑上换个账号登录，读到的却是上一个人的草稿——浏览器不知道是谁在用它。所以「按用户」区分的数据不能只存本地，要么带上用户 id 当键前缀，要么干脆放服务端。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "https://a.example.com",
+          "http://a.example.com",
+          "https://a.example.com:8443"
+        ]
+      }
+    },
+    {
+      "title": "三种容器，三种寿命",
+      "body": "localStorage 不过期，只有用户清数据或配额回收才消失，同步读写，只收字符串；sessionStorage 跟当前标签页同寿，刷新还在、关掉就没，从一个标签页复制出另一个时会带走一份副本，之后各改各的；IndexedDB 与 Cache Storage 是异步的、容量大得多，适合放结构化记录与离线响应。选错的代价很具体：把草稿放进 sessionStorage，用户手滑关掉标签页就白写了；把几十兆的离线内容塞进 localStorage，撞上配额直接抛异常。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "sessionStorage · 关标签页即失",
+            "width": "25%",
+            "value": "几分钟"
+          },
+          {
+            "label": "localStorage · 直到被清",
+            "width": "70%",
+            "value": "数月"
+          },
+          {
+            "label": "IndexedDB · 同理但容量大",
+            "width": "100%",
+            "value": "数月，容量大"
+          }
+        ]
+      }
+    },
+    {
+      "title": "不会被上传，所以不能当身份",
+      "body": "这是它与 cookie 最根本的一条差别：cookie 由浏览器自动附加到每一个发往该域的请求上，浏览器存储不会，服务端从头到尾看不到它。好处是不占请求体积、不泄露给别处的服务；代价是服务端无法据此判断你是谁，所以它顶替不了登录态。反过来，能读它的代码和能读你令牌的是同一批代码——同源下任何脚本，包括被注入的第三方统计，一行 localStorage.getItem 就能取走全部内容，而 cookie 还能挂 HttpOnly 把这条路堵掉。",
+      "demo": {
+        "kind": "code",
+        "text": "fetch('/api/cart')   // 请求头里没有 localStorage 的任何内容"
+      }
+    }
+  ],
+  "quiz": {
+    "question": "同一个页面在 A 电脑记住了筛选项，在 B 电脑没有，最可能是哪种原因？",
+    "options": [
+      "它按设备与源隔离，B 电脑上本来就没有那份数据",
+      "筛选条件的代码只在 A 电脑上下载到了",
+      "用户把 B 电脑上的 cookie 清掉了"
+    ],
+    "answer": 0,
+    "explain": "「筛选条件的代码只在 A 电脑上下载到了」不成立：同一份前端代码从同一台服务器发出，两边的行为不会因为机器不同而少一段逻辑。「用户把 B 电脑上的 cookie 清掉了」错在对象：浏览器存储与 cookie 是两套独立的存储，清 cookie 不会动到 localStorage，而且用户没理由只清一边。真相是这条数据从来没有离开过 A 电脑——它按源存在那台设备上，跨设备本来就不共享，要共享只能走接口和数据库。"
+  },
+  "further": [
+    {
+      "label": "MDN · Web Storage API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API"
+    },
+    {
+      "label": "MDN · 存储配额与回收（为什么数据会自己消失）",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria"
+    },
+    {
+      "label": "MDN · IndexedDB API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API"
+    }
+  ],
+  "summary": "一台设备、一个源、不随请求上传。要跨设备、要服务端认得，就得走接口和数据库——这三条合起来才决定它能不能用。"
+}

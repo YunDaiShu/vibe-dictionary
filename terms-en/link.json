@@ -1,0 +1,97 @@
+{
+  "slug": "link",
+  "question": "This text needs to be clickable so it takes people to another page. What do I write?",
+  "definition": "A link takes the reader to another page, a position in the page, or a file.",
+  "example": "Two items in an order row: view order details opens the detail page, download invoice hands over a PDF. Both are anchor elements pointed at a real address, which is why either can be copied, opened in a new tab or bookmarked. Rewrite them as a div with a click handler and all four abilities vanish: Tab never lands on it and a screen reader never announces anything clickable. The test is blunt: if the browser can show the destination in the status bar, it is a link.",
+  "summary": "A link hands an address to the browser, which is what makes it copyable, openable in a new tab, and recognisable to keyboard and screen reader alike. One question decides how to write any clickable thing: does the address change.",
+  "prompts": {
+    "vague": "This text has to be clickable and go to another page. Oh, and the save button too, make them both the same.",
+    "precise": "Goal: navigation stays a real link, actions stay buttons, and both work for keyboard and screen reader. Boundaries: semantics and copy only, no visual restyling, no div with a click handler, stay inside this one interaction. Acceptance: which elements are links and which are buttons; Tab order and a visible focus state; the text a screen reader announces names the destination."
+  },
+  "points": [
+    {
+      "title": "A link is an address, not an action",
+      "body": "A link hands an address to the browser, so it can be copied, bookmarked, opened in a new tab and followed by a search engine. Submitting a form, deleting a record and flipping a switch are none of those things: those actions have no address to go to, and getting it wrong has a concrete cost, because a prefetcher or crawler sweeping the page deletes what should have been deleted. Ask whether the address changes after the click and the split is obvious: it changes, it is a link; it does not, it is a button."
+    },
+    {
+      "title": "The words have to announce the destination",
+      "body": "Screen reader users often pull up a list of links, where only the link text survives and the surrounding sentence is gone. Ten click here links therefore become ten nameless doors, and WCAG 2.4.4 asks that a link's purpose be clear from the text or from what immediately surrounds it. The repair is small: view details for order 1024 instead of click here, refund policy instead of learn more. Two links on one page both called details are a failure as well, since they lead to different places."
+    },
+    {
+      "title": "Keyboard and screen reader are the acceptance test",
+      "body": "Whether a link really works is settled by walking it with the keyboard: does Tab land on it, does Enter follow it, is the focus ring visible. A fake link made of a div and a click handler skips past on Tab, does nothing on Enter, and is never announced as clickable. Two habits come free with the real thing: when a link opens a new tab, say so in the text so nobody presses back and lands nowhere, and draw the focus ring with outline, which takes no box model space and so never shifts the layout."
+    }
+  ],
+  "flow": {
+    "title": "Which layer a clickable thing belongs in",
+    "steps": [
+      {
+        "label": "Ask where the click goes",
+        "caption": "A different address or page is a link; changing data here is a button."
+      },
+      {
+        "label": "Links use an anchor and a real address",
+        "caption": "href holds the target, the status bar shows it, right-click copies it."
+      },
+      {
+        "label": "The words name the destination",
+        "caption": "View order details, not click here."
+      },
+      {
+        "label": "Keyboard and screen reader can follow",
+        "caption": "Tab lands, the ring shows, a new tab is announced in advance."
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "Three kinds of clickable, three grades",
+      "rules": [
+        {
+          "selector": "a[href=\"/orders/1024\"]",
+          "prop": "Link",
+          "value": "Copyable, new-tab-able, reachable by Tab",
+          "winner": true
+        },
+        {
+          "selector": "button type=\"button\"",
+          "prop": "Button",
+          "value": "Enter and Space both fire it; use it to submit",
+          "winner": true
+        },
+        {
+          "selector": "div onclick=\"…\"",
+          "prop": "Fake link",
+          "value": "Not announced, not reachable, address cannot be copied",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        1
+      ],
+      "result": "a[href] carries navigation, button carries action, and neither can be replaced by a div"
+    }
+  },
+  "quiz": {
+    "question": "A colleague built save draft as an anchor with href=\"#\". What is wrong with it?",
+    "options": [
+      "It will look like an ordinary link, so the main action is hard to spot",
+      "It has no address to go to, and it loses the button's keyboard and screen reader behaviour",
+      "Clicking it jumps to the top of the page, which users will find odd"
+    ],
+    "answer": 1,
+    "explain": "href=\"#\" points at the top of the page, so the address never really changes: the element inherits none of what makes a link useful and none of the button semantics either, so a screen reader does not call it a button and Space does nothing. \"It will look like an ordinary link, so the main action is hard to spot\" does happen, but that is a visual matter a colour tweak can mask while the semantics stay wrong. \"Clicking it jumps to the top of the page, which users will find odd\" is one of the symptoms, while the real loss is that keyboard and screen reader users cannot trigger the action at all."
+  },
+  "further": [
+    {
+      "label": "WCAG 2.2 · Link purpose in context",
+      "url": "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"
+    },
+    {
+      "label": "MDN · The anchor element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a"
+    }
+  ]
+}

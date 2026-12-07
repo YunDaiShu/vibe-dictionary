@@ -1,0 +1,167 @@
+{
+  "slug": "overflow",
+  "zh": "内容溢出",
+  "en": "Overflow",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "layout",
+  "aliases": [
+    "溢出",
+    "溢出截断",
+    "溢出隐藏"
+  ],
+  "aliasNotes": {
+    "溢出": "口语简称，通常指内容越过了容器边界这件事",
+    "溢出截断": "说的是 overflow: hidden 的结果，不是属性名",
+    "溢出隐藏": "同上，偏描述现象而不是描述规则"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "卡片底部被切掉了，按钮整个看不见，这是不是纵向溢出？",
+  "definition": "溢出是内容超出容器时如何显示、裁剪与滚动的规则。",
+  "example": "最费时间的一类溢出是只看见一半。给一张卡片写 overflow-x: hidden 想裁掉横向越界，纵向却突然冒出滚动条——按计算规则，一个轴是 visible、另一个轴不是，那个 visible 会算成 auto。想真正两个方向都不滚，得写 overflow: clip，它连编程滚动都禁掉。本站全站用的视觉隐藏配方就是这个思路：width 1px、height 1px、overflow hidden、clip-path inset(50%)，四个一起上，少一条就可能在页面上留下一条细缝。",
+  "prerequisites": [
+    "containing-block",
+    "flexbox"
+  ],
+  "prompts": {
+    "vague": "这张卡片下面一段字和按钮都没了，我加了 overflow: hidden 反而更糟，到底该动哪里？",
+    "precise": "目标：找到真正发生溢出的那个容器，选一个不藏住关键信息和操作的方案。边界：只改容器与本层的尺寸与溢出规则；不用隐藏去掩盖需要重新排版的内容；不改全局的盒模型。验收：在浏览器里逐层翻看祖先节点的 overflow 与高度；给出改前改后两张截图；确认按钮和尾段文字在最小宽度下仍然可点、可读。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "先找对容器，再选规则",
+    "steps": [
+      {
+        "label": "找到真正越界的那一层",
+        "caption": "往往不是内容自己，而是父级给了固定高度",
+        "target": "定位容器",
+        "highlight": [
+          "container"
+        ]
+      },
+      {
+        "label": "分清是横向还是纵向",
+        "caption": "两个轴各自计算，改一个会牵动另一个",
+        "target": "轴向",
+        "highlight": [
+          "axis"
+        ]
+      },
+      {
+        "label": "选隐藏、滚动还是不管",
+        "caption": "hidden 会裁掉内容，clip 连滚都不许，auto 按需给滚动条",
+        "target": "取值",
+        "highlight": [
+          "value"
+        ]
+      },
+      {
+        "label": "回头验关键信息还在不在",
+        "caption": "被裁掉的按钮，等于这个功能不存在",
+        "target": "复查",
+        "highlight": [
+          "verify"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "同一张 44px 高的卡片，三种取值的命运",
+      "body": "box",
+      "columns": [
+        {
+          "label": "hidden",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "裁掉",
+          "note": "多出来的内容看不见，但它仍然是一个滚动容器，脚本还能滚"
+        },
+        {
+          "label": "clip",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "裁掉且不可滚",
+          "note": "连编程滚动也禁止，也不新建格式化上下文"
+        },
+        {
+          "label": "auto",
+          "style": {
+            "width": "100%",
+            "height": "44px"
+          },
+          "value": "按需出现滚动条",
+          "note": "放得下就与 visible 无异，放不下就给出滚动条"
+        }
+      ],
+      "tips": [
+        "overflow 要生效，块级容器得先有一个设定高度或 white-space: nowrap",
+        "一个轴 visible、另一个轴不是，那个 visible 会被算成 auto",
+        "除 visible 与 clip 之外的取值都会建立新的块级格式化上下文"
+      ],
+      "currentByStep": [
+        0,
+        1,
+        2,
+        2
+      ]
+    }
+  },
+  "points": [
+    {
+      "title": "默认的 visible 不是「不处理」",
+      "body": "visible 的意思是内容不被裁剪，可以一直画到容器盒子外面去。所以它和「没问题」是两件事：一个没设高度的卡片里塞进长文字，文字会径直压到下面的模块上，看起来像层级错乱，其实是溢出把内容画到了别人的地盘。这也解释了另一个高频困惑——给容器加 overflow: hidden 却毫无变化：块级方向的容器必须先有一个设定高度（height 或 max-height），或者 white-space 设成 nowrap，溢出规则才有被触发的机会。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "visible：画到外面去",
+          "没有设定高度就没有溢出可谈"
+        ]
+      }
+    },
+    {
+      "title": "两个轴会互相牵动",
+      "body": "这是最容易被当成浏览器 bug 的一条：只写了 overflow-x: hidden，纵向却出现了滚动条。按计算规则，一个轴是 visible、另一个轴不是 visible 也不是 clip 时，visible 会算成 auto、clip 会算成 hidden。所以真正生效的不是你写的那一个值，而是两个轴一起算完的结果。排查时不要盯着一行声明看结果，去开发者工具里看计算后的 overflow-x 与 overflow-y 两个值，它们才算数。",
+      "demo": {
+        "kind": "code",
+        "text": "overflow-x: hidden; overflow-y: visible; → 计算后 overflow-y 变成 auto"
+      }
+    },
+    {
+      "title": "hidden 和 clip 不是同一件事",
+      "body": "两者都按内边距盒裁剪，差别在后面：hidden 仍然是一个滚动容器，用户滚不了，但脚本设 scrollTop 还能滚，实现细节里常有依赖滚动位置的做法；clip 禁止一切滚动，盒子不再是滚动容器，也不建立新的格式化上下文——这一条会连带改掉里面绝对定位元素的包含块。想要「裁掉就是裁掉」用 clip，想要「留着让脚本滚」用 hidden。把 clip 当成 hidden 的别名，最容易在定位上翻车。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "hidden：还是滚动容器",
+          "clip：不滚、也不新建格式化上下文"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "只写了 overflow-x: hidden，纵向却冒出滚动条，原因是什么？",
+    "options": [
+      "浏览器把 hidden 自动应用到了两个轴",
+      "父级的 overflow 被继承了下来",
+      "另一个轴不是 visible，visible 被算成了 auto"
+    ],
+    "answer": 2,
+    "explain": "「浏览器把 hidden 自动应用到了两个轴」错在方向：只写一个值时确实两个轴同取，可你写的是单轴，另一个轴仍是默认的 visible，恰恰不是被一起设成 hidden。「父级的 overflow 被继承了下来」错在这个属性根本不继承，每一层各算各的，父级的滚动条也不会长到子元素身上。真正的机制写在计算值里：一个轴不是 visible 也不是 clip 时，另一个轴的 visible 会被算成 auto，于是滚动条出现了。"
+  },
+  "further": [
+    {
+      "label": "MDN · overflow",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/CSS/overflow"
+    },
+    {
+      "label": "W3C · CSS Overflow Module Level 3",
+      "url": "https://www.w3.org/TR/css-overflow-3/"
+    }
+  ],
+  "summary": "溢出回答的是「放不下以后怎么办」：先找到真正越界的那一层，再决定是裁、是滚、还是回去重排版，别用 hidden 盖住一个该重写的布局。"
+}

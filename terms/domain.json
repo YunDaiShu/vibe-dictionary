@@ -1,0 +1,134 @@
+{
+  "slug": "domain",
+  "zh": "域名",
+  "en": "Domain Name",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "Domain Name"
+  ],
+  "aliasNotes": {
+    "Domain Name": "英文原名，注册商后台的字段就叫 Domain",
+    "域名注册": "不是别名：注册是买这个动作，域名是买到的那个名字"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "服务器都买好了，为什么上线前还得单独去注册一个名字？",
+  "definition": "域名是按年续费的可读名称，指向你的网络服务。",
+  "example": "域名和主机是两份分开的合同，最容易忽略的是只有一份会到期。跑一次 curl -s https://rdap.verisign.com/com/v1/domain/example.com，返回的 events 段有三行：registration 1995-08-14、expiration 2027-08-13、last changed 2026-08-14。第一个是注册那天，第二个是续费到哪天为止。服务器按月付，欠费立刻有人找你；域名按年付，到期前往往只发一封落进垃圾箱的邮件，等它过期，解析先停，挂在同一个域名上的邮箱跟着断，再往后名字被释放、被别人抢注走。那时候你手里一行代码都没变。",
+  "prerequisites": [
+    "url"
+  ],
+  "prompts": {
+    "vague": "我们想让人家输入一个好记的名字就能打开站，是不是买个域名挂到服务器上就完事了？",
+    "precise": "目标：把一个域名买下来、接到现有服务上，并说清它和服务器是两件事。边界：只动 DNS 记录与续费设置；不改应用代码；不改服务器 IP；不引入新的托管商。验收：给出注册商、到期日与自动续费开关三处的截图或文字记录；给出 www 与 apex 两条记录各自指向哪里；演示解析生效后用 curl -I 看到的是新主机返回的状态行。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "一个域名从敲进去到连上主机",
+    "steps": [
+      {
+        "label": "从右往左读名字",
+        "caption": ".com 是顶级域，example 是你在它下面注册到的那一段",
+        "target": "拆名字",
+        "highlight": [
+          "tld"
+        ]
+      },
+      {
+        "label": "问注册局要委派",
+        "caption": "注册局只回答一件事：这个域名的权威服务器是哪几台",
+        "target": "委派",
+        "highlight": [
+          "ns"
+        ]
+      },
+      {
+        "label": "问权威服务器要地址",
+        "caption": "A 与 AAAA 记录才是最终出处，前面的答案全是缓存",
+        "target": "解析结果",
+        "highlight": [
+          "a-record"
+        ]
+      },
+      {
+        "label": "发出真正的请求",
+        "caption": "拿到的 IP 只用于建立连接，域名原样留在 Host 头里",
+        "target": "请求",
+        "highlight": [
+          "host"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "最后发出去的那个请求",
+      "method": "GET",
+      "path": "/",
+      "requestHeaders": [
+        "Host: example.com",
+        "Accept: text/html,application/xhtml+xml",
+        "Connection: keep-alive"
+      ],
+      "status": "200 OK",
+      "response": "<!doctype html>\n<title>Example Domain</title>\n<h1>Example Domain</h1>",
+      "note": "解析那几步在 HTTP 里不留痕迹：请求里只有域名，没有 IP，也没有解析过程。"
+    }
+  },
+  "points": [
+    {
+      "title": "名字是租的，不是买的",
+      "body": "注册商页面写「购买域名」，合同上写的是按年租用。所以真正要盯的不是买的那一刻，是之后的续费：注册商后台的自动续费开关、绑定的支付方式、以及注册邮箱本身还能不能收信——邮箱挂在同一个域名上、域名到期、邮箱跟着停，这条链断在最不容易想到的一环。把到期日写进日历这件事听着土，它是唯一不依赖任何系统提醒的兜底。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "到期日进团队日历",
+          "自动续费开在能收到信的邮箱上"
+        ]
+      }
+    },
+    {
+      "title": "子域名免费，二级域不免费",
+      "body": "买下 example.com 之后，www.example.com、api.example.com、status.example.com 都只是 DNS 里的一条记录，不额外收费，也不额外申请。真正有限的是二级域本身：一个名字全球唯一，被人注册走就没有了。所以规划时值得先想清楚「哪些服务要独立子域」——接口和主站分不分、静态资源要不要单独一个域（这会影响 cookie 的作用范围与缓存策略），这些决定改起来比加一条记录贵得多。",
+      "demo": {
+        "kind": "code",
+        "text": "www → 主站 · api → 接口 · static → 资源，都是一条记录"
+      }
+    },
+    {
+      "title": "域名进了代码就难换",
+      "body": "域名会被写进一堆不在仓库首页的地方：跨域白名单、cookie 的 Domain 属性、OAuth 回调地址、邮件里的验证链接、CDN 的源站配置、第三方后台填的落地页。所以它不是一个「以后再说」的变量。真要换，最少也是把这几个位置一次性找齐再切；找不到齐不齐的时候，用 grep 把域名当纯字符串搜一遍全仓，比凭记忆列清单可靠。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "CORS 白名单",
+          "cookie Domain",
+          "回调地址",
+          "邮件模板"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "域名到期没续上，最先坏掉的是哪一项？",
+    "options": [
+      "服务器上的代码跑不动了",
+      "解析先断，网站和挂在它下面的邮箱一起掉线",
+      "注册商后台里那几条 DNS 记录被清空"
+    ],
+    "answer": 1,
+    "explain": "「服务器上的代码跑不动了」错在把两件事混成一件：主机和域名是两份合同，域名过期时服务器还在正常跑，只是没人能通过这个名字找到它。「注册商后台里那几条 DNS 记录被清空」错在把结果当成原因——记录确实会失效，但那是域名进入赎回期之后的事，而用户先看到的是打开就报错，邮箱发不进来。能同时解释「网站没了、邮箱也停了」的只有解析这一层。"
+  },
+  "further": [
+    {
+      "label": "MDN · 域名（Domain name）",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Glossary/Domain_name"
+    },
+    {
+      "label": "RFC 1034 · 域名概念与设施",
+      "url": "https://www.rfc-editor.org/info/rfc1034/"
+    }
+  ],
+  "summary": "域名是一个按年续费的可读名字，和主机是两份独立合同；它把访问者带到你的服务上，本身不存任何内容。"
+}

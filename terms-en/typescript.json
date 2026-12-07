@@ -1,0 +1,93 @@
+{
+  "slug": "typescript",
+  "question": "I heard there is a stricter JavaScript that flags mistakes on the spot. Which one is it?",
+  "definition": "TypeScript is JavaScript with a type checker in front of it.",
+  "example": "The code declares that user has a name and an email, then writes user.nmae: the editor immediately puts a red squiggle under nmae and the tooltip says Property 'nmae' does not exist on type 'User', long before the page opens. What it cannot catch is the other kind of mistake: if (user.age > 200) is absurd as a rule and perfectly legal as a type, so it compiles.",
+  "summary": "TypeScript moves the contract about field names and argument counts in front of run time and checks it there; the output is still JavaScript, and business rules still need tests.",
+  "prompts": {
+    "vague": "A colleague wants to add TS to the project so a misspelled field turns red immediately. Is that true?",
+    "precise": "Goal: migrate the existing JS modules to TypeScript step by step so a wrong field name or argument type turns red in the editor first. Boundaries: types and compiler configuration only; do not change runtime logic or the shape of the API; do not chase every any to zero. Acceptance: tsc --noEmit passes; writing user.name as user.nmae produces an error; the output is still JavaScript the browser can run as-is."
+  },
+  "points": [
+    {
+      "title": "It checks the shape you wrote down",
+      "body": "A type is a contract you write yourself: this function takes a User and returns an array of strings. TypeScript walks the code before it runs and compares each spot against that contract, so a misspelled field, a missing argument or a mismatched return type is reported the moment you save. It does not guess your intent, it only checks the contract, which is why the first job is not adding types but deciding what shape this object really is."
+    },
+    {
+      "title": "Correct types do not mean a correct product",
+      "body": "price * quantity multiplies two numbers and the type system approves; forget the discount and it stays silent. user.role === 'admin' is the same story: types guarantee role is a string, not that the server actually authorises that role. The split is clean: mistakes that can be described as a mismatched name or kind go to types, and mistakes about whether the maths or the permission is right go to tests and the server."
+    },
+    {
+      "title": "No types survive into the output",
+      "body": "Types are erased wholesale at compile time, so what ships is ordinary JavaScript the browser can run, with no type information at runtime. That explains two things: why the check can be ignored when someone is in a hurry, since tsc is only one link in the toolchain, and why types cannot double as runtime validation, because a JSON response does not become a valid User just because you declared one in code. That step still needs its own check."
+    }
+  ],
+  "flow": {
+    "title": "The check happens before anything runs",
+    "steps": [
+      {
+        "label": "Write the shape down first",
+        "caption": "Declare which fields user actually has."
+      },
+      {
+        "label": "Misspell a field",
+        "caption": "The editor turns red without running anything."
+      },
+      {
+        "label": "Compiling erases the types",
+        "caption": "The output is plain JavaScript and knows nothing about them."
+      },
+      {
+        "label": "Business rules still need tests",
+        "caption": "It can prove the shape, not that the maths is right."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "The same code, two moments of exposure",
+      "panes": [
+        {
+          "title": "JavaScript: only fails on that line",
+          "lines": [
+            "console.log(user.nmae)",
+            "prints undefined, raises nothing",
+            "every greeting built from it is wrong",
+            "the bug waits for some user to get there"
+          ],
+          "note": "the error arrives at run time"
+        },
+        {
+          "title": "TypeScript: red on save",
+          "tone": "good",
+          "lines": [
+            "nmae is not in the declared User shape",
+            "Property 'nmae' does not exist",
+            "Did you mean 'name'?",
+            "fixed before anything even runs"
+          ],
+          "note": "the error arrives while writing"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these mistakes would TypeScript fail to catch at compile time?",
+    "options": [
+      "Writing user.nmae where user.name was meant",
+      "Passing three arguments to a function that takes two",
+      "Multiplying the discount in the wrong place, doubling the total"
+    ],
+    "answer": 2,
+    "explain": "\"Writing user.nmae where user.name was meant\" is exactly the job: nmae is not in the declared shape, so Property 'nmae' does not exist is raised on save. \"Passing three arguments to a function that takes two\" is the same signature comparison, and one too many or too few is rejected. \"Multiplying the discount in the wrong place, doubling the total\" is entirely legal as a type, since two numbers multiplied still make a number and nothing in the type system can call it wrong; only a test or a reconciliation finds it."
+  },
+  "further": [
+    {
+      "label": "TypeScript Handbook · overview",
+      "url": "https://www.typescriptlang.org/docs/handbook/intro.html"
+    },
+    {
+      "label": "TypeScript Handbook · for JavaScript programmers",
+      "url": "https://www.typescriptlang.org/docs/handbook/typescript-from-scratch.html"
+    }
+  ]
+}

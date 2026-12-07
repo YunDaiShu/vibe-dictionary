@@ -1,0 +1,86 @@
+{
+  "slug": "web-app-manifest",
+  "question": "I created manifest.json, so why does my phone still not offer Add to Home Screen?",
+  "definition": "A manifest is a JSON file naming a Web app, its icons and how it starts.",
+  "example": "site.webmanifest at the site root carries name, short_name, two icons (PNG at 192 and 512), start_url pointing at ./, display set to standalone, and a hex theme_color, while the page head links to it with rel=manifest. Add to Home Screen on the phone then uses the 192 icon, and opening it shows no address bar because display says standalone. Cut the network and open it again and you land on the offline placeholder: the manifest never handled offline, a service worker does.",
+  "summary": "A manifest covers the moment of installation: name, icons, start address, window shape. It takes no part in rendering and it does not make anything work offline, so the only honest check is to install once, and offline needs a service worker on top.",
+  "prompts": {
+    "vague": "I cannot find any button on my phone to put this site on the home screen. Someone said I need a manifest file, what is that?",
+    "precise": "Goal: let browsers install this site to the home screen with the right name, icons and start address. Boundaries: add the manifest file and one link tag in the head; do not restructure the page; no service worker and no push; do not change the site palette. Acceptance: the manifest parses as JSON; both the 192 and 512 icons load from the public web; after installing, confirm the name, the icon and where start_url lands, and state what each display value would change."
+  },
+  "points": [
+    {
+      "title": "The manifest describes the installed result",
+      "body": "A manifest takes no part in rendering. It is read at the moment of installation, once: what the home screen entry is called, which icon it uses, where opening it lands, whether the window keeps an address bar. Errors therefore never show up in the browser, only after installing, and the installed copy is a snapshot, so a new look needs an uninstall and a fresh install to appear. Debug in that order too: install once, look at name, icon and window, then go fix the field that is wrong."
+    },
+    {
+      "title": "Two icon sizes, both reachable from the public web",
+      "body": "The 192 and 512 pair is the minimum for installation: the small one for the home screen and lists, the large one for the splash screen and store entries. Both belong in the icons array with their sizes and type declared, or the browser will stretch one file into the other size. The URLs have to be publicly reachable as well, and a relative path resolves against the manifest's own directory, so a manifest at the root with icons in img/ needs img/icon-192.png. The failure mode for a manifest that parses while its icons 404 is a white square after installation."
+    },
+    {
+      "title": "A manifest does not make the app work offline",
+      "body": "These two get treated as one thing all the time: it installs to the home screen, so it must work without a network. The manifest only describes appearance and launch behaviour, and whether the page works offline depends entirely on a service worker intercepting requests. A site with only a manifest shows the offline placeholder the moment the network drops, and a site with a service worker but a default display value still opens as an ordinary tab with an address bar. Build the one you want and accept on that one."
+    }
+  ],
+  "flow": {
+    "title": "The manifest only describes the installed result",
+    "steps": [
+      {
+        "label": "Name and icons",
+        "caption": "name, short_name and the 192 and 512 icons set the look."
+      },
+      {
+        "label": "Where start_url points",
+        "caption": "The address that opens on launch, never a login or empty route."
+      },
+      {
+        "label": "display sets the window",
+        "caption": "standalone has no address bar, browser stays an ordinary tab."
+      },
+      {
+        "label": "Offline is a separate job",
+        "caption": "A service worker handles the network being gone, not the manifest."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "The install entry reads the manifest",
+      "url": "shop.example.com",
+      "title2": "Shop",
+      "field": {
+        "label": "App name",
+        "value": "Shop"
+      },
+      "actions": [
+        {
+          "label": "Install",
+          "primary": true
+        },
+        {
+          "label": "Cancel"
+        }
+      ],
+      "hint": "Install and both name and icon come from the manifest"
+    }
+  },
+  "quiz": {
+    "question": "After installing, the app opens with no address bar and its own icon. Which manifest field did that?",
+    "options": [
+      "The two icon files listed under icons",
+      "The display value set to standalone",
+      "The colour configured in theme_color"
+    ],
+    "answer": 1,
+    "explain": "No address bar is window shape, and display decides it: standalone drops the browser chrome, minimal-ui keeps a little, browser stays an ordinary tab. \"The two icon files listed under icons\" fails because icons only choose which image appears on the home screen and the splash screen, and they have no say over whether a toolbar exists. \"The colour configured in theme_color\" fails because it only tints the status bar area, leaving the window frame and the address bar in place, so changing it cannot make a bar disappear."
+  },
+  "further": [
+    {
+      "label": "W3C · Web App Manifest specification",
+      "url": "https://www.w3.org/TR/appmanifest/"
+    },
+    {
+      "label": "MDN · Making PWAs installable",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable"
+    }
+  ]
+}

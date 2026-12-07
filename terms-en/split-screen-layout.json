@@ -1,0 +1,110 @@
+{
+  "slug": "split-screen-layout",
+  "question": "A login page with the brand on the left half and the form on the right half: how does that stack on a phone?",
+  "definition": "A split-screen layout gives two near-equal halves of one view, each running its own task.",
+  "example": "A SaaS sign-in page: the left half is a warm panel with a 32px brand claim and three customer names underneath; the right half holds a 420px form card, vertically centred, with the fields, the primary button and one third-party sign-in. The halves are split 55 to 45 rather than down the middle, because the form never needed that much width. Below 768 the halves stack: the form comes first and fills the width, while the brand claim shrinks to a single line at the top plus a collapsible why-us note.",
+  "summary": "A split screen is not one view cut in half. It is two halves each finishing a task of its own, sized by content rather than by symmetry, and stacked in an order you decided yourself.",
+  "prompts": {
+    "vague": "Split the home page in half, brand story on the left and login straight on the right, and deal with phones later.",
+    "precise": "Goal: rebuild the entry page as two halves, one carrying the brand and one carrying the form, each able to finish a task on its own. Boundaries: the first-screen split and its stacking only; form fields and validation unchanged; no scroll hijacking or parallax. Acceptance: explain how the split ratio was decided; below 768 the halves stack and you state which comes first and why; the Tab order matches the visual order; both halves contain something focusable, with no purely decorative half."
+  },
+  "points": [
+    {
+      "title": "The test is that each half stands alone",
+      "body": "What separates a split screen from a layout trick is weight: remove either half and the page stops finishing a task. Brand on the left, form on the right, both carrying work, and the page is no longer itself without either side. Compare the neighbours. In a sidebar layout the sidebar is a map and clearly lighter than the workspace, which is where the work happens. In an image-beside-text band the picture only serves the text, so deleting the image leaves the text intact. If one side can be removed without changing what the screen is for, it is not a split screen, just a nicely arranged band."
+    },
+    {
+      "title": "The ratio comes from the content, and half is not a rule",
+      "body": "50/50 looks safest and usually leaves both sides uncomfortable: the form card is a fixed 420px, so on a 1440 screen the right half has 720px and the card floats with 150px of air on each side, while the brand copy on the left is squeezed to the exact width where it wraps. Allocating by content works better, 55 to 45 or even 60 to 40. Write it as grid-template-columns: 55fr 45fr, or keep a minmax floor on one side and 1fr on the other, so neither gets crushed as the window changes. Then check one intermediate width: at 1366 both halves still standing means the ratio is settled."
+    },
+    {
+      "title": "On a phone it stacks, and you pick the order",
+      "body": "A side-by-side split has no answer at 375px: two halves of 187px will not even hold a form field. It has to stack, and the order cannot be left to whatever the document order happens to be. Written in visual order, the form drops to the second screen and anyone arriving has to read the brand story before they can sign in. Treat it as an explicit decision instead: on phones the form comes first, the brand claim becomes one line at the top with a collapsible why-us note, and the half that asks people to do something wins over the half that tells a story."
+    }
+  ],
+  "flow": {
+    "title": "Four things a split screen has to get right",
+    "steps": [
+      {
+        "label": "One sentence per half",
+        "caption": "State what each half lets someone finish."
+      },
+      {
+        "label": "Pick the ratio",
+        "caption": "55 to 45 is fine; symmetry is not the point."
+      },
+      {
+        "label": "Keep both complete",
+        "caption": "Remove one half and a task disappears."
+      },
+      {
+        "label": "Decide the stack order",
+        "caption": "Form first, brand shrinks to one line."
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Two tasks, one view, both complete",
+      "panes": [
+        {
+          "title": "Left half · brand",
+          "tone": "good",
+          "head": [
+            "Content",
+            "Job"
+          ],
+          "rows": [
+            [
+              "32px claim",
+              "Says who this is in three seconds"
+            ],
+            [
+              "Three customer names",
+              "Supplies credibility"
+            ]
+          ],
+          "note": "With nothing to click, it is not really half a task"
+        },
+        {
+          "title": "Right half · form",
+          "tone": "good",
+          "head": [
+            "Content",
+            "Job"
+          ],
+          "rows": [
+            [
+              "420px form card",
+              "One primary button"
+            ],
+            [
+              "Third-party sign-in",
+              "One password fewer"
+            ]
+          ],
+          "note": "Below 768 this half moves to the front at full width"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Which of these actually counts as a split-screen layout?",
+    "options": [
+      "A large product image on the left, a paragraph of copy on the right",
+      "Navigation on the left, the current page's content on the right",
+      "A brand claim on the left and a sign-in form on the right, each carrying a task"
+    ],
+    "answer": 2,
+    "explain": "A split screen needs two halves of similar weight, each finishing an independent task: one half persuades, the other lets people in, and removing either leaves the screen short of something. \"A large product image on the left, a paragraph of copy on the right\" fails because the image serves the text beside it and the text stands on its own without it. \"Navigation on the left, the current page's content on the right\" fails because that is a sidebar layout: the sidebar is clearly lighter than the workspace, it is the route to the content rather than a task in itself."
+  },
+  "further": [
+    {
+      "label": "Every Layout · The Switcher",
+      "url": "https://every-layout.dev/layouts/switcher/"
+    },
+    {
+      "label": "MDN · CSS grid layout",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout"
+    }
+  ]
+}

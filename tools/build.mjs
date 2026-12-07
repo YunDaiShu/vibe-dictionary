@@ -736,27 +736,25 @@ function accentMenu(t, locale) {
 }
 
 /* 一级分类栏末尾的两个「跳转」：风格库 / 动效（原来在顶栏，顶栏因此从 6 项减到 4 项）。
-   这一行其余胶囊一律是「换一片词条看」的链接（a + aria-current）；这两个则是离开词条列表去另一个板块。
-   同行动作不同，必须让人看出来，所以三种信号叠着用：
-   ① 位置：永远排在整行最末，不插在分类之间（分类先读完再看出口）；
-   ② 分隔线：前面一条 1px 竖线把它和 10 个分类隔成两组，窄屏横向滚动时也跟着它一起走；
-   ③ 箭头：胶囊里带一个「→」，其余胶囊一律没有方向符号。
-   aria 上不额外标注：它们是普通链接，读屏读到的就是「风格库 52 →」，箭头 aria-hidden。 */
+   它们和 10 个分类是同一类东西——「换一片内容看」，所以按一级分类胶囊统一渲染：同一个
+   .catalog-filter-chip、同一套高度/内边距/字号/圆角/hover，标签后同样跟条数。
+   以前靠「位置排最末 + 1px 竖分隔线 + 胶囊内『→』」三重信号把它们挑出来，现在整套去掉：
+   动作的差别由 href 落点说明（离开词条列表去另一个板块），视觉上就是并排的一排胶囊。
+   顺序仍留在最末——分类先读完再看出口，这点不花钱且有用。 */
 function catJumpChips(base, locale) {
   const en = locale === 'en';
   const t = ui(en ? 'en' : 'zh');
-  const jump = (href, label, n) => '<a class="catalog-filter-chip cat-chips__jump" href="' + base + href + '">'
-    + esc(label) + '<span>' + n + '</span><i aria-hidden="true">→</i></a>';
+  const jump = (href, label, n) => '<a class="catalog-filter-chip" href="' + base + href + '">'
+    + esc(label) + '<span>' + n + '</span></a>';
   const motionCount = MOTION_GROUPS.reduce((n, g) => n + g.items.length, 0);
-  return '<span class="cat-chips__sep" aria-hidden="true"></span>'
-    + jump(en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
+  return jump(en ? 'en/styles/index.html' : 'styles/index.html', en ? t.navStyles : '风格库', STYLE_COUNT)
     + jump(en ? 'en/motion.html' : 'motion/index.html', en ? t.navMotion : '动效', motionCount);
 }
 
 /* 全站顶部一级分类栏的唯一来源。以前有两条渲染路径：all.html 用 button 就地筛，首页/分类页/英文页
    用 a 跳分类页；分组页（风格库/动效/收藏）还把整行换成另一组 button。于是同一条栏在不同页面
-   有不同外观、不同落点、不同状态。现在所有目录页都调这里：11 个分类链接（全部 + 10 类）+ 分隔线
-   + 2 个跳转，顺序、计数、当前态、吸顶行为全部一致；点任何一枚都是换页，不再有的页面筛、有的页面跳。
+   有不同外观、不同落点、不同状态。现在所有目录页都调这里：13 枚一模一样的胶囊（全部 + 10 类
+   + 风格库/动效 2 个跳转），顺序、计数、当前态、吸顶行为全部一致；点任何一枚都是换页，不再有的页面筛、有的页面跳。
    本页的分组筛选（如果确实需要）另起 .cat-chips--groups 一行，绝不占用这一行。
    active：'all' 亮全部词条页，分类 slug 亮该分类页，其余页面传 null（不假装站在某个分类里）。 */
 function primaryCatChips(base, locale, active) {
@@ -776,7 +774,7 @@ function primaryCatChips(base, locale, active) {
 
 /* 主导航：全站唯一来源。只有四类落点留在顶栏——词典本身（首页/全部词条）、收藏、更新日志、支持作者；
    英文侧多一张 About（英文站把「关于」写成了一条独立的散文页，中文侧它一直在页脚）。
-   风格库与动效已从顶栏挪进一级分类栏（.cat-chips--top 末尾那两个带「→」的胶囊）：它们和 10 个分类
+   风格库与动效已从顶栏挪进一级分类栏（.cat-chips--top 末尾那两枚，与分类胶囊同样式）：它们和 10 个分类
    是同一类东西——「换一片内容看」，放在分类栏里比塞进顶栏更贴合读者找它们的地方；顶栏留给
    「我是谁 / 我存了什么 / 这站最近改了什么 / 怎么帮作者」这四件事。
    于是中文 4 项、英文 5 项。挪走后的可达性由页脚兜底（页脚「更多」栏本来就有这两个入口，

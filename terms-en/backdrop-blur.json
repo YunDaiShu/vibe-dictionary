@@ -1,0 +1,122 @@
+{
+  "slug": "backdrop-blur",
+  "question": "The navigation bar should be translucent so content blurs as it scrolls past. Is a background color enough?",
+  "definition": "Backdrop blur blurs whatever sits behind an element, lifting a translucent panel without losing context.",
+  "example": "A sticky header sets background: rgba(250,247,240,.72) with backdrop-filter: blur(16px) saturate(1.3), so scrolling term cards still show the outline of the heading underneath without fighting the header text for attention. The same style on a cheap phone drops a long list to 40 frames per second, so below 640 wide it becomes a solid fill; dark mode swaps the fill to rgba(20,20,22,.72) and lifts the text a step, then recomputes contrast; Safari also needs -webkit-backdrop-filter or the header turns fully transparent.",
+  "summary": "Backdrop blur works only when something really is behind the surface and the text stays readable: a partly transparent fill, a radius that softens detail without smearing type, an area small enough not to stall scrolling, and always a solid fallback.",
+  "prompts": {
+    "vague": "I want that frosted translucent look on the top bar. Is a transparent background all it takes?",
+    "precise": "Goal: make the sticky header and small overlays read as translucent glass while text on them stays legible. Boundaries: this layer's fill and blur only; no other palette changes; no script library for blur. Acceptance: concrete values for the fill and blur radius; body text still reaches 4.5:1 over the darkest image that scrolls underneath; browsers without backdrop-filter support get a solid fill instead of a transparent hole; turning blur off on weak devices does not shift the layout."
+  },
+  "points": [
+    {
+      "title": "The property is one effect; glassmorphism is a recipe",
+      "body": "This entry covers backdrop-filter: blur() alone, which flattens the layer behind an element. Glassmorphism, its own entry here, bundles it into a recipe: a translucent fill, the blur, a one pixel inset border, a faint highlight along the top, and only the whole set reads as glass. Blur without a fill and an edge usually looks like a dirty smear. So separate the two arguments in review: whether this spot should be blurred is an effect question, whether the interface should be glass at all is a style question, and running them together usually ends with the effect switched off."
+    },
+    {
+      "title": "The fill must be translucent, and the text is measured against the worst backdrop",
+      "body": "An opaque background does nothing at all, which is the first trap; the second costs more. Text on the panel drifts across a changing backdrop, so when a dark cover image scrolls under it a dark grey body drops from 8:1 to 3:1 and reads as if seen through fog. Add another ten percent of opaque white to the fill, or move the text a step darker in the palette, and measure contrast against the darkest image that can appear behind it. Keep large decorative images out from under long body text, since that is noise rather than glass, and recompute everything for dark mode: a text colour that passes on a light fill usually fails on a dark one."
+    },
+    {
+      "title": "It costs frames, so bound the area and ship a fallback",
+      "body": "Blur re-samples the backdrop every frame, and the cost grows with area, which is where stuttering scroll on cheap phones comes from. Three rules: use it on a sticky bar, a small overlay or a single card rather than the whole viewport; stop raising the radius once 16 to 24 pixels does the job, because 40 only burns more work; and wrap a solid fill in @supports not (backdrop-filter: blur(1px)) with a -webkit- prefix for Safari. Do the fallback early, because glass never breaks on a colleague's new phone, only on someone else's old one."
+    }
+  ],
+  "flow": {
+    "title": "Four numbers behind one pane of glass",
+    "steps": [
+      {
+        "label": "Start with a translucent fill",
+        "caption": "An opaque fill hides the blur entirely."
+      },
+      {
+        "label": "Then set the radius",
+        "caption": "Eight to twenty pixels; more turns it into a color patch."
+      },
+      {
+        "label": "Measure the text on top",
+        "caption": "Against the worst backdrop that can appear."
+      },
+      {
+        "label": "Keep a solid fallback",
+        "caption": "Solid where unsupported, no blur on weak devices."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three layers and one veto",
+      "columns": [
+        {
+          "title": "Below: page content",
+          "note": "the layer that moves",
+          "items": [
+            {
+              "text": "Cover images, cards, body text",
+              "step": 1
+            },
+            {
+              "text": "Changing on every scroll",
+              "step": 2
+            }
+          ]
+        },
+        {
+          "title": "Middle: translucent panel",
+          "note": "about 0.7 fill plus blur",
+          "items": [
+            {
+              "text": "background: rgba(250,247,240,.72)",
+              "step": 1
+            },
+            {
+              "text": "backdrop-filter: blur(16px)",
+              "step": 2
+            },
+            {
+              "text": "Solid fill when unsupported",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Above: the text",
+          "note": "contrast against the worst backdrop",
+          "items": [
+            {
+              "text": "Heading 16px, body 15px",
+              "step": 3
+            },
+            {
+              "text": "Recomputed for dark mode",
+              "step": 3
+            },
+            {
+              "text": "Blur off on weak devices",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "What usually breaks first when a frosted panel sits behind a long block of body text?",
+    "options": [
+      "The browser silently converts the image behind it to greyscale",
+      "The blur quietly changes the font weight and size",
+      "Contrast drifts with the backdrop, so some scroll positions become unreadable"
+    ],
+    "answer": 2,
+    "explain": "The backdrop keeps changing, and its darkest or busiest frame pushes contrast below the line, which is why glass suits small areas and short text. \"The blur quietly changes the font weight and size\" fails because backdrop-filter never touches the element's own content: weight and size come from the font and the font-size declaration, and no amount of blur moves them. \"The browser silently converts the image behind it to greyscale\" fails because blur averages samples, so colors mix, fade and smear without any rule that strips saturation, and a magnified screenshot still shows color in the smear."
+  },
+  "further": [
+    {
+      "label": "MDN · backdrop-filter",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/backdrop-filter"
+    },
+    {
+      "label": "CSS-Tricks · A backdrop-filter effect in CSS",
+      "url": "https://css-tricks.com/backdrop-filter-effect-with-css/"
+    }
+  ]
+}

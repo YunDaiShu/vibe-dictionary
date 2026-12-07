@@ -1,0 +1,142 @@
+{
+  "slug": "web-app-manifest",
+  "zh": "Web 应用清单",
+  "en": "Web App Manifest",
+  "tier": "c",
+  "category": "frontend",
+  "sub": "web-basics",
+  "aliases": [
+    "Manifest",
+    "manifest.json",
+    "Web 应用清单文件"
+  ],
+  "aliasNotes": {
+    "Manifest": "缩写，浏览器文档与报错里常见",
+    "manifest.json": "默认文件名，也可以叫 site.webmanifest，名字由 link 标签决定",
+    "Web 应用清单文件": "全称，强调它是一个文件而不是一段配置",
+    "service worker": "不是别名：清单管装好之后长什么样，service worker 管断网时还能不能用"
+  },
+  "canonical": "page-metadata",
+  "updated": "2026-12-07",
+  "question": "manifest.json 都建好了，为什么手机上还是没出现「添加到主屏幕」？",
+  "definition": "清单是一个 JSON 文件，写明应用名、图标与启动方式。",
+  "example": "站点根上的 site.webmanifest 里写着 name、short_name、两枚图标（192 与 512 的 PNG）、start_url 指向 ./、display 是 standalone、theme_color 是一个十六进制色值，页面 head 里有一行 link rel=manifest 指过去。手机上添加桌面之后，图标用的是 192 那枚，点开没有地址栏，因为 display 写的是 standalone。但只要断网再点开，页面就停在离线提示上：清单不负责离线，那要 service worker。",
+  "prerequisites": [
+    "json",
+    "html",
+    "deploy"
+  ],
+  "prompts": {
+    "vague": "我在手机上找不到把这个网站加到桌面的按钮，说是要个 manifest 文件，那是什么？",
+    "precise": "目标：让这个站点能被浏览器装到桌面，装好后名称、图标、启动地址都对。边界：只加清单文件和 head 里的一行 link；不改页面结构；不引入 service worker 与推送；不换站点配色。验收：清单 JSON 能被解析；icons 里 192 与 512 两档都能公网访问；安装后确认名称、图标与 start_url 落地正确，并说明 display 取值的后果。"
+  },
+  "flow": {
+    "kind": "mini-browser",
+    "title": "清单只描述装好之后的样子",
+    "steps": [
+      {
+        "label": "名称与图标",
+        "caption": "name、short_name 与 192 / 512 两枚图标一起决定外观。",
+        "target": "外观"
+      },
+      {
+        "label": "start_url 指向哪",
+        "caption": "装好点开落到哪个地址，别指到登录页或空路由。",
+        "target": "入口"
+      },
+      {
+        "label": "display 决定窗口形态",
+        "caption": "standalone 没有地址栏，browser 还是普通标签页。",
+        "target": "形态"
+      },
+      {
+        "label": "离线要另一套",
+        "caption": "断网还能用是 service worker 的事，清单管不到。",
+        "target": "离线"
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "安装入口读的是清单",
+      "url": "shop.example.com",
+      "title2": "小店",
+      "field": {
+        "label": "应用名称",
+        "value": "小店"
+      },
+      "actions": [
+        {
+          "label": "安装到桌面",
+          "primary": true
+        },
+        {
+          "label": "取消"
+        }
+      ],
+      "hint": "点安装，名称与图标都来自清单"
+    }
+  },
+  "points": [
+    {
+      "title": "清单描述的是装好之后的样子",
+      "body": "清单不参与页面渲染，它只在被安装的那一刻被读一次：装到桌面叫什么名字、用哪张图标、点开落在哪个地址、窗口带不带地址栏。所以清单里的错不会在浏览器里暴露，只会在安装之后暴露，而且装过的那一份是快照，改完清单要卸掉重装才看得到新外观。调试顺序就该反过来：先装一次，看名称图标窗口三样，再回清单改对应的字段。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "name：桌面上的名字",
+          "icons：哪张图",
+          "start_url：点开去哪",
+          "display：带不带地址栏"
+        ]
+      }
+    },
+    {
+      "title": "图标要两档，且从公网能取到",
+      "body": "192 与 512 两档是安装的最低配置：小的用在桌面与列表里，大的用在启动画面与商店条目。两枚都要写进 icons 数组并标好尺寸与类型，浏览器才不会拿一张图硬拉成别的尺寸。地址同样要能被公网访问，写相对路径时以清单文件所在目录为基准，清单在根目录、图标在 img/ 下就要写 img/icon-192.png。清单能被解析但图标 404，表现就是装上去之后一个白方块。",
+      "demo": {
+        "kind": "code",
+        "text": "\"icons\": [{ \"src\": \"img/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\" }]"
+      }
+    },
+    {
+      "title": "有清单不等于能离线",
+      "body": "这两件事经常被当成一件：能装到桌面，就以为断网也能开。清单只描述外观与启动方式，页面在断网时能不能用完全取决于有没有 service worker 接过请求。只配了清单的站点，安装后断网点开仍然是一片离线提示页；反过来只做了 service worker、清单里 display 还是默认值，装上之后点开还是带地址栏的普通标签页。要哪种效果就配哪一件，验收也照那一件验。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "只有清单",
+            "width": "45%",
+            "value": "能装，断网关不开"
+          },
+          {
+            "label": "清单 + SW",
+            "width": "100%",
+            "value": "能装且可离线"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "装到桌面后点开，界面没有地址栏、图标也是自己的，这是清单里哪个字段在起作用？",
+    "options": [
+      "icons 里的那两枚图标文件",
+      "display 的值写成 standalone",
+      "theme_color 配的那个颜色"
+    ],
+    "answer": 1,
+    "explain": "没有地址栏是窗口形态，由 display 决定：standalone 会去掉浏览器外壳，minimal-ui 留一点，browser 就是普通标签页。「icons 里的那两枚图标文件」错在图标只决定桌面上与启动画面里显示哪张图，它管不到窗口有没有工具栏；「theme_color 配的那个颜色」错在它只染状态栏与标题区的一点颜色，窗口边框和地址栏仍然在，改它不会让地址栏消失。"
+  },
+  "further": [
+    {
+      "label": "W3C · Web App Manifest 规范",
+      "url": "https://www.w3.org/TR/appmanifest/"
+    },
+    {
+      "label": "MDN · 让 PWA 可安装",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable"
+    }
+  ],
+  "summary": "清单管的是安装那一刻的外观与入口：名字、图标、落点、窗口形态。它不参与页面渲染，也不提供离线能力，所以要装一次才知道对不对，要离线还得另配 service worker。"
+}

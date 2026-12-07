@@ -1,0 +1,152 @@
+{
+  "slug": "disabled",
+  "zh": "禁用",
+  "en": "Disabled",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "a11y",
+  "aliases": [
+    "禁用属性",
+    "不可点击"
+  ],
+  "aliasNotes": {
+    "禁用属性": "指 HTML 的 disabled 这个属性本身，不是指视觉上变灰",
+    "不可点击": "口语说法，问题在于它对读屏用户并不成立——有的禁用元素被读屏直接跳过了"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "给按钮加一个 disabled，请求真的就不会发出去了吗？",
+  "definition": "禁用让控件在当前状态下不可操作，也不进焦点顺序。",
+  "example": "结算页的「提交订单」在勾选条款之前是禁用的：原生 disabled 的按钮不进 Tab 顺序，读屏也不会念到它，键盘用户只会听到表单末尾那句「请先勾选同意条款」。勾选之后按钮解禁，Tab 顺序里补上这一站。提交中的那一秒改用 aria-disabled，按钮仍可聚焦，读屏播报「提交中，请稍候」，同时用脚本拦住第二次点击。",
+  "prerequisites": [
+    "button"
+  ],
+  "prompts": {
+    "vague": "表单没填完就把按钮灰掉、点不动，加个 disabled 就完事了吧？",
+    "precise": "目标：把控件在当前状态下的不可操作表达清楚，并说明用什么机制实现。边界：只处理禁用这一处状态，不改校验规则与后端接口；不用弹窗提示代替。验收：说明原生 disabled 与 aria-disabled 在焦点、提交、读屏三处的差别；给出一个必须用 aria-disabled 的场景；不可用的原因写在控件附近而不是只放在悬浮提示里；解禁后焦点顺序与视觉顺序一致。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "禁用之前先答四个问题",
+    "steps": [
+      {
+        "label": "这个动作存在吗",
+        "caption": "永久没权限就隐藏，不是禁用",
+        "target": "取舍",
+        "highlight": [
+          "decide"
+        ]
+      },
+      {
+        "label": "选原生还是 aria",
+        "caption": "要不要保留焦点决定用哪个",
+        "target": "机制",
+        "highlight": [
+          "api"
+        ]
+      },
+      {
+        "label": "就近写清原因",
+        "caption": "差什么条件，怎么补",
+        "target": "原因",
+        "highlight": [
+          "reason"
+        ]
+      },
+      {
+        "label": "解禁补齐顺序",
+        "caption": "状态变了，焦点顺序也跟着变",
+        "target": "解禁",
+        "highlight": [
+          "enable"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "spec",
+      "title": "三种写法的实际后果",
+      "rules": [
+        {
+          "selector": "<button disabled>",
+          "prop": "焦点、提交、读屏",
+          "value": "不进 Tab，不参与提交，读屏读不到",
+          "winner": true
+        },
+        {
+          "selector": "<button aria-disabled=\"true\">",
+          "prop": "语义",
+          "value": "仍可聚焦，点击要自己拦，读屏会说不可用",
+          "winner": true
+        },
+        {
+          "selector": "opacity: .4 + pointer-events: none",
+          "prop": "外观",
+          "value": "看着像禁用，键盘仍能 Tab 到并按下去",
+          "winner": false
+        }
+      ],
+      "currentByStep": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "result": "读屏能念出来、键盘能停上去，才叫真的不可操作"
+    }
+  },
+  "points": [
+    {
+      "title": "原生 disabled 同时关掉三件事",
+      "body": "写一个 disabled，浏览器会一起做三件事：把元素从 Tab 顺序里摘掉、让它在表单提交时不带值、让读屏不再播报它。前两件通常正是你想要的，第三件常常是意外的——一个禁用的提交按钮在这个状态下对读屏用户等于不存在，他听到的表单结尾是最后一个输入框，然后就没了。所以原因必须写在控件附近的一段可见文字里，而不是塞进悬浮提示：不可聚焦的元素连悬浮提示都触发不到。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "不进 Tab 顺序",
+          "表单提交不带值",
+          "读屏不再播报"
+        ]
+      }
+    },
+    {
+      "title": "aria-disabled 只改语义，拦截要自己写",
+      "body": "aria-disabled 和 disabled 差在焦点：前者只是告诉辅助技术「现在不能用」，元素仍然可以被 Tab 到、仍然会触发点击事件，所以必须自己写拦截——在点击处理函数第一行判断状态直接返回，而不是指望属性挡住。需要它的场景几乎都跟「焦点不能丢」有关：提交中的按钮要保持焦点好让读屏播报进度，工具栏上的按钮被禁用后不该让 Tab 顺序突然断一截。样式上别再靠 pointer-events: none 糊过去，那只是关掉了鼠标。",
+      "demo": {
+        "kind": "code",
+        "text": "if (btn.getAttribute('aria-disabled') === 'true') return; // 拦在事件入口"
+      }
+    },
+    {
+      "title": "隐藏还是禁用，是一个要说服自己的选择",
+      "body": "永久不成立的动作应该隐藏：普通用户看不到的接口、这个版本没做的功能，摆一个永远灰着的入口只会让人反复尝试。临时不成立的动作才禁用，而且用户有办法让它变成可用——没勾条款、超出配额、缺一张必传的附件。还有一层是整组：一整个表单都不可提交时，用 fieldset 上的 disabled 一次性关掉里面全部控件，比逐个加属性更难漏。判断标准是一句话：用户看到这个禁用的东西，能不能做点什么让它可用？",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "永久不可用：隐藏",
+          "临时不满足：禁用 + 原因",
+          "整组：fieldset 一次关掉"
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "一个按钮在提交中要防止连点，同时又得让读屏播报进度，该用哪种写法？",
+    "options": [
+      "把 disabled 加上，提交完再摘掉",
+      "加 aria-disabled 并在点击处理里判状态返回",
+      "加 pointer-events: none，让鼠标点不到"
+    ],
+    "answer": 1,
+    "explain": "要防连点、又要让焦点留在按钮上把「提交中」播报出来，这两件事只有 aria-disabled 能同时满足：元素仍可聚焦、仍会收到点击，由脚本在入口处挡掉第二次。「把 disabled 加上，提交完再摘掉」错在原生 disabled 会把按钮从 Tab 顺序里摘走，焦点当场丢到 body 上，播报也就无从谈起；「加 pointer-events: none，让鼠标点不到」错在它只关了鼠标，回车键、读屏的「按下」、触屏点击一律照旧，等于没拦。"
+  },
+  "further": [
+    {
+      "label": "MDN · disabled 属性",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/disabled"
+    },
+    {
+      "label": "MDN · aria-disabled",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled"
+    }
+  ],
+  "summary": "禁用真正要答的是三个问题：这个动作该不该存在、用原生 disabled 还是 aria-disabled、原因写在哪让人看得见；至于变灰，那只是最后一步。"
+}

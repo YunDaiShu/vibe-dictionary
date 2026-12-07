@@ -1,0 +1,121 @@
+{
+  "slug": "drag",
+  "question": "An element that follows the pointer the moment the button goes down, and a real drag: where is the difference?",
+  "definition": "Dragging means holding an element and moving it, and it only counts as a drag past a movement threshold.",
+  "example": "Dragging a task card on a board: pointerdown records the origin, and the card only enters the dragging state once the pointer has moved more than 5px, so a smaller movement still counts as a click. While dragging, the card follows the pointer, a 2px placeholder line stays in the original slot, and the cursor turns to grabbing. On a phone the drag starts after a 300ms long press and the container needs touch-action: none, or the page scrolls first. Anyone who would rather not drag uses the move-up and move-down buttons on the card, and after the swap the reader announces moved to position 2.",
+  "summary": "Dragging is not about being able to pick something up. It is three judgments: when a press becomes a drag, which implementation path to take, and how people who do not drag finish the same job.",
+  "prompts": {
+    "vague": "Let people hold these cards and drag them into a different order, adding draggable should do it.",
+    "precise": "Goal: let cards be reordered by holding and dragging, without requiring a drag to reorder them. Boundaries: reordering inside one list on one page; no cross-list moves, no multi-select; no drag library. Acceptance: state the movement threshold and the touch long-press duration; a placeholder marks the original slot and the release animates into place; a keyboard user can complete the same reorder with move-up and move-down buttons and hears the result announced; dragging on a phone never scrolls the page."
+  },
+  "points": [
+    {
+      "title": "Threshold and intent: dragging by accident is a defect",
+      "body": "Following the pointer from the first pixel is the most common bad feel: someone means to open a card, their hand moves two pixels, the card has shifted and has to be put back. Set a movement threshold, usually 5 to 8px, enter the drag only past it, and treat everything below it as a click. Touch is a different problem, since no one holds still on a screen by habit: start the drag after a 300ms long press, and set touch-action: none on the container or the browser reads the first movement as a scroll and the page slides out from under the card. Both ends need an exit as well: release, Escape and pointercancel all have to get the state back."
+    },
+    {
+      "title": "Two implementation paths, do not mix them",
+      "body": "One is the HTML5 drag and drop API: mark the element draggable and listen for dragstart, dragover and drop. It brings a translucent drag image for free, it is the only way to accept files dragged in from the desktop, and it costs you mobile support, which has always been thin, plus a preventDefault in dragover that everyone forgets, after which nothing can ever be dropped. The other is pointer events: work out the coordinates from pointerdown, pointermove and pointerup, control every pixel of the styling, and cover touch and mouse with one code path, at the cost of writing all of it. Reordering inside a page wants the second; accepting files from the operating system wants the first."
+    },
+    {
+      "title": "A drag needs a second route",
+      "body": "Dragging is unfriendly to people with limited hand movement, to keyboard users, to screen reader users, and to anyone holding a child with the other arm. So reordering always needs an alternative: move-up and move-down buttons on each card, or select-then-arrow-keys. The alternative is not decoration either, it needs feedback: after the move, announce moved to position 2 of 5, otherwise nobody knows whether it worked. One more rule: do not carry the drag state on colour and shadow alone. Add a placeholder line or a drop here label, because colour-blind readers and phone screens in daylight need that line of text."
+    }
+  ],
+  "flow": {
+    "title": "Four decisions inside one drag",
+    "steps": [
+      {
+        "label": "Press records the origin",
+        "caption": "At this instant it is still a click, not a drag."
+      },
+      {
+        "label": "Past the threshold it drags",
+        "caption": "About 5px, or a 300ms long press on touch."
+      },
+      {
+        "label": "Follow and make room",
+        "caption": "The card lifts, a placeholder keeps the slot."
+      },
+      {
+        "label": "Release and settle",
+        "caption": "Back in place within 200ms, with the result announced."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "Drag one card and the list makes room",
+      "url": "kanban.example.com/sprint-24",
+      "title2": "This sprint",
+      "field": {
+        "label": "Filter",
+        "value": "My tasks"
+      },
+      "head": [
+        "Task",
+        "Position"
+      ],
+      "rows": [
+        [
+          "Validate the address on checkout",
+          "1"
+        ],
+        [
+          "Export button invisible in dark mode",
+          "2"
+        ],
+        [
+          "Pagination does not refresh past page 2",
+          "3"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "actions": [
+        {
+          "label": "New task",
+          "primary": true
+        }
+      ],
+      "states": [
+        {
+          "hint": "Press the second card and it lifts slightly"
+        },
+        {
+          "hint": "Past 5px it enters the drag state and a placeholder holds the slot"
+        },
+        {
+          "hint": "The first card moves down to open a gap, so the result is visible before release"
+        },
+        {
+          "hint": "Release settles it and the reader announces moved to position 1"
+        }
+      ],
+      "hint": "The result should be visible before the release"
+    }
+  },
+  "quiz": {
+    "question": "An implementation makes the element follow the pointer the instant the button goes down. What is wrong with it?",
+    "options": [
+      "Nothing, immediate feedback is what dragging needs",
+      "It skips the movement threshold, so opening a card turns into a drag",
+      "It slows rendering down, a CSS animation should do the following instead"
+    ],
+    "answer": 1,
+    "explain": "Without a threshold there is no click state left: a two-pixel jitter from a finger or a mouse starts moving the card the person meant to open, and it stays in the wrong place after release. The threshold is what separates a click from a drag, and 5 to 8px is enough. \"Nothing, immediate feedback is what dragging needs\" fails because immediate feedback means the visual response on press, a one-pixel offset and a darker surface, not the whole element running off with the pointer. \"It slows rendering down, a CSS animation should do the following instead\" fails on direction: following the pointer must be updated per frame from pointer events, and animation only covers the settle after release."
+  },
+  "further": [
+    {
+      "label": "MDN · Pointer events",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+    },
+    {
+      "label": "MDN · HTML drag and drop API",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API"
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "slug": "https",
+  "zh": "HTTPS",
+  "en": "HTTPS",
+  "tier": "b",
+  "category": "frontend",
+  "sub": "network",
+  "aliases": [
+    "安全连接",
+    "HTTPS 连接"
+  ],
+  "aliasNotes": {
+    "安全连接": "浏览器提示里的说法，指地址栏那把锁，不等于网站本身可信",
+    "HTTPS 连接": "强调连接这一层，用来和「网站可信」区分开"
+  },
+  "canonical": null,
+  "updated": "2026-12-07",
+  "question": "浏览器说我的网站不安全，地址栏那个小锁到底怎么才弄得出来？",
+  "definition": "HTTPS 是套上 TLS 的 HTTP，保护传输不被读取和篡改。",
+  "example": "curl -sSI http://example.com 先回一条 301，Location 指向 https://example.com，跟完那一跳再打一次才是 200。想看锁是怎么来的，就 openssl s_client -connect example.com:443 -servername example.com，它会打出整条证书链：叶证书的 subject 是你的域名，issuer 是签发它的中间证书。中间证书少发一张，命令行照样连得上，浏览器却已经报错。",
+  "prerequisites": [
+    "http",
+    "domain"
+  ],
+  "prompts": {
+    "vague": "地址栏没有小锁，用户说我的网站不安全，是不是买个证书挂上去就好了？",
+    "precise": "目标：让站点在 https 下完整可用，并说清那把锁由哪几件事凑成。边界：只动证书配置与重定向，不改业务逻辑；不要拿自签证书糊弄线上；先限制在一个域名上验证。验收：跟完重定向链全程只落在 https；能打出完整证书链与到期日；控制台没有混合内容告警。"
+  },
+  "flow": {
+    "kind": "sequence",
+    "title": "从 http 到那把锁的四个阶段",
+    "steps": [
+      {
+        "label": "第一次请求通常是明文",
+        "caption": "用户在地址栏敲 example.com，浏览器先发的是 http",
+        "target": "首跳",
+        "highlight": [
+          "first"
+        ]
+      },
+      {
+        "label": "服务端回一条重定向",
+        "caption": "301 或 308，Location 指向 https 那一份",
+        "target": "升级",
+        "highlight": [
+          "redirect"
+        ]
+      },
+      {
+        "label": "TLS 握手与验链",
+        "caption": "域名匹配、链能追到根、还没过期，三件事同时成立才有锁",
+        "target": "握手",
+        "highlight": [
+          "handshake"
+        ]
+      },
+      {
+        "label": "之后一律 https",
+        "caption": "HSTS 让浏览器记住：下次连问都不问，直接走 https",
+        "target": "记住",
+        "highlight": [
+          "hsts"
+        ]
+      }
+    ],
+    "mock": {
+      "kind": "network",
+      "title": "用户敲 example.com 之后的第一跳",
+      "method": "GET",
+      "path": "http://example.com/checkout",
+      "requestHeaders": [
+        "Host: example.com",
+        "User-Agent: …",
+        "Upgrade-Insecure-Requests: 1"
+      ],
+      "status": "301 Moved Permanently",
+      "response": "Location: https://example.com/checkout\nStrict-Transport-Security: max-age=31536000",
+      "note": "这一跳还是明文的，可以被中间人改写；所以升级之后要让 HSTS 替你把下一跳也钉死"
+    }
+  },
+  "points": [
+    {
+      "title": "锁保护的是路上，不是那个网站",
+      "body": "https 能保证的两件事很小也很具体：你连的确实是这个域名，内容在路上没被读、没被改。它不保证这个站卖的是真货、公司是真的、密码不会被它自己拿去卖。所以钓鱼站也挂着锁，而锁掉了的站可能只是个老银行的内网页面。判断一个站靠不靠得住，看的是域名拼写、备案与口碑，跟锁无关；锁只回答「中间有没有人替你转述」这一个问题。反过来，缺了这把锁，公共 Wi-Fi 上的同屋人真的能看到你提交了什么。",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "能防：读与改",
+          "不能防：网站骗人",
+          "不能防：服务端被攻破"
+        ]
+      }
+    },
+    {
+      "title": "报警文案就是排查入口",
+      "body": "浏览器不会只说一句不安全，它给的错误码各有各的指向。NET::ERR_CERT_DATE_INVALID 是到期，NET::ERR_CERT_COMMON_NAME_INVALID 是证书上的名字跟你访问的域名对不上，NET::ERR_CERT_AUTHORITY_INVALID 是链追不到受信任的根，NET::ERR_CERT_REVOKED 是被吊销。这四条正好对应三件事加一个特例：有效期、域名匹配、链路完整。看到哪一条就先查哪一头，比从头翻配置快得多。命令行里的对应动作是 openssl s_client -connect 域名:443 -servername 域名，把输出里的 subject、issuer 和 Not After 三行读一遍。",
+      "demo": {
+        "kind": "code",
+        "text": "openssl s_client -connect example.com:443 -servername example.com"
+      }
+    },
+    {
+      "title": "页面里的每一份资源都得跟上",
+      "body": "主文档换成 https 只完成了前半步。页面上还有图片、字体、脚本、接口地址，任意一个写死成 http:// 就构成混合内容：浏览器要么把图片拦掉，要么把地址静默升级成 https，两种情况在控制台各有一种说法，肉眼看到的只是「图裂了」或者「样式没加载」。同类问题还有 Cookie，没挂 Secure 的那条在跨站跳转时会被丢掉，登录态看起来时有时无。验收时把控制台清空、刷新一遍：剩下的那几条 Mixed Content 就是还没搬完的家当。",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "主文档 https",
+            "width": "40%",
+            "value": "做了一半"
+          },
+          {
+            "label": "子资源也 https",
+            "width": "100%",
+            "value": "才算搬完"
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": {
+    "question": "站点已经能上 https 了，用户却说首页偶尔还会冒出「不安全」，最可能是哪种情况？",
+    "options": [
+      "证书到期了，所有页面都会一样报警",
+      "域名解析有问题",
+      "页面里还夹着 http 的图片或脚本，属于混合内容"
+    ],
+    "answer": 2,
+    "explain": "「偶尔」这个词是线索：混合内容只在加载了那几份 http 资源的页面上报警，别的页面干净，所以用户会觉得时好时坏。「证书到期了，所有页面都会一样报警」解释不了选择性：过期是整站同时失效，浏览器还会把整页换成拦截页，不会只挑某一页变色。「域名解析有问题」通常表现为打不开或跳到别的地址，而不是锁还在、只是报了警。"
+  },
+  "further": [
+    {
+      "label": "MDN · HTTPS 术语",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Glossary/HTTPS"
+    },
+    {
+      "label": "MDN · 重定向与 301",
+      "url": "https://developer.mozilla.org/zh-CN/docs/Web/HTTP/Redirections"
+    },
+    {
+      "label": "OWASP · 传输层安全速查",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html"
+    }
+  ],
+  "summary": "那把锁由三件事同时成立换来：域名对得上、链追得到根、还没过期。它保护的是传输途中的读与改，不负责证明这个网站是好是坏。"
+}

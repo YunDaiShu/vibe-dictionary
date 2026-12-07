@@ -1,0 +1,101 @@
+{
+  "slug": "serif-sans",
+  "question": "I want the little feet on the heading and something clean for the body. Is serif heading plus sans body the right split?",
+  "definition": "Serif and sans-serif are the two large families split by decoration at the stroke ends.",
+  "example": "Set the same line, batch four of the supplementary intake is open as of March 2026, once in Georgia and once in the system sans. At 11px the bowls of the lowercase letters start to smear and the thin horizontal strokes hold half a pixel, while the same Georgia at 32px in a heading becomes steadier than the sans, because the finishing stroke gives the letter an edge. The question is therefore not which family is better, but how large this line is, how long it is read, and on what screen.",
+  "summary": "The classification answers one question only: is there decoration at the stroke ends. Which family to use depends on size, reading time, language coverage and load cost, not on serif being elegant.",
+  "prompts": {
+    "vague": "Something with a bit of character for the headings and something clean for the body. Just pick two that look nice, right?",
+    "precise": "Goal: choose one typeface for headings and one for body text, state the classification reasoning, and prove readability in the worst case. Boundaries: system-installed or self-hosted fonts only; no third-party font CDN; no change to the grid or the type scale. Acceptance: the generic family of each choice (serif or sans-serif) with its Chinese counterpart; real heading and paragraph captures at 11px and 32px; two numbers for language coverage and file size."
+  },
+  "points": [
+    {
+      "title": "One thing decides the classification",
+      "body": "A serif typeface adds a small finishing stroke where a stroke ends; a sans-serif keeps stroke weight more even and closes flat. Chinese typography maps onto the same split with Song and Hei styles, where Song's thin horizontals, thick verticals and angled entry come from woodblock carving while Hei is monolinear with squared terminals. In CSS the words serif and sans-serif are generic families that the browser resolves against whatever the user has installed, which is why the MDN font-family entry stresses a stack: the same sans-serif can look like two unrelated typefaces on two machines, and the next entry in the stack is what saves you."
+    },
+    {
+      "title": "Serifs smear first at small sizes",
+      "body": "Serif type reads better for long text is widely repeated and poorly supported in general. On screens, size, line height, weight and contrast decide readability, and the serif weakness sits in its thinnest strokes: between 11px and 13px the hairlines and the finishing strokes hold less than a pixel, antialiasing turns them into grey edges and the text looks soft. Above roughly 28px the same serif becomes the firmer of the two, because the finishing stroke bounds the letter shape. So the question is which size and how long, not which family: interface copy is small and short, long paragraphs lean on size and leading, and only headings get to argue about character."
+    },
+    {
+      "title": "Pair by temperament, not by rule",
+      "body": "When Chinese text carries English words, two letterform systems appear at once and the reader perceives one temperament rather than two typefaces. The reliable pairs are a Latin serif with a Chinese Song face, such as Georgia or Charter with Source Han Serif, and a Latin sans with a Chinese Hei face, such as the system sans with PingFang or Source Han Sans; the classic mismatch is Georgia next to Hei, where the Latin has finishing strokes and the Chinese is squared off, visible in one glance. After pairing, test two more things: whether weights agree, since Latin 400 and Chinese 400 often differ by a step of blackness, and whether line heights agree, because Chinese glyphs fill the em box while Latin has ascenders and descenders, so the same leading makes Chinese look tighter."
+    }
+  ],
+  "flow": {
+    "title": "Four decisions, in the order that matters",
+    "steps": [
+      {
+        "label": "Name the class first",
+        "caption": "Look at one place only: is there decoration at the stroke ends"
+      },
+      {
+        "label": "Then size and length",
+        "caption": "11px and 32px are two completely different situations"
+      },
+      {
+        "label": "Match Latin and Chinese",
+        "caption": "Latin serif with Song, Latin sans with Hei"
+      },
+      {
+        "label": "Measure coverage and weight",
+        "caption": "Missing glyphs and extra hundreds of kilobytes both surface after launch"
+      }
+    ],
+    "mock": {
+      "kind": "compare",
+      "title": "One sentence, two families",
+      "body": "text",
+      "text": [
+        "Batch four of the supplementary intake is open as of March 2026",
+        "Export sits top right, longest wait 40 seconds"
+      ],
+      "columns": [
+        {
+          "label": "Serif · Georgia",
+          "style": {
+            "fontFamily": "Georgia, \"Songti SC\", serif",
+            "fontSize": "15px",
+            "lineHeight": "1.65"
+          },
+          "note": "Finishing strokes brace the shape in long text"
+        },
+        {
+          "label": "Sans · system",
+          "style": {
+            "fontFamily": "system-ui, \"PingFang SC\", sans-serif",
+            "fontSize": "15px",
+            "lineHeight": "1.65"
+          },
+          "note": "Cleaner counters, clearer when small"
+        }
+      ],
+      "tips": [
+        "Recognise the shape: is there a finishing stroke",
+        "Measure: how big is this line and how long is it read",
+        "Keep Latin and Chinese in one temperament",
+        "Test glyph coverage and file size last"
+      ]
+    }
+  },
+  "quiz": {
+    "question": "An 11px interface caption switches from sans to serif. What happens most likely?",
+    "options": [
+      "It looks more elegant, so readability improves with it",
+      "Finishing strokes and hairlines smear and small text gets harder",
+      "The file grows, so the page definitely loads slower"
+    ],
+    "answer": 1,
+    "explain": "\"It looks more elegant, so readability improves with it\" mistakes character for legibility: elegance is a judgement made about headings, while at 11px the reader faces pixels and antialiasing, and thin strokes are the first thing smeared into grey. \"The file grows, so the page definitely loads slower\" fails on direction, because switching to an installed font adds no bytes at all; load cost depends on whether a webfont file is fetched, not on the family you chose. Small sizes are where serifs are weakest, and what has to change at that size is the size and the leading."
+  },
+  "further": [
+    {
+      "label": "MDN · font-family (generic families and stacks)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/font-family"
+    },
+    {
+      "label": "MDN · generic-family (what serif and sans-serif resolve to)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/generic-family"
+    }
+  ]
+}

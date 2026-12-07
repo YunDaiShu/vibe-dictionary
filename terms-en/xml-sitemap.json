@@ -1,0 +1,95 @@
+{
+  "slug": "xml-sitemap",
+  "question": "A new article went live three days ago and search still has nothing. Would a sitemap help?",
+  "definition": "A sitemap is an XML file listing the canonical URLs you want crawled.",
+  "example": "Twelve new articles sit on the site with no internal link pointing at them, so a crawler walking in from the home page cannot reach them and they may as well not exist. List all twelve absolute https addresses in sitemap.xml, one url with a loc each, and add the sitemap's own address on the Sitemap line of robots.txt, and the address plates have been delivered. Three weeks later the console shows three different numbers: 11 discovered, 9 crawled, 6 indexed. Discovered is not crawled and crawled is not indexed, because every step in that chain belongs to the other party.",
+  "summary": "A sitemap is a list of address plates you hand over so good URLs get found. It lists canonical addresses and says the same thing as the canonical tag and robots.txt; discovered, crawled and indexed are three numbers and submitting only moves the first.",
+  "prompts": {
+    "vague": "The articles went live days ago and search has none of them. Do I need to make a site map or something?",
+    "precise": "Goal: get new pages that nothing links to discovered by crawlers. Boundaries: produce sitemap.xml and the one line in robots.txt only; do not edit page templates; no placeholder URLs for pages that do not exist; do not emit hundreds of near-duplicate paginated URLs. Acceptance: list each entry as an absolute https URL; confirm each returns 200 and is not a redirect; give the file's location at the site root with its response code; explain the difference between discovered, crawled and indexed."
+  },
+  "points": [
+    {
+      "title": "A machine-readable list, not site navigation",
+      "body": "The row of About, Archive and Help links in the footer is for visitors; sitemap.xml is for crawlers, and neither replaces the other. Open sitemap.xml in a browser and you see a screen of angle brackets, while a crawler reads it fluently. Because the audience is a machine, accuracy matters more: stuffing in hundreds of near-duplicate paginated URLs only lowers trust in the whole file, and the good addresses get skipped along with the bad."
+    },
+    {
+      "title": "List canonical addresses that return 200",
+      "body": "Three filters are enough: it returns 200, it is not a redirect, and it is the same address the head names as canonical. Leave out campaign-tagged URLs, pages that require a login, and anything robots.txt already blocks, because listing them just hands over a road that goes nowhere. Write addresses in full, https plus host plus path, since a relative path has no base inside this file either. The file itself has to be publicly reachable, most simply at the site root, and if it lives elsewhere robots.txt must say where."
+    },
+    {
+      "title": "It earns discovery, not indexing",
+      "body": "Three numbers run along this chain and get treated as one: discovered (they know the address exists), crawled (they actually fetched the page), indexed (it is in the index and can be searched). A sitemap pushes the first, the second depends on whether they spend crawl budget, and the third also depends on content quality and whether another page duplicates it. So the honest expectation is that good addresses are not invisible, not that submitting produces search results. Keep it aligned with the canonical tag and robots.txt, because disagreement between them costs you indexing."
+    }
+  ],
+  "flow": {
+    "title": "A sitemap handles discovery, never ranking",
+    "steps": [
+      {
+        "label": "Keep only addresses that return 200",
+        "caption": "404s, redirects and unpublished pages do not belong here."
+      },
+      {
+        "label": "Use canonical, untagged URLs",
+        "caption": "Match what the head names as canonical, so both say one thing."
+      },
+      {
+        "label": "Put it at the root and declare it",
+        "caption": "sitemap.xml at the site root, plus a Sitemap line in robots.txt."
+      },
+      {
+        "label": "Read the three numbers later",
+        "caption": "Discovered, crawled and indexed are separate stages."
+      }
+    ],
+    "mock": {
+      "kind": "pipeline",
+      "title": "From generation to discovery",
+      "stages": [
+        {
+          "label": "Generate",
+          "detail": "12 loc entries"
+        },
+        {
+          "label": "Publish",
+          "detail": "root returns 200"
+        },
+        {
+          "label": "Declare",
+          "detail": "robots.txt"
+        },
+        {
+          "label": "Review",
+          "detail": "found / crawled / indexed"
+        }
+      ],
+      "log": [
+        "12 new articles written into loc, all absolute https",
+        "https://shop.example.com/sitemap.xml returns 200",
+        "console shows 11 discovered, 9 crawled"
+      ],
+      "panelTitle": "Crawl console",
+      "result": "Being found is only the first stop"
+    }
+  },
+  "quiz": {
+    "question": "Many URLs sit in the sitemap and indexing is still thin. What do you check first?",
+    "options": [
+      "Whether the listed URLs return 200 and are canonical",
+      "Whether doubling the number of URLs in the sitemap helps",
+      "Whether every article has an og:image cover"
+    ],
+    "answer": 0,
+    "explain": "The credibility of the file decides whether the other side bothers to fetch from it, and 404s, redirects or tagged URLs inside it discount the whole list. \"Whether doubling the number of URLs in the sitemap helps\" fails because count was never the problem, and doubling scales up the bad entries too, making the file less trustworthy. \"Whether every article has an og:image cover\" fails because a cover belongs to the share card and contributes nothing to an indexing decision, so adding them moves no number."
+  },
+  "further": [
+    {
+      "label": "sitemaps.org · Sitemap protocol",
+      "url": "https://www.sitemaps.org/protocol.html"
+    },
+    {
+      "label": "sitemaps.org · Protocol home and submission",
+      "url": "https://www.sitemaps.org/"
+    }
+  ]
+}

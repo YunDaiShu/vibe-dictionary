@@ -1,0 +1,138 @@
+{
+  "slug": "runtime",
+  "question": "It is all JavaScript, so why does running it somewhere else say window is not defined?",
+  "definition": "A runtime runs your code and hands it host powers such as files or a page window.",
+  "example": "Code that reads a local preference calls window.localStorage.getItem('theme') inside a browser and gets a value; pasted unchanged into a Node.js script, the first line throws ReferenceError: window is not defined. The other direction is just as abrupt: await fs.readFile('a.md') works in node and turns into fs is not defined in a browser. The code did not change, what changed is which powers the surrounding environment is willing to lend.",
+  "summary": "A runtime is the environment that runs code and hands out powers: the language decides how you write it, the runtime decides what you can reach. A not-defined error is usually the wrong place, not the wrong code.",
+  "prompts": {
+    "vague": "This code works on my machine but the server says window is undefined. Is the environment wrong?",
+    "precise": "Goal: split code that needs both the page and the file system into a browser side and a server side by runtime. Boundaries: change only where code belongs and how it is called; do not change business logic; do not add a framework or a bundler. Acceptance: the browser side contains no fs or process; the server side contains no window, document or localStorage; each side runs once without a not-defined error."
+  },
+  "points": [
+    {
+      "title": "Keep the language and the host apart",
+      "body": "JavaScript defines how variables, functions and arrays are written, while the runtime is what executes that code and decides which objects it may call. A syntax error is a language problem, a missing parenthesis, and a not-defined error is usually a host problem, there being no window here. Separating the two layers stops every red line from looking the same: the first one you fix in the code, the second by moving the code or changing the call."
+    },
+    {
+      "title": "Not defined usually means wrong runtime",
+      "body": "window is not defined, document is not defined and fs is not defined are not logic bugs, they say this code ran in a runtime that does not hand out that object. Typical entries: a browser component pulled into server rendering, a file-reading helper bundled into the front-end output, or one file imported by both entry points. The fix is to move the code to the correct side, not to add a guard that hides the error."
+    },
+    {
+      "title": "A runtime is neither an editor nor a language version",
+      "body": "The editor writes code, the compiler turns one form into another, the runtime runs it, and all three get collapsed into the phrase environment problem. A runtime is also not a language version: one Node.js runtime can run both older and newer syntax, and inside one browser runtime whether an API exists depends on that browser's own version. When something breaks, say which layer it broke in: while writing, while transforming, or while running."
+    }
+  ],
+  "flow": {
+    "title": "One piece of code, three hosts and what each lends",
+    "steps": [
+      {
+        "label": "The language only defines syntax",
+        "caption": "Variables, functions and JSON are identical on both sides."
+      },
+      {
+        "label": "The host decides the powers",
+        "caption": "The browser lends window, Node.js lends fs."
+      },
+      {
+        "label": "No such object means not defined",
+        "caption": "Not a syntax error, the object simply is not here."
+      },
+      {
+        "label": "Split the code by runtime",
+        "caption": "Page work stays in the browser, disk work goes to the server."
+      }
+    ],
+    "mock": {
+      "kind": "panels",
+      "title": "Three columns for one piece of code",
+      "columns": [
+        {
+          "title": "Your code",
+          "note": "perfectly legal as a language",
+          "items": [
+            {
+              "text": "localStorage.getItem('theme')",
+              "step": 1
+            },
+            {
+              "text": "fs.readFile('a.md')",
+              "step": 2
+            },
+            {
+              "text": "window and document",
+              "step": 3
+            },
+            {
+              "text": "split into one file per side",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Browser runtime",
+          "note": "built for the page",
+          "items": [
+            {
+              "text": "window and document are there",
+              "step": 1
+            },
+            {
+              "text": "no fs, so fs is not defined",
+              "step": 2
+            },
+            {
+              "text": "the process ends when the tab closes",
+              "step": 3
+            },
+            {
+              "text": "keeps only the page-state part",
+              "step": 4
+            }
+          ]
+        },
+        {
+          "title": "Node.js runtime",
+          "note": "built for the machine",
+          "items": [
+            {
+              "text": "no localStorage at all",
+              "step": 1
+            },
+            {
+              "text": "fs, path and process are there",
+              "step": 2
+            },
+            {
+              "text": "runs until no work is pending",
+              "step": 3
+            },
+            {
+              "text": "keeps only the disk and API part",
+              "step": 4
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Server rendering reports window is not defined. What should you do first?",
+    "options": [
+      "Define a global window so the error stops appearing",
+      "Confirm whether this code is being executed by the server runtime",
+      "Lower the runtime error log level so it stops being noisy"
+    ],
+    "answer": 1,
+    "explain": "\"Define a global window so the error stops appearing\" fails because it only silences the error: the empty stand-in has no real DOM, so document.querySelector breaks next and the problem moves somewhere harder to find. \"Lower the runtime error log level so it stops being noisy\" fails because not one line of code got correct and the page still does not render on the client. The first real step is \"Confirm whether this code is being executed by the server runtime\", since the error itself is saying there is no window here."
+  },
+  "further": [
+    {
+      "label": "MDN · JavaScript execution model",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Execution_model"
+    },
+    {
+      "label": "Node.js docs · differences from the browser",
+      "url": "https://nodejs.org/en/learn/getting-started/differences-between-nodejs-and-the-browser"
+    }
+  ]
+}

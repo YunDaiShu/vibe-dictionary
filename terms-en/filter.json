@@ -1,0 +1,160 @@
+{
+  "slug": "filter",
+  "question": "I only want this week, unfinished, assigned to me. Can the list just show those and hide the rest?",
+  "definition": "Filtering narrows the current collection using conditions the data already has.",
+  "example": "The filter panel on this site keeps its state visible instead of implied. Each category is a button that reports aria-pressed rather than only changing colour, the letter row reports aria-selected, and the hit count updates next to it, because what a person needs is not how many records exist but how many survive the conditions they just set. There is one clear-all control for going back to the full set, and one quiet rule that saves a lot of clicking: a category with zero hits hides its own button, so nobody clicks a choice that cannot produce anything.",
+  "summary": "Filtering keeps or drops records by attributes they already have: or inside one group, and across groups, conditions visible at all times, and one control that clears everything.",
+  "prompts": {
+    "vague": "The task list is too long. I want to pick my own tasks that are not done yet. Can I just add a switch for that?",
+    "precise": "Goal: let people combine the fields the record already has to shrink the list, and always see what is currently applied. Boundaries: only status, owner and due date on task records; no new fields; no saved or recommended presets. Acceptance: every condition traced back to a field; the hit count and the total shown together after combining three conditions; each condition removable on its own, plus one place that clears all of them at once."
+  },
+  "points": [
+    {
+      "title": "Intersect across groups, unite inside one",
+      "body": "Two rules run at once and only one of them is obvious. Several options inside one dimension read as or: picking two cities means either city qualifies. Stacking dimensions reads as and: those cities plus unfinished means both conditions have to hold. Not every interface states this, so the layout has to carry it, with one group's options kept together and the applied conditions listed as removable chips above the results. The code should follow the same shape: group by dimension first, then combine the groups, instead of flattening every checkbox into one boolean expression.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "inside one group: or",
+          "across groups: and"
+        ]
+      }
+    },
+    {
+      "title": "Applied conditions have to be visible",
+      "body": "When filtering goes wrong the complaint is almost always the same sentence: why is everything gone. The person cannot see what they selected, and the page offers them an empty rectangle to interpret. Render the live conditions as a removable list and put both numbers in the same line, three of 42 rather than just three, since one number alone cannot tell someone whether the filter is too tight or the data is thin. For assistive technology, do not rely on colour for the selected state: expose aria-pressed or aria-selected so the state is spoken, then add the visual layer on top.",
+      "demo": {
+        "kind": "bars",
+        "items": [
+          {
+            "label": "3 matching",
+            "width": "8%",
+            "value": "3"
+          },
+          {
+            "label": "42 in total",
+            "width": "100%",
+            "value": "42"
+          }
+        ]
+      }
+    },
+    {
+      "title": "Filtering is not sorting and not search",
+      "body": "Three jobs answer three questions. Filtering decides who stays, sorting decides how those stayers line up, and search decides who is worth looking for given a sentence. The most common rework treats sorting as a substitute: somebody says they cannot see the newest, so the default becomes newest-first, and yesterday's items still sit below the fold with the complaint untouched. The other classic is stuffing conditions into a search box and asking people to type field names, which hands them the translation work. Three visible entry points beat one clever combined box.",
+      "demo": {
+        "kind": "chips",
+        "items": [
+          "filter: who stays",
+          "sort: in what order",
+          "search: who at all"
+        ]
+      }
+    }
+  ],
+  "flow": {
+    "title": "From the full set down to two rows",
+    "steps": [
+      {
+        "label": "Pick the conditions",
+        "caption": "Each one maps to a field that already exists, none invented."
+      },
+      {
+        "label": "Combine them by intersection",
+        "caption": "This week and unfinished and mine, all three at once."
+      },
+      {
+        "label": "Show what is in force",
+        "caption": "The person can read their own conditions and drop any one of them."
+      },
+      {
+        "label": "Clear back to everything",
+        "caption": "Without this, trying five combinations costs fifty clicks."
+      }
+    ],
+    "mock": {
+      "kind": "browser",
+      "title": "Three conditions on a task list",
+      "url": "app.example.com/tasks",
+      "title2": "This week · unfinished · assigned to me",
+      "head": [
+        "Task",
+        "Status",
+        "Owner"
+      ],
+      "rows": [
+        [
+          "Rewrite the nav copy",
+          "Unfinished",
+          "Me"
+        ],
+        [
+          "Add the tracking event",
+          "Unfinished",
+          "Me"
+        ],
+        [
+          "Weekly rollup",
+          "Unfinished",
+          "Lan"
+        ],
+        [
+          "Retire the old endpoint",
+          "Done",
+          "Me"
+        ]
+      ],
+      "rowByStep": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "label": "Clear filters",
+          "primary": false
+        },
+        {
+          "label": "Save this view",
+          "primary": true
+        }
+      ],
+      "hint": "2 of 42 match",
+      "states": [
+        {
+          "hint": "Three conditions chosen, not applied yet"
+        },
+        {
+          "hint": "After the intersection, 2 of 42 remain"
+        },
+        {
+          "hint": "Each condition drops off on its own and the count follows"
+        },
+        {
+          "hint": "Cleared, back to all 42"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "Someone filters down to an empty list. Which change belongs in the interface first?",
+    "options": [
+      "Loosen the defaults and offer fewer choices",
+      "Show the applied conditions and the count, with a clear-all control",
+      "Silently re-sort the results by creation date"
+    ],
+    "answer": 1,
+    "explain": "\"Loosen the defaults and offer fewer choices\" fails because it edits the defaults, while the empty list appears after somebody has chosen conditions themselves; removing options does not answer the question of what they chose. \"Silently re-sort the results by creation date\" fails by mixing up the jobs: sorting changes the order of what survived, and when nothing survived the order is irrelevant. What is missing is legibility, and conditions plus a count plus a clear-all control give the person enough to walk themselves back."
+  },
+  "further": [
+    {
+      "label": "MDN · select element",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/select"
+    },
+    {
+      "label": "MDN · input type=checkbox",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input/checkbox"
+    }
+  ]
+}

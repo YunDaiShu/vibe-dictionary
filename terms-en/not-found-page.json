@@ -1,0 +1,94 @@
+{
+  "slug": "not-found-page",
+  "question": "This article link died last month, so I built a not found page. Why is search still showing it?",
+  "definition": "A not found page answers 404 for missing content and offers a next step.",
+  "example": "Open the dead link and read the Status column for that document request in the Network panel. 404 means the server really said the resource is missing. 200 while the page prints the words this article does not exist is a soft 404: a crawler files it as an ordinary page, so people keep finding it and keep landing on the same dead end. One terminal line asks the same question: curl -sSI https://blog.example.com/posts/47 | head -1, which should answer HTTP/1.1 404 Not Found. The status code and the page are two separate statements, and both have to agree.",
+  "summary": "The status code and the page have to say the same thing: a real 404 plus three ways onward. One without the other is either an indexing bug or a dead end.",
+  "prompts": {
+    "vague": "The article is deleted but the link still works. Is a not found page enough?",
+    "precise": "Goal: make missing article addresses answer a real 404, and give the page three ways onward: the list, search and recent posts. Boundaries: this one route and its error page only; no change to other pages; articles that moved to a new address get a 301 instead of this page. Acceptance: curl against three dead addresses returns 404 in the first response line; the three ways onward are visible at 375 and 1920 pixels wide; a list of the addresses handled by redirect."
+  },
+  "points": [
+    {
+      "title": "The status code comes before the layout",
+      "body": "A beautiful error page still means a healthy page to every machine as long as the response is 200. The usual way this breaks is a catch-all front-end route: every unmatched path renders the same component, the server answers 200 to any GET, and the site quietly has no 404 at all. Static hosting has the same trap, because the platform only sends the error document with a 404 status when a 404.html and a fallback rule exist. So do not verify with a screenshot, verify with the response line: curl -sSI against an address you know is missing, and read the first line."
+    },
+    {
+      "title": "404, 410 and a redirect are three different answers",
+      "body": "RFC 9110 section 15.5.5 defines 404 as the origin not finding a current representation, or not being willing to disclose that one exists, and it explicitly does not say whether the absence is temporary or permanent; when the origin knows the removal is permanent, 410 Gone is preferred. Each answer carries meaning: 410 for content that is gone for good, 301 for a permanent move and 308 when the request method has to survive the move, 404 when the resource is missing and its return is unknown. Serving a not found page where a redirect belonged turns a working road into a dead end, for readers and crawlers alike."
+    },
+    {
+      "title": "The page still owes the reader a next step",
+      "body": "Error pages tend to collapse into an apology plus a back to home button, and the homepage tells the reader nothing about the article they wanted. Three exits cover the real cases in order: a list of the same section, so the reader continues where they were; a search box pre-filled with the address they typed, so a typo becomes a direct hit; and the few most recent posts, as proof the site is alive. Skip the three second auto redirect, because it disguises a missing page as a successful move, takes a screen reader user away mid-sentence and leaves the same dead link in the bookmark."
+    }
+  ],
+  "flow": {
+    "title": "One not found message, two very different outcomes",
+    "steps": [
+      {
+        "label": "The server answers first",
+        "caption": "Return 404 when the content is gone; a catch-all returning 200 defeats it"
+      },
+      {
+        "label": "The page says the same thing",
+        "caption": "Say the article is gone, not that something went wrong"
+      },
+      {
+        "label": "Three ways onward",
+        "caption": "The list, a search box or recent posts, any of which keeps the visit alive"
+      },
+      {
+        "label": "Moved content gets a redirect",
+        "caption": "If the article lives elsewhere, send 301 instead of this page"
+      }
+    ],
+    "mock": {
+      "kind": "duo",
+      "title": "Soft 404 versus a real one",
+      "panes": [
+        {
+          "title": "Soft 404 · HTTP 200",
+          "lines": [
+            "The page prints article not found",
+            "The Network row shows 200",
+            "Crawlers index it as a normal page"
+          ],
+          "note": "People find it, click it, and land on the same sentence"
+        },
+        {
+          "title": "Real 404 · HTTP 404",
+          "lines": [
+            "The page prints retired in March",
+            "The response line is 404 Not Found",
+            "All three ways onward are clickable"
+          ],
+          "note": "Status code and page agree"
+        }
+      ]
+    }
+  },
+  "quiz": {
+    "question": "A reader reports a broken article. The page shows article not found and the Network row says 200. What do you fix first?",
+    "options": [
+      "Soften the wording of the article not found message",
+      "Make the address actually answer 404, then design the page",
+      "Add a countdown that jumps to the homepage after three seconds"
+    ],
+    "answer": 1,
+    "explain": "\"Soften the wording of the article not found message\" edits the part the reader already understood, while the machine still sees a healthy 200, so the index entry stays. \"Add a countdown that jumps to the homepage after three seconds\" dresses a dead link up as a successful move: crawlers still file the address as 200, a screen reader user is dragged away mid-sentence, and the bookmark still points at nothing. The status code is what this address tells the world, so make it tell the truth first; the exits on the page only matter after that."
+  },
+  "further": [
+    {
+      "label": "MDN · 404 Not Found",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/404"
+    },
+    {
+      "label": "RFC 9110 section 15.5.5 · how 404 differs from 410",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+    },
+    {
+      "label": "MDN · Location header (writing a redirect)",
+      "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Location"
+    }
+  ]
+}
