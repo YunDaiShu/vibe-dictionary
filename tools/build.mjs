@@ -2735,8 +2735,11 @@ function enCategoryPage(cat, group, base) {
     hasDefinedTerm: group.map((x) => ({ '@type': 'DefinedTerm', name: x.en, url: SITE + '/en/t/' + x.slug + '.html' })) };
   const shown = group.slice(0, HOME_CARDS);
   const sentinel = shown.length < group.length ? catSentinel(cat, EN_SUB_CARD_BASE, group.length) : '';
+  // 与中文分类页对齐：左栏 = 筛选面板 + 快捷导航。英文分类页原来写死 no-side，一直没有侧栏。
+  const sideParts = filterPanel(group, { locale: 'en' }) + enHomeSide(base);
   const body = '<div class="catalog-page catalog-directory-page">'
-    + '<div class="catalog-layout catalog-directory-layout no-side">'
+    + '<div class="catalog-layout catalog-directory-layout">'
+    + '<aside class="catalog-sidebar" aria-label="Filter and shortcuts">' + sideParts + '</aside>'
     + '<div class="grid-wrap">'
     + primaryCatChips(base, 'en', cat)
     + crumbHtml(base, [{ label: name }], { locale: 'en' })
