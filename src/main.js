@@ -2274,17 +2274,8 @@ function initCatMore() {
         added += rest.length;
       });
       touched.forEach((grid) => bindCardFav(grid));
-      /* 分节标题里的「已显示 N」跟着补齐走：服务端只写了首屏那 12 张，滚两屏之后
-         那里还挂着旧数字，读起来像「只有 12 条」。总数与量词沿用标题原文，只重算尾段。 */
-      touched.forEach((grid) => {
-        const sec = grid.closest('[data-cat-section]');
-        const label = sec && sec.querySelector('.cat-title span');
-        if (!label || sec.querySelector('.grid') !== grid) return;
-        if (!label.dataset.baseText) label.dataset.baseText = label.textContent.split(' · ')[0];
-        const n = grid.querySelectorAll(':scope > :is(.card, .scard, .md-card)').length;
-        const total = Number(sent.dataset.total || 0);
-        label.textContent = total && n < total ? label.dataset.baseText + ' · 已显示 ' + n : label.dataset.baseText;
-      });
+      /* 分节标题里的条数只报总数，不跟着补齐改写成「· 已显示 N」：
+         那是给无限滚动实现看的中间量，读者每补一批就要重读一遍同一个数字。 */
       if (touched.length && catalogFilter) {
         touched.forEach((grid) => catalogFilter.scan(grid));
         // 默认态下排空期间先不重排（一次排空要过几十批），排完再一次性 apply()；
@@ -2363,14 +2354,26 @@ function initCatMore() {
     : null;
   // 降级：没有 IntersectionObserver 就直接补齐全部，内容不会永远看不到
   if (!io) { sentinels.forEach((sent) => fill(sent, Infinity)); paintMore(); return; }
-  sentinels.forEach((sent) => io.observe(sent));
-  requestAnimationFrame(maybeDrain);   // 首屏就不够一屏时，不滚也要补齐
-  /* 加载期不再无条件排空。以前这里在 requestIdleCallback 里直接 pump()，理由是「整页截图、打印、
-     Ctrl+F、深链在任何时刻都拿得到完整列表」；实测代价是首页 3 秒内把 912 张卡全铺进 DOM
-     （24.5k 节点 / 99k 像素高 / 1.13MB JSON），一帧一批的长任务连成一片（1x 最坏 1380ms、
-     4x 每条 460-570ms），滚动与点击全程跟它抢主线程，渐进渲染等于没做。
+  /* 加载期也不观察哨兵：补齐批次要等读者真的开始用这一页。HTML 里已经有每节首屏那几张，
+     剩下的在 data/cards-<cat>.json 里，观察哨兵就等于「现在就把 JSON 拉下来并渲染一批」。
+     4x CPU 降速实测（首页，308KB JSON / 45KB gzip）：一进页面就观察 → 加载后立刻拉取+解析+
+     插 12 张卡，TBT 1171ms → 421ms、最长任务 734ms → 349ms 全部消掉，DCL 2447 → 1981ms。
+     这不是砍功能，只是把同一份工作挪到读者真的滚起来之后：滚轮/按键/指针/触摸任一动作、
+     带锚点的深链、以及 2s 兜底都会 arm()。兜底只 arm（观察哨兵，补视口附近那几批），
+     不 pump（排空全站）——排空留给滚到底、右下按钮和打印，否则又回到上一版的老路。
      要完整列表的入口都还在：滚动到哪儿补哪儿、到底自动排空、右下「加载剩余全部」按钮、
      以及下面的打印钩子。 */
+  let armed = false;
+  const arm = () => {
+    if (armed) return;
+    armed = true;
+    sentinels.forEach((sent) => io.observe(sent));
+    maybeDrain();   // 首屏就不够一屏时，arm 之后照样补齐
+  };
+  ['scroll', 'wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, arm, { passive: true }));
+  window.addEventListener('focusin', arm);   // 键盘/读屏用户不滚屏，Tab 进来也算开始用
+  setTimeout(arm, 2000);
+  if (location.hash) arm();
   window.addEventListener('beforeprint', () => pump());
 }
 

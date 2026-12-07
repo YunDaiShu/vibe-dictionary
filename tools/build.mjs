@@ -917,7 +917,7 @@ function layoutNav(opts, t, locale) {
     + navPrimaryInner(opts.base, cur, t.navTerms, opts.current ? catName(opts.current, locale) : '', locale)
     + '</nav></div>'
     + '<div class="nav-right">'
-    + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<div class="nav-search navsearch"><div class="search-box"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span>'
     + '<input id="navSearch" type="search" placeholder="' + esc(t.searchPh) + '" autocomplete="off" aria-label="' + esc(t.searchAria) + '" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + repoPill(t, locale)
@@ -1600,7 +1600,6 @@ function termPageSections(t, base, d) {
     : '';
   const stylesSec = d.styleItems
     ? '<section class="styles-section"><div class="section-title">相关风格</div>'
-      + '<p class="flow-overview-p">同一条原则在不同风格里长什么样，点进去看完整示例</p>'
       + '<style>' + STYLE_SHEET + '</style>'
       + '<ul class="styleboxes">' + d.styleItems + '</ul></section>'
     : '';
@@ -1660,7 +1659,6 @@ function termDemoSection(t) {
   if (!demo) return '';
   return '<section class="vd-demo-section" aria-labelledby="vd-demo-title">'
     + '<h2 class="section-title" id="vd-demo-title">专属演示</h2>'
-    + '<p class="flow-overview-p">参考站为这个词单独画的一张图，用来看形状。它是插图，不能点也不能聚焦。</p>'
     + '<div class="vd-demo dh-demo" aria-hidden="true" inert>' + demo.html + '</div>'
     + '<style>' + demo.css + '</style></section>';
 }
@@ -1706,7 +1704,7 @@ function termSecPart3(t, base, d) {
   return '<section class="agent-prompt-card has-contrast" id="prompts" aria-labelledby="agent-prompt-card-title-term">'
     + '<div class="agent-prompt-card-head">'
     + '<div class="agent-prompt-card-titles"><h2 class="agent-prompt-card-title" id="agent-prompt-card-title-term">你可以这样告诉 AI Agent</h2>'
-    + '<span class="agent-prompt-card-sub">可直接复制给 Cursor / Claude Code / Codex</span></div>'
+    + '</div>'
     + '<div class="agent-prompt-card-actions">'
     + '<button type="button" class="agent-prompt-copy-btn" data-copy="precise">'
     + '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>'
@@ -1724,8 +1722,7 @@ function termSecPart3(t, base, d) {
 
 function termSecPart4(t, base, d) {
   return '<div class="flow-details" id="flow">'
-    + '<section class="flow-overview"><h2 id="flow-lesson-title">' + esc((t.flow && t.flow.title) || '') + '</h2>'
-    + '<p>突出显示的步骤表示当前术语在这条流程里负责的位置。</p></section>'
+    + '<section class="flow-overview"><h2 id="flow-lesson-title">' + esc((t.flow && t.flow.title) || '') + '</h2></section>'
     + '<div class="flow-journey" tabindex="0" aria-label="流程演示，可用左右方向键切换步骤">'
     + '<div class="fj-scene" style="grid-template-columns:' + d.gridCols + '">' + d.scene + '</div>'
     + '<div class="fj-control">'
@@ -1813,7 +1810,7 @@ function termPagePart1(t, all, base) {
     + navPrimaryInner(base, 'home', ui('zh').navTerms)   // 首项文案只取 UI_STRINGS，勿写死：此处曾写死「全部词条」，与其余页面的「术语词典」并存
     + '</nav></div>'
     + '<div class="nav-right">'
-    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + repoPill(ui('zh'), 'zh')
@@ -3208,9 +3205,14 @@ function filterPanel(terms, opts) {
     + '</div></details>';
 }
 
-/* 卡片渐进渲染预算：服务端只渲染前若干张，其余写进 data/cards-<cat>.json 由前端按需补齐 */
-const HOME_CARDS = 12;   // 首页每个分类
-const ALL_CARDS = 120;   // all.html 全页总量：每类 12 张（3 列与 4 列网格都能整行铺满，不留空洞）；分类页按二级分组见 SUB_CARDS
+/* 卡片渐进渲染预算：服务端只渲染前若干张，其余写进 data/cards-<cat>.json 由前端按需补齐。
+   12 → 6（2026-12 性能）：4x CPU 降速实测，首页 DCL 2487→2194ms、TBT 1499→1042ms、
+   最长任务 999→583ms，HTML 167→106KB、DOM 3888→2299 个节点；改为 6 张后首页 3 列布局
+   （1024–1699px）正好两整行，4 列（≥1700px）末行剩两个空位——网格末行不满是常规形态，
+   换来的是加载期少一半首屏标记。「滚到底能看全」不变：哨兵、滚到底自动排空、
+   「加载剩余全部」按钮、打印前置补齐四条路都还在（src/main.js initCatMore）。 */
+const HOME_CARDS = 6;    // 首页每个分类
+const ALL_CARDS = 60;    // all.html 全页总量：每类 6 张（同上）；分类页按二级分组见 SUB_CARDS
 
 /* all.html 的 40 张按分类均分：每个分类 section 都非空，筛选时不会整段消失（apply() 会隐藏空 section） */
 function allSectionLimit(cats) {
@@ -3311,10 +3313,10 @@ function homePageChips(groups) {
 /* 首页卡片与服务端/JSON 片段同一函数，避免两份模板漂移 */
 function homePageCard(t, base) { return catalogCard(t, base); }
 
-/* 分类节标题里那串数字：总条数，截断时再补一句「已显示 N」。
-   中英两侧同一口径，只有量词与「已显示」这两个词不同（中文侧沿用模板里直接写死中文的做法）。 */
+/* 分类节标题里那串数字：只报总条数。「· 已显示 N」是给无限滚动看的构建细节，
+   读者不需要读第二遍，十个分类各挂一次尤其吵。 */
 function catSectionCount(total, shown, unit, showingWord) {
-  return total + ' ' + unit + (shown < total ? ' · ' + (showingWord || '已显示') + ' ' + shown : '');
+  return total + ' ' + unit;
 }
 
 function homePageSections(catNames, base, card) {
@@ -3359,7 +3361,7 @@ function homeShellHead(terms, groups, ld) {
     + navPrimaryInner('', 'home', ui('zh').navTerms)   // 同上：首页与词条页曾各写一份「全部词条」
     + '</nav></div>'
     + '<div class="nav-right">'
-    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span>'
+    + '<div class="nav-search"><div class="search-box"><span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg></span>'
     + '<input id="navSearch" type="search" placeholder="搜索术语，试试「缓存」「闭包」…" autocomplete="off" aria-label="搜索术语" aria-expanded="false" aria-controls="navSearchList" role="combobox"></div>'
     + '<ul id="navSearchList" class="suggest" role="listbox" hidden></ul></div>'
     + repoPill(ui('zh'), 'zh')

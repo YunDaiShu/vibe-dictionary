@@ -53,17 +53,25 @@ html[data-page="home"] .catalog-page{ position: relative; isolation: isolate; mi
 .subsec{ margin-bottom: 30px; scroll-margin-top: 132px; }
 
 /* 侧栏快捷入口：小标题 + 紧凑链接列表，与上面的二级目录同列同规格 */
-.home-side{ margin-top: 18px; }
+/* 分组标签是这一列的层次骨架，不是小字：比条目底色深、比条目重，24 上 8 下，
+   短橙杠作为分组记号（本站的标志性细节），标签因此第一眼可辨。
+   选择器必须带 html[data-page="home"] 前缀：第 17 节那条 `html[data-page="home"] p { margin: 0 }`
+   特异性 0,1,2 会盖掉 0,1,0 的 .home-side__title，把上下间距一起抹平。 */
+.home-side{ margin-top: 24px; }
 
-.home-side__title{ margin: 0 0 6px; padding-left: 10px; font-size: 12px; letter-spacing: .08em; color: var(--text-3); }
+html[data-page="home"] .home-side__title{ margin: 24px 0 8px; padding-left: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--text-2); }
 
-.home-side__list{ margin: 0 0 16px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+html[data-page="home"] .home-side__title:first-child{ margin-top: 0; }
+
+html[data-page="home"] .home-side__title::before{ content: ""; display: inline-block; width: 3px; height: 11px; margin-right: 8px; border-radius: 999px; background: var(--accent); vertical-align: -1px; }
+
+.home-side__list{ margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 
 .home-side__list a{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: var(--r-1); color: var(--text-2); font-size: 14px; text-decoration: none; transition: background .18s ease, color .18s ease; }
 
 .home-side__list a:hover{ background: var(--bg-soft); color: var(--text); }
 
-.home-side__list a span{ font-size: 11px; color: var(--text-3); }
+.home-side__list a span{ font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
 
 .home-side__list--latest a{ color: var(--text); }
 
@@ -71,7 +79,7 @@ html[data-page="home"] .catalog-page{ position: relative; isolation: isolate; mi
 /* ── 19. 筛选面板（侧栏顶部可折叠，令牌走 var(--border)/var(--accent-soft)，品牌橙只在选中态出现）+ 自绘下拉 ── */
 html[data-page="home"] .filter-panel{ margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--r-1); background: var(--bg); font-size: 13px; }
 
-html[data-page="home"] .filter-panel__summary{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 10px; border-radius: var(--r-1); color: var(--text); font-size: 13px; font-weight: 650; cursor: pointer; list-style: none; }
+html[data-page="home"] .filter-panel__summary{ display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 10px; border-radius: var(--r-1); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
 
 html[data-page="home"] .filter-panel__summary::-webkit-details-marker{ display: none; }
 
@@ -103,7 +111,7 @@ html[data-page="home"] .filter-option:hover{ border-color: var(--border-hover); 
 
 html[data-page="home"] .filter-option input{ position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 
-html[data-page="home"] .filter-option:has(input:checked){ border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+html[data-page="home"] .filter-option:has(input:checked){ border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 html[data-page="home"] .filter-option:has(input:focus-visible){ outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -134,11 +142,11 @@ html[data-page="home"] .filter-clear:focus-visible{ outline: 2px solid var(--acc
 
 .filter-menu__opt:hover{ background: var(--bg-soft); color: var(--text); }
 
-.filter-menu__opt[aria-selected="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.filter-menu__opt[aria-selected="true"]{ background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
 html[data-page="home"] .catalog-heading{ margin: 18px 0 16px; }
 
-html[data-page="home"] .catalog-heading h1{ margin: 0; color: var(--text); font-size: 31px; font-weight: 720; line-height: 1.15; letter-spacing: -0.035em; }
+html[data-page="home"] .catalog-heading h1{ margin: 0; color: var(--text); font-size: 31px; font-weight: 600; line-height: 1.15; letter-spacing: -0.035em; }
 
 html[data-page="home"] .cat-section{ margin-bottom: 32px; scroll-margin-top: 132px; }
 
@@ -326,7 +334,7 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 
 .log__month-link b{ display: grid; place-items: center; flex: none; min-width: 22px; height: 22px; padding: 0 4px; border-radius: var(--r-1); background: var(--surface-2); color: var(--text-2); font-size: var(--fs-11); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-.log .log__month-link[aria-current="true"]{ color: var(--accent-strong); background: var(--accent-soft); font-weight: 650; }
+.log .log__month-link[aria-current="true"]{ color: var(--accent-strong); background: var(--accent-soft); font-weight: 600; }
 
 .log .log__month-link[aria-current="true"] b{ background: var(--accent-line); color: var(--accent-strong); }
 
@@ -334,7 +342,7 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 
 .log__stat + .log__stat{ margin-top: var(--sp-3); }
 
-.log__stat b{ display: block; font-size: var(--fs-20); font-weight: 650; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.log__stat b{ display: block; font-size: var(--fs-20); font-weight: 600; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .log .log__stat span{ display: block; margin-top: 2px; font-size: var(--fs-11); line-height: 1.5; color: var(--text-2); }
 
@@ -368,11 +376,11 @@ html[data-page="home"] :is(.grid, .sgrid, .mdgrid){ display: grid; grid-template
 .log__entry + .log__entry{ margin-top: var(--sp-5); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
 
 /* 日期行：空心小圆 + 加粗日期 */
-.log .log__date{ display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 6px; font-size: 15px; font-weight: 650; line-height: 1.4; color: var(--text); font-variant-numeric: tabular-nums; }
+.log .log__date{ display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 6px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--text); font-variant-numeric: tabular-nums; }
 
 .log__date:before{ content: ""; flex: none; width: 9px; height: 9px; border: 1.5px solid var(--accent); border-radius: 50%; corner-shape: round !important; }
 
-.log__title{ margin: 0 0 var(--sp-2); font-size: var(--fs-16); font-weight: 650; line-height: 1.5; color: var(--text); }
+.log__title{ margin: 0 0 var(--sp-2); font-size: var(--fs-16); font-weight: 600; line-height: 1.5; color: var(--text); }
 
 .log__notes{ margin: 0; padding: 0; list-style: none; }
 
@@ -527,7 +535,7 @@ html[data-page="term"] .catalog-layout.no-side,
 
 .start .start-route__head{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 
-.start .start-route__index{ margin: 0; font-size: 14px; font-weight: 650; letter-spacing: 0.06em; color: var(--brand); }
+.start .start-route__index{ margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; color: var(--brand); }
 
 .start .start-route__title{ margin: 0; font-size: clamp(20px, 1.9vw, 25px); font-weight: 700; line-height: 1.3; }
 
@@ -541,7 +549,7 @@ html[data-page="term"] .catalog-layout.no-side,
 
 .start .start-step:hover{ border-color: var(--border); background: var(--bg-soft); }
 
-.start .start-step__link{ flex: none; padding-bottom: 1px; border-bottom: 1px solid var(--accent-line); color: var(--brand); font-size: 16px; font-weight: 650; text-decoration: none; transition: border-color var(--dur-1) var(--ease); }
+.start .start-step__link{ flex: none; padding-bottom: 1px; border-bottom: 1px solid var(--accent-line); color: var(--brand); font-size: 16px; font-weight: 600; text-decoration: none; transition: border-color var(--dur-1) var(--ease); }
 
 .start .start-step__link:hover{ color: var(--brand-hover); border-bottom-color: var(--brand-hover); }
 
@@ -588,7 +596,7 @@ html[data-page="home"] .home-start__link:focus-visible{ outline: 2px solid var(-
    颜色只用变量，圆角只用 --r-1/--r-2/--r-3 与 999px，正文 15–18px。 ── */
 .support{ max-width: 1080px; margin: 0 auto; padding: 40px 40px 72px; }
 
-.support .support__h2 span{ flex: none; font-size: 14px; font-weight: 650; letter-spacing: 0.08em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.support .support__h2 span{ flex: none; font-size: 14px; font-weight: 600; letter-spacing: 0.08em; color: var(--brand); font-variant-numeric: tabular-nums; }
 
 .support .support__sec p{ margin: 0 0 12px; max-width: 46em; font-size: 16px; line-height: 1.85; color: var(--text-2); }
 
