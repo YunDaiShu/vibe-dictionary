@@ -744,6 +744,43 @@ for (const rel of catBarPages) {
 }
 say('一级分类栏一致性', jumpBad === 0 ? jumpPages + ' 页同一条：13 链接（含风格库/动效）/ 无分隔线与箭头 / home 皮肤 / 无就地筛选 / 当前页恰好亮一枚 / 风格库与动效只有一条胶囊行' : jumpBad + ' 处问题');
 
+// 侧栏空壳守卫：目录型页面的 <aside> 里必须有链接，且数量不少于它的分节数。
+// 2026-12-07 用户截图指出 all.html 左侧栏只有一个「筛选」按钮、下面整块空白——根因是
+// catalogShell 写成 `nav || panel` 二选一，all 页只传了 filterPanel 就把导航整个吞掉。
+// 同一个模式还有两处：enAllPage 与 enCategoryPage 都写死 no-side，英文侧 11 个页面从来没侧栏。
+// 这类 bug 不报错、不影响构建、五项验证全绿，只是少了一块——所以用守卫盯住。
+// 允许例外：search.html 是设计上无侧栏（no-side），写在白名单里。
+const SIDEBAR_NO_SIDE_OK = new Set(["search.html", "en/search.html"]);
+{
+  const roots = [];
+  for (const d of ["", "en"]) {
+    const p = path.join(ROOT, d);
+    if (fs.existsSync(p)) roots.push(p);
+  }
+  let checked = 0;
+  const bad = [];
+  for (const root of roots) {
+    for (const name of fs.readdirSync(root)) {
+      const full = path.join(root, name);
+      let html = null;
+      if (name.endsWith(".html")) html = fs.readFileSync(full, "utf8");
+      else if (fs.existsSync(path.join(full, "index.html"))) html = fs.readFileSync(path.join(full, "index.html"), "utf8");
+      if (!html || !/catalog-directory-layout/.test(html)) continue;
+      const rel = path.relative(ROOT, name.endsWith(".html") ? full : path.join(full, "index.html")).replace(/\\/g, "/");
+      if (SIDEBAR_NO_SIDE_OK.has(rel)) continue;
+      checked++;
+      const noSide = /catalog-directory-layout[^"]*no-side/.test(html);
+      if (noSide) { bad.push(rel + "：写了 no-side"); continue; }
+      const ai = html.indexOf("<aside");
+      const links = ai < 0 ? 0 : (html.slice(ai, html.indexOf("</aside>")).match(/<a /g) || []).length;
+      const secs = (html.match(/data-(?:sub|cat)-section=/g) || []).length;
+      if (links < Math.max(1, secs)) bad.push(rel + "：侧栏 " + links + " 个链接，分节 " + secs + " 个");
+    }
+  }
+  if (bad.length) problems.push("侧栏空壳 " + bad.length + " 处：" + bad.slice(0, 4).join("；"));
+  say("侧栏空壳（目录页必须有导航）", checked + " 页已查 · 违规 " + bad.length);
+}
+
 // 空白页回归守卫：content-visibility:auto 让屏幕外的卡只画占位框，整页截图/打印就得到用户报告的空白页。
 // 卡片必须始终参与绘制；data-cards 分级也随之删除，不许再加回来。
 const cssSource = fs.readFileSync(path.join(ROOT, 'assets', 'components.css'), 'utf8');
