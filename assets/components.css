@@ -2208,7 +2208,12 @@ html[data-page="term"] { scroll-behavior: smooth; }
 :is(html[data-page="term"],html[data-page="en"]) .toc a:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 /* 目录只有胶囊横条一种形态，下面的规则对所有宽度生效（侧轨已移除）。
    注意别再包一层 @media 或裸 {} —— 前者会限制宽度，后者会被当成无效选择器整块丢弃。 */
-:is(html[data-page="term"],html[data-page="en"]) .toc__title { display: none; }
+/* 横排形态下「本页目录」这四个字保留：它是这一排的功能说明，去掉后读者不知道这排是什么。
+   inline 让它和胶囊同处一行，右边留 4px 跟第一枚胶囊分开。 */
+:is(html[data-page="term"],html[data-page="en"]) .toc__title {
+  display: inline-flex; align-items: center; flex: none; margin: 0 4px 0 2px;
+  padding-left: 0; color: var(--text-3); font-size: 12px; font-weight: 600; letter-spacing: 0; white-space: nowrap;
+}
 :is(html[data-page="term"],html[data-page="en"]) .toc__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
 :is(html[data-page="term"],html[data-page="en"]) .toc__list::-webkit-scrollbar { display: none; }
   /* 允许收缩：nowrap 不换行，整行也永远落在正文宽度内（不把页面撑宽） */
