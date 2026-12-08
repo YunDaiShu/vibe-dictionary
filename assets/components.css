@@ -1214,8 +1214,11 @@ html[data-page="term"] main#main {
 :is(html[data-page="term"],html[data-page="en"]) .float-nav .fn-text { font-weight: 500; }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav:hover { border-color: var(--brand); box-shadow: var(--shadow-float); color: var(--brand); }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav:hover .fn-arrow { color: var(--brand); }
-:is(html[data-page="term"],html[data-page="en"]) .float-nav.left { right: max(calc(50% + 514px), calc(env(safe-area-inset-left) + 12px)); left: auto; }
-:is(html[data-page="term"],html[data-page="en"]) .float-nav.right { right: auto; left: max(calc(50% + 514px), calc(env(safe-area-inset-right) + 12px)); }
+/* 定位：下面的 50%±514 是「版心恒为 980、正文 916、再让 24px」算出来的，正文一变宽按钮就挤进正文。
+   main.js 照 .detail-body 的实测边缘写 --fnav-left/--fnav-right，只在原式会挤进正文时才写；
+   变量缺省值就是原式本身，所以 JS 没跑（或正常宽度下原式已经更靠外）时与改前逐像素一致。 */
+:is(html[data-page="term"],html[data-page="en"]) .float-nav.left { right: var(--fnav-left, max(calc(50% + 514px), calc(env(safe-area-inset-left) + 12px))); left: auto; }
+:is(html[data-page="term"],html[data-page="en"]) .float-nav.right { right: auto; left: var(--fnav-right, max(calc(50% + 514px), calc(env(safe-area-inset-right) + 12px))); }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav.left:hover .fn-arrow { transform: translateX(-3px); }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav.right:hover .fn-arrow { transform: translateX(3px); }
 
@@ -1544,6 +1547,13 @@ html[data-page="term"] .toast { background: var(--text); color: var(--bg); }
   :is(html[data-page="term"],html[data-page="en"]) .float-nav .fn-text { display: block; min-width: 0; overflow-wrap: anywhere; }
   :is(html[data-page="term"],html[data-page="en"]) .float-nav .fn-arrow { flex-shrink: 0; }
 }
+/* 正文两侧放不下浮动按钮时（main.js 判出「贴视口 8px 边仍离正文不足 8px」）打上 data-fnav="off"，
+   退回上面那套横排形态：同一个胶囊、同一套间距，只是回到页面流里，不另造外观。 */
+:is(html[data-fnav="off"][data-page="term"],html[data-fnav="off"][data-page="en"]) .detail-entry-navigation { display: flex; gap: 10px; margin: 12px 0 20px; min-width: 0; }
+:is(html[data-fnav="off"][data-page="term"],html[data-fnav="off"][data-page="en"]) .float-nav { position: static; transform: none; display: flex; flex: 1 1; min-width: 0; min-height: 44px; height: auto; padding: 10px 12px; white-space: normal; }
+:is(html[data-fnav="off"][data-page="term"],html[data-fnav="off"][data-page="en"]) .float-nav.right { justify-content: flex-end; text-align: right; }
+:is(html[data-fnav="off"][data-page="term"],html[data-fnav="off"][data-page="en"]) .float-nav .fn-text { display: block; min-width: 0; overflow-wrap: anywhere; }
+:is(html[data-fnav="off"][data-page="term"],html[data-fnav="off"][data-page="en"]) .float-nav .fn-arrow { flex-shrink: 0; }
 @media (max-width: 1023px) {
   html[data-page="term"] .nav {
     display: grid; grid-template-columns: 20px minmax(0, 1fr); grid-template-rows: 40px 40px;

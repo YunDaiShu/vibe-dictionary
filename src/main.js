@@ -1707,6 +1707,60 @@ function initTocRail(toc) {
   apply();
 }
 
+/* 词条页两侧浮动导航：位置按 .detail-body 的实测边缘算，不再假设正文恒为 980px 居中。
+   CSS 原式 50%±514 是「版心 980、正文 916、再让 24px」算出来的：正文一变宽按钮就挤进正文，
+   变窄就飘远。这里与 TOC 侧轨同一套机制——先退回 CSS 原样、量到设计位置与成品尺寸，只在原式
+   会挤进正文时才把变量写出去，所以正常宽度下一个像素都不动（JS 不跑也还是原式）。
+   挤到「贴视口 8px 边、离正文仍不足 8px」时交给 data-fnav="off"，退回窄屏那套横排。 */
+function initFloatNav() {
+  const html = document.documentElement;
+  const body = document.querySelector('.detail-body');
+  const left = document.querySelector('.float-nav.left');
+  const right = document.querySelector('.float-nav.right');
+  if (!body || !(left || right)) return;
+  const GAP = 56;       // 24px 设计间距 + main 的 32px 内边距 = 今天实测的间距，横向不重新设计
+  const MIN_GAP = 8;    // 挤到最紧时按钮与正文之间的最小间距
+  const EDGE = 8;       // 按钮离视口左右边缘的最小距离
+  let key = '';
+  const apply = () => {
+    const box = body.getBoundingClientRect();
+    // 位置没变就别再动 DOM：ResizeObserver 会为高度变化重复回调，而高度不影响横向定位
+    const k = html.clientWidth + '|' + box.left + '|' + box.width;
+    if (k === key) return;
+    key = k;
+    // 先退回 CSS 原样，量到的才是设计意图，也不会把上一次写入的结果当成基线
+    html.removeAttribute('data-fnav');
+    if (left) left.style.removeProperty('--fnav-left');
+    if (right) right.style.removeProperty('--fnav-right');
+    // 窄屏（≤1140）是页面流里的横排，横向不归这里管
+    if (getComputedStyle(left || right).position !== 'fixed') return;
+    const lb = left && left.getBoundingClientRect();
+    const rb = right && right.getBoundingClientRect();
+    // 左按钮用 right 定位、从右往左量：值越大越靠外。目标是右边缘停在正文左边缘外 GAP 处
+    let lv = null;
+    if (lb && lb.right > box.left - GAP + 0.5) {
+      const t = Math.max(box.left - GAP, EDGE + lb.width);   // 再往左按钮就出屏
+      if (t > box.left - MIN_GAP) html.setAttribute('data-fnav', 'off');
+      else lv = html.clientWidth - t;
+    }
+    // 右按钮用 left 定位：同样只往外推，目标是把左边缘停在正文右边缘外 GAP 处
+    let rv = null;
+    if (rb && rb.left < box.right + GAP - 0.5) {
+      const t = Math.min(box.right + GAP, html.clientWidth - EDGE - rb.width);
+      if (t < box.right + MIN_GAP) html.setAttribute('data-fnav', 'off');
+      else rv = t;
+    }
+    if (html.hasAttribute('data-fnav')) return;   // 有一侧放不下就整体退回横排，不混着两种形态
+    if (lv !== null) left.style.setProperty('--fnav-left', lv.toFixed(2) + 'px');
+    if (rv !== null) right.style.setProperty('--fnav-right', rv.toFixed(2) + 'px');
+  };
+  let tick = 0;
+  const queue = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; apply(); }); };
+  window.addEventListener('resize', queue, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(queue).observe(body);
+  apply();
+}
+
 /* 词条页页内目录：scroll 节流（rAF）标记当前区块，aria-current="true" 只在一处 */
 function initToc() {
   const toc = document.querySelector('.toc');
@@ -2811,6 +2865,7 @@ initSpeak();
 initCursorRing();
 initNavSearch();
 initTheme();
+initFloatNav();
 initToc();
 catalogFilter = initCatalogFilter();
 favGroupFilter = initGroupFilter();
