@@ -711,13 +711,15 @@ html[data-page="term"] .source-note{ margin: -32px 0 28px; font-size: 12px; line
 
 html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 0.2s ease; }
 
+/* 页内目录只有一种形态：标题上方的胶囊横条。
+   曾经在 ≥1260 时切成 position:fixed 的左侧竖轨，用 left: calc(50% - 590px) 去猜正文位置——
+   那个算式假设正文恒为 980px 居中，正文一变宽（浏览器缩放、系统字体、容器改宽度）轨道就会压到标题上。
+   2026-12-07 用户两次报这个问题，改断点也没根治，直接去掉侧轨。
+   横条在正常文档流里，压不到任何东西。 */
 :is(html[data-page="term"],html[data-page="en"]) .toc{
-  /* 贴着正文左侧外侧：正文左边缘 = 50% - 490px，再让出 100px 的轨宽；窄屏兜底 8px */
-  position: fixed; left: max(8px, calc(50% - 590px)); top: 92px; z-index: 41;
-  width: 76px; padding: 8px 6px;
-  border: 1px solid var(--border); border-radius: var(--r-2);
-  background: var(--bg); box-shadow: var(--shadow-card);
-  font-size: 11.5px; line-height: 1.3;
+  position: static; width: auto; margin: 0 0 14px; padding: 0;
+  border: 0; background: transparent; box-shadow: none;
+  border-radius: 0 /* 重置：目录在流里摊平成无边框列表，不画卡片外框 */;
 }
 
 :is(html[data-page="term"],html[data-page="en"]) .toc__title{ display: block; margin: 0 0 8px; padding-left: 5px; color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: 0; }
@@ -731,6 +733,19 @@ html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 
 :is(html[data-page="term"],html[data-page="en"]) .toc a[aria-current="true"]{ color: var(--brand); background: var(--brand-light); font-weight: 600; }
 
 :is(html[data-page="term"],html[data-page="en"]) .toc a:focus-visible{ outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* 目录只有胶囊横条一种形态，下面的规则对所有宽度生效（侧轨已移除）。
+   注意别再包一层 @media 或裸 {} —— 前者会限制宽度，后者会被当成无效选择器整块丢弃。 */
+:is(html[data-page="term"],html[data-page="en"]) .toc__title{ display: none; }
+
+:is(html[data-page="term"],html[data-page="en"]) .toc__list{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
+
+:is(html[data-page="term"],html[data-page="en"]) .toc__list::-webkit-scrollbar{ display: none; }
+
+  /* 允许收缩：nowrap 不换行，整行也永远落在正文宽度内（不把页面撑宽） */
+  :is(html[data-page="term"],html[data-page="en"]) .toc__list > li{ flex: 0 1 auto; min-width: 0; display: flex; }
+
+  :is(html[data-page="term"],html[data-page="en"]) .toc a{ flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); }
 
 @media (max-width: 720px){ .cmp2{ grid-template-columns: 1fr; }}
 
@@ -775,26 +790,6 @@ html[data-page="term"] .fj-zone{ transition: border-color 0.2s ease, background 
 
 @media (max-width: 640px){
   html[data-page="term"] .prerequisite-row{ align-items: flex-start; flex-direction: column; gap: 8px; }}
-
-/* 侧轨只在 ≥1400 时出现：这时正文两侧各留 210px，76px 轨道 + 间距一定放得下。
-   低于 1400 一律退成标题上方的胶囊横条——原来断点是 1259，在 1260-1399 之间
-   两侧余量只有 140-210px，遇到浏览器缩放或更宽的正文就会压到标题上。 */
-@media (max-width: 1399px){
-  :is(html[data-page="term"],html[data-page="en"]) .toc{ position: static; width: auto; margin: 0 0 14px; padding: 0; border: 0; border-radius: 0 /* 重置：移动端目录摊平成无边框列表 */; background: transparent; box-shadow: none; }
-
-  :is(html[data-page="term"],html[data-page="en"]) .toc__title{ display: none; }
-
-  :is(html[data-page="term"],html[data-page="en"]) .toc__list{ display: flex; flex-wrap: nowrap; gap: 4px; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; }
-
-  :is(html[data-page="term"],html[data-page="en"]) .toc__list::-webkit-scrollbar{ display: none; }
-
-  /* 允许收缩：nowrap 不换行，整行也永远落在正文宽度内（不把页面撑宽） */
-  :is(html[data-page="term"],html[data-page="en"]) .toc__list > li{ flex: 0 1 auto; min-width: 0; display: flex; }
-
-  :is(html[data-page="term"],html[data-page="en"]) .toc a{ flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); }}
-
-@media (max-width: 420px){
-  :is(html[data-page="term"],html[data-page="en"]) .toc a{ padding: 4px 6px; font-size: 11px; }}
 
 @keyframes pipeLine{ to { opacity: 1; } }
 :is(html[data-page="term"],html[data-page="en"]) .float-nav[aria-disabled="true"] { opacity: 0.38; pointer-events: none; }
