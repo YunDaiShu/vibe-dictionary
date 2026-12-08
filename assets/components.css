@@ -258,7 +258,7 @@
 /* ㉓ 与词条页大卡（.agent-prompt-card）同语言：15px 圆角、轻投影、24px 内距 */
 .card-block { background: var(--surface); border: 1px solid var(--line); border-radius: 15px /* R9 例外 15px：词条页区块大白卡，与 .agent-prompt-card 同一视觉语言 */; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(30,26,20,.05), 0 2px 6px rgba(30,26,20,.05); }
 .card-block:first-of-type { border-top: 1px solid var(--line); padding-top: 24px; }
-.card-block > .block__title:first-child, .card-block > .prerow:first-child { margin-top: 0; }
+.card-block > .block__title:first-child { margin-top: 0; }
 .card-block .block__title { font-size: var(--fs-18); margin-bottom: var(--sp-4); }
 /* 词条页顶部条：面包屑 + 键盘提示 */
 
@@ -627,15 +627,15 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 /* ── 动效：对齐参考站的时长与曲线（160–280ms、2–20px、起步快收尾缓） ── */
 @keyframes cardEnter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 .cards > .card, .sgrid > .scard, .styleboxes > li { animation: cardEnter .28s var(--ease); }
-.card__link:hover, .trow a:hover, .topiccard a:hover { transform: translateY(-2px); }
-.card, .trow a, .topiccard a { transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease); }
-.btn:active, .app__btn:active, .flowtab:active, .tierchip:active { transform: scale(.97); }
-.btn, .app__btn, .flowtab, .tierchip { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
+.card__link:hover, .trow a:hover { transform: translateY(-2px); }
+.card, .trow a { transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), background var(--dur-2) var(--ease); }
+.btn:active, .app__btn:active, .flowtab:active { transform: scale(.97); }
+.btn, .app__btn, .flowtab { transition: transform var(--dur-1) var(--ease), background var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease); }
 .suggest:not([hidden]) { animation: cardEnter .2s var(--ease) both; }
 @media (prefers-reduced-motion: reduce) {
   .cards > .card, .sgrid > .scard, .styleboxes > li, .suggest:not([hidden]) { animation: none; }
-  .card__link:hover, .trow a:hover, .topiccard a:hover { transform: none; }
-  .btn:active, .app__btn:active, .flowtab:active, .tierchip:active { transform: none; }
+  .card__link:hover, .trow a:hover { transform: none; }
+  .btn:active, .app__btn:active, .flowtab:active { transform: none; }
 }
 
 /* ── 动效示范页 26 个微交互 ── */
@@ -776,8 +776,8 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 .totop:hover { border-color: var(--accent); color: var(--accent-strong); }
 
 /* ── 统一容器语言：快捷入口 / 分类卡 / 动效卡 / 风格卡 用同一套内距与圆角 ── */
-.home-quick a, .cat-card, .md-card { transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
-.home-quick a:hover, .cat-card:hover, .md-card:hover, .scard > a:hover, .topiccard a:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(15,17,22,.06); }
+.md-card { transition: transform var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease); }
+.md-card:hover, .scard > a:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(15,17,22,.06); }
 
 /* ── 全站动效系统：滚动显现 / 进度条 / 链接下划线 / 提示退场 ── */
 /* ① 滚动显现：进入视口时上移 9px 淡入，卡片错峰 30ms */
@@ -792,18 +792,14 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 .scrollbar-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: var(--accent); z-index: 400; transition: width .08s linear; }
 
 /* ③ 导航与链接：下划线从左展开 */
-.trow a .trow__arrow, .nextup__arrow { transition: transform .22s var(--ease); }
-.trow a:hover .trow__arrow, .nextup a:hover .nextup__arrow { transform: translateX(4px); }
+.trow a .trow__arrow { transition: transform .22s var(--ease); }
+.trow a:hover .trow__arrow { transform: translateX(4px); }
 
 /* ④ 卡片缩略图不跟着鼠标放大：放大的是装饰，不是信息。悬停反馈交给边框与底色。 */
 .card__link:hover .thumb, .scard > a:hover .sp { border-color: var(--line-strong); }
 
 /* ⑤ 提示条与浮层的退场 */
 .toast.is-out { animation: toastOut .18s var(--ease) both; }
-.md-drawer.is-closing .md-drawer__panel { animation: mdSlideOut .2s var(--ease) both; }
-@keyframes mdSlideOut { to { transform: translateX(24px); opacity: .4; } }
-.md-modal.is-closing .md-modal__box { animation: mdPopOut .18s var(--ease) both; }
-@keyframes mdPopOut { to { opacity: 0; transform: translateY(6px) scale(.98); } }
 
 /* ⑥ 搜索建议逐条浮现 */
 .suggest li { animation: cardEnter .18s var(--ease) both; }
@@ -811,9 +807,6 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 .suggest li:nth-child(3) { animation-delay: 40ms; }
 .suggest li:nth-child(4) { animation-delay: 60ms; }
 .suggest li:nth-child(n+5) { animation-delay: 75ms; }
-
-/* ⑦ 光标点击脉冲 */
-.cursor-fx.is-tap .cf-ring { transform: scale(.72); }
 
 /* ⑧ 减少动效：全部关掉 */
 @media (prefers-reduced-motion: reduce) {
@@ -838,7 +831,7 @@ html[lang="en"] .nav-primary-item.is-current { background: var(--surface-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero h1, .home-hero .lead, .home-hero__note, .scrollbar-progress, .card-block > h2 { animation: none; }
+  .scrollbar-progress, .card-block > h2 { animation: none; }
 }
 
 /* ── 词条页参照 vibe-hub：正文铺在背景上，只有功能块带边框 ── */
@@ -1060,7 +1053,7 @@ html[data-page="term"] button { font: inherit; color: inherit; cursor: pointer; 
 /* 圆点/胶囊排除 squircle（沿用全站白名单精神，页面级补新类名） */
 @supports (corner-shape: squircle) {
   html[data-page="term"] :where(.search-box, .nav-circle, .nav-lang, .agent-prompt-badge, .float-nav,
-    .pronunciation-button, .pdemo .chip, .alias-row em, .fj-now-em, .flow-practice-marker, .mtr-kbd) {
+    .pronunciation-button, .pdemo .chip, .alias-row em, .flow-practice-marker) {
     corner-shape: round !important;
   }
 }
@@ -2043,7 +2036,6 @@ html[data-mode="dark"] .nav-circle svg:nth-of-type(2) { display: block; }
 .card-title-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit /* 继承：跟随父级（.card-block 令牌）圆角，不另立数值 */; z-index: 1; }
 /* ⑩ 搜索/收藏动态卡片占位（.cd--note）与标题说明 */
 .cd--note { align-items: flex-start; justify-content: center; font-size: 12px; color: var(--text-3); }
-.catalog-heading .search-note { margin: 4px 0 0; font-size: 14px; color: var(--text-2); }
 .catalog-heading .cat-count-note { font-size: 17px; font-weight: 500; color: #b34700; margin-left: 8px; }
 
 /* ⑪ 新顶栏搜索容器同时带 nav-search 与 navsearch（main.js 点击外关闭依赖后者），覆盖旧 .navsearch 视觉，聚焦不显示外框 */

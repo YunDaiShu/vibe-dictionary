@@ -359,6 +359,8 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // 固定页演进：/、search、favorites、about、changelog、motion（共 6 个）
   // ⑧ 新增起步路线页 /start.html（三条路线串已有词条，不新增词条）：固定页 6 → 7，只加页不加放宽
   // ⑨ 新增支持页 /support.html（讲成本、钱花在哪、不做什么，不新增词条）：固定页 7 → 8，只加页不放宽任何断言
+  // ⑩ /all.html 补进中文清单（此前只有 /en/all.html 在，中英不对称）：固定页 8 → 9，
+  //    同样是只加页不放宽——它可索引（无 noindex）且是「全部词条」胶囊的落点。
   // 英文站 B 档（补齐机械可生成页）：en/all + en/search + en/favorites + 每个分类一个 /en/<分类>/。
   // en/404.html 不进 sitemap（与中文 404 同一条约定），所以这里不数它。
   // 英文站 C 档（散文页）：en/start + en/about + en/support，与中文 /start、/about、/support 一一对应，
@@ -368,7 +370,7 @@ const styleCount = fs.existsSync(path.join(ROOT, 'styles')) ? fs.readdirSync(pat
   // 英文风格库（E 档）：en/styles/index.html + 每个风格一个 en/styles/<slug>.html，与中文风格库
   // 逐条对应，所以是同样一份 styleCount + 1；英文站没产出（enCount 为 0）时不计。
   const enExtra = enCount ? 8 + cats.length : 0;
-  const expectedSitemap = terms.length + cats.length + 8 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra
+  const expectedSitemap = terms.length + cats.length + 9 + (styleCount ? styleCount + 1 : 0) + (enCount ? enCount + 1 : 0) + enExtra
     + (styleCount && enCount ? styleCount + 1 : 0);
   say('英文覆盖', enCount + ' / ' + terms.length + '（' + Math.round((enCount / terms.length) * 100) + '%）');
   say('sitemap 条数', smCount + '（应为 ' + expectedSitemap + '）');

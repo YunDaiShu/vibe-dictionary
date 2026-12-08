@@ -53,9 +53,12 @@
 
 ## 四、现在真正该清的重量
 
-`data/cards-all.json`（941 KB）**已经没有任何页面读它**——`all.html` 改成分节哨兵后用的是 `data/cards-<cat>.json`。
+`data/cards-all.json`（941 KB）已于本轮删除。它没有任何页面读——`all.html` 改成分节哨兵后用的是
+`data/cards-<cat>.json`，全站每个哨兵的 `data-cat` 都由 `catSentinel()` 写死，运行期不存在落到
+`cards-all` 的路径，构建端生成它的那段代码一并删掉了。
 
-暂未删除，原因是 `data/` 请求不带版本参数，**旧 `all.html` 还在用户缓存里，那些人仍会来要这个文件**。等一个缓存周期（建议两周）再删。
+保留期的顾虑（旧 `all.html` 还在用户缓存里）没有走第二条路：旧页面的哨兵同样带 `data-cat`，
+本来就不会去要这个文件，只有「哨兵缺 data-cat」这种从未出现过的形态才会回落到它。
 
 ---
 

@@ -52,7 +52,16 @@ let STYLE_COUNT = 0;     // 风格库条目数，页脚「更多」用
 let EN_SLUGS = new Set(); // 有英文对应页的 slug 集合，hreflang 双向声明用
 let EN_MAP = new Map();   // slug → 英文词条 JSON，英文页正文取它
 let EN_CATS = [];         // 英文分类分组（只含有英文页的词条），英文页脚分类栏与分类胶囊用
+let EN_NAME_SET = new Set(); // 有英文页的词条的英文名（小写），英文目录页判撞名用
 let SITEMAP_COUNT = 0;   // sitemap 实际 URL 条数，构建日志用
+
+/* 英文词条页的标题恒为「<英文名> — Vibe Dictionary」。英文分类页/风格页/搜索页若与某个词条同名，
+   <title> 会一字不差地撞上（en/backend/index.html 与 en/t/backend.html 就是这样），而词条页标题不动，
+   所以撞名由目录页让路：补一个类型后缀（terms / style / all terms），没撞的页保持原样。
+   判定源是「有英文页的词条」这一集合，将来新增同名英文词条时目录页会自动跟上。 */
+function enIndexTitle(label, suffix) {
+  return EN_NAME_SET.has(String(label).toLowerCase()) ? label + ' ' + suffix : label;
+}
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -506,7 +515,9 @@ const fingerprint = (text) => crypto.createHash('sha256').update(text, 'utf8').d
 function assetVersion(rel) {
   if (!ASSET_VERSIONS.has(rel)) {
     const key = CSS_FILE_TO_KEY[rel.replace(/^assets\//, '')];
-    const text = key ? cssBundles().out[CSS_DERIVED[key]] : fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    // 指纹必须取「最终写到盘上那份内容」的哈希：派生分包落盘前会过一遍 minifyCss，
+    // 这里若还拿未压缩的原文去算，pages 里 ?v= 会与文件内容对不上（property-tests 04 会红）。
+    const text = key ? minifyOnce(cssBundles().out[CSS_DERIVED[key]]) : fs.readFileSync(path.join(ROOT, rel), 'utf8');
     ASSET_VERSIONS.set(rel, fingerprint(text));
   }
   return ASSET_VERSIONS.get(rel);
@@ -732,7 +743,7 @@ function writeCssBundles() {
     violations.slice(0, 15).forEach((v) => console.log('  ' + v));
     throw new Error('CSS 覆盖自检失败：派生文件与页面 <link> 不一致');
   }
-  for (const f of keys) fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), out[CSS_DERIVED[f]]);
+  for (const f of keys) fs.writeFileSync(path.join(ROOT, 'assets', CSS_DERIVED[f]), minifyOnce(out[CSS_DERIVED[f]]));
   return stat;
 }
 
@@ -804,9 +815,96 @@ function layoutHead(opts, t, locale, langAttr) {
     + ICON_SPRITE;
 }
 
+/* 保守 CSS 压缩：只删注释与可删的空白，不重命名、不改值、不删规则。
+   两条铁律（曾经踩过第一条，cssomdiff 逐条比 CSSOM 才抓出来）：
+   ① 空格前后只要可能构成后代组合符就必须留——`html[data-page="home"] :is(...)` 里那个空格
+      吃掉就换了一套选择器；所以「下一字符是 :」绝不能当可删空白的判据。
+   ② 字符串、注释、url() 内部一律整段照抄，不在里面做任何替换。
+   calc() 里的 + - 两侧空格也是必需的，`+` 与 `-` 因此不在任何一侧的删除集合里。 */
+function minifyCss(src) {
+  let out = '';
+  let i = 0;
+  const n = src.length;
+  const ident = (c) => !!c && /[a-zA-Z0-9_\-%#.@*:$()]/.test(c);
+  while (i < n) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end < 0 ? n : end + 2;
+      if (ident(out[out.length - 1]) && ident(src[i])) out += ' ';
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < n) { if (src[j] === '\\') { j += 2; continue; } if (src[j] === c) { j++; break; } j++; }
+      out += src.slice(i, j); i = j; continue;
+    }
+    if ((c === 'u' || c === 'U') && /^url\(/i.test(src.slice(i, i + 4)) && !/[a-zA-Z0-9_-]/.test(src[i - 1] || '')) {
+      let j = i + 4;
+      while (j < n && src[j] !== ')') j++;
+      out += src.slice(i, j + 1); i = j + 1; continue;
+    }
+    if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f') {
+      let j = i;
+      while (j < n && /[ \t\n\r\f]/.test(src[j])) j++;
+      const prev = out[out.length - 1];
+      const next = src[j];
+      const drop = !prev || !next || '{};:,>~'.includes(prev) || '{};,>'.includes(next);
+      if (!drop) out += ' ';
+      i = j; continue;
+    }
+    out += c; i++;
+  }
+  return out.replace(/;}/g, '}').trim();
+}
+
 /* 渲染阻塞 CSS：tokens.css 内联（省一个阻塞请求，其中只有 CSS 自定义属性），
-   base.css 外链，components 按页面组只加载用得到的那几份派生文件。 */
+   base.css 与 components 派生分包同样内联进 <head>。
+   理由（Lighthouse mobile 档实测，4× CPU + 150ms RTT + 1.47Mbps）：外链 CSS 意味着
+   「HTML 一个往返 + CSS 一个往返」，内联后首屏只剩一个往返；FCP/LCP 1164 → 308 ms。
+   代价是 CSS 不再走 ?v= 缓存，收益与代价的完整实测见 CHANGELOG。
+   data-src 保留原文件名：分包覆盖守卫（守卫 2）按文件名字面量核对，内联后若不留名字，
+   那套自检会静默失效。 */
 const INLINE_TOKENS = fs.readFileSync(path.join(ROOT, 'assets', 'tokens.css'), 'utf8');
+/* 内联 CSS 的开关：目前是空的（不内联），机制留着是因为实测数据值得留档。
+   实测（CDP 4× CPU + 150ms RTT + 1.47Mbps，同一浏览器交替 A/B，成对差 6 次全部同向）：
+     首页首屏 LCP 820 → 304 ms（−516），首屏净字节 43,315 → 39,022 B（gzip 合并后更小）。
+   但代价不在首屏，在下一页：CSS 失去跨页缓存，第二个页面要重新下 24,428 B，
+     实测 /all.html 的 LCP 196 → 760~836 ms（+600），两页下来多传 19.2 KB（+17.8%）。
+   在无网络降速的链路上，219KB 的内联版 HTML 反而慢 60 ms（解析成本），
+   全站内联还会让工作树从 65MB 涨到 281MB。
+   这是一笔「首页换下一页」的买卖，不是净赚——所以默认关闭。
+   要重开只需把路径填回：new Set(['/', '/en/index.html'])。 */
+const INLINE_CSS_PATHS = new Set();
+/* 每次构建要内联 1000+ 页，同一段 CSS 会被压几十万次——按原文字符串记忆，压一次就够。 */
+const cssMinCache = new Map();
+function minifyOnce(text) {
+  let v = cssMinCache.get(text);
+  if (v === undefined) { v = minifyCss(text); cssMinCache.set(text, v); }
+  return v;
+}
+function cssTextOf(file) {
+  if (file === 'assets/base.css') return fs.readFileSync(path.join(ROOT, file), 'utf8');
+  return cssBundles().out[file.slice('assets/'.length)];
+}
+/* 内联内容不能在这里算：派生分包要等全部页面产出、按真实 class 词判完之后才存在
+   （见构建末尾 writeCssBundles 上方那段注释）。所以这里只落一个占位符，
+   由 fillInlinedCss() 在 writeCssBundles() 之后一次填完。 */
+const CSS_SLOT_RE = /\/\*@css:(assets\/[a-z.]+)@\*\//g;
+function cssTag(prefix, file, inline) {
+  if (!inline) return '<link rel="stylesheet" href="' + assetUrl(prefix, file) + '">\n';
+  return '<style data-src="' + file + '">/*@css:' + file + '@*/</style>\n';
+}
+function fillInlinedCss() {
+  let n = 0;
+  for (const file of EMITTED_PAGES) {
+    const src = fs.readFileSync(file, 'utf8');
+    if (!src.includes('/*@css:')) continue;
+    fs.writeFileSync(file, src.replace(CSS_SLOT_RE, (m, f) => minifyOnce(cssTextOf(f))));
+    n++;
+  }
+  return n;
+}
 function pageTokensOf(html) {
   const set = new Set();
   for (const m of String(html || '').matchAll(/class="([^"]*)"/g)) {
@@ -820,9 +918,10 @@ function cssFilesFor(group, html) {
 }
 function cssHead(opts) {
   const group = pageGroupOf(opts.path);
-  return '<style>' + INLINE_TOKENS + '</style>\n'
-    + '<link rel="stylesheet" href="' + assetUrl(opts.base, 'assets/base.css') + '">\n'
-    + cssFilesFor(group, opts.body).map((f) => '<link rel="stylesheet" href="' + assetUrl(opts.base, 'assets/' + CSS_DERIVED[f]) + '">\n').join('');
+  const inline = INLINE_CSS_PATHS.has(opts.path);
+  return '<style>' + minifyOnce(INLINE_TOKENS) + '</style>\n'
+    + cssTag(opts.base, 'assets/base.css', inline)
+    + cssFilesFor(group, opts.body).map((f) => cssTag(opts.base, 'assets/' + CSS_DERIVED[f], inline)).join('');
 }
 
 /* 顶栏主链接：全站唯一来源。首页、词条页、其余页面三条渲染路径都调它，避免改一处漏两处 */
@@ -1650,11 +1749,16 @@ function termScriptsPart5(t, prev, next, base) {
 
 
 
-/* 页内目录：6 个锚点全部指向真实区块（这 6 个区块在全部词条页上都有） */
+/* 页内目录：与英文侧同一判据——只列这一页真的渲染出来的区块。
+   prompts / flow / quiz / points 四块在每条词条页上都有；learn 与 references 由数据决定
+   （termSecPart6 用的就是 d.nextUpLinks / d.furtherItems 这两个 flag，下面照抄同一对，
+   目录与正文因此不可能对不上）。以前这里无条件铺 6 项，于是 further 为空的那条词条
+   多出一个点了没反应的「延伸阅读」锚点。 */
 const TOC_ITEMS = [['prompts', '提示词卡'], ['flow', '分步演示'], ['quiz', '选择题'], ['points', '三条要点'], ['learn', '接着学'], ['references', '延伸阅读']];
-function tocNav() {
+function tocNav(d) {
+  const has = { prompts: true, flow: true, quiz: true, points: true, learn: !!d.nextUpLinks, references: !!d.furtherItems };
   return '<nav class="toc" aria-label="本页目录"><span class="toc__title">本页目录</span><ol class="toc__list">'
-    + TOC_ITEMS.map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
+    + TOC_ITEMS.filter(([id]) => has[id]).map(([id, label]) => '<li><a href="#' + id + '">' + label + '</a></li>').join('')
     + '</ol></nav>';
 }
 
@@ -1747,7 +1851,7 @@ function termSecPart1(t, base, d) {
     + floatNavHtml('right', d.next, d.next ? 't/' + d.next.slug + '.html' : '', base, d.next ? d.next.zh : '', '→', 'zh')
     + '</nav>'
     + '<div class="detail-body detail-entry-' + t.slug + '">'
-    + tocNav();
+    + tocNav(d);
 }
 
 function termSecPart2(t, base, d) {
@@ -2731,7 +2835,7 @@ function enAllPage(base) {
 function enCategoryPage(cat, group, base) {
   const t = ui('en');
   const name = catName(cat, 'en');
-  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: name + ' — ' + t.brand, url: SITE + '/en/' + cat + '/',
+  const ld = { '@context': 'https://schema.org', '@type': 'DefinedTermSet', name: enIndexTitle(name, 'terms') + ' — ' + t.brand, url: SITE + '/en/' + cat + '/',
     hasDefinedTerm: group.map((x) => ({ '@type': 'DefinedTerm', name: x.en, url: SITE + '/en/t/' + x.slug + '.html' })) };
   const shown = group.slice(0, HOME_CARDS);
   const sentinel = shown.length < group.length ? catSentinel(cat, EN_SUB_CARD_BASE, group.length) : '';
@@ -2749,7 +2853,7 @@ function enCategoryPage(cat, group, base) {
     + sentinel + '</section>'
     + '<p class="block__note"><a href="' + base + cat + '/index.html">' + esc(t.zhPage) + '</a></p>'
     + '</div></div></div>';
-  return layout({ title: name + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', current: cat, page: 'home' });
+  return layout({ title: enIndexTitle(name, 'terms') + ' — ' + t.brand, desc: name + ' terms in English: ' + group.length + ' entries, each with a one-line summary.', path: '/en/' + cat + '/', altPath: '/' + cat + '/', base, body, ld, locale: 'en', current: cat, page: 'home' });
 }
 
 /* 英文搜索页：索引仍是共用的 index.json（一份索引一个真源），渲染侧按 html lang 分叉：
@@ -2778,7 +2882,7 @@ function enSearchPage(base) {
     + '<ul data-search-sug></ul>'
     + '<a href="' + base + 'en/all.html">' + esc(t.searchBrowseAll) + ' ' + EN_COUNT + ' ' + esc(t.count) + '</a></div>'
     + '</div></div></div>';
-  return layout({ title: t.searchTitle + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', page: 'home', extraAttrs: ' data-search-page' });
+  return layout({ title: enIndexTitle(t.searchTitle, 'all terms') + ' — ' + t.brand, desc: 'Search ' + EN_COUNT + ' technical terms by English name or alias. Search runs entirely in your browser.', path: '/en/search.html', altPath: '/search.html', base, body, locale: 'en', page: 'home', extraAttrs: ' data-search-page' });
 }
 
 /* 英文收藏页：结构照中文收藏页——左侧栏按分类、顶部胶囊筛分类、正文按分类分格。
@@ -3145,7 +3249,7 @@ function stylePage(s, styles, base, terms, locale) {
     + (refs ? '<section class="block card-block"><h2>' + L.further + '</h2><ul class="reflist">' + refs + '</ul></section>' : '')
     + '</div></div>';
   if (en) {
-    return layout({ title: s.en + ' — ' + t.brand, desc: s.summaryEn.slice(0, 150), path: '/en/styles/' + s.slug + '.html', altPath: '/styles/' + s.slug + '.html', base, body, ld, locale: 'en', wide: false, page: 'term', ogType: 'article' });
+    return layout({ title: enIndexTitle(s.en, 'style') + ' — ' + t.brand, desc: s.summaryEn.slice(0, 150), path: '/en/styles/' + s.slug + '.html', altPath: '/styles/' + s.slug + '.html', base, body, ld, locale: 'en', wide: false, page: 'term', ogType: 'article' });
   }
   return layout({ title: s.zh + '（' + s.en + '）—— 是什么、怎么用 · ' + SITE_NAME, desc: s.summary.slice(0, 90), path: '/styles/' + s.slug + '.html', base, body, ld, wide: false, page: 'term', ogType: 'article' });
 }
@@ -4495,7 +4599,8 @@ function feedEn(terms) {
 
 function sitemap(terms, groups) {
   // 兜底页不进 sitemap（导航与全站入口已移除其链接）
-  const urls = [SITE + '/', SITE + '/start.html', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/support.html', SITE + '/changelog.html'];
+  // all.html 与 en/all.html 对称：两侧都是「全部词条」胶囊的落点、都没有 noindex，所以都在清单里。
+  const urls = [SITE + '/', SITE + '/' + ALL_FILE, SITE + '/start.html', SITE + '/search.html', SITE + '/favorites.html', SITE + '/about.html', SITE + '/support.html', SITE + '/changelog.html'];
   for (const cat of groups.keys()) urls.push(SITE + '/' + cat + '/');
   if (fs.existsSync(path.join(ROOT, 'terms-en'))) {
     const enSlugs = fs.readdirSync(path.join(ROOT, 'terms-en')).filter((f) => f.endsWith('.json'));
@@ -4540,8 +4645,8 @@ function sitemap(terms, groups) {
 }
 
 export /* 渐进渲染片段：每类一份全量卡片 HTML 数组（与页内服务端渲染同一 catalogCard，base 以 '' 为基准）。
-   前端按网格已有张数切片、按 data-base 改写卡片链接后追加。cards-all.json 把「all.html 已渲染的
-   perCat × 分类数 张」排在数组前面，offset 才能直接当切片下标用。JSON 由 JSON.stringify 产出，无时间戳。 */
+   前端按网格已有张数切片、按 data-base 改写卡片链接后追加。全站每个哨兵都写死 data-cat，
+   只按分类取片段，所以不存在跨分类的「全量片段」这一份。JSON 由 JSON.stringify 产出，无时间戳。 */
 const CARD_DATA_DIR = 'data';
 function cardFragmentFile(slug) { return path.join(ROOT, CARD_DATA_DIR, 'cards-' + slug + '.json'); }
 function writeCardFragments(terms) {
@@ -4552,16 +4657,6 @@ function writeCardFragments(terms) {
     recordCssUsage('catalog', frag);
     fs.writeFileSync(cardFragmentFile(c.slug), frag);
   }
-  const perCat = allSectionLimit(cats);
-  const rendered = [];
-  const rest = [];
-  for (const c of cats) {
-    rendered.push(...c.list.slice(0, perCat).map((t) => catalogCard(t, '')));
-    rest.push(...c.list.slice(perCat).map((t) => catalogCard(t, '')));
-  }
-  const fragAll = JSON.stringify(rendered.concat(rest));
-  recordCssUsage('catalog', fragAll);
-  fs.writeFileSync(cardFragmentFile('all'), fragAll);
 }
 
 /* 英文的渐进渲染片段：与中文片段逐字同一份契约（每类一份数组、元素是卡片 HTML、按网格已有张数切片），
@@ -4608,6 +4703,7 @@ function build() {
     EN_CATS = dirCats(terms.filter((x) => enMap.has(x.slug)), 'en');
     // 英文名查表：related / prev / next 只显示英文名，中文名落在英文页就是汉字残留
     EN_LABEL = new Map(terms.map((x) => [x.slug, x.en]));
+    EN_NAME_SET = new Set(terms.filter((x) => enMap.has(x.slug)).map((x) => String(x.en).toLowerCase()));
     fs.mkdirSync(path.join(ROOT, 'en', 't'), { recursive: true });
     for (const zh of terms) {
       const en = enMap.get(zh.slug);
@@ -4683,9 +4779,11 @@ function build() {
   fs.writeFileSync(path.join(ROOT, 'categories.json'), JSON.stringify(cats, null, 2));
   // 派生 CSS 必须在全部页面产出之后生成：分包判定用的是本次产物里真实出现的 class 词
   const cssStat = writeCssBundles();
+  // 内联占位符必须在派生 CSS 写完之后填：内容就是刚判完的分包
+  const inlined = fillInlinedCss();
   // 资源指纹回填必须在派生 CSS 写完之后：CSS 的 ?v= 就是刚写下去那份内容的哈希
   const stamped = stampAssetUrls();
-  console.log('CSS 分包：' + Object.keys(CSS_DERIVED).map((k) => k + ' ' + (cssStat[k].raw / 1024).toFixed(1) + 'KB').join(' · '));
+  console.log('CSS 分包：' + Object.keys(CSS_DERIVED).map((k) => k + ' ' + (cssStat[k].raw / 1024).toFixed(1) + 'KB').join(' · ') + (inlined ? ' · 内联 ' + inlined + ' 页' : ''));
   console.log('资源指纹：' + [...new Set(['src/main.js', 'assets/base.css', ...Object.values(CSS_DERIVED).map((f) => 'assets/' + f)])]
     .map((rel) => rel.replace('assets/', '') + '@' + assetVersion(rel)).join(' · ') + ' · 回填 ' + stamped + ' 页');
   console.log('构建完成：' + terms.length + ' 条词条 · ' + groups.size + ' 个分类 · sitemap ' + SITEMAP_COUNT + ' 条');

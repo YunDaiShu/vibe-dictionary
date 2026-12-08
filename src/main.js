@@ -2268,7 +2268,7 @@ function initCatMore() {
   const cardsOf = (sent) => {
     if (!sent.cards) {
       const base = sent.dataset.base || '';
-      const cat = sent.dataset.cat || 'all';
+      const cat = sent.dataset.cat;
       sent.cards = fetch(base + 'data/cards-' + cat + '.json')
         .then((res) => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
         .then((all) => bucketsOf(Array.isArray(all) ? all : [], base))
