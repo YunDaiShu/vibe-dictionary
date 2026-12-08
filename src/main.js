@@ -1671,9 +1671,46 @@ function initStyleTune() {
   paint();
 }
 
+/* 词条页页内目录侧轨：left 按正文的实测左边缘算，不再假设正文恒为 980px 居中。
+   写死的 calc(50% - 590px) 一旦碰上更宽的正文，轨道右边缘就落进正文、压住标题。
+   轨道优先停在 CSS 给的原位置（任何正常宽度下都不产生视觉变化），只在这会破坏
+   「轨道右边缘距正文左边缘 ≥8px」时向左收；收到左边缘不足 8px 就交给
+   data-toc-rail="off"，退回窄屏那套胶囊横条。窄屏形态仍由 CSS 媒体查询决定。 */
+function initTocRail(toc) {
+  const html = document.documentElement;
+  const GAP = 8;   // 轨道右边缘与正文左边缘的最小间距
+  const EDGE = 8;  // 轨道左边缘离视口的最小距离
+  const body = document.querySelector('.detail-body');
+  if (!body) return;
+  let key = '';
+  const apply = () => {
+    const box = body.getBoundingClientRect();
+    // 位置没变就别再动 DOM：ResizeObserver 会为高度变化重复回调，而高度不影响横向定位
+    const k = window.innerWidth + '|' + box.left + '|' + box.width;
+    if (k === key) return;
+    key = k;
+    // 先退回 CSS 原样，量到的才是设计意图：形态、轨宽、默认 left 都不受自己上一次写入影响
+    html.removeAttribute('data-toc-rail');
+    toc.style.removeProperty('--toc-left');
+    const cs = getComputedStyle(toc);
+    if (cs.position !== 'fixed') return;   // 窄屏形态是胶囊横条，横向不干预
+    const left = box.left - GAP - toc.offsetWidth;
+    if (left < EDGE) { html.setAttribute('data-toc-rail', 'off'); return; }
+    const design = parseFloat(cs.left);    // CSS 自己算出的默认位置
+    const target = Number.isFinite(design) ? Math.min(left, design) : left;
+    if (target !== design) toc.style.setProperty('--toc-left', target + 'px');   // 只有必须左收时才写变量
+  };
+  let tick = 0;
+  const queue = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; apply(); }); };
+  window.addEventListener('resize', queue, { passive: true });
+  if (window.ResizeObserver) new ResizeObserver(queue).observe(body);
+  apply();
+}
+
 /* 词条页页内目录：scroll 节流（rAF）标记当前区块，aria-current="true" 只在一处 */
 function initToc() {
   const toc = document.querySelector('.toc');
+  if (toc) initTocRail(toc);
   const items = Array.from(document.querySelectorAll('.toc a[href^="#"]'))
     .map((link) => ({ link, section: document.getElementById(link.hash.slice(1)) }));
   if (!toc || !items.length || items.some((item) => !item.section)) return;
