@@ -2648,6 +2648,18 @@ function slugFromUrl(url) {
   return m ? m[1] : '';
 }
 
+/* 跨文档过渡在跑时，落地页的快照是趁正文还停在 opacity:0 的那一刻拍的：浏览器淡进来的其实是一屏
+   空白，等过渡收尾真内容才一次性露出来，于是同一次进场被演了两遍（过渡一遍、CSS 淡入一遍）。
+   所以只在「过渡真的要接管这次导航」时打上 data-vt-entry，让 base.css 的整页淡入与
+   components.css 的分节淡入让路——它们本来就是给没有过渡的场景当兜底的。
+   pagereveal 的 viewTransition 为空时（直接打开链接、浏览器不做过渡）什么都不写，兜底照旧。
+   别在过渡结束时摘掉这个属性：摘掉等于重新触发那两条 animation，收尾时会再闪第二下。 */
+function initViewTransitionEntry() {
+  window.addEventListener('pagereveal', (e) => {
+    if (e.viewTransition) document.documentElement.dataset.vtEntry = '';
+  });
+}
+
 function initSharedMorph() {
   // 没有跨文档过渡的浏览器（或 pageswap 尚未实现）没必要配合：写了名字也只是普通跳转
   if (!('onpageswap' in window)) return;
@@ -2858,6 +2870,7 @@ function initTips() {
 }
 
 initDirNav();
+initViewTransitionEntry();
 initSharedMorph();
 initMotionCards();
 initTips();

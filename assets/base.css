@@ -161,6 +161,14 @@ main.wide { max-width: 1580px; }
 main, .shell { animation: pageIn .24s var(--ease); }
 @keyframes pageIn { from { opacity: 0; transform: translateY(9px) scale(.997); } to { opacity: 1; transform: none; } }
 
+/* 过渡真的接管了这次导航时，把上面这条（以及 components.css 的分节淡入）让开。
+   原因：跨文档过渡给新页拍快照，是在正文还停在 opacity:0 的那一拍拍的，浏览器淡进来的其实是一屏
+   空白，等过渡收尾真内容才一次性露出来——同一次进场被演了两遍。属性由 src/main.js 的
+   initViewTransitionEntry 在 pagereveal 里写，只在 e.viewTransition 非空时写；
+   直接打开链接、浏览器不支持、减少动效这些没有过渡的场景照旧走这两条动画。
+   选择器写成 :root[...] 是为了盖住上面 data-navdir 那几条 animation-name（同特异性、在后面）。 */
+:root[data-vt-entry] :is(main, .shell) { animation: none; }
+
 @media (prefers-reduced-motion: reduce) {
   main, .shell { animation: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }

@@ -1526,6 +1526,10 @@ html[data-page="term"] .source-note { margin: -32px 0 28px; font-size: 12px; lin
 
 /* ── 13. 动效：0.2–0.3s ease（参考站实测节奏） ── */
 :is(html[data-page="term"],html[data-page="en"]) .detail-body > section { animation: mtr-fade-in 0.2s ease both; }
+/* 跨文档过渡接管这次导航时让开分节淡入（base.css 里那条说明这条属性的来历）：
+   过渡会把「各节还停在 opacity:0」的那一屏拍成快照、再淡进来，等于把同一个进场演两遍。
+   没有过渡时（直接打开词条、浏览器不支持）这行不生效，分节淡入照常。 */
+:is(html[data-page="term"],html[data-page="en"])[data-vt-entry] .detail-body > section { animation: none; }
 @keyframes mtr-fade-in { from { opacity: 0; } to { opacity: 1; } }
 html[data-page="term"] .fj-zone { transition: border-color 0.2s ease, background 0.2s ease; }
 html[data-page="term"] .scrollbar-progress { background: var(--brand); }
