@@ -788,12 +788,48 @@ function layout(opts) {
 
 /* data-page 决定 components.css 第 1 节那套皮肤令牌落到哪些页：目录页一律 home（中英同皮），
    词条/风格详情是 term，英文散文页沿用 en。目录页曾有一页落到 en 皮肤，分类栏因此画成第二套界面。 */
+/* ── 冷启动早绑定：跨文档过渡里两件必须赶在 main.js 之前完成的事 ──
+   main.js 是 type="module"：延迟执行，冷缓存时还要走一遍网络。实测（Edge 158 / 4G 节流 / 空缓存，
+   首次点击）：落地页 pagereveal 在 669ms 触发，main.js 到 1186ms 才执行——晚了 517ms，于是
+   同一屏被演了两遍（整页淡入 + 分节淡入压在跨文档过渡上）、共享元素也没了。第二次因为命中缓存
+   只慢 35ms，两件都赶得上——这正是「只有每天第一次点击才闪、而且展开动画第一次用不上」的来历。
+   所以把它们挪进 <head>：阻塞脚本必然先于 pagereveal、也先于任何点击跑完。
+     · pagereveal 里判 e.viewTransition → 写 data-vt-entry（让开 CSS 那两层兜底淡入）
+     · 落地把上一页点的那张卡认成 .detail-hero；出发给被点的卡写同一名字 + sessionStorage
+   main.js 见到 __vdEarlyVT 就不再绑第二遍：同一个 morph 名字在同一文档里只能有一个主人，
+   两边都写（一个查「第一个指向该词条的链接」、一个写「真被点的那个」）会让这次过渡直接作废。 */
+const EARLY_VT_JS = String.raw`(function(){
+  var K='vd:morph',named=null,RM=matchMedia('(prefers-reduced-motion: reduce)'),H=/(?:^|\/)t\/([a-z0-9-]+)\.html$/,
+      slug=function(u){var m=String(u||'').match(H);return m?m[1]:''},
+      name=function(el){if(!el)return;if(named&&named!==el)named.style.viewTransitionName='';named=el;el.style.viewTransitionName='morph'},// 同名在一个文档里只能有一个主人，旧的那个先摘掉
+      take=function(){try{var v=sessionStorage.getItem(K)||'';sessionStorage.removeItem(K);return v}catch(e){return''}};
+  window.__vdEarlyVT=1;
+  // 落地：过渡真的接管这次导航时让开下面两层兜底淡入，并把上一页点的卡片认成这页的大标题
+  window.addEventListener('pagereveal',function(e){
+    if(!e.viewTransition)return;
+    document.documentElement.dataset.vtEntry='';
+    var want=take(),self=slug(location.pathname);
+    if(!want||RM.matches)return;
+    if(self){if(self===want)name(document.getElementById('detail-hero'));return}
+    var a=document.querySelector('a[href$="t/'+want+'.html"]');
+    if(a)name(a.closest('.card'));
+  });
+  // 出发：名字与口袋键要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
+  document.addEventListener('click',function(e){
+    var a=e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||RM.matches?null:(e.target.closest?e.target.closest('a[href]'):null),card=a&&a.closest('.card'),s=card?slug(a.getAttribute('href')):'';
+    if(!s)return;
+    try{sessionStorage.setItem(K,s)}catch(x){return}
+    name(card);
+  });
+})();`;
+
 function layoutHead(opts, t, locale, langAttr) {
   const page = opts.page || (locale === 'en' ? 'en' : '');
   return '<!doctype html>\n<html lang="' + langAttr + '" data-mode="light"' + (page ? ' data-page="' + page + '"' : '')
     + (opts.extraAttrs || '') + '>\n<head>\n'
     + '<meta charset="utf-8">\n'
     + '<script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>\n'
+    + '<script>' + EARLY_VT_JS + '</script>\n'
     + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
     + bingVerifyTag()
     + '<title>' + esc(opts.title) + '</title>\n'

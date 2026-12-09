@@ -3,6 +3,30 @@
 <head>
 <meta charset="utf-8">
 <script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>
+<script>(function(){
+  var K='vd:morph',named=null,RM=matchMedia('(prefers-reduced-motion: reduce)'),H=/(?:^|\/)t\/([a-z0-9-]+)\.html$/,
+      slug=function(u){var m=String(u||'').match(H);return m?m[1]:''},
+      name=function(el){if(!el)return;if(named&&named!==el)named.style.viewTransitionName='';named=el;el.style.viewTransitionName='morph'},// 同名在一个文档里只能有一个主人，旧的那个先摘掉
+      take=function(){try{var v=sessionStorage.getItem(K)||'';sessionStorage.removeItem(K);return v}catch(e){return''}};
+  window.__vdEarlyVT=1;
+  // 落地：过渡真的接管这次导航时让开下面两层兜底淡入，并把上一页点的卡片认成这页的大标题
+  window.addEventListener('pagereveal',function(e){
+    if(!e.viewTransition)return;
+    document.documentElement.dataset.vtEntry='';
+    var want=take(),self=slug(location.pathname);
+    if(!want||RM.matches)return;
+    if(self){if(self===want)name(document.getElementById('detail-hero'));return}
+    var a=document.querySelector('a[href$="t/'+want+'.html"]');
+    if(a)name(a.closest('.card'));
+  });
+  // 出发：名字与口袋键要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
+  document.addEventListener('click',function(e){
+    var a=e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||RM.matches?null:(e.target.closest?e.target.closest('a[href]'):null),card=a&&a.closest('.card'),s=card?slug(a.getAttribute('href')):'';
+    if(!s)return;
+    try{sessionStorage.setItem(K,s)}catch(x){return}
+    name(card);
+  });
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>搜索 · Vibe 术语词典</title>
 <meta name="description" content="在 912 条技术术语中搜索中文名、英文名或别名。本站搜索完全在浏览器本地完成。">
@@ -39,6 +63,6 @@
 <div class="catalog-page catalog-directory-page"><div class="catalog-layout catalog-directory-layout no-side"><div class="grid-wrap"><nav class="cat-chips cat-chips--top" aria-label="一级分类导航"><a class="catalog-filter-chip" href="all.html">全部<span>912</span></a><a class="catalog-filter-chip" href="frontend/index.html">前端<span>257</span></a><a class="catalog-filter-chip" href="backend/index.html">后端<span>132</span></a><a class="catalog-filter-chip" href="miniprogram/index.html">小程序<span>10</span></a><a class="catalog-filter-chip" href="design/index.html">设计<span>159</span></a><a class="catalog-filter-chip" href="ai/index.html">AI<span>86</span></a><a class="catalog-filter-chip" href="game/index.html">游戏<span>25</span></a><a class="catalog-filter-chip" href="product/index.html">产品<span>62</span></a><a class="catalog-filter-chip" href="tooling/index.html">技术栈<span>108</span></a><a class="catalog-filter-chip" href="git/index.html">Git<span>40</span></a><a class="catalog-filter-chip" href="testing/index.html">测试<span>33</span></a><a class="catalog-filter-chip" href="styles/index.html">风格库<span>52</span></a><a class="catalog-filter-chip" href="motion/index.html">动效<span>50</span></a></nav><nav class="crumb" aria-label="面包屑"><a class="breadcrumb-link" href="index.html">术语词典</a><span class="breadcrumb-separator">›</span><span class="breadcrumb-current">搜索</span></nav><header class="page-head"><p class="page-head__eyebrow">搜索</p><h1>搜索词条</h1><p class="page-head__lede">共 912 条词条，输入中文名、英文名或别名即可，全部在本地完成，不会把关键词发到任何服务器。</p></header><label class="srch"><span class="srch__label">输入关键词</span><input type="search" id="searchInput" class="srch__input" placeholder="例如：缓存、状态、CORS" autocomplete="off"></label><p class="search-suggest"><span>常用</span><a href="search.html?q=%E7%BC%93%E5%AD%98">缓存</a><a href="search.html?q=%E9%97%AD%E5%8C%85">闭包</a><a href="search.html?q=RAG">RAG</a><a href="search.html?q=%E6%8F%90%E7%A4%BA%E8%AF%8D">提示词</a><a href="search.html?q=%E5%93%8D%E5%BA%94%E5%BC%8F%E8%AE%BE%E8%AE%A1">响应式设计</a><a href="search.html?q=%E9%98%B2%E6%8A%96">防抖</a></p><p class="block__note" id="searchHint">输入后显示结果</p><div class="srch-list" id="searchResults"></div><div data-search-empty hidden><p>没有匹配「<q></q>」的词条</p><ul data-search-sug></ul><a href="all.html">浏览全部 912 条</a></div></div></div></div>
 </main>
 <footer class="foot"><div class="foot__inner"><div class="foot__col foot__col--brand"><p class="foot__brand">Vibe 术语词典</p><p class="foot__lede">912 条 AI 与开发术语的中文说明书</p></div><nav class="foot__col" aria-label="分类"><p class="foot__title">分类</p><ul class="foot__list foot__list--cats"><li><a href="frontend/index.html">前端<span>257</span></a></li><li><a href="backend/index.html">后端<span>132</span></a></li><li><a href="miniprogram/index.html">小程序<span>10</span></a></li><li><a href="design/index.html">设计<span>159</span></a></li><li><a href="ai/index.html">AI<span>86</span></a></li><li><a href="game/index.html">游戏<span>25</span></a></li><li><a href="product/index.html">产品<span>62</span></a></li><li><a href="tooling/index.html">技术栈<span>108</span></a></li><li><a href="git/index.html">Git<span>40</span></a></li><li><a href="testing/index.html">测试<span>33</span></a></li></ul></nav><nav class="foot__col" aria-label="更多"><p class="foot__title">更多</p><ul class="foot__list"><li><a href="start.html">从这里开始</a></li><li><a href="index.html">全部词条</a></li><li><a href="search.html">搜索</a></li><li><a href="favorites.html">收藏</a></li><li><a href="styles/index.html">风格库<span>52</span></a></li><li><a href="motion/index.html">动效<span>50</span></a></li><li><a href="about.html">关于本站</a></li><li><a href="support.html">支持作者</a></li><li><a href="changelog.html">更新日志</a></li><li><a href="rss.xml">RSS 订阅</a></li><li><a href="sitemap.xml">站点地图</a></li></ul></nav></div><div class="foot__bottom"><p class="foot__updated">最后更新：<time datetime="2026-12-07">2026-12-07</time></p></div></footer>
-<script type="module" src="src/main.js?v=fea701c3c5"></script>
+<script type="module" src="src/main.js?v=174404af6d"></script>
 </body>
 </html>

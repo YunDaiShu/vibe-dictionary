@@ -3,6 +3,30 @@
 <head>
 <meta charset="utf-8">
 <script>try{var a=localStorage.getItem("vd:accent"),h=localStorage.getItem("vd:accent-hue");var hsl2hex=function(H,S,L){var a2=(S/100)*Math.min(L/100,1-L/100),f=function(n){var k=(n+H/30)%12,c=L/100-a2*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));return("0"+Math.round(255*c).toString(16)).slice(-2)};return "#"+f(0)+f(8)+f(4)};if(a==="custom"&&h!==null){document.documentElement.style.setProperty("--accent-custom",hsl2hex(Number(h),62,40));document.documentElement.setAttribute("data-accent","custom")}else if(a){document.documentElement.setAttribute("data-accent",a)}}catch(e){}</script>
+<script>(function(){
+  var K='vd:morph',named=null,RM=matchMedia('(prefers-reduced-motion: reduce)'),H=/(?:^|\/)t\/([a-z0-9-]+)\.html$/,
+      slug=function(u){var m=String(u||'').match(H);return m?m[1]:''},
+      name=function(el){if(!el)return;if(named&&named!==el)named.style.viewTransitionName='';named=el;el.style.viewTransitionName='morph'},// 同名在一个文档里只能有一个主人，旧的那个先摘掉
+      take=function(){try{var v=sessionStorage.getItem(K)||'';sessionStorage.removeItem(K);return v}catch(e){return''}};
+  window.__vdEarlyVT=1;
+  // 落地：过渡真的接管这次导航时让开下面两层兜底淡入，并把上一页点的卡片认成这页的大标题
+  window.addEventListener('pagereveal',function(e){
+    if(!e.viewTransition)return;
+    document.documentElement.dataset.vtEntry='';
+    var want=take(),self=slug(location.pathname);
+    if(!want||RM.matches)return;
+    if(self){if(self===want)name(document.getElementById('detail-hero'));return}
+    var a=document.querySelector('a[href$="t/'+want+'.html"]');
+    if(a)name(a.closest('.card'));
+  });
+  // 出发：名字与口袋键要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
+  document.addEventListener('click',function(e){
+    var a=e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||RM.matches?null:(e.target.closest?e.target.closest('a[href]'):null),card=a&&a.closest('.card'),s=card?slug(a.getAttribute('href')):'';
+    if(!s)return;
+    try{sessionStorage.setItem(K,s)}catch(x){return}
+    name(card);
+  });
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>拟物化（Skeuomorphism）—— 是什么、怎么用 · Vibe 术语词典</title>
 <meta name="description" content="借现实物体的线索，让操作方式更容易理解。材质、纹理、投影都来自真实世界。">
@@ -91,6 +115,6 @@
 .sp--y2k{--sb:linear-gradient(140deg,#c8b6ff,#8ecae6 55%,#ffb3d9);--sp2:rgba(255,255,255,.35);--st:#12082e;--sm:#3a2a63;--sa:#ff2e88;--sl:rgba(255,255,255,.6);--sr:24px;--ss:0 12px 32px rgba(58,42,99,.35);--sf:var(--font-sans)}</style><section class="block card-block"><h2>它是什么</h2><p class="block__note">借现实物体的线索，让操作方式更容易理解。材质、纹理、投影都来自真实世界。</p><div class="tune" data-tune><p class="tune__title">动手调<span>拖动滑块，只有这张预览会变</span></p><div class="tune__stage"><div class="spwrap"><div class="sp sp--skeuomorphism" aria-hidden="true"><div class="sp__nav"><span>Tape</span><span>Input</span><span>Output</span><em class="sp__pill"></em></div><div class="sp__hero"><h4>Take 04</h4><p>Untitled Room · 00:02:18</p><span class="sp__btn">Record</span></div><div class="sp__row"><span class="sp__card"><p aria-hidden="true">Input</p><i>-12 dB</i></span><span class="sp__card"><p aria-hidden="true">Track</p><i>1 of 4</i></span><span class="sp__card"><p aria-hidden="true">Output</p><i>Stereo</i></span></div></div></div></div><div class="tune__ctrls"><div class="tune__row"><span class="tune__lab">圆角</span><input class="tune__range" type="range" min="0" max="24" step="1" value="10" data-tune-knob="radius" aria-label="圆角"><span class="tune__val" data-tune-out="radius" aria-hidden="true">10px</span></div><div class="tune__row"><span class="tune__lab">字重</span><input class="tune__range" type="range" min="300" max="800" step="50" value="700" data-tune-knob="weight" aria-label="字重"><span class="tune__val" data-tune-out="weight" aria-hidden="true">700</span></div><div class="tune__row"><span class="tune__lab">对比度</span><input class="tune__range" type="range" min="0" max="100" step="5" value="100" data-tune-knob="contrast" aria-label="对比度"><span class="tune__val" data-tune-out="contrast" aria-hidden="true">100%</span></div><button type="button" class="tune__reset" data-tune-reset disabled>恢复默认</button></div></div></section><section class="block card-block"><h2>设计原则</h2><div class="princ"><h3><span class="princ__no">1</span>材质要一致</h3><p>金属配金属、纸张配纸张，混搭立刻假。</p><div class="pdemo pdemo--color"><span></span><span></span><span></span></div></div><div class="princ"><h3><span class="princ__no">2</span>光影来自一个方向</h3><p>内阴影与外投影方向必须统一，否则像贴图。</p><div class="pdemo pdemo--shadow"><span></span></div></div><div class="princ"><h3><span class="princ__no">3</span>可按下感要真实</h3><p>按下时位移 1px 并反转阴影，比动画更有说服力。</p><div class="pdemo pdemo--type"><b>标题</b><i>正文</i><em>辅助</em></div></div></section><section class="block card-block"><h2>什么时候用</h2><ul class="uselist"><li class="use"><b>模拟真实设备的界面</b><p>录音机、调音台这类心智模型明确的产品。</p></li><li class="use"><b>慎用于工具型产品</b><p>长期使用会显得拥挤，且开发成本高。</p></li></ul></section><section class="block card-block" id="avoid"><h2>什么时候不该用</h2><ul class="avoidlist"><li class="avoid"><b>长期使用的工具</b><p>材质光影占据注意力，用了三个月之后只剩视觉疲劳。</p></li><li class="avoid"><b>需要适配多尺寸时</b><p>拟物质感依赖固定比例，缩放到小屏常会失去真实感。</p></li></ul></section><section class="block card-block" id="related-terms"><h2>相关术语</h2><div class="related-links" aria-label="相关术语"><a class="c-ref c-link" href="../t/skeuomorphism.html"><span>1</span><strong>拟物化</strong><small>Skeuomorphism</small><b>→</b></a><a class="c-ref c-link" href="../t/shadow.html"><span>2</span><strong>阴影</strong><small>Shadow</small><b>→</b></a><a class="c-ref c-link" href="../t/affordance.html"><span>3</span><strong>可供性</strong><small>Affordance</small><b>→</b></a></div></section><section class="block card-block"><h2>延伸阅读</h2><ul class="reflist"><li><a href="https://www.nngroup.com/articles/flat-design/" rel="noopener">拟物化与扁平化之争 ↗</a></li></ul></section></div></div>
 </main>
 <footer class="foot"><div class="foot__inner"><div class="foot__col foot__col--brand"><p class="foot__brand">Vibe 术语词典</p><p class="foot__lede">912 条 AI 与开发术语的中文说明书</p></div><nav class="foot__col" aria-label="分类"><p class="foot__title">分类</p><ul class="foot__list foot__list--cats"><li><a href="../frontend/index.html">前端<span>257</span></a></li><li><a href="../backend/index.html">后端<span>132</span></a></li><li><a href="../miniprogram/index.html">小程序<span>10</span></a></li><li><a href="../design/index.html">设计<span>159</span></a></li><li><a href="../ai/index.html">AI<span>86</span></a></li><li><a href="../game/index.html">游戏<span>25</span></a></li><li><a href="../product/index.html">产品<span>62</span></a></li><li><a href="../tooling/index.html">技术栈<span>108</span></a></li><li><a href="../git/index.html">Git<span>40</span></a></li><li><a href="../testing/index.html">测试<span>33</span></a></li></ul></nav><nav class="foot__col" aria-label="更多"><p class="foot__title">更多</p><ul class="foot__list"><li><a href="../start.html">从这里开始</a></li><li><a href="../index.html">全部词条</a></li><li><a href="../search.html">搜索</a></li><li><a href="../favorites.html">收藏</a></li><li><a href="../styles/index.html">风格库<span>52</span></a></li><li><a href="../motion/index.html">动效<span>50</span></a></li><li><a href="../about.html">关于本站</a></li><li><a href="../support.html">支持作者</a></li><li><a href="../changelog.html">更新日志</a></li><li><a href="../rss.xml">RSS 订阅</a></li><li><a href="../sitemap.xml">站点地图</a></li></ul></nav></div><div class="foot__bottom"><p class="foot__updated">最后更新：<time datetime="2026-12-07">2026-12-07</time></p></div></footer>
-<script type="module" src="../src/main.js?v=fea701c3c5"></script>
+<script type="module" src="../src/main.js?v=174404af6d"></script>
 </body>
 </html>

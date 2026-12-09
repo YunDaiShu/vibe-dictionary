@@ -2655,6 +2655,8 @@ function slugFromUrl(url) {
    pagereveal 的 viewTransition 为空时（直接打开链接、浏览器不做过渡）什么都不写，兜底照旧。
    别在过渡结束时摘掉这个属性：摘掉等于重新触发那两条 animation，收尾时会再闪第二下。 */
 function initViewTransitionEntry() {
+  // 同一件事已由 build.mjs 内联进 <head> 的那段小脚本做了（它必然早于 pagereveal），别绑第二遍。
+  if (window.__vdEarlyVT) return;
   window.addEventListener('pagereveal', (e) => {
     if (e.viewTransition) document.documentElement.dataset.vtEntry = '';
   });
@@ -2683,35 +2685,44 @@ function initSharedMorph() {
   };
 
   const self = slugFromUrl(location.pathname);
-  // 落地：上一页留下的 morph 指向谁，就把这一页对应的那一端写成交入的那端
-  let pending = '';
-  try { pending = sessionStorage.getItem(KEY_MORPH) || ''; sessionStorage.removeItem(KEY_MORPH); } catch (e) { /* 同上 */ }
-  if (pending && !reduce()) {
-    if (self) { if (self === pending) nameMorph(document.getElementById('detail-hero')); }
-    else nameMorph(cardFor(pending));
-  }
 
-  if (self) {
-    // 从详情页往外走：返回按钮、面包屑、浏览器后退都算，统一在 pageswap 里把大标题交出去
-    window.addEventListener('pageswap', (e) => {
-      // 词条页之间互相跳不是「收回去」：别让大标题在半空里飘一下
-      if (slugFromUrl(e.activation && e.activation.entry && e.activation.entry.url)) return;
-      if (reduce()) return;
-      writeKey(self);
-      nameMorph(document.getElementById('detail-hero'));
-    });
-    return;
+  /* 「落地命名」与「出发点击」这两件事都得赶在 pagereveal 和第一次点击之前，而 main.js 是 type=module，
+     冷缓存时要走网络：实测 pagereveal 之后 517ms 才执行，两次都赶不上。它们因此由 build.mjs 内联进
+     每个页面的 <head>（阻塞脚本，必然先跑）。内联脚本设 __vdEarlyVT 让这里让位——不是省事，
+     是因为同一个 morph 名字在同一文档里只能有一个主人：两边都写，一个查到的是「第一个指向该词条的
+     链接」、另一个写的是「真被点的那个」，两份同名会让这次过渡直接作废。
+     万一某页没有内联脚本（旧页面），下面这一段原样兜底。 */
+  if (!window.__vdEarlyVT) {
+    // 落地：上一页留下的 morph 指向谁，就把这一页对应的那一端写成交入的那端
+    let pending = '';
+    try { pending = sessionStorage.getItem(KEY_MORPH) || ''; sessionStorage.removeItem(KEY_MORPH); } catch (e) { /* 同上 */ }
+    if (pending && !reduce()) {
+      if (self) { if (self === pending) nameMorph(document.getElementById('detail-hero')); }
+      else nameMorph(cardFor(pending));
+    }
+    if (!self) {
+      // 从列表页出发：名字要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
+      delegate(document, 'click', 'a[href]', (link, event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const slug = slugFromUrl(link.getAttribute('href'));
+        if (!slug || reduce()) return;
+        const card = cardFor(slug);
+        if (!card) return;            // 不是从卡片点进去的（搜索结果、收藏条）：没有可展开的起点
+        writeKey(slug);
+        nameMorph(card);
+      });
+      return;
+    }
   }
+  if (!self) return;
 
-  // 从列表页出发：名字要同步写下去，快照在 pageswap 之后才拍，晚一拍就来不及
-  delegate(document, 'click', 'a[href]', (link, event) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const slug = slugFromUrl(link.getAttribute('href'));
-    if (!slug || reduce()) return;
-    const card = cardFor(slug);
-    if (!card) return;            // 不是从卡片点进去的（搜索结果、收藏条）：没有可展开的起点
-    writeKey(slug);
-    nameMorph(card);
+  // 从详情页往外走：返回按钮、面包屑、浏览器后退都算，统一在 pageswap 里把大标题交出去
+  window.addEventListener('pageswap', (e) => {
+    // 词条页之间互相跳不是「收回去」：别让大标题在半空里飘一下
+    if (slugFromUrl(e.activation && e.activation.entry && e.activation.entry.url)) return;
+    if (reduce()) return;
+    writeKey(self);
+    nameMorph(document.getElementById('detail-hero'));
   });
 }
 
