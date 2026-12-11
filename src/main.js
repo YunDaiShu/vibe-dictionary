@@ -2141,7 +2141,17 @@ function initCatalogFilter() {
         if (ok) visible.push(r);
       });
       visible.sort(cmp);
-      visible.forEach((r) => grid.appendChild(r.card));
+      /* 只挪真正不在位的卡：appendChild 会把已经排在原位的卡也重新插一遍，节点重新插入
+         等于让它重挂 CSS 动画，已带 .card-in 的卡片会从 opacity:0 再淡入一次——滚一下补
+         一批卡，整节看得见的卡就闪一下（实测一帧能拉起数百个 vdCardIn）。目标顺序逐个对
+         位，顺序本来就对时一次 DOM 操作都不做。 */
+      const moving = new Set(visible.map((r) => r.card));
+      const order = Array.from(grid.children).filter((c) => !moving.has(c)).concat(visible.map((r) => r.card));
+      let cursor = grid.firstElementChild;
+      order.forEach((el) => {
+        if (el === cursor) { cursor = cursor.nextElementSibling; return; }
+        grid.insertBefore(el, cursor);
+      });
       if (opts && opts.fade && !section.hidden) visible.forEach((r) => fresh.push(r.card));
       section.hidden = visible.length === 0;
       hits += visible.length;

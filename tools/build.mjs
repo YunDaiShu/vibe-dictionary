@@ -3424,6 +3424,10 @@ function filterPanel(terms, opts) {
    换来的是加载期少一半首屏标记。「滚到底能看全」不变：哨兵、滚到底自动排空、
    「加载剩余全部」按钮、打印前置补齐四条路都还在（src/main.js initCatMore）。 */
 const HOME_CARDS = 6;    // 首页每个分类
+/* 首节例外：6 张在 4 列（≥1700px）末行留两个空位，那两格会在首次绘制之后被滚动补齐
+   填进来——首屏唯一会「自己变一下」的地方就是它。首节补到 12 张：1/2/3/4 列都正好整除，
+   首屏第一次绘制就完整，之后的补齐永远落在折线以下。代价 6 张卡（gzip 约 +2KB）。 */
+const HOME_FIRST_CARDS = 12;
 const ALL_CARDS = 60;    // all.html 全页总量：每类 6 张（同上）；分类页按二级分组见 SUB_CARDS
 
 /* all.html 的 40 张按分类均分：每个分类 section 都非空，筛选时不会整段消失（apply() 会隐藏空 section） */
@@ -3534,8 +3538,8 @@ function catSectionCount(total, shown, unit, showingWord) {
 }
 
 function homePageSections(catNames, base, card) {
-  return catNames.map((c) => {
-    const shown = c.list.slice(0, HOME_CARDS);
+  return catNames.map((c, i) => {
+    const shown = c.list.slice(0, i === 0 ? HOME_FIRST_CARDS : HOME_CARDS);
     const cards = shown.map(card).join('');
     const sentinel = shown.length < c.list.length ? catSentinel(c.slug, base, c.list.length) : '';
     return '<section class="cat-section" id="cat-' + esc(c.slug) + '" data-cat-section="' + esc(c.slug) + '">'
